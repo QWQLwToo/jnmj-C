@@ -1,0 +1,31 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12.0</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <MSBuildExtensionsPath Condition="'$(MSBuildExtensionsPath)' == ''">F:\VisualStudio\Enterprise\MSBuild</MSBuildExtensionsPath>
+
+    <CSharpClientVersionFile>$(MSBuildThisFileDirectory)csharp-client-version.txt</CSharpClientVersionFile>
+    <CSharpClientVersion Condition="Exists('$(CSharpClientVersionFile)')">$([System.IO.File]::ReadAllText('$(CSharpClientVersionFile)').Trim())</CSharpClientVersion>
+    <CSharpClientVersionValid>$([System.Text.RegularExpressions.Regex]::IsMatch('$(CSharpClientVersion)', '(?i)^\d+\.\d+\.\d+(Beta|Dev)?\d*$'))</CSharpClientVersionValid>
+    <CSharpClientVersionNumeric>$([System.Text.RegularExpressions.Regex]::Replace('$(CSharpClientVersion)', '(?i)(Beta|Dev)\d*$', ''))</CSharpClientVersionNumeric>
+    <CSharpClientVersionSemVer>$([System.Text.RegularExpressions.Regex]::Replace('$(CSharpClientVersion)', '(?i)(Beta|Dev)(\d*)$', '-$1$2'))</CSharpClientVersionSemVer>
+
+    <Version>$(CSharpClientVersionSemVer)</Version>
+    <AssemblyVersion>$(CSharpClientVersionNumeric).0</AssemblyVersion>
+    <FileVersion>$(CSharpClientVersionNumeric).0</FileVersion>
+    <InformationalVersion>$(CSharpClientVersion)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="JinnangdaiClientVersion" Value="$(CSharpClientVersion)" />
+  </ItemGroup>
+
+  <Target Name="ValidateCSharpClientVersion" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(CSharpClientVersionFile)')" Text="C# 微端版本文件缺失：$(CSharpClientVersionFile)" />
+    <Error Condition="'$(CSharpClientVersionValid)' != 'True'" Text="C# 微端版本格式无效：$(CSharpClientVersion)。请使用单行 x.y.z、x.y.zBeta、x.y.zBetaN、x.y.zDev 或 x.y.zDevN 格式。" />
+  </Target>
+</Project>

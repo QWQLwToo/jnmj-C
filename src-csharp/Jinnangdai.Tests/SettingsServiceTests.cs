@@ -1,0 +1,215 @@
+using System;
+using System.IO;
+using Jinnangdai.Common;
+using Jinnangdai.Common.Models;
+using Jinnangdai.Core.Services;
+using Xunit;
+
+namespace Jinnangdai.Tests;
+
+public class SettingsServiceTests
+{
+    [Fact]
+    public void GameViewportModeDefaultsDisabledAndPersistsChanges()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_viewport_fit_{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new SettingsService(path);
+            Assert.Equal(GameViewportMode.Disabled, service.Current.GameViewportMode);
+
+            GameViewportMode? changed = null;
+            service.ExperimentalGameViewportModeChanged += mode => changed = mode;
+            service.SetExperimentalGameViewportMode(GameViewportMode.Manual);
+
+            Assert.Equal(GameViewportMode.Manual, changed);
+            Assert.Equal(GameViewportMode.Manual, service.Current.GameViewportMode);
+            Assert.Equal(GameViewportMode.Manual, new SettingsService(path).Current.GameViewportMode);
+
+            service.SetExperimentalGameViewportScale(0.5);
+            Assert.Equal(0.5, service.Current.ExperimentalGameViewportScale);
+            Assert.Equal(0.5, new SettingsService(path).Current.ExperimentalGameViewportScale);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void LegacyViewportSettingMigratesAndManualScaleClampsLoadedValue()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_viewport_legacy_{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, "{\"ExperimentalGameViewportFit\":true}");
+            var legacy = new SettingsService(path);
+            Assert.Equal(GameViewportMode.SmartMatch, legacy.Current.GameViewportMode);
+            Assert.Equal(1.0, legacy.Current.ExperimentalGameViewportScale);
+
+            File.WriteAllText(path, "{\"ExperimentalGameViewportScale\":2.5}");
+            Assert.Equal(1.5, new SettingsService(path).Current.ExperimentalGameViewportScale);
+            File.WriteAllText(path, "{\"ExperimentalGameViewportScale\":0.1}");
+            Assert.Equal(0.25, new SettingsService(path).Current.ExperimentalGameViewportScale);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(true, GameViewportMode.SmartMatch)]
+    [InlineData(false, GameViewportMode.Disabled)]
+    public void LegacyViewportSettingMigratesToExplicitMode(bool legacyValue, GameViewportMode expected)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_viewport_migration_{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, "{\"ExperimentalGameViewportFit\":" + legacyValue.ToString().ToLowerInvariant() + "}");
+            Assert.Equal(expected, new SettingsService(path).Current.GameViewportMode);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void ExperimentalViewportScaleClampsAndPersistsUpdates()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_viewport_scale_{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new SettingsService(path);
+            double? changed = null;
+            service.ExperimentalGameViewportScaleChanged += scale => changed = scale;
+
+            service.SetExperimentalGameViewportScale(-1);
+            Assert.Equal(0.25, changed);
+            Assert.Equal(0.25, new SettingsService(path).Current.ExperimentalGameViewportScale);
+
+            service.SetExperimentalGameViewportScale(double.NaN);
+            Assert.Equal(1.0, changed);
+            Assert.Equal(1.0, new SettingsService(path).Current.ExperimentalGameViewportScale);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ClientVersionComesFromBuildMetadata()
+    {
+        Assert.Matches(@"^\d+\.\d+\.\d+(Beta|Dev)?\d*$", ClientVersionInfo.RawVersion);
+        Assert.Equal($"V{ClientVersionInfo.RawVersion}", ClientVersionInfo.DisplayVersion);
+        Assert.Equal(ClientVersionInfo.DisplayVersion, SettingsService.Instance.ClientVersion);
+    }
+
+    [Fact]
+    public void PersistenceFailureKeepsSettingsInMemoryAndCanRetry()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "jnd-settings-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(path, "blocked");
+        try
+        {
+            var service = new SettingsService(Path.Combine(path, "settings.json"));
+            service.SetDefaultEntry("4399");
+            Assert.Equal("4399", service.Current.LastEntry);
+            Assert.NotNull(service.LastPersistenceError);
+            File.Delete(path);
+            service.Save();
+            Assert.Null(service.LastPersistenceError);
+            Assert.Equal("4399", new SettingsService(Path.Combine(path, "settings.json")).Current.LastEntry);
+        }
+        finally { if (Directory.Exists(path)) Directory.Delete(path, true); else File.Delete(path); }
+    }
+
+    [Fact]
+    public void TestImmediateSettingsApplication()
+    {
+        string tmpFile = Path.Combine(Path.GetTempPath(), $"settings_test_{Guid.NewGuid():N}.json");
+        try
+        {
+            var svc = new SettingsService(tmpFile);
+            Assert.Equal("guanfu", svc.Current.LastEntry);
+
+            string? changedEntry = null;
+            svc.DefaultEntryChanged += entry => changedEntry = entry;
+
+            bool? changedMute = null;
+            svc.AudioMuteDefaultChanged += mute => changedMute = mute;
+
+            // 1. 更改新标签页默认渠道服：立即触发事件
+            svc.SetDefaultEntry("4399");
+            Assert.Equal("4399", changedEntry);
+            Assert.Equal("4399", svc.Current.LastEntry);
+
+            // 2. 更改新标签页静音默认项：立即触发事件
+            svc.SetMuteNew(true);
+            Assert.True(changedMute);
+            Assert.True(svc.Current.MuteNew);
+
+            // 3. 记录与遗忘最近关闭
+            svc.RememberClosedTab(new ClosedTabRecord
+            {
+                Slot = 3,
+                EntryId = "4399",
+                Nick = "主公",
+                ClosedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+            });
+
+            Assert.Single(svc.Current.ClosedTabs);
+            Assert.Equal(3, svc.Current.ClosedTabs[0].Slot);
+
+            svc.ForgetClosedTab(3);
+            Assert.Empty(svc.Current.ClosedTabs);
+
+            // 4. 验证微端版本与组件版本动态汇报
+            Assert.Equal(ClientVersionInfo.DisplayVersion, svc.ClientVersion);
+            Assert.False(string.IsNullOrEmpty(svc.RunningDaxiaochaoVersion));
+            Assert.False(string.IsNullOrEmpty(svc.RunningJinnangdaiVersion));
+
+            bool versionChangedFired = false;
+            svc.ComponentVersionsChanged += () => versionChangedFired = true;
+
+            svc.UpdateComponentVersion("daxiaochao", "1.20.0");
+            Assert.Equal("1.20.0", svc.RunningDaxiaochaoVersion);
+            Assert.True(versionChangedFired);
+
+            versionChangedFired = false;
+            svc.UpdateComponentVersion("jinnangdai", "2.0.0");
+            Assert.Equal("2.0.0", svc.RunningJinnangdaiVersion);
+            Assert.True(versionChangedFired);
+
+            // 5. 验证槽位计数与退出自动重置
+            int s1 = svc.GetNextSlot();
+            int s2 = svc.GetNextSlot();
+            int s3 = svc.GetNextSlot();
+            Assert.Equal(1, s1);
+            Assert.Equal(2, s2);
+            Assert.Equal(3, s3);
+
+            svc.ResetSlotCounter();
+            int sAfterReset = svc.GetNextSlot();
+            Assert.Equal(1, sAfterReset);
+
+            // 6. 剪贴板默认允许，其他敏感权限仍默认阻止
+            Assert.False(svc.Current.PermCamera);
+            Assert.False(svc.Current.PermMicrophone);
+            Assert.False(svc.Current.PermGeolocation);
+            Assert.False(svc.Current.PermNotifications);
+            Assert.True(svc.Current.PermClipboard);
+
+            // 7. 验证权限动态更新与持久化
+            svc.UpdatePermissions(camera: true, microphone: false, geolocation: false, notifications: true, clipboard: false);
+            Assert.True(svc.Current.PermCamera);
+            Assert.False(svc.Current.PermMicrophone);
+            Assert.False(svc.Current.PermGeolocation);
+            Assert.True(svc.Current.PermNotifications);
+            Assert.False(svc.Current.PermClipboard);
+        }
+        finally
+        {
+            if (File.Exists(tmpFile)) File.Delete(tmpFile);
+        }
+    }
+}

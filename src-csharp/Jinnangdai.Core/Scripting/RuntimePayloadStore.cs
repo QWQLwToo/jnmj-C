@@ -1,0 +1,92 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Jinnangdai.Core.Scripting;
+
+// The same verified current/last-known-good contract used by Electron.
+internal sealed class RuntimePayloadStore
+{
+    private static readonly object Gate = new();
+    private readonly string _directory;
+    public RuntimePayloadStore(string? directory = null) => _directory = directory ?? Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "jinnangdai-micro", "runtime-cache");
+
+    internal static bool IsNewer(string candidate, string current)
+    {
+        var pattern = @"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$";
+        var a = Regex.Match(candidate, pattern); var b = Regex.Match(current, pattern);
+        if (!a.Success || !b.Success) return false;
+        for (int i = 1; i <= 3; i++)
+        {
+            if (!long.TryParse(a.Groups[i].Value, out var x) || !long.TryParse(b.Groups[i].Value, out var y)) return false;
+            if (x != y) return x > y;
+        }
+        if (a.Groups[4].Value == b.Groups[4].Value) return false;
+        if (a.Groups[4].Value.Length == 0) return true;
+        if (b.Groups[4].Value.Length == 0) return false;
+        return StringComparer.Ordinal.Compare(a.Groups[4].Value, b.Groups[4].Value) > 0;
+    }
+
+    private static bool Verify(JsonElement record)
+    {
+        try
+        {
+            string code = record.GetProperty("code").GetString()!;
+            string version = record.GetProperty("version").GetString()!;
+            string hash = record.GetProperty("sha256").GetString()!;
+            byte[] bytes = Encoding.UTF8.GetBytes(code);
+            return record.GetProperty("schema").GetInt32() == 1 &&
+                Regex.IsMatch(version, @"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$") &&
+                bytes.Length is > 0 and <= 24 * 1024 * 1024 &&
+                bytes.Length == record.GetProperty("bytes").GetInt32() &&
+                Convert.ToHexString(SHA256.HashData(bytes)).Equals(hash, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    public JsonElement? Load()
+    {
+        lock (Gate)
+        {
+            JsonElement? selected = null;
+            foreach (string name in new[] { "current.json", "last-known-good.json" })
+            {
+                try
+                {
+                    string path = Path.Combine(_directory, name);
+                    if (new FileInfo(path).Length > 150 * 1024 * 1024) continue;
+                    using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                    var record = doc.RootElement;
+                    if (Verify(record) && (selected == null || IsNewer(record.GetProperty("version").GetString()!, selected.Value.GetProperty("version").GetString()!)))
+                        selected = record.Clone();
+                }
+                catch { /* An invalid cache falls back to the other record or bundled seed. */ }
+            }
+            return selected;
+        }
+    }
+
+    public void Commit(JsonElement record)
+    {
+        if (!Verify(record)) throw new InvalidDataException("锦囊袋缓存未通过字节数或 SHA-256 校验");
+        lock (Gate)
+        {
+            Directory.CreateDirectory(_directory);
+            var previous = Load();
+            if (previous != null) AtomicWrite("last-known-good.json", previous.Value.GetRawText());
+            AtomicWrite("current.json", record.GetRawText());
+        }
+    }
+
+    private void AtomicWrite(string name, string contents)
+    {
+        string path = Path.Combine(_directory, name), temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try { File.WriteAllText(temporary, contents, new UTF8Encoding(false)); File.Move(temporary, path, true); }
+        finally { try { File.Delete(temporary); } catch { } }
+    }
+}
