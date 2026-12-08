@@ -32,6 +32,11 @@ internal static class HeroSettingsSmoke
         {
             var settings = new SettingsService(Path.Combine(root, "settings.json"));
             typeof(SettingsService).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
+            if (Environment.GetEnvironmentVariable("JND_SUPPLEMENTAL_ACCEPTANCE") == "1")
+            {
+                await SupplementalAcceptanceSmoke.RunAsync(root, report);
+                report.Add("HERO_SETTINGS_PASSED"); return;
+            }
             if (Environment.GetEnvironmentVariable("JND_HERO_TOOLTIP_ONLY") == "1")
             {
                 main = new MainWindow(smokeOnly: true);

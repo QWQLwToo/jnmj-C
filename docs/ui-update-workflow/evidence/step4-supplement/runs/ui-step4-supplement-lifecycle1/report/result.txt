@@ -1,0 +1,6 @@
+NATURAL prepared settings expires without timer acceleration
+LIFECYCLE 1: More show/dispose + settings open/repeat5/section Enter/Tab3/close released
+HERO_SETTINGS_FAILED System.TimeoutException: keyboard section 界面与主题
+   at Jinnangdai.Shell.Helpers.SupplementalAcceptanceSmoke.<RunAsync>g__Until|2_1(Func`1 predicate, String stage) in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\SupplementalAcceptanceSmoke.cs:line 28
+   at Jinnangdai.Shell.Helpers.SupplementalAcceptanceSmoke.RunAsync(String root, List`1 report) in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\SupplementalAcceptanceSmoke.cs:line 75
+   at Jinnangdai.Shell.Helpers.HeroSettingsSmoke.RunAsync() in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\HeroSettingsSmoke.cs:line 37

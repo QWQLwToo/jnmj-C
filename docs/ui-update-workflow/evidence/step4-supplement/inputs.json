@@ -1,0 +1,232 @@
+{
+  "parentCommit": "f02a370a79a3171e0b7827007033df394873571f",
+  "files": [
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs",
+      "sha256": "341711F9581BFCB25F163215AE6362A0FB436F51AFCF78738CAE4C58F5A94E4D"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs",
+      "sha256": "7ADA1DB83BFEC8824B8E893D483664D4412F9E98400C51ADD18B9C8DC158005F"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs",
+      "sha256": "4A43BDF35A5962480D558D685A2922FB9F1BBFF37EFA2B3682B7BA1B2814742F"
+    },
+    {
+      "path": "docs/ui-update-workflow/Build-SupplementalDebug.ps1",
+      "sha256": "EE9A0E3A3764F75FE4ED1073BB9FDBD7D569CAE19E5F2B5969413E56C8C94C3C"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-SupplementalNative.ps1",
+      "sha256": "9D6475F44ECE6354E3D0411400DB633A22FDA0C964153380DA5C08313F7AB8A7"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-SupplementalMatrix.ps1",
+      "sha256": "5919DF6D5F0DE6ED3DC58B842F4C196A57D6A5C73C7FC6DF780C09A02528F465"
+    },
+    {
+      "path": "docs/ui-update-workflow/Probe-DesktopFeedback.ps1",
+      "sha256": "A45F36201802731E4790C0DCE99C7DB79A897430255D060DBEA67E629ACEE066"
+    },
+    {
+      "path": "docs/ui-update-workflow/drive-native-feedback.cjs",
+      "sha256": "0DE181AEAB4F8319AB1245B2D8C4E384690AD35EC07981B74A6C3051DB195CF7"
+    },
+    {
+      "path": "docs/ui-update-workflow/collect-step4-supplement.cjs",
+      "sha256": "89487FC830FD04B555F2DB7EDD25C4E7722DA1107E06D9D9389BBDB6033685F8"
+    },
+    {
+      "path": "docs/ui-update-workflow/build-step4-supplement-checklists.cjs",
+      "sha256": "6B633827DCB4D138EBE30D4AAF934D5DAE926AB6E495C7915CF83766568B8D0F"
+    },
+    {
+      "path": "docs/ui-update-workflow/verify-step4-supplement.cjs",
+      "sha256": "A9A7E0B384D57D07374780A375871EFF29383E8332B35835D01CDB609346E397"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-SupplementalFollowup.ps1",
+      "sha256": "1FADE67D8490922B328ECFDB9F43B485BFB08FB442D61837D50EB6A9B8500139"
+    },
+    {
+      "path": "docs/ui-update-workflow/Test-SupplementalSyntax.ps1",
+      "sha256": "19A2E45A683DA44C3E30268B139A18BF15BA6118A4766564783DFA9090206D2E"
+    }
+  ],
+  "packages": [
+    {
+      "name": "ui-step4-supplement-debug",
+      "files": [
+        {
+          "file": "Jinnangdai.Client.exe",
+          "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+        },
+        {
+          "file": "Jinnangdai.Client.dll",
+          "sha256": "1AF256B82F8C4D3E808FB43BB5C8167653CF0DE1AC98A95ECBD4E7608EE2E879"
+        },
+        {
+          "file": "Jinnangdai.Common.dll",
+          "sha256": "21A4676EC8B89128A6518217EAB47D4B3F5402CE2845CD6B528CEDB42B7A9AB1"
+        },
+        {
+          "file": "Jinnangdai.Core.dll",
+          "sha256": "85B9C669D94D1EA7D879327292F82B780B8DFB97183055E998BF1F05851277A6"
+        },
+        {
+          "file": "Jinnangdai.Resources.dll",
+          "sha256": "3FC1B3A53A6674F25D4996AE18D2715AE4F61CA6ED64F424435717C087789040"
+        },
+        {
+          "file": "MRM.dll",
+          "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+        }
+      ],
+      "buildIdentity": null
+    },
+    {
+      "name": "ui-step4-supplement-debug2",
+      "files": [
+        {
+          "file": "Jinnangdai.Client.exe",
+          "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+        },
+        {
+          "file": "Jinnangdai.Client.dll",
+          "sha256": "10DCD146305F8CEEC3400DBE083D567605C980A183FCEE61307A9F7CBB6A8BE5"
+        },
+        {
+          "file": "Jinnangdai.Common.dll",
+          "sha256": "21A4676EC8B89128A6518217EAB47D4B3F5402CE2845CD6B528CEDB42B7A9AB1"
+        },
+        {
+          "file": "Jinnangdai.Core.dll",
+          "sha256": "85B9C669D94D1EA7D879327292F82B780B8DFB97183055E998BF1F05851277A6"
+        },
+        {
+          "file": "Jinnangdai.Resources.dll",
+          "sha256": "89DC8A6088F1D9CF08C4EC9FD97F05E2F6A71CDB4A798F10FE0EE3431591FB6D"
+        },
+        {
+          "file": "MRM.dll",
+          "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+        }
+      ],
+      "buildIdentity": null
+    },
+    {
+      "name": "ui-step4-supplement-debug3",
+      "files": [
+        {
+          "file": "Jinnangdai.Client.exe",
+          "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+        },
+        {
+          "file": "Jinnangdai.Client.dll",
+          "sha256": "22FED03FCD3A5500DA84A3ADA3F3FD01D2D7B7604FEDE128B0C271D29342F93A"
+        },
+        {
+          "file": "Jinnangdai.Common.dll",
+          "sha256": "21A4676EC8B89128A6518217EAB47D4B3F5402CE2845CD6B528CEDB42B7A9AB1"
+        },
+        {
+          "file": "Jinnangdai.Core.dll",
+          "sha256": "85B9C669D94D1EA7D879327292F82B780B8DFB97183055E998BF1F05851277A6"
+        },
+        {
+          "file": "Jinnangdai.Resources.dll",
+          "sha256": "A069641F44BB1813C136596F2B298F29E6EAC927EE2A0C7E59E470E790266EEE"
+        },
+        {
+          "file": "MRM.dll",
+          "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+        }
+      ],
+      "buildIdentity": {
+        "configuration": "Debug",
+        "sources": [
+          {
+            "sha256": "341711F9581BFCB25F163215AE6362A0FB436F51AFCF78738CAE4C58F5A94E4D",
+            "path": "src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs"
+          },
+          {
+            "sha256": "7ADA1DB83BFEC8824B8E893D483664D4412F9E98400C51ADD18B9C8DC158005F",
+            "path": "src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs"
+          },
+          {
+            "sha256": "4A43BDF35A5962480D558D685A2922FB9F1BBFF37EFA2B3682B7BA1B2814742F",
+            "path": "src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs"
+          }
+        ],
+        "dllSha256": "22FED03FCD3A5500DA84A3ADA3F3FD01D2D7B7604FEDE128B0C271D29342F93A",
+        "at": "2026-12-08T19:34:05.9199056+08:00"
+      }
+    },
+    {
+      "name": "ui-step2-before-package",
+      "files": [
+        {
+          "file": "Jinnangdai.Client.exe",
+          "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+        },
+        {
+          "file": "Jinnangdai.Client.dll",
+          "sha256": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558"
+        },
+        {
+          "file": "Jinnangdai.Common.dll",
+          "sha256": "0F3C4053CB2FE95BE290472C745B6625CB3B477CF5AE4DB0EE1E5D62F9D8516D"
+        },
+        {
+          "file": "Jinnangdai.Core.dll",
+          "sha256": "70C3DBA8CE4750C0FAF77B76118B45A85E3FABBE92CFA4643FE418698ADD57BB"
+        },
+        {
+          "file": "Jinnangdai.Resources.dll",
+          "sha256": "1DA9F5126884AD2477B68B6D2CFFB58712AE8771C12DD65715F825D1581527FA"
+        },
+        {
+          "file": "MRM.dll",
+          "sha256": "AADDC6AB19A666958182717CBD32731B4B68099857CE1A284CAB089B856CBAB7"
+        }
+      ],
+      "buildIdentity": null
+    },
+    {
+      "name": "ui-step3-r3-standard",
+      "files": [
+        {
+          "file": "Jinnangdai.Client.exe",
+          "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+        },
+        {
+          "file": "Jinnangdai.Client.dll",
+          "sha256": "CE2ECD71F5FB9CC8E617BEDDF11100DF4ADCC440863AF8FD0926A2FF8F4A7A9E"
+        },
+        {
+          "file": "Jinnangdai.Common.dll",
+          "sha256": "1976B663B026B45FD9E6458931CD386663365688DC219039342571139A1AEB3B"
+        },
+        {
+          "file": "Jinnangdai.Core.dll",
+          "sha256": "B1A631C106804FD63B26CD1FE9C4A35E9C2918969F1A57C579A2E65EEAA87FCD"
+        },
+        {
+          "file": "Jinnangdai.Resources.dll",
+          "sha256": "129C30C70ED37FD0F69092B445CA71B9F6AC1188168C38B0A4C2A0CECF0766A6"
+        },
+        {
+          "file": "MRM.dll",
+          "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+        }
+      ],
+      "buildIdentity": null
+    }
+  ],
+  "historicalReport": {
+    "path": "docs/ui-update-workflow/STEP4-ROUND3.md",
+    "sha256": "4F2E9F7FF7D839989125BA562EC21CA8126CCDAD60366EA301E460779EA189F7"
+  },
+  "classification": "New supplemental Debug build, retained byte-identical before/after standard Release. Prior report is immutable historical snapshot. Comparison may contain valid bounded feedback/idle observations despite a failed menu assertion; never treat these runs as whole acceptance passes."
+}

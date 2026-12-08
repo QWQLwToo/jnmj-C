@@ -28,8 +28,9 @@ internal static class TrustedUpdateWindowSmoke
     {
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
-            await Task.Delay(120, cancellationToken);
-            return await base.ReadAsync(buffer[..Math.Min(buffer.Length, 4096)], cancellationToken);
+            bool phases = Environment.GetEnvironmentVariable("JND_SUPPLEMENTAL_ACCEPTANCE") == "1";
+            await Task.Delay(phases ? 1000 : 120, cancellationToken);
+            return await base.ReadAsync(buffer[..Math.Min(buffer.Length, phases ? 1024 : 4096)], cancellationToken);
         }
     }
     private sealed class Source(byte[] bytes, string hash) : HttpMessageHandler
@@ -91,6 +92,34 @@ internal static class TrustedUpdateWindowSmoke
                 foreach (string type in new[] { "mousePressed", "mouseReleased" })
                     await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type, x, y, button = "left", clickCount = 1 }));
                 await Task.Delay(100);
+            }
+            if (Environment.GetEnvironmentVariable("JND_SUPPLEMENTAL_ACCEPTANCE") == "1")
+            {
+                var phases = new List<object>();
+                async Task Phase(string name, int seconds)
+                {
+                    File.WriteAllText(Path.Combine(output, "phase.json"), JsonSerializer.Serialize(new { phase = name, at = DateTimeOffset.Now }));
+                    long before = session.Snapshot.DownloadedBytes;
+                    phases.Add(new { at = DateTimeOffset.Now, name, kind = "start", bytes = before, visible = window.AppWindow.IsVisible });
+                    await Task.Delay(TimeSpan.FromSeconds(seconds));
+                    phases.Add(new { at = DateTimeOffset.Now, name, kind = "end", bytes = session.Snapshot.DownloadedBytes, visible = window.AppWindow.IsVisible });
+                    File.WriteAllText(Path.Combine(output, "phases.json"), JsonSerializer.Serialize(phases, new JsonSerializerOptions { WriteIndented = true }));
+                    if (name.Contains("downloading") && session.Snapshot.DownloadedBytes <= before) throw new Exception("Phase did not transfer bytes: " + name);
+                }
+                await Phase("visible-idle", 30);
+                await Click("检查更新"); await Until(() => Task.FromResult(session.Snapshot.Phase == "available"));
+                await Click("下载并校验"); await Until(() => Task.FromResult(session.Snapshot.DownloadedBytes > 0));
+                await Phase("visible-downloading", 30);
+                await Click("隐藏窗口，后台继续"); await Phase("hidden-downloading", 30);
+                ClientUpdateWindows.Show(); await Phase("restored-downloading", 30);
+                Check(source.Downloads == 1 && ReferenceEquals(window, ClientUpdateWindows.Current), "phase probe restores same HWND and one real byte transfer");
+                await Click("取消下载"); await Until(() => Task.FromResult(session.Snapshot.Phase == "cancelled"));
+                Check(!Directory.EnumerateFiles(stage, "*", SearchOption.AllDirectories).Any(), "phase probe cancellation removes partial bytes");
+                await Click("隐藏窗口，后台继续"); await Phase("hidden-cancelled-idle", 30);
+                Check(guard.Installs == 0, "phase probe never invokes installation");
+                await ClientUpdateWindows.ShutdownAsync();
+                checks.Add("UPDATE_WINDOW_PASSED"); File.WriteAllLines(Path.Combine(output, "result.txt"), checks);
+                return;
             }
             await Click("检查更新"); await Until(() => Task.FromResult(session.Snapshot.Phase == "available"));
             await Click("下载并校验"); await Until(() => Task.FromResult(session.Snapshot.DownloadedBytes > 0));

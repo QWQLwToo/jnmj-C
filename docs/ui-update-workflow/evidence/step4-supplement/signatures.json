@@ -1,0 +1,17 @@
+[
+  {
+    "path": "artifacts/ui-step2-before-package/Jinnangdai.Client.exe",
+    "status": "NotSigned",
+    "subject": null
+  },
+  {
+    "path": "artifacts/ui-step3-r3-standard/Jinnangdai.Client.exe",
+    "status": "NotSigned",
+    "subject": null
+  },
+  {
+    "path": "C:/Program Files/dotnet/dotnet.exe",
+    "status": "Valid",
+    "subject": "CN=.NET, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+  }
+]

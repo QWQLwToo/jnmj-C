@@ -1,0 +1,2 @@
+# Raw observations and their recorded SHA-256 values must survive checkout byte for byte.
+* -text whitespace=cr-at-eol,blank-at-eol,blank-at-eof,space-before-tab

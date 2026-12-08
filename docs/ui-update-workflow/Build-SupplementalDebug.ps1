@@ -1,0 +1,15 @@
+param([string]$Name='ui-step4-supplement-debug')
+$ErrorActionPreference='Stop'
+$taskRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+Push-Location $taskRoot
+try {
+    if($Name -notmatch '^ui-step4-supplement-[a-zA-Z0-9_-]+$'){throw 'Dedicated package name required.'}
+    $taskOutput='artifacts/'+$Name
+    if(Test-Path -LiteralPath $taskOutput){throw 'Fresh output required.'}
+    & 'F:/VisualStudio/Enterprise/MSBuild/Current/Bin/amd64/MSBuild.exe' src-csharp/Jinnangdai.Shell/Jinnangdai.Shell.csproj -restore -target:Rebuild -p:Configuration=Debug -p:Platform=x64 -verbosity:minimal -fileLogger ('-fileLoggerParameters:LogFile=artifacts/'+$Name+'-build.log;Verbosity=normal')
+    if($LASTEXITCODE -ne 0){throw 'Diagnostic build failed.'}
+    New-Item -ItemType Directory -Path $taskOutput | Out-Null
+    Copy-Item -Path 'src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0/*' -Destination $taskOutput -Recurse
+    @{at=(Get-Date).ToString('o');configuration='Debug';sources=@('src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs','src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs','src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs') | ForEach-Object {@{path=$_;sha256=(Get-FileHash -LiteralPath $_).Hash}};dllSha256=(Get-FileHash -LiteralPath (Join-Path $taskOutput 'Jinnangdai.Client.dll')).Hash} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $taskOutput 'build-identity.json') -Encoding UTF8
+    Write-Output 'Supplemental Debug diagnostic only; no installer or release.'
+} finally {Pop-Location}

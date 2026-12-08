@@ -1,0 +1,452 @@
+[
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after1/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-after1/identity.json",
+    "sha256": "DC7693505FB2DC49CFA577F83C6C6BF393B9AA9D054C5C0FC378DA4482367FF1"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after1/launch-result.json",
+    "target": "runs/ui-step4-supplement-feedback-after1/launch-result.json",
+    "sha256": "4D14ADA3B1420C0461D1F595E44B7A2ECFA983B011868599AC71773E0F63B08D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after1/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-after1/samples.json",
+    "sha256": "28AAEEAD8C4698FDF0F13A2793E134A290BA1756FBCD62DA4403006A88940EED"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after1/report/system-menu.json",
+    "target": "runs/ui-step4-supplement-feedback-after1/report/system-menu.json",
+    "sha256": "33F845AF555FB5DEE456C2EF1183E107032B6DFB876FEF9FDFFEB63FB7DD153F"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after1/report/driver-result.json",
+    "target": "runs/ui-step4-supplement-feedback-after1/report/driver-result.json",
+    "sha256": "8EA78C2CC54D89C77CE4C9F2E764E28ADD889E3BA542DCC276D174A4C1CD1374"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/identity.json",
+    "sha256": "37E3120EA6F76BC21D20F35DDC22F2EABD32EF12289CC2F687BAAEBE6C8CC4F7"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/launch-result.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/launch-result.json",
+    "sha256": "B17AAD685DB0B5763E21135DF4664A9A2D7920E04D7105276BD6945B0304718D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/samples.json",
+    "sha256": "AEE24F72B4E89E9EB3050757287910E1AC88668DD7B9E28FA070FA933E090988"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/diagnostic-result.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/diagnostic-result.json",
+    "sha256": "1E4973A9D44E176D251BD2BAE65938E48A3401E293F7BF142E2EC59D293CC737"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/report/system-menu.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/report/system-menu.json",
+    "sha256": "A248DDB7F960D274391818878F84B21C25766A4A002FE3D988C48943B52507AA"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/report/menu-input.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/report/menu-input.json",
+    "sha256": "37517E5F3DC66819F61F5A7BB8ACE1921282415F10551D2DEFA5C3EB0985B570"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/report/window-position.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/report/window-position.json",
+    "sha256": "666CA966A7AC5EA757174372EC08AEBAD2A1128BEC3CE11170762B4B1239DF77"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/report/templates.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/report/templates.json",
+    "sha256": "A361E5FDEBED3E9D37220B5A4243C110E4B4DB9BC3BF536BD52A6D89A630E1BC"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/report/feedback.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/report/feedback.json",
+    "sha256": "5800F6588CD0B9C918E08EA917D4481F853388DBD3BB7E33CCC9A027E67660BE"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/report/quiescence.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/report/quiescence.json",
+    "sha256": "6BB2285E42F2C21D4616B36AAA4570D6379260D90209CCEB6F7A3EB32D6B990E"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-after2/report/driver-result.json",
+    "target": "runs/ui-step4-supplement-feedback-after2/report/driver-result.json",
+    "sha256": "CD59B57378E4204990A73F11D7646163438B51E3649D6B75AA0E5D89F8A1007F"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before1/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-before1/identity.json",
+    "sha256": "27D0E559693F5F6BE2208914E4367B8A9AD06142D63FF631EE72D75D3CC243DD"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before1/launch-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before1/launch-result.json",
+    "sha256": "8ADD5CB6BCD083347B113C208D4E1D94599E5945286136CBA8762600E17D9EB5"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before1/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-before1/samples.json",
+    "sha256": "3D0F37CD76C8EA77C1B9C1C16017D61AC788F4B81E32269AA137E132F862A1D8"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before1/diagnostic-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before1/diagnostic-result.json",
+    "sha256": "A969EECB807E7F204C6736DA177C5489FC0A89380CD8986418A966DCEBD380B6"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before1/report/system-menu.json",
+    "target": "runs/ui-step4-supplement-feedback-before1/report/system-menu.json",
+    "sha256": "61CE19F819339D6DD543A36447786D55BCE669C24E3DF83AC9A19CF41ABD89D4"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before1/report/driver-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before1/report/driver-result.json",
+    "sha256": "8EA78C2CC54D89C77CE4C9F2E764E28ADD889E3BA542DCC276D174A4C1CD1374"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before2/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-before2/identity.json",
+    "sha256": "E8CBA7FE4486A44916037EBFA6AA67849F2320139E85E3CE9AB7C1A16006203A"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before2/launch-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before2/launch-result.json",
+    "sha256": "E1B6498B876B95C2FEC1375E16B9C9AA56BD548192FFB401185F5F78CFF16FC4"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before2/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-before2/samples.json",
+    "sha256": "C209A386E5BEA0BBD93DCF1A0585213615D7B5290DF32DE99706C4C90DD646DA"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before2/diagnostic-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before2/diagnostic-result.json",
+    "sha256": "5A4A0A0539F20A6D5C5996F1601911A9BDCF7EF23F203B23C473897B0816521C"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before2/report/system-menu.json",
+    "target": "runs/ui-step4-supplement-feedback-before2/report/system-menu.json",
+    "sha256": "39689ED054818CCB0E1728754D7AD371236C016B63565F21B4753AAA506BDCE3"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before2/report/templates.json",
+    "target": "runs/ui-step4-supplement-feedback-before2/report/templates.json",
+    "sha256": "D041791EF8C929BCFB11B5A4C90492374274B2E826B5449A068EBFEB91C72D60"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before2/report/driver-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before2/report/driver-result.json",
+    "sha256": "623E90F8A215BF22F893BA0CEC3F92BF2A1D37A35D1103DE4259C6C4CACBB082"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before3/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-before3/identity.json",
+    "sha256": "446BA5892D29741250AFC53012840D37F9C7FF57E1E09048E6BEC33E43251110"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before3/launch-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before3/launch-result.json",
+    "sha256": "D9E32D79ADE7B8DF20EADD3FCA67C9ECE277497DB0C2836B0B94985DC4553CF5"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before3/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-before3/samples.json",
+    "sha256": "F13EC211C39B95CEE1687E206C772A9488B01D3C7CB37BCDA6EE7D162C124FDB"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before3/diagnostic-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before3/diagnostic-result.json",
+    "sha256": "F00A1CDCA1315EF0B279F70821064CB6C23AB73EB815AF7D4F103C00DFAECD23"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before3/report/system-menu.json",
+    "target": "runs/ui-step4-supplement-feedback-before3/report/system-menu.json",
+    "sha256": "B55EFFFFF4EA434EEBA1CD3E407F8094D701723E1CB8F131A61050C092EC9559"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before3/report/window-position.json",
+    "target": "runs/ui-step4-supplement-feedback-before3/report/window-position.json",
+    "sha256": "90C46EFD39C6C21C66FC4753C3CA6E4AA745D412EECFA68D156630D8D4360E3A"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before3/report/driver-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before3/report/driver-result.json",
+    "sha256": "F8B1ED48BD59936F9CAD6470FCCA64AE2BFDF06B66AD87563D3F5DE5BF30C7A8"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before4/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-before4/identity.json",
+    "sha256": "179C99B1ACAE6F48ABCE929DEFE8D702B9C15FB05FAEAC6F2DDD74A9D80506FE"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before4/launch-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before4/launch-result.json",
+    "sha256": "1BEE2A80FFED75C87BDBEB6897D07B5FBB45CF602170E5E55D433E9FD96DB85D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before4/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-before4/samples.json",
+    "sha256": "3B0CC15A55BE4F1D5BB70B7F1354328258B15874CF1EAB42BD876BE5F29F640B"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before4/diagnostic-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before4/diagnostic-result.json",
+    "sha256": "47BE3BE1AEDE8BB80D943536841C83CBCFA77312347B1DF5BBEC352A89165D64"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before4/report/window-position.json",
+    "target": "runs/ui-step4-supplement-feedback-before4/report/window-position.json",
+    "sha256": "A4E084DE23ACEA5688AA14918AF3076DC10FC144CEE4D19BACF339ECAD544019"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before4/report/driver-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before4/report/driver-result.json",
+    "sha256": "C2EFABEA96661509380BC3041D21E9BBEFD593F99780AF65BE41772D0E383928"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before4/report/driver-result-initial.json",
+    "target": "runs/ui-step4-supplement-feedback-before4/report/driver-result-initial.json",
+    "sha256": "E8FED3DC06ACFEDC39B972924D66FF9EE8FF4915D64F1ABC1316BCB9E2A1535F"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before5/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-before5/identity.json",
+    "sha256": "AD3B52FDDFACA89C576C0E075AD3F68BDF9D6F34AE10B7759F9D888D54B20F7D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before5/launch-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before5/launch-result.json",
+    "sha256": "987040FA793D08595AB94147DA11BD26F4EE6C0ABF342B35F9CBEBED76606D27"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before5/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-before5/samples.json",
+    "sha256": "881C99EB38069E1DBADF7B91D8C0BD79C130DBEC90B6AAD9B6DFFF5908B23C6F"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before5/report/system-menu.json",
+    "target": "runs/ui-step4-supplement-feedback-before5/report/system-menu.json",
+    "sha256": "4A1612ECE17DE38C360657ADD067A15D2260F30329B1A86C3C8C9D7C8B50C0E0"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before5/report/menu-input.json",
+    "target": "runs/ui-step4-supplement-feedback-before5/report/menu-input.json",
+    "sha256": "37517E5F3DC66819F61F5A7BB8ACE1921282415F10551D2DEFA5C3EB0985B570"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before5/report/window-position.json",
+    "target": "runs/ui-step4-supplement-feedback-before5/report/window-position.json",
+    "sha256": "EA6E114AA9EB78377AB1AC13C009FA3C505E365433DB0DC4199FA97BA259E587"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before5/report/templates.json",
+    "target": "runs/ui-step4-supplement-feedback-before5/report/templates.json",
+    "sha256": "60EC32AB48C85F4E7AAA5E8CDDD6CEB49CAEFBF014A26CEEBB45F9624423FD6C"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before5/report/driver-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before5/report/driver-result.json",
+    "sha256": "2D3620A4DAB0E4EA4F0138390DB6635916EB8734F48D43DDA35F36C40A97FB97"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/identity.json",
+    "sha256": "EF30C6DDB048CE19E3F5CE5E9CF81B60013C06E166400129376139D133140669"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/launch-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/launch-result.json",
+    "sha256": "3AF80FDC283939DFE627A3B1CBA5FACE3F9E17BF973B5D50BC1573D5FE4EEDDC"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/samples.json",
+    "sha256": "790C764E5EA3D618FFA330E8C5536ED6EA7622299A3C470634E085CF0BC2789D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/report/system-menu.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/report/system-menu.json",
+    "sha256": "24693B2B277507140F6EFCB75F1811FC2C824BD94E31C76717511F9090FF4F6E"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/report/menu-input.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/report/menu-input.json",
+    "sha256": "37517E5F3DC66819F61F5A7BB8ACE1921282415F10551D2DEFA5C3EB0985B570"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/report/window-position.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/report/window-position.json",
+    "sha256": "B46FE38402B1FE086FDFAC5F7A910B58412A92855B93B1FAFAA01A6EA95C71C6"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/report/templates.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/report/templates.json",
+    "sha256": "F64A0449C0F890C732C2E4F0C35D9F0D60B58EBBD5FE1800D801C3CE611866D5"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/report/feedback.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/report/feedback.json",
+    "sha256": "E4619D2E4C5C47F82FDED89C99524AC55386B9002A545888566E29731B853126"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/report/quiescence.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/report/quiescence.json",
+    "sha256": "997BA8A4E91F91369E4C2E418CF1FCEE54809A398ADBC6A3D93F4FB215CDBE8C"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before6/report/driver-result.json",
+    "target": "runs/ui-step4-supplement-feedback-before6/report/driver-result.json",
+    "sha256": "CD59B57378E4204990A73F11D7646163438B51E3649D6B75AA0E5D89F8A1007F"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before7/identity.json",
+    "target": "runs/ui-step4-supplement-feedback-before7/identity.json",
+    "sha256": "681C8E2D63B754549241034329CB9E6B2F97E55D82883204C34D0F0C8FDC187A"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before7/samples.json",
+    "target": "runs/ui-step4-supplement-feedback-before7/samples.json",
+    "sha256": "CFA5131F6D7919325C951C770B92B99268155B28DD7431FFBF4E4F8D47F2978D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-feedback-before7/report/window-position.json",
+    "target": "runs/ui-step4-supplement-feedback-before7/report/window-position.json",
+    "sha256": "84BB76CFA0704E9042F1ABA782F272706970AA1BA298A5EFCB694ECA093B8C49"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle1/identity.json",
+    "target": "runs/ui-step4-supplement-lifecycle1/identity.json",
+    "sha256": "E0DAA2678B041EC7244E60ED4E183B91BF1210903E1638E98FD13565688D4918"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle1/launch-result.json",
+    "target": "runs/ui-step4-supplement-lifecycle1/launch-result.json",
+    "sha256": "68336AF146847953CBB906D0F7B11CEF2A78B4EF90BB71067671D5FE8CBE0C68"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle1/samples.json",
+    "target": "runs/ui-step4-supplement-lifecycle1/samples.json",
+    "sha256": "96AE9A9E901C6EF4BEEAEA0EFA71A195D6D3BAF2478C8D69E9F79EF45A4910D5"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle1/report/result.txt",
+    "target": "runs/ui-step4-supplement-lifecycle1/report/result.txt",
+    "sha256": "33673C8A32849AD7FCD057AFCFD5A7FAFE8514B656D24522084A37826DEADD9D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle1/report/checkpoints.txt",
+    "target": "runs/ui-step4-supplement-lifecycle1/report/checkpoints.txt",
+    "sha256": "33673C8A32849AD7FCD057AFCFD5A7FAFE8514B656D24522084A37826DEADD9D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle1/report/supplemental.json",
+    "target": "runs/ui-step4-supplement-lifecycle1/report/supplemental.json",
+    "sha256": "96189AD2340167563B823966329ACFC091277341805E28E28017A690C69B378B"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle2/identity.json",
+    "target": "runs/ui-step4-supplement-lifecycle2/identity.json",
+    "sha256": "A89A979C80D909E1F456A8012A7A5E27FC5F022EE070247742B0E0BA89FFFB3C"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle2/launch-result.json",
+    "target": "runs/ui-step4-supplement-lifecycle2/launch-result.json",
+    "sha256": "4EAD98A77C2B1EB4485889B0A3A866D7DD020AC1410D5BA1D8AFBD7BE6F73AC0"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle2/samples.json",
+    "target": "runs/ui-step4-supplement-lifecycle2/samples.json",
+    "sha256": "0BD0D0E665A3FF948C123DB70095AAFEB18ED7856F08B0D7B5705A53E04CA58E"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle2/report/result.txt",
+    "target": "runs/ui-step4-supplement-lifecycle2/report/result.txt",
+    "sha256": "D12D629E4085E4C8F35E1D3DFE02D2E2B2F3EC185ED5062CED0555C58A1994C9"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle2/report/checkpoints.txt",
+    "target": "runs/ui-step4-supplement-lifecycle2/report/checkpoints.txt",
+    "sha256": "D12D629E4085E4C8F35E1D3DFE02D2E2B2F3EC185ED5062CED0555C58A1994C9"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle2/report/supplemental.json",
+    "target": "runs/ui-step4-supplement-lifecycle2/report/supplemental.json",
+    "sha256": "32730E5B5B39E2D32E341DC8E8778E57D2AC5D2FAEA0057B5B10ED90921F8395"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle3/identity.json",
+    "target": "runs/ui-step4-supplement-lifecycle3/identity.json",
+    "sha256": "ACBBEDF1761EC6A35876922095818ECEB76836A85492D28BC2716A45578875C6"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle3/launch-result.json",
+    "target": "runs/ui-step4-supplement-lifecycle3/launch-result.json",
+    "sha256": "1B7C39881A591FBC1345A18ED1A0CFE4D5FC21601F0B48161EE1241165223669"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle3/samples.json",
+    "target": "runs/ui-step4-supplement-lifecycle3/samples.json",
+    "sha256": "D544D825D0BA343803B94F34B12057A0BC687CD3EE135BD438BA32F238DE5F4D"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle3/report/result.txt",
+    "target": "runs/ui-step4-supplement-lifecycle3/report/result.txt",
+    "sha256": "AD2FB33E80BF053B5F01D3FA27BC9B5F97D61F41289B2549A21FFCBF0DC38D2A"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle3/report/checkpoints.txt",
+    "target": "runs/ui-step4-supplement-lifecycle3/report/checkpoints.txt",
+    "sha256": "AD2FB33E80BF053B5F01D3FA27BC9B5F97D61F41289B2549A21FFCBF0DC38D2A"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-lifecycle3/report/supplemental.json",
+    "target": "runs/ui-step4-supplement-lifecycle3/report/supplemental.json",
+    "sha256": "380B17307D98953AB3BBA6A6125F8A820C083ECECC9CC045FE6A2B518916E69C"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-update1/identity.json",
+    "target": "runs/ui-step4-supplement-update1/identity.json",
+    "sha256": "E1E8620C7E9C0528758E788675C4174E8E64AD98DF3EC9F2C2807BFC2BF871E5"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-update1/launch-result.json",
+    "target": "runs/ui-step4-supplement-update1/launch-result.json",
+    "sha256": "EC49094D9004AB2AFACE569B08A029F74AD30922757B56D9BD7376C4476DB964"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-update1/samples.json",
+    "target": "runs/ui-step4-supplement-update1/samples.json",
+    "sha256": "039447B83C4CD2E6B1979F0053556246CBD60DE69945E6902D13287E27381741"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-update1/report/result.txt",
+    "target": "runs/ui-step4-supplement-update1/report/result.txt",
+    "sha256": "80F074E8CD23851D661C57EF8358E9954343F0D84CA8846AD5BCAECC11B72BD1"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-update1/report/checkpoints.txt",
+    "target": "runs/ui-step4-supplement-update1/report/checkpoints.txt",
+    "sha256": "EF489576A9C30EFC84BE1D08DDC49163478811CE61A110A8FDA1AF46421652BB"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-update1/report/phases.json",
+    "target": "runs/ui-step4-supplement-update1/report/phases.json",
+    "sha256": "8A5BEC1CA0443009FA6103AB9065ACDB0D9DA1447939F2E6A67E63B1BB149459"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-matrix.json",
+    "target": "matrix.json",
+    "sha256": "2CFC9E1325FD1F9A3C1D25783A8351E8D8727690CB3D82314E40118D2B280718"
+  },
+  {
+    "source": "artifacts/ui-step4-supplement-followup.json",
+    "target": "followup.json",
+    "sha256": "43F243015BD517966040DA52A8FA1744DBF7A7E12E3921C2FAB2166AC90EB59D"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "shown": true,
+  "closedByEscape": false,
+  "flags": 12,
+  "menuOwner": 5246690,
+  "hwnd": 5246690,
+  "input": "OS SendInput Alt+Space then Escape; foreground GUI_INMENUMODE observation"
+}

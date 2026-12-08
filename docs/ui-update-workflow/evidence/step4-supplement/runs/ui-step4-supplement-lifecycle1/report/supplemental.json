@@ -1,0 +1,116 @@
+[
+  {
+    "at": "2026-12-08T18:52:43.1576896+08:00",
+    "phase": "baseline-idle",
+    "data": {
+      "seconds": 30,
+      "mainHwnd": 35589894
+    }
+  },
+  {
+    "at": "2026-12-08T18:53:13.734954+08:00",
+    "phase": "natural-prepare-expiry",
+    "data": {
+      "seconds": 25,
+      "configuredSeconds": 20
+    }
+  },
+  {
+    "at": "2026-12-08T18:53:38.7380019+08:00",
+    "phase": "cycles",
+    "data": {
+      "count": 50
+    }
+  },
+  {
+    "at": "2026-12-08T18:53:40.1291881+08:00",
+    "phase": "cycle",
+    "data": {
+      "cycle": 1,
+      "section": "\u5E38\u89C4\u4E0E\u542F\u52A8",
+      "hwnd": 13569270,
+      "elapsedMs": 1389.155,
+      "closed": true,
+      "surfaceReleased": true,
+      "input": "CDP key Enter/Tab; DOM click through production bridge; not physical OS keys",
+      "inventory": {
+        "controls": [
+          {
+            "disabled": false,
+            "label": "\u6700\u5C0F\u5316\u7A97\u53E3",
+            "role": "BUTTON",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u6700\u5927\u5316\u7A97\u53E3",
+            "role": "BUTTON",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u5173\u95ED\u7A97\u53E3",
+            "role": "BUTTON",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u5C55\u5F00\u6216\u6536\u8D77\u8BBE\u7F6E\u5206\u7C7B",
+            "role": "BUTTON",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u641C\u7D22\u8BBE\u7F6E",
+            "role": "INPUT",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u6E05\u9664\u8BBE\u7F6E\u641C\u7D22",
+            "role": "BUTTON",
+            "tabIndex": -1
+          },
+          {
+            "disabled": false,
+            "label": "\u6253\u5F00\u5916\u89C2\u8BBE\u7F6E",
+            "role": "BUTTON",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u6062\u590D\u4E0A\u6B21\u6253\u5F00\u7684\u8D26\u53F7",
+            "role": "switch",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u5173\u95ED\u7A97\u53E3\u524D\u786E\u8BA4",
+            "role": "switch",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u65B0\u6807\u7B7E\u9875\u9ED8\u8BA4\u9759\u97F3",
+            "role": "switch",
+            "tabIndex": 0
+          },
+          {
+            "disabled": true,
+            "label": "\u91CD\u8BD5\u4FDD\u5B58",
+            "role": "BUTTON",
+            "tabIndex": 0
+          },
+          {
+            "disabled": false,
+            "label": "\u8FD0\u884C\u7EC8\u7AEF",
+            "role": "BUTTON",
+            "tabIndex": 0
+          }
+        ],
+        "focus": "BUTTON",
+        "focusLabel": "\u5C55\u5F00\u6216\u6536\u8D77\u8BBE\u7F6E\u5206\u7C7B"
+      }
+    }
+  }
+]
