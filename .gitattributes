@@ -13,3 +13,5 @@
 /docs/ui-update-workflow/test-step3-round5-icons.cjs -text
 /docs/ui-update-workflow/Run-Step3Round5Closeout.ps1 -text
 /docs/ui-update-workflow/step3-round5-scenes.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Keep this round's copied native evidence byte-exact as well.
+/docs/ui-update-workflow/evidence/step3-round6/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

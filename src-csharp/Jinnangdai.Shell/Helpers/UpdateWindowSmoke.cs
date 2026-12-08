@@ -198,6 +198,7 @@ internal static class UpdateWindowSmoke
                 firstMain.Activate(); lastMain.Activate();
                 await firstMain.UpdateSmokeDock.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30));
                 await lastMain.UpdateSmokeDock.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30));
+                var topActivationRecords = new List<object>();
                 for (int i = 0; i < 3; i++)
                 {
                     var owner = i % 2 == 0 ? firstMain : lastMain;
@@ -208,7 +209,17 @@ internal static class UpdateWindowSmoke
                     var menu = owner.UpdateSmokeMenu!;
                     await Task.Delay(250); // Let the actual popup's entering transform settle before pointer coordinates.
                     Check(await menu.Surface.Core!.ExecuteScriptAsync("document.body.innerText.includes('客户端更新窗口')") == "true", "actual top menu contains update entry " + i);
+                    // CDP input alone does not establish an OS foreground source.
+                    // Prepare the actual popup before input, never after the command.
+                    await SystemMenuSmoke.PrepareForegroundAsync(menu.ActivationSource);
+                    nint foregroundBeforeClick = GetForegroundWindow();
+                    Check(foregroundBeforeClick == menu.Handle, "actual top menu is foreground before input " + i);
                     await ClickCore(menu.Surface.Core!, "客户端更新窗口", "[role=menuitem]");
+                    nint foregroundAfterClick = GetForegroundWindow();
+                    topActivationRecords.Add(new { repeat = i, mainHwnd = WinRT.Interop.WindowNative.GetWindowHandle(owner).ToInt64(),
+                        menuHwnd = menu.Handle.ToInt64(), updateHwnd = handle.ToInt64(),
+                        foregroundBeforeClick = foregroundBeforeClick.ToInt64(), foregroundAfterClick = foregroundAfterClick.ToInt64() });
+                    File.WriteAllText(Path.Combine(output, "top-activation.json"), JsonSerializer.Serialize(topActivationRecords, new JsonSerializerOptions { WriteIndented = true }));
                     await Until(() => window.AppWindow.IsVisible && GetForegroundWindow() == handle);
                     Check(ReferenceEquals(window, ClientUpdateWindows.Current) && backend.Downloads == 1,
                         "actual top entry across main owners restores same HWND and worker " + i);

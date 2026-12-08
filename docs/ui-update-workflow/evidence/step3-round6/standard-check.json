@@ -1,0 +1,12 @@
+{
+  "package": "artifacts/ui-step3-r6-standard",
+  "sha256": "762581F12D76959C17496BDAED2CB33B2833A1564CBF287521C2821F5996B919",
+  "diagnosticTypesAbsent": {
+    "UpdateWindowSmoke": true,
+    "TrustedUpdateWindowSmoke": true,
+    "HeroNativeSmoke": true,
+    "HeroSettingsSmoke": true
+  },
+  "productionFixtureHtmlAbsent": true,
+  "scope": "Clean local Release build only. Byte-name scan is not exhaustive IL certification; no launch, performance or installation acceptance."
+}

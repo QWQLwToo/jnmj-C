@@ -35,6 +35,9 @@ internal sealed class HeroOverlayWindow : IDisposable
     internal bool AcceptsPageChange => _interactive && !_disposed && !_closing;
     internal bool IsShown => _shown && !_disposed;
     internal nint Handle => WinRT.Interop.WindowNative.GetWindowHandle(_window);
+    // A menu command originates in this tool window, not its main-window owner.
+    // Pass the actual source so a foreground-only transfer can remain scoped.
+    internal Window ActivationSource => _window;
     internal static void Prepare(Window owner)
     {
         if (IdleHosts.TryGetValue(owner, out _)) return;

@@ -23,6 +23,7 @@ try {
         'src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/ClientUpdateWindows.cs',
         'src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroUI.cs',
+        'src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml.cs',
         'src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs',
         'src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs',
         'src-ui/src/Update.tsx',
