@@ -41,19 +41,25 @@ internal sealed class ClientUpdateWindow : Window
         _dock = new(this, HideProgress, QueueRefresh);
         AppWindow.Closing += OnClosing;
         Closed += OnClosed;
+#if DEBUG || UPDATE_WINDOW_SMOKE
+        Activated += (_, args) => UpdateActivationTrace.Record("update.activated", this, detail: args.WindowActivationState.ToString());
+#endif
         _session.Changed += QueueRefresh;
         SettingsService.Instance.SettingsChanged += OnSettingsChanged;
         LoadSurface();
     }
     internal void ShowProgress(Window? activationSource = null)
     {
+        UpdateActivationTrace.Record("update.show.before", this, activationSource, $"closed={_closed}");
         if (_closed) return;
         nint source = activationSource == null ? 0 : WinRT.Interop.WindowNative.GetWindowHandle(activationSource);
         bool transferForeground = source != 0 && GetForegroundWindow() == source;
+        UpdateActivationTrace.Record("update.show.source-decision", this, activationSource, $"transfer={transferForeground}");
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
         _presentation++;
         _visible = true;
         AppWindow.IsShownInSwitchers = true; Activate();
+        UpdateActivationTrace.Record("update.show.after-activate", this, activationSource);
         if (transferForeground)
         {
             nint target = WinRT.Interop.WindowNative.GetWindowHandle(this);
@@ -61,15 +67,18 @@ internal sealed class ClientUpdateWindow : Window
             SetForegroundWindow(target);
         }
         Publish();
+        UpdateActivationTrace.Record("update.show.after", this, activationSource);
     }
     internal void HideProgress()
     {
+        UpdateActivationTrace.Record("update.hide.before", this);
         if (_closed) return;
         // No session cancellation, disposal or subscription changes here.
         _visible = false; AppWindow.Hide(); AppWindow.IsShownInSwitchers = false;
+        UpdateActivationTrace.Record("update.hide.after", this);
     }
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
-    { if (!_exit) { args.Cancel = true; HideProgress(); } }
+    { UpdateActivationTrace.Record("update.closing", this, detail: $"exit={_exit}"); if (!_exit) { args.Cancel = true; HideProgress(); } }
     private void OnSettingsChanged(ShellSettings settings) => QueueRefresh();
     private void QueueRefresh()
     {

@@ -23,6 +23,7 @@ internal static class ClientUpdateWindows
 #endif
     internal static void Show(Microsoft.UI.Xaml.Window? activationSource = null)
     {
+        UpdateActivationTrace.Record("update.owner.show", _window, activationSource, $"stopping={_stopping}");
         if (_stopping) return;
         _window ??= new ClientUpdateWindow(Session);
         _window.ShowProgress(activationSource);

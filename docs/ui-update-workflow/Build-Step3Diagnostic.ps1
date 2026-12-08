@@ -17,6 +17,7 @@ try {
     Copy-Item -Path 'src-csharp/Jinnangdai.Launcher/bin/x64/Release/net8.0-windows10.0.19041.0/*' -Destination $taskOutput -Recurse -Force
     [ordered]@{at=(Get-Date).ToString('o');head=(& git rev-parse HEAD);configuration='Release';windowFixture=[bool]$WindowFixture;clientSha256=(Get-FileHash -LiteralPath (Join-Path $taskOutput 'Jinnangdai.Client.dll')).Hash;launcherSha256=(Get-FileHash -LiteralPath (Join-Path $taskOutput 'Jinnangdai.exe')).Hash;sources=@(
         'src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs',
+        'src-csharp/Jinnangdai.Shell/Helpers/UpdateActivationTrace.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/SystemMenuSmoke.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs',

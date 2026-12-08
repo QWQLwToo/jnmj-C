@@ -269,7 +269,11 @@ public sealed partial class MainWindow
             {
                 if (!command.IsEnabled && command.Text.StartsWith("──", StringComparison.Ordinal)) { group = command.Text.Trim('─', ' '); continue; }
                 items.Add(new(key, command.Text, selected: command.Icon is FontIcon { Glyph: "\uE73E" }, group: group, disabled: !command.IsEnabled, icon: (command.Icon as FontIcon)?.Glyph));
-                actions[key] = () => { if (command.IsEnabled && new MenuFlyoutItemAutomationPeer(command).GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke) invoke.Invoke(); };
+                actions[key] = () => {
+                    UpdateActivationTrace.Record("menu.command.invoke.before", this, _heroOverlay?.ActivationSource, key);
+                    if (command.IsEnabled && new MenuFlyoutItemAutomationPeer(command).GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke) invoke.Invoke();
+                    UpdateActivationTrace.Record("menu.command.invoke.after", this, _heroOverlay?.ActivationSource, key);
+                };
             }
             else if (item is MenuFlyoutSubItem submenu)
             {

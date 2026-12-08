@@ -108,8 +108,10 @@ internal static class UpdateWindowSmoke
                 lastClickedCore = core; lastClickedText = text; lastClickedSelector = selector; lastClickedPoint = point;
                 using var document = JsonDocument.Parse(point);
                 double x = document.RootElement.GetProperty("x").GetDouble(), y = document.RootElement.GetProperty("y").GetDouble();
+                if (text == "客户端更新窗口") UpdateActivationTrace.Record("input.update-entry.before");
                 await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mousePressed", x, y, button = "left", clickCount = 1 }));
                 await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mouseReleased", x, y, button = "left", clickCount = 1 }));
+                if (text == "客户端更新窗口") UpdateActivationTrace.Record("input.update-entry.after");
                 await Task.Delay(80);
             }
             async Task Click(string text)
@@ -209,9 +211,25 @@ internal static class UpdateWindowSmoke
                     var menu = owner.UpdateSmokeMenu!;
                     await Task.Delay(250); // Let the actual popup's entering transform settle before pointer coordinates.
                     Check(await menu.Surface.Core!.ExecuteScriptAsync("document.body.innerText.includes('客户端更新窗口')") == "true", "actual top menu contains update entry " + i);
+                    void RequireInteractiveMenu(string stage)
+                    {
+                        bool interactive = menu.AcceptsPageChange && menu.IsShown;
+                        UpdateActivationTrace.Record("input.update-entry.precondition", menu.ActivationSource, owner,
+                            $"stage={stage};interactive={interactive}");
+                        File.WriteAllText(Path.Combine(output, "top-precondition.json"), JsonSerializer.Serialize(new {
+                            repeat = i, stage, interactive, menuHwnd = menu.Handle.ToInt64(),
+                            foreground = GetForegroundWindow().ToInt64()
+                        }));
+                        Check(interactive, "top menu remains interactive before input (" + stage + ") " + i);
+                    }
+                    // A deactivated popup may already be animating out. Never
+                    // reactivate it and then mistake a click on closing DOM for
+                    // a delivered command. Fail setup explicitly; no retry.
+                    RequireInteractiveMenu("before-foreground-setup");
                     // CDP input alone does not establish an OS foreground source.
                     // Prepare the actual popup before input, never after the command.
                     await SystemMenuSmoke.PrepareForegroundAsync(menu.ActivationSource);
+                    RequireInteractiveMenu("after-foreground-setup");
                     nint foregroundBeforeClick = GetForegroundWindow();
                     Check(foregroundBeforeClick == menu.Handle, "actual top menu is foreground before input " + i);
                     await ClickCore(menu.Surface.Core!, "客户端更新窗口", "[role=menuitem]");

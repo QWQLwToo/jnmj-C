@@ -17,3 +17,11 @@
 /docs/ui-update-workflow/step3-round5-scenes.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # Keep this round's copied native evidence byte-exact as well.
 /docs/ui-update-workflow/evidence/step3-round6/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Preserve round-7 raw evidence and the exact source bytes used for its builds.
+/docs/ui-update-workflow/evidence/step3-round7/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/ui-update-workflow/collect-step3-round7.cjs -text
+/docs/ui-update-workflow/Build-Step3Diagnostic.ps1 -text
+/src-csharp/Jinnangdai.Shell/Helpers/UpdateActivationTrace.cs -text whitespace=cr-at-eol
+/src-csharp/Jinnangdai.Shell/Helpers/ClientUpdateWindows.cs -text
+/src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs -text whitespace=cr-at-eol
+/src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs -text

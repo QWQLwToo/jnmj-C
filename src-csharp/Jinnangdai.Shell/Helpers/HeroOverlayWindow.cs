@@ -102,6 +102,7 @@ internal sealed class HeroOverlayWindow : IDisposable
     }
     private async void Dismiss(bool returnFocus)
     {
+        UpdateActivationTrace.Record("menu.dismiss.request", _window, _owner, $"disposed={_disposed};closing={_closing};returnFocus={returnFocus}");
         if (_disposed || _closing) return;
         _closing = true; _returnFocus = returnFocus;
         if (_shown && _interactive && SettingsService.Instance.Current.UiAnimationsEnabled)
@@ -114,6 +115,7 @@ internal sealed class HeroOverlayWindow : IDisposable
     private void FinishDismissal()
     {
         if (_disposed) return;
+        UpdateActivationTrace.Record("menu.dismiss.finish", _window, _owner);
         bool focus = _returnFocus && _owner.AppWindow.IsVisible;
         Dispose();
         if (focus) { _owner.Activate(); _focusReturned?.Invoke(); }
@@ -127,6 +129,8 @@ internal sealed class HeroOverlayWindow : IDisposable
     private void OnMessage(JsonElement message)
     {
         if (_disposed || !message.TryGetProperty("action", out var value)) return;
+        if (value.GetString() is "overlay.choose" or "overlay.close")
+            UpdateActivationTrace.Record("menu.message.received", _window, _owner, $"action={value.GetString()};closing={_closing}");
         if (value.GetString() == "ready") { Publish(); return; }
         // A delayed animation, close or click from the previous lease cannot
         // resize, dismiss or execute a command in the next popup.
@@ -152,7 +156,9 @@ internal sealed class HeroOverlayWindow : IDisposable
                 if (message.TryGetProperty("key", out var key) && key.ValueKind == JsonValueKind.String)
                 {
                     string revisionBeforeChoice = _revision;
+                    UpdateActivationTrace.Record("menu.choose.received", _window, _owner, key.GetString());
                     _choose(key.GetString()!);
+                    UpdateActivationTrace.Record("menu.choose.returned", _window, _owner);
                     if (_revision == revisionBeforeChoice)
                         Dismiss(message.TryGetProperty("keyboard", out var keyboard) && keyboard.ValueKind == JsonValueKind.True);
                 }
@@ -222,6 +228,7 @@ internal sealed class HeroOverlayWindow : IDisposable
     public void Dispose()
     {
         if (_disposed) return; _disposed = true; _shown = false;
+        UpdateActivationTrace.Record("menu.dispose.before", _window, _owner);
         _owner.AppWindow.Changed -= OnOwnerChanged;
         _host.Detach(this);
         if (!_bottomEnd && !_host.Disposed && _owner.AppWindow.IsVisible)
@@ -231,6 +238,7 @@ internal sealed class HeroOverlayWindow : IDisposable
         }
         else _host.Dispose();
         _closed();
+        UpdateActivationTrace.Record("menu.dispose.after", _window, _owner);
     }
     private sealed class Host : IDisposable
     {
@@ -275,7 +283,9 @@ internal sealed class HeroOverlayWindow : IDisposable
         internal void Detach(HeroOverlayWindow current)
         {
             if (_current != current) return;
+            UpdateActivationTrace.Record("menu.detach.before", Window, _owner);
             _current = null; Conceal(); Window.AppWindow.Hide();
+            UpdateActivationTrace.Record("menu.detach.after", Window, _owner);
             if (Ready) Surface.Post(new { type = "state", overlay = (object?)null, toast = (object?)null });
         }
         private void Conceal()
@@ -285,6 +295,8 @@ internal sealed class HeroOverlayWindow : IDisposable
         }
         private void OnMessage(JsonElement message)
         {
+            if (message.TryGetProperty("action", out var traceAction) && traceAction.GetString() is "overlay.choose" or "overlay.close")
+                UpdateActivationTrace.Record("menu.host.message", Window, _owner, $"action={traceAction.GetString()};attached={_current != null}");
             if (message.TryGetProperty("action", out var action) && action.GetString() == "ready")
             {
                 Ready = true;
@@ -293,7 +305,10 @@ internal sealed class HeroOverlayWindow : IDisposable
             _current?.OnMessage(message);
         }
         private void OnActivated(object sender, WindowActivatedEventArgs args)
-        { if (_current is { Interactive: true, IsShown: true } && args.WindowActivationState == WindowActivationState.Deactivated) _current.Dismiss(false); }
+        {
+            UpdateActivationTrace.Record("menu.activated", Window, _owner, args.WindowActivationState.ToString());
+            if (_current is { Interactive: true, IsShown: true } && args.WindowActivationState == WindowActivationState.Deactivated) _current.Dismiss(false);
+        }
         private void OnOwnerClosed(object sender, WindowEventArgs args) { _current?.Dispose(); Dispose(); }
         internal void KeepPrepared() { _keepPrepared = true; _expiry.Stop(); }
         internal void StartExpiry() { if (!_keepPrepared) _expiry.Start(); }
