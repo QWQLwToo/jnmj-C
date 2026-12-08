@@ -1,0 +1,101 @@
+[
+  {
+    "name": "ui-step2-step4-r2-debug",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "A0B0A0B07F82208AA9F00CF801E88ABB7E1032AD5EF8414977F0B57F047FD49A"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "7071F688B6CAC51ECC4711BC8E7FDE26173562418190E1599B5FD4EAB23859D1"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "BDC3F984FF8F0A878ED742B1708A5CE4B9B94DFF1BBD0A3361B9D9EF0ADFC6A0"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "6A99F1CBD3B42E953B85DA72BAE43EC635B083C7708AB27BB567B6373BE60C04"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  },
+  {
+    "name": "ui-step3-r3-fixture",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "C9798C9580E3FFF3E5AD09A221649E5AB4FA4C113251C5B452E37168D859798F"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "1976B663B026B45FD9E6458931CD386663365688DC219039342571139A1AEB3B"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "B1A631C106804FD63B26CD1FE9C4A35E9C2918969F1A57C579A2E65EEAA87FCD"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "FC7683E594F3E34CBAEC7D6D6B9E4BA69FC7B08A2694838D645D37DB367A7123"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  },
+  {
+    "name": "ui-step3-r3-standard",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "CE2ECD71F5FB9CC8E617BEDDF11100DF4ADCC440863AF8FD0926A2FF8F4A7A9E"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "1976B663B026B45FD9E6458931CD386663365688DC219039342571139A1AEB3B"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "B1A631C106804FD63B26CD1FE9C4A35E9C2918969F1A57C579A2E65EEAA87FCD"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "129C30C70ED37FD0F69092B445CA71B9F6AC1188168C38B0A4C2A0CECF0766A6"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  }
+]

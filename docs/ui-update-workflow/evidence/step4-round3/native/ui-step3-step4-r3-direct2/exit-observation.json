@@ -1,0 +1,13 @@
+﻿{
+    "source":  "external-after-WaitForExit",
+    "launcherExited":  true,
+    "exitCode":  0,
+    "terminalPresent":  true,
+    "clientPid":  51596,
+    "clientExited":  true,
+    "updateHwnd":  7081172,
+    "updateHwndExists":  false,
+    "updateHwndOwnerPid":  0,
+    "postCdpContinuationResumed":  false,
+    "terminalValid":  true
+}

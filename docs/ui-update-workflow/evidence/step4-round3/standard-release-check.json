@@ -1,0 +1,14 @@
+{
+  "package": "artifacts/ui-step3-r3-standard",
+  "freshBuildThisStep": false,
+  "types": {
+    "UpdateWindowSmoke": true,
+    "TrustedUpdateWindowSmoke": true,
+    "HeroNativeSmoke": true,
+    "HeroSettingsSmoke": true,
+    "ObserveTerminal": true
+  },
+  "devHtmlAbsent": true,
+  "productionDiff": "",
+  "scope": "Name scan and source comparison, not exhaustive IL/security certification. Newest standard handoff retained, not old r2 package or signed installer."
+}
