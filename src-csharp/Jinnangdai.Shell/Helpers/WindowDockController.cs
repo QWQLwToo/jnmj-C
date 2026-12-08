@@ -4,6 +4,8 @@ using Jinnangdai.Common.Diagnostics;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 
 namespace Jinnangdai.Shell.Helpers;
 
@@ -17,6 +19,7 @@ internal sealed class WindowDockController : IDisposable
     private bool _maximized;
     private bool _systemMenuOpen;
     private nint _systemMenuFocus;
+    private WeakReference<Control>? _systemMenuControl;
     private DispatcherTimer? _focusRestoreTimer;
     private int _focusRestoreAttempts;
     private InputNonClientPointerSource? _captionSource;
@@ -53,8 +56,6 @@ internal sealed class WindowDockController : IDisposable
     private void OnActivated(object sender, WindowActivatedEventArgs args)
     {
         Active = args.WindowActivationState != WindowActivationState.Deactivated;
-        if (Active && _systemMenuFocus != 0 && IsWindow(_systemMenuFocus))
-        { SetFocus(_systemMenuFocus); _systemMenuFocus = 0; }
         _changed();
     }
 
@@ -132,6 +133,12 @@ internal sealed class WindowDockController : IDisposable
             (uint)lParam == 0x20 && !_systemMenuOpen)
         {
             nint previousFocus = GetFocus();
+            // Native XAML controls share an island HWND. Restoring only the HWND
+            // cannot restore the particular button/input within that island.
+            // WebView retains its own DOM target; do not replace it with a XAML
+            // control focus operation after returning from the menu.
+            var previousControl = (_window.Content as FrameworkElement)?.XamlRoot is { } xamlRoot
+                ? FocusManager.GetFocusedElement(xamlRoot) as Control : null;
             uint command = 0;
             _systemMenuOpen = true;
             try
@@ -146,10 +153,10 @@ internal sealed class WindowDockController : IDisposable
                 _systemMenuOpen = false;
                 // Restore after the current SC_KEYMENU dispatch fully unwinds;
                 // setting focus inside TrackPopupMenu's teardown is overwritten.
-                if (command == 0 && previousFocus != 0 && IsWindow(previousFocus))
+                if (command == 0 && previousFocus != 0 && IsWindow(previousFocus) && GetForegroundWindow() == hwnd)
                 {
                     _systemMenuFocus = previousFocus;
-                    SetForegroundWindow(hwnd);
+                    _systemMenuControl = previousControl == null ? null : new(previousControl);
                     _focusRestoreTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
                     _focusRestoreTimer.Tick -= OnFocusRestore;
                     _focusRestoreTimer.Tick += OnFocusRestore;
@@ -163,18 +170,27 @@ internal sealed class WindowDockController : IDisposable
     }
     private void OnFocusRestore(object? sender, object args)
     {
-        if (_systemMenuFocus == 0 || !IsWindow(_systemMenuFocus))
-        { _focusRestoreTimer?.Stop(); _systemMenuFocus = 0; return; }
-        SetForegroundWindow(_handle);
+        // Never steal focus back after the user has activated another window.
+        if (_systemMenuFocus == 0 || !IsWindow(_systemMenuFocus) || GetForegroundWindow() != _handle)
+        { StopFocusRestore(); return; }
         SetFocus(_systemMenuFocus);
-        SendMessage(_systemMenuFocus, 0x0007, 0, 0);
-        if (GetFocus() == _systemMenuFocus)
-        { _focusRestoreTimer?.Stop(); _systemMenuFocus = 0; return; }
+        bool restored = GetFocus() == _systemMenuFocus;
+        if (_systemMenuControl?.TryGetTarget(out var control) == true)
+        {
+            if (!control.IsLoaded || control.XamlRoot != (_window.Content as FrameworkElement)?.XamlRoot)
+            { StopFocusRestore(); return; }
+            control.Focus(FocusState.Keyboard);
+            restored = ReferenceEquals(FocusManager.GetFocusedElement(control.XamlRoot), control);
+        }
+        if (restored) { StopFocusRestore(); return; }
         if (++_focusRestoreAttempts >= 10)
-        { _focusRestoreTimer?.Stop(); _systemMenuFocus = 0; }
+            StopFocusRestore();
     }
+    private void StopFocusRestore()
+    { _focusRestoreTimer?.Stop(); _systemMenuFocus = 0; _systemMenuControl = null; }
     public void Dispose()
     {
+        StopFocusRestore();
         RemoveWindowSubclass(_handle, _subclass, 1);
         if (_focusRestoreTimer != null)
         { _focusRestoreTimer.Stop(); _focusRestoreTimer.Tick -= OnFocusRestore; _focusRestoreTimer = null; }
@@ -193,10 +209,9 @@ internal sealed class WindowDockController : IDisposable
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern nint GetFocus();
     [DllImport("user32.dll")] private static extern nint SetFocus(nint hwnd);
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool PostMessage(nint hwnd, uint message, nint wParam, nint lParam);
-    [DllImport("user32.dll")] private static extern nint SendMessage(nint hwnd, uint message, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern nint GetSystemMenu(nint hwnd, bool revert);
     [DllImport("user32.dll")] private static extern uint TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint hwnd, nint rect);
     [DllImport("comctl32.dll", SetLastError = true)] private static extern bool SetWindowSubclass(nint hwnd, SubclassProcedure procedure, nuint id, nint data);

@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || UPDATE_WINDOW_SMOKE
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -28,18 +28,32 @@ internal static class SystemMenuSmoke
         main.SetSmokeTabs(2);
         try
         {
-            await Check(main, "main");
+            await CheckAsync(main, "main", data, output);
             using (var settings = new ClosingWindow<SettingsWindow>(new SettingsWindow(), window => window.CloseFromOwner()))
-                await Check(settings.Value, "settings");
+                await CheckAsync(settings.Value, "settings", data, output);
             using (var update = new ClosingWindow<ClientUpdateWindow>(new(new(new UnusedBackend())), window => window.CloseForExit()))
             {
                 update.Value.ShowProgress();
-                await Check(update.Value, "update");
+                await CheckAsync(update.Value, "update", data, output);
             }
         }
         finally { main.Close(); }
+    }
 
-        async Task Check(Window window, string surface)
+    // Reuse the existing HWND and session while a controlled download is active.
+    // Does not create a second update owner, stop work, or install anything.
+    internal static Task VerifyExistingAsync(Window window, string surface, string output)
+        => CheckAsync(window, surface, new List<object>(), output);
+
+    // Diagnostic setup only: subsequent reopen assertions still use production
+    // Show/Activate and actual main/settings entries, with no forced focus.
+    internal static Task PrepareForegroundAsync(Window window)
+    {
+        nint hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        return Task.Run(() => FocusTarget(hwnd));
+    }
+
+    private static async Task CheckAsync(Window window, string surface, List<object> data, string output)
         {
             var root = (Grid)window.Content;
             var web = root.Children.OfType<HeroWebSurface>().Single();
@@ -85,21 +99,21 @@ internal static class SystemMenuSmoke
                         if (await web.Core.ExecuteScriptAsync(domFocus) != "true")
                             throw new InvalidOperationException("WebView focus setup failed: " + surface);
                     }
+                    await web.Core!.ExecuteScriptAsync("window.__menuKeys=[];if(!window.__menuKeyProbe){window.__menuKeyProbe=e=>window.__menuKeys.push({type:e.type,key:e.key,repeat:e.repeat});window.addEventListener('keydown',window.__menuKeyProbe,true);window.addEventListener('keyup',window.__menuKeyProbe,true);}");
                     var observation = await Task.Run(() => Observe(hwnd));
                     bool focusRestored = path == "native"
                         ? ReferenceEquals(FocusManager.GetFocusedElement(root.XamlRoot), native)
                         : await web.Core!.ExecuteScriptAsync(domFocus) == "true";
-                    data.Add(new { surface, path, repeat = i, dpi = GetDpiForWindow(hwnd), observation, focusRestored });
+                    string domKeys = await web.Core.ExecuteScriptAsync("window.__menuKeys");
+                    data.Add(new { surface, path, repeat = i, dpi = GetDpiForWindow(hwnd), observation, focusRestored, windowVisible = window.AppWindow.IsVisible, domKeys });
                     File.WriteAllText(Path.Combine(output, "system-menu-paths.json"), JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
-                    if (!observation.Closed || !focusRestored ||
+                    if (!observation.Closed || !focusRestored || observation.ForegroundAfter != hwnd.ToInt64() ||
                         path == "webview" && observation.BeforeFocus != observation.AfterFocus)
                         throw new InvalidOperationException($"System menu or focus failed: {surface}/{path}/{i}");
                 }
             }
             root.Children.Remove(native);
         }
-    }
-
     private sealed class ClosingWindow<T>(T value, Action<T> close) : IDisposable where T : Window
     {
         internal T Value { get; } = value;
@@ -107,7 +121,7 @@ internal static class SystemMenuSmoke
     }
 
     private sealed record Observation(long Hwnd, uint OpenKeys, uint OpenFlags, long MenuOwner, uint EscapeDown, uint EscapeUp,
-        uint AfterFlags, long BeforeFocus, long AfterFocus, bool Closed, int CleanupEscapes);
+        uint AfterFlags, long BeforeFocus, long AfterFocus, long ForegroundAfter, uint ForegroundPid, string ForegroundProcess, long ActiveAfter, bool Closed, int CleanupEscapes);
 
     private static Observation Observe(nint hwnd)
     {
@@ -138,8 +152,13 @@ internal static class SystemMenuSmoke
             cleanup = 1; Send(Key(0x1b)); Thread.Sleep(50); Send(Key(0x1b, true)); Thread.Sleep(200);
             if ((State(thread).Flags & 4) != 0 && GetForegroundWindow() == hwnd) PostMessage(hwnd, 0x001F, 0, 0);
         }
+        nint foregroundAfter = GetForegroundWindow();
+        GetWindowThreadProcessId(foregroundAfter, out uint foregroundPid);
+        string foregroundProcess;
+        try { using var process = Process.GetProcessById((int)foregroundPid); foregroundProcess = process.ProcessName; }
+        catch (ArgumentException) { foregroundProcess = "already-exited"; }
         return new(hwnd.ToInt64(), open, shown.Flags, shown.MenuOwner.ToInt64(), down, up, after.Flags,
-            before.Focus.ToInt64(), after.Focus.ToInt64(), closed, cleanup);
+            before.Focus.ToInt64(), after.Focus.ToInt64(), foregroundAfter.ToInt64(), foregroundPid, foregroundProcess, after.Active.ToInt64(), closed, cleanup);
     }
 
     private static GuiInfo State(uint thread)

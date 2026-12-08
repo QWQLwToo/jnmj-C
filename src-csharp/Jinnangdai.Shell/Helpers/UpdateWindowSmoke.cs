@@ -86,6 +86,12 @@ internal static class UpdateWindowSmoke
             var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
             bool updateClosed = false;
             window.Closed += (_, _) => updateClosed = true;
+            nint beforePreparation = GetForegroundWindow();
+            await SystemMenuSmoke.PrepareForegroundAsync(window);
+            File.WriteAllText(Path.Combine(output, "foreground-preparation.json"), JsonSerializer.Serialize(new {
+                method = "diagnostic-only AttachThreadInput/SetForegroundWindow before any reopen assertions",
+                before = beforePreparation.ToInt64(), after = GetForegroundWindow().ToInt64(), expected = handle.ToInt64()
+            }));
             for (int i=0;i<50;i++) { ClientUpdateWindows.Show(); Check(ReferenceEquals(window,ClientUpdateWindows.Current), "single instance reopen " + i); }
             File.WriteAllText(Path.Combine(output, "foreground.json"), JsonSerializer.Serialize(new { expected = handle.ToInt64(), observedBeforeWait = GetForegroundWindow().ToInt64() }));
             await Until(() => GetForegroundWindow() == handle);
@@ -101,6 +107,8 @@ internal static class UpdateWindowSmoke
             await Click("隐藏窗口，后台继续"); Check(!window.AppWindow.IsVisible,"hide removes native window");
             backend.Progress.Report(68); await Task.Delay(150); ClientUpdateWindows.Show(); await WaitText("68%");
             Check(backend.Downloads==1,"hidden download survives and reopens with real session progress");
+            if (Environment.GetCommandLineArgs().Contains("--update-window-active-menu-smoke"))
+                await SystemMenuSmoke.VerifyExistingAsync(window, "update-downloading", output);
             // Exercise the actual settings projection -> bridge -> shared owner, not
             // a direct call to ClientUpdateWindows.Show(). The backend stays controlled.
             if (Environment.GetCommandLineArgs().Contains("--update-window-settings-entry-smoke"))
@@ -116,6 +124,7 @@ internal static class UpdateWindowSmoke
             for (int i = 0; i < 3; i++)
             {
                 window.HideProgress(); settingsWindow.Activate();
+                await SystemMenuSmoke.PrepareForegroundAsync(settingsWindow);
                 await ClickCore(settingsCore, "打开独立更新窗口");
                 await Until(() => window.AppWindow.IsVisible && GetForegroundWindow() == handle);
                 Check(ReferenceEquals(window, ClientUpdateWindows.Current) && backend.Downloads == 1,
@@ -137,14 +146,92 @@ internal static class UpdateWindowSmoke
                 {
                     var owner = i % 2 == 0 ? firstMain : lastMain;
                     window.HideProgress(); owner.Activate();
+                    await SystemMenuSmoke.PrepareForegroundAsync(owner);
                     await ClickCore(owner.UpdateSmokeDock.Core!, "", "button[aria-label='更多功能']");
                     await Until(() => owner.UpdateSmokeMenu?.IsShown == true);
                     var menu = owner.UpdateSmokeMenu!;
+                    await Task.Delay(250); // Let the actual popup's entering transform settle before pointer coordinates.
                     Check(await menu.Surface.Core!.ExecuteScriptAsync("document.body.innerText.includes('客户端更新窗口')") == "true", "actual top menu contains update entry " + i);
                     await ClickCore(menu.Surface.Core!, "客户端更新窗口", "[role=menuitem]");
                     await Until(() => window.AppWindow.IsVisible && GetForegroundWindow() == handle);
                     Check(ReferenceEquals(window, ClientUpdateWindows.Current) && backend.Downloads == 1,
                         "actual top entry across main owners restores same HWND and worker " + i);
+                }
+                if (Environment.GetCommandLineArgs().Contains("--update-window-settings-lifetime-smoke"))
+                {
+                    var records = new List<object>();
+                    SettingsWindow? OwnerSettings() => (SettingsWindow?)typeof(MainWindow).GetField("_settingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(firstMain);
+                    HeroWebSurface Surface(SettingsWindow s) => (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(s)!;
+                    void Record(string phase, object data)
+                    {
+                        records.Add(new { at = DateTimeOffset.Now, phase, data });
+                        File.WriteAllText(Path.Combine(output, "settings-lifetime.json"), JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true }));
+                    }
+                    async Task OpenOwnerSettings()
+                    {
+                        firstMain.Activate();
+                        await SystemMenuSmoke.PrepareForegroundAsync(firstMain);
+                        await ClickCore(firstMain.UpdateSmokeDock.Core!, "", "button[aria-label='客户端设置']");
+                        await Until(() => OwnerSettings()?.AppWindow.IsVisible == true);
+                        await OwnerSettings()!.WaitForHeroPaintAsync().WaitAsync(TimeSpan.FromSeconds(30));
+                    }
+                    await OpenOwnerSettings();
+                    var cached = OwnerSettings()!; var cachedSurface = Surface(cached);
+                    nint cachedHandle = WinRT.Interop.WindowNative.GetWindowHandle(cached);
+                    bool cachedClosed = false; cached.Closed += (_, _) => cachedClosed = true;
+                    cached.NavigateToSection("Updates");
+                    await UntilAsync(async () => await cachedSurface.Core!.ExecuteScriptAsync("document.body.innerText.includes('打开独立更新窗口')") == "true");
+                    for (int repeat = 0; repeat < 3; repeat++)
+                    {
+                        window.HideProgress(); cached.ShowHeroSettings();
+                        await SystemMenuSmoke.PrepareForegroundAsync(cached);
+                        await ClickCore(cachedSurface.Core!, "打开独立更新窗口");
+                        await Until(() => GetForegroundWindow() == handle);
+                        Check(ReferenceEquals(window, ClientUpdateWindows.Current) && backend.Downloads == 1,
+                            "bounded settings actual entry restores same update HWND and worker " + repeat);
+                        await ClickCore(cachedSurface.Core!, "", "button.caption-close");
+                        await Until(() => !cached.AppWindow.IsVisible && !cached.AppWindow.IsShownInSwitchers);
+                        Check(!cachedClosed && ReferenceEquals(cached, OwnerSettings()) && cachedSurface.Core != null,
+                            "settings caption close retains one hidden bounded owner " + repeat);
+                        backend.Progress!.Report(73 + repeat); await WaitText((73 + repeat) + "%");
+                        await OpenOwnerSettings();
+                        Check(ReferenceEquals(cached, OwnerSettings()) && !cachedClosed,
+                            "actual main entry restores cached settings without a second owner " + repeat);
+                        Record("cached-reopen", new { repeat, settingsHwnd = cachedHandle.ToInt64(), updateHwnd = handle.ToInt64(), phase = session.Snapshot.Phase, backend.Downloads, progress = session.Snapshot.Progress });
+                    }
+                    // Observe the real 20-second expiry; do not accelerate its timer.
+                    await ClickCore(cachedSurface.Core!, "", "button.caption-close");
+                    window.HideProgress();
+                    var expiry = (DispatcherTimer)typeof(SettingsWindow).GetField("_heroPrepareExpiry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(cached)!;
+                    Check(expiry.Interval == TimeSpan.FromSeconds(20), "settings cache uses actual production 20-second expiry");
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    await Task.Delay(TimeSpan.FromSeconds(25));
+                    backend.Progress!.Report(76);
+                    Check(cachedClosed && OwnerSettings() == null && cachedSurface.Core == null && !IsWindow(cachedHandle),
+                        "natural settings cache expiry releases owner WebView and HWND");
+                    Check(session.Snapshot.Phase == "downloading" && backend.Downloads == 1 && backend.ActiveDownloads == 1 &&
+                        ReferenceEquals(window, ClientUpdateWindows.Current) && IsWindow(handle) && !window.AppWindow.IsVisible,
+                        "natural settings expiry leaves hidden independent update and worker alive");
+                    Record("natural-expiry", new { configuredSeconds = expiry.Interval.TotalSeconds, elapsedMs = watch.Elapsed.TotalMilliseconds,
+                        cachedClosed, settingsOwnerNull = OwnerSettings() == null, settingsCoreNull = cachedSurface.Core == null, settingsHwndExists = IsWindow(cachedHandle),
+                        updateHwnd = handle.ToInt64(), updateHwndExists = IsWindow(handle), updateVisible = window.AppWindow.IsVisible,
+                        phase = session.Snapshot.Phase, backend.Downloads, backend.ActiveDownloads });
+                    await OpenOwnerSettings(); var replacement = OwnerSettings()!; var replacementSurface = Surface(replacement);
+                    Check(!ReferenceEquals(cached, replacement), "after natural expiry actual main entry creates fresh settings only");
+                    replacement.NavigateToSection("Updates");
+                    await UntilAsync(async () => await replacementSurface.Core!.ExecuteScriptAsync("document.body.innerText.includes('打开独立更新窗口')") == "true");
+                    await SystemMenuSmoke.PrepareForegroundAsync(replacement);
+                    await ClickCore(replacementSurface.Core!, "打开独立更新窗口"); await WaitText("76%");
+                    Check(ReferenceEquals(window, ClientUpdateWindows.Current) && backend.Downloads == 1,
+                        "replacement settings entry restores same update HWND with current progress");
+                    replacement.CloseFromOwner();
+                    Check(OwnerSettings() == null && replacementSurface.Core == null && backend.ActiveDownloads == 1,
+                        "replacement settings owner disposal does not stop independent download");
+                    Record("replacement-released", new { settingsOwnerNull = OwnerSettings() == null, settingsCoreNull = replacementSurface.Core == null, phase = session.Snapshot.Phase, backend.Downloads, backend.ActiveDownloads });
+                    ClientUpdateWindows.Show();
+                    await SystemMenuSmoke.VerifyExistingAsync(window, "update-downloading", output);
+                    Check(session.Snapshot.Phase == "downloading" && backend.Downloads == 1 && backend.ActiveDownloads == 1 && ReferenceEquals(window, ClientUpdateWindows.Current),
+                        "six OS system-menu and single-Escape paths preserve active update worker");
                 }
                 // A real asynchronous retirement keeps the first HWND in LiveWindows.
                 // The second WM_CLOSE must wait, then re-evaluate last-window consent.
@@ -259,7 +346,14 @@ internal static class UpdateWindowSmoke
             checks.Add("UPDATE_WINDOW_PASSED"); File.WriteAllLines(Path.Combine(output,"result.txt"),checks);
             await ClientUpdateWindows.ShutdownAsync();
         }
-        catch(Exception ex) { Environment.ExitCode=1; File.WriteAllText(Path.Combine(output,"result.txt"),string.Join("\n",checks)+"\nFAILED\n"+ex); }
+        catch(Exception ex)
+        {
+            Environment.ExitCode=1; File.WriteAllText(Path.Combine(output,"result.txt"),string.Join("\n",checks)+"\nFAILED\n"+ex);
+            // Failure may leave real main owners and their normal close consent
+            // alive. Retire the fixture via coordinated shutdown, never count it
+            // as success merely because Application.Exit was requested.
+            await ClientRestart.ShutdownAsync();
+        }
         finally { Application.Current.Exit(); }
     }
     private static async Task UntilAsync(Func<Task<bool>> predicate)

@@ -1,0 +1,10 @@
+{
+  "sharedRecords": 0,
+  "sharedReason": "New eighteen-path shared main/settings/update sweep not run before user requested closeout. Prior eighteen-path pass remains inherited only.",
+  "activeUpdateRecords": 6,
+  "total": 6,
+  "finalLauncherPassed": false,
+  "allDirectSingleEscapeClosed": true,
+  "allDirectFocusRestored": true,
+  "method": "OS SendInput Alt+Space, one Escape down/up 50ms, 2s menu observation. Native original XAML Button vs WebView original DOM target.150%DPI only. Final launcher failed with foreground Kettu; not counted as a pass."
+}

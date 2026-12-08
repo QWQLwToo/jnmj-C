@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Name, [string]$BinaryDirectory = 'src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0', [switch]$UseLauncher, [switch]$SettingsEntry, [switch]$MainEntry, [switch]$CoordinatedExit, [switch]$SignedPackage, [switch]$LegacyReport)
+param([Parameter(Mandatory)][string]$Name, [string]$BinaryDirectory = 'src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0', [switch]$UseLauncher, [switch]$SettingsEntry, [switch]$MainEntry, [switch]$CoordinatedExit, [switch]$SignedPackage, [switch]$LegacyReport, [switch]$SettingsLifetime, [switch]$ActiveMenu)
 $ErrorActionPreference = 'Stop'
 $taskRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if ($Name -notmatch '^ui-step3-[a-zA-Z0-9_-]+$') { throw 'Use a dedicated step3 evidence name.' }
@@ -12,8 +12,13 @@ $taskStart = New-Object Diagnostics.ProcessStartInfo
 $taskStart.FileName = Join-Path $taskBinary $(if ($UseLauncher) { 'Jinnangdai.exe' } else { 'Jinnangdai.Client.exe' })
 $taskStart.Arguments = '--update-window-smoke --diagnostic-startup'
 if ($SettingsEntry) { $taskStart.Arguments += ' --update-window-settings-entry-smoke' }
+if ($ActiveMenu) { $taskStart.Arguments += ' --update-window-active-menu-smoke' }
 if ($MainEntry -or $CoordinatedExit) { $taskStart.Arguments += ' --update-window-main-entry-smoke' }
 if ($CoordinatedExit) { $taskStart.Arguments += ' --update-window-coordinated-exit-smoke' }
+if ($SettingsLifetime) {
+    if (-not $MainEntry -or $SignedPackage) { throw 'Settings lifetime probe requires a main-window fixture, not a signed-package fixture.' }
+    $taskStart.Arguments += ' --update-window-settings-lifetime-smoke'
+}
 if ($LegacyReport) {
     if (-not ($MainEntry -or $CoordinatedExit) -or $SignedPackage) { throw 'Legacy reporter control requires a main-window close fixture.' }
     $taskStart.Arguments += ' --update-window-legacy-report-smoke'
