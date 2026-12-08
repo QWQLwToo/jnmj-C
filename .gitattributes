@@ -25,6 +25,9 @@
 /src-csharp/Jinnangdai.Shell/Helpers/ClientUpdateWindows.cs -text
 /src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs -text whitespace=cr-at-eol
 /src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs -text
+# Keep round-8 targeted reports and collector hashes byte-exact.
+/docs/ui-update-workflow/evidence/step3-round8/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/ui-update-workflow/collect-step3-round8.cjs -text
 # Preserve focused round-7 acceptance evidence without line-ending conversion.
 /docs/ui-update-workflow/evidence/step4-round7/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 /docs/ui-update-workflow/collect-step4-round7.cjs -text

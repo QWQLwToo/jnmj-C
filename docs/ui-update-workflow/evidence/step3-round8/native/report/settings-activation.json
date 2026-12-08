@@ -1,0 +1,26 @@
+[
+  {
+    "repeat": 0,
+    "settingsHwnd": 7212374,
+    "updateHwnd": 12389494,
+    "foregroundBeforeClick": 7212374,
+    "foregroundAfterClick": 12389494,
+    "foregroundAfterWait": 12389494
+  },
+  {
+    "repeat": 1,
+    "settingsHwnd": 7212374,
+    "updateHwnd": 12389494,
+    "foregroundBeforeClick": 7212374,
+    "foregroundAfterClick": 12389494,
+    "foregroundAfterWait": 12389494
+  },
+  {
+    "repeat": 2,
+    "settingsHwnd": 7212374,
+    "updateHwnd": 12389494,
+    "foregroundBeforeClick": 7212374,
+    "foregroundAfterClick": 12389494,
+    "foregroundAfterWait": 12389494
+  }
+]

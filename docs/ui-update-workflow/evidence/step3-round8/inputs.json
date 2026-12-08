@@ -1,0 +1,133 @@
+{
+  "parentCommit": "1b3054cfd7c1aac54a415d38a09f3ba5f43ae098",
+  "collectedFromHead": "1b3054cfd7c1aac54a415d38a09f3ba5f43ae098",
+  "files": [
+    {
+      "path": "docs/ui-update-workflow/collect-step3-round8.cjs",
+      "sha256": "D13A3A53D0705DFCC1CFC68A2B523ABC8895E75F4954E17AEC915DECA0BBCE0F"
+    },
+    {
+      "path": "docs/ui-update-workflow/Build-Step3Diagnostic.ps1",
+      "sha256": "818E36DE4082219005727337F6390F19CB62C5A5AE748EAA9E68BEB07C573DB6"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-UpdateWindowNative.ps1",
+      "sha256": "D2CFF05C996CD5CFB6D0A463AB8BEEF142EC126DCC6E7B1A997783384ADDBA3E"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP2-ROUND7.md",
+      "sha256": "277748584D8772B64A7E00331856E7EDDB42B49956B463825B3E1C63005F1205"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP3-ROUND7.md",
+      "sha256": "70BBECA6BC777354DB26D7A980C22949B6CC4A7CDAA617FA6D93E9BBD5723DB2"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP4-ROUND7.md",
+      "sha256": "8CB0D4EFD3DFEF4BCB4281447B80AA097B7A108BD82801F1BDDC2AE217A06FAC"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step2-round7/performance.json",
+      "sha256": "86A87BA6326627B307C30F9ED70E15810AD8CB701DC5E990D1BE9F1D2EB55CCC"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step2-round7/tests/step2-round7.trx",
+      "sha256": "952A32861A0C9B8BF07AB23070F4258F08014A4FD219CBBC4541470D859A3795"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round7/native-summary.json",
+      "sha256": "88327C9999682A1680FD05F2DADB93F3A3482AB45B6527A900AA2044EEBBCE30"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round7/validation.json",
+      "sha256": "16B553D71649458684717CCBEA1A81686789CD65FDAA028B649DC5FBF54221EE"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round6/native/ui-step3-r6-final-signed/report/signed-fixture.json",
+      "sha256": "23A5F7523B6F1F27CD3A538564E964866ECFF2528CC90EED2536FF81A0DBA6D2"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round2/official-references.json",
+      "sha256": "99598B689C203573D9954BE0CC3385DAB8345EA38319E13AA3B9B638028E6C2D"
+    }
+  ],
+  "copied": [
+    {
+      "source": "artifacts/ui-step3-r8-fixture/build-identity.json",
+      "target": "build/fixture-identity.json",
+      "sha256": "FAC68F705077C6785C2019D8BBC7DA26F1B9296183F2F0DF7139B357EABE80AC"
+    },
+    {
+      "source": "artifacts/ui-step3-step2-r7-standard/build-identity.json",
+      "target": "build/standard-identity.json",
+      "sha256": "A1DDF7069A5E2129BFFD553A510DB12212504258CF2B5FA6B8484B6E56F50A48"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/launch-result.json",
+      "target": "native/launch-result.json",
+      "sha256": "36782C9FBEE1DB450C35EFCBA9A2F913F07B14B91271F7AC59389E0B5B2374CA"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/exit-observation.json",
+      "target": "native/exit-observation.json",
+      "sha256": "95CBB05B073CB1C6131C7E6CF95E9AA3E0548EAE19403E808F0A7DD40EBA1522"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/result.txt",
+      "target": "native/report/result.txt",
+      "sha256": "37A2D6F1299DA45FEFEA7862BEF07B5D37DA505866DE978F32289D3879700031"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/checkpoints.txt",
+      "target": "native/report/checkpoints.txt",
+      "sha256": "FFD5F8F5FA4A76AEC7E98DFBC57D38CECF672DD3A24FC3A4CEC2D5F31923E00B"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/activation-trace.jsonl",
+      "target": "native/report/activation-trace.jsonl",
+      "sha256": "0786EF4DEF50FA951F772BB925B8D3F46E0C239ABB89739693B5D3B4ADAB8CBF"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/top-precondition.json",
+      "target": "native/report/top-precondition.json",
+      "sha256": "F51F3933BA38EE5AA63C66F6E6A71772BAB54B991E595A705BD7699EFAADA3D4"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/top-activation.json",
+      "target": "native/report/top-activation.json",
+      "sha256": "CBFE7319FB0A2F50EA8DDC56990B032474E653DC573CF23EA2B7F45DBE5435DC"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/settings-activation.json",
+      "target": "native/report/settings-activation.json",
+      "sha256": "70C2672E21492B25840FF9384532ADD6930B32CBE044D429F3467CFAABD84281"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/terminal-state.json",
+      "target": "native/report/terminal-state.json",
+      "sha256": "5890667DE5AF602294B05B14E621A25C0E1939E53951B5DC184F6414F7FDF2FB"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/foreground-preparation.json",
+      "target": "native/report/foreground-preparation.json",
+      "sha256": "821728AA7C5BCAE19CA26712964A85AE8E242FE94CF8FBFE47F628E806DF1EC0"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/foreground.json",
+      "target": "native/report/foreground.json",
+      "sha256": "209FC39970BE191E7688033804C54E16B80CAC33C6E85D869228C37725A7BEF5"
+    },
+    {
+      "source": "artifacts/ui-step3-r8-direct-exit/report/close-command-awaiting.txt",
+      "target": "native/report/close-command-awaiting.txt",
+      "sha256": "564DE76309E29B8E6CD2148CCBE52C7012B805327A264161F8D9CE7959DA398D"
+    }
+  ],
+  "nativeRuns": 1,
+  "newUnitTests": false,
+  "productionStartupSequenceExercised": false,
+  "sameByteLauncherPair": false,
+  "performanceRemeasured": false,
+  "allFourGoalsComplete": false,
+  "releaseApproved": false
+}
