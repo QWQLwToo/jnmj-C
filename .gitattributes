@@ -6,6 +6,8 @@
 /src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs -text
 /docs/ui-update-workflow/Run-Step4Round5.ps1 -text
 /docs/ui-update-workflow/collect-step4-round5.cjs -text
+/docs/ui-update-workflow/Run-Step4Round6.ps1 -text
+/docs/ui-update-workflow/collect-step4-round6.cjs -text
 # Keep round-5 copied evidence and its new runners byte-exact in Git.
 /docs/ui-update-workflow/evidence/step3-round5/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 /docs/ui-update-workflow/collect-step3-round5.cjs -text
