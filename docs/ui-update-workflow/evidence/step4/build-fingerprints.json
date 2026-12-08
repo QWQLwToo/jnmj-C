@@ -1,0 +1,118 @@
+[
+  {
+    "path": "artifacts/ui-step3-window-fixture-package-3",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "b4f494334f869a908fb13d6ea5d9dd7e7fad12caaa8579f97e202da75f5b48bd"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51cf0a6af70af97f56fe52aa71fac3227b99663068f33b1a5be7d602d867e453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "fa2f7937c5b2708b82eb82665893dadba209eecfb88d794ccb7e93b64e5df9fa"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "5fe50d35b4740d4add51fed89bc3cbf78d08c3e08549941995093991c9686aca"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "9de9f0855c2c43de3702602478e414da360410f19899765d86993ecc50c31946"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "640d36fe13c04580ad2b8a70f2f4c5aea82ae17c529d25677fdcf0c6c887708d"
+      }
+    ]
+  },
+  {
+    "path": "artifacts/ui-step3-step4-standard-package",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "b4f494334f869a908fb13d6ea5d9dd7e7fad12caaa8579f97e202da75f5b48bd"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51cf0a6af70af97f56fe52aa71fac3227b99663068f33b1a5be7d602d867e453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "f365bbe9fc07aac90ddfe7b18674ecb7e2002d250cc31954e962f401371047ed"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "f8e0ee3bbd16198387b2bea3c7486fd1e5f0dd5ea4676d6d2e891732f7171257"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "91e361ad446c29cc993bb3a5d45b2b224868d19fb0f9bd0fed456f0a01952e02"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "94a073c785b117bf0c9971ccbc57c6d8c94963ccd2fdd24bfedd2f2103977106"
+      }
+    ]
+  },
+  {
+    "path": "artifacts/ui-step3-step4-fixture-package",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "b4f494334f869a908fb13d6ea5d9dd7e7fad12caaa8579f97e202da75f5b48bd"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51cf0a6af70af97f56fe52aa71fac3227b99663068f33b1a5be7d602d867e453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "0afec69cada0b085adb7695ab0103c6b192d1798031f2f0e4871c357918ee965"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "f8e0ee3bbd16198387b2bea3c7486fd1e5f0dd5ea4676d6d2e891732f7171257"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "91e361ad446c29cc993bb3a5d45b2b224868d19fb0f9bd0fed456f0a01952e02"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "c424b90e1f87e5f8743f4e726cc5d7fb19735b5edad1de3e19ffdd29be697e83"
+      }
+    ]
+  },
+  {
+    "path": "artifacts/ui-step2-step4-debug-package",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "b4f494334f869a908fb13d6ea5d9dd7e7fad12caaa8579f97e202da75f5b48bd"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51cf0a6af70af97f56fe52aa71fac3227b99663068f33b1a5be7d602d867e453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "6b59a5033e08ea78040dcca8919c5778c2209442766492c3378002928bd63fb2"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "1618d8404525bdc7d11d45ad8b12ee26f22e34c1764f7caac6cfb71607c2d102"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "f2350a6ca0ea217e78360681dafbe116fdae7275c34149a0d5f8930fa1715314"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "57293108dd7065a03fdbf30a3e97797da33b080af596910607acaee8ef7746a2"
+      }
+    ]
+  }
+]

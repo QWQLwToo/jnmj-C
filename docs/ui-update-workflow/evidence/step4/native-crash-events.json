@@ -1,0 +1,22 @@
+[
+  {
+    "recordId": 13195,
+    "time": "2026-12-08T12:51:53.9234454+08:00",
+    "message": "Faulting application name: Jinnangdai.Client.exe, version: 1.0.4.0, time stamp: 0x6a870000\r\nFaulting module name: ntdll.dll, version: 10.0.26100.9836, time stamp: 0x8ce25c4e\r\nException code: 0xc0000374\r\nFault offset: 0x0000000000112fc5\r\nFaulting process id: 0x91AC\r\nFaulting application start time: 0x1DD86CFD8516E2C\r\nFaulting application path: E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-step4-debug-package\\Jinnangdai.Client.exe\r\nFaulting module path: C:\\WINDOWS\\SYSTEM32\\ntdll.dll\r\nReport Id: f4dc5259-8411-42bd-8b6e-7fdedbbab962\r\nFaulting package full name: \r\nFaulting package-relative application ID: "
+  },
+  {
+    "recordId": 13192,
+    "time": "2026-12-08T12:50:05.5743095+08:00",
+    "message": "Faulting application name: Jinnangdai.Client.exe, version: 1.0.4.0, time stamp: 0x6a870000\r\nFaulting module name: ntdll.dll, version: 10.0.26100.9836, time stamp: 0x8ce25c4e\r\nException code: 0xc0000374\r\nFault offset: 0x0000000000112fc5\r\nFaulting process id: 0xB444\r\nFaulting application start time: 0x1DD86CF9783F78C\r\nFaulting application path: E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\src-csharp\\Jinnangdai.Shell\\bin\\x64\\Debug\\net8.0-windows10.0.19041.0\\Jinnangdai.Client.exe\r\nFaulting module path: C:\\WINDOWS\\SYSTEM32\\ntdll.dll\r\nReport Id: 0582ff53-1e8a-484d-910c-9a804743dc18\r\nFaulting package full name: \r\nFaulting package-relative application ID: "
+  },
+  {
+    "recordId": 13190,
+    "time": "2026-12-08T12:47:45.6716333+08:00",
+    "message": "Faulting application name: Jinnangdai.Client.exe, version: 1.0.4.0, time stamp: 0x6a870000\r\nFaulting module name: ntdll.dll, version: 10.0.26100.9836, time stamp: 0x8ce25c4e\r\nException code: 0xc0000374\r\nFault offset: 0x0000000000112fc5\r\nFaulting process id: 0xAC28\r\nFaulting application start time: 0x1DD86CF445ECB87\r\nFaulting application path: E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-window-fixture-package-3\\Jinnangdai.Client.exe\r\nFaulting module path: C:\\WINDOWS\\SYSTEM32\\ntdll.dll\r\nReport Id: 89338807-85f4-4aa7-b8b9-2bc83b75c29f\r\nFaulting package full name: \r\nFaulting package-relative application ID: "
+  },
+  {
+    "recordId": 13188,
+    "time": "2026-12-08T12:47:08.4418437+08:00",
+    "message": "Faulting application name: Jinnangdai.Client.exe, version: 1.0.4.0, time stamp: 0x6a870000\r\nFaulting module name: ntdll.dll, version: 10.0.26100.9836, time stamp: 0x8ce25c4e\r\nException code: 0xc0000374\r\nFault offset: 0x0000000000112fc5\r\nFaulting process id: 0x7514\r\nFaulting application start time: 0x1DD86CF2E28BCCC\r\nFaulting application path: E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-window-fixture-package-3\\Jinnangdai.Client.exe\r\nFaulting module path: C:\\WINDOWS\\SYSTEM32\\ntdll.dll\r\nReport Id: 0a2309c7-57e1-4d21-b0a6-2255ea4c7c41\r\nFaulting package full name: \r\nFaulting package-relative application ID: "
+  }
+]

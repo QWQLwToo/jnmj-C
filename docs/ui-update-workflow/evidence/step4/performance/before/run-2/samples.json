@@ -1,0 +1,708 @@
+﻿[
+    {
+        "elapsedMs":  393.46,
+        "intervalMs":  329.74,
+        "pids":  [
+                     30352,
+                     42652
+                 ],
+        "processCount":  2,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  151547904,
+        "privateBytes":  88707072,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  null,
+        "responsive":  null
+    },
+    {
+        "elapsedMs":  1818.04,
+        "intervalMs":  1424.58,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     42652
+                 ],
+        "processCount":  10,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  924782592,
+        "privateBytes":  655306752,
+        "cpuDeltaMs":  953,
+        "cpuOneCorePercent":  66.896942837790775,
+        "wmNullMs":  0.403,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  3214.66,
+        "intervalMs":  1396.62,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1125568512,
+        "privateBytes":  792616960,
+        "cpuDeltaMs":  1266,
+        "cpuOneCorePercent":  90.6472903906712,
+        "wmNullMs":  0.3294,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  4572.64,
+        "intervalMs":  1357.97,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1122942976,
+        "privateBytes":  788656128,
+        "cpuDeltaMs":  16,
+        "cpuOneCorePercent":  1.1782275334101142,
+        "wmNullMs":  0.2389,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  5901.99,
+        "intervalMs":  1329.35,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1122844672,
+        "privateBytes":  788496384,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.12810000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  7231.9,
+        "intervalMs":  1329.91,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1123131392,
+        "privateBytes":  788627456,
+        "cpuDeltaMs":  16,
+        "cpuOneCorePercent":  1.2030847695032447,
+        "wmNullMs":  0.12760000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  8555.08,
+        "intervalMs":  1323.18,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1124098048,
+        "privateBytes":  788910080,
+        "cpuDeltaMs":  188,
+        "cpuOneCorePercent":  14.208180374965968,
+        "wmNullMs":  0.1082,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  9921.14,
+        "intervalMs":  1366.05,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1123028992,
+        "privateBytes":  787836928,
+        "cpuDeltaMs":  16,
+        "cpuOneCorePercent":  1.1712591738874796,
+        "wmNullMs":  0.1199,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  11326.49,
+        "intervalMs":  1405.36,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1123606528,
+        "privateBytes":  788185088,
+        "cpuDeltaMs":  94,
+        "cpuOneCorePercent":  6.6886890567923727,
+        "wmNullMs":  0.1246,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  12695.7,
+        "intervalMs":  1369.21,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1122287616,
+        "privateBytes":  786722816,
+        "cpuDeltaMs":  16,
+        "cpuOneCorePercent":  1.1685608916996024,
+        "wmNullMs":  0.22870000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  14053.15,
+        "intervalMs":  1357.45,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1118076928,
+        "privateBytes":  781758464,
+        "cpuDeltaMs":  141,
+        "cpuOneCorePercent":  10.3870877154934,
+        "wmNullMs":  0.2497,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  15408.13,
+        "intervalMs":  1354.97,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1117364224,
+        "privateBytes":  781033472,
+        "cpuDeltaMs":  47,
+        "cpuOneCorePercent":  3.4686994524694796,
+        "wmNullMs":  0.13540000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  16729.4,
+        "intervalMs":  1321.28,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1117413376,
+        "privateBytes":  781041664,
+        "cpuDeltaMs":  16,
+        "cpuOneCorePercent":  1.2109512680665404,
+        "wmNullMs":  0.10640000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  18056.68,
+        "intervalMs":  1327.28,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1117417472,
+        "privateBytes":  781037568,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.22060000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  19401.49,
+        "intervalMs":  1344.81,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1118044160,
+        "privateBytes":  781373440,
+        "cpuDeltaMs":  94,
+        "cpuOneCorePercent":  6.9898427917431967,
+        "wmNullMs":  0.13670000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  20747.1,
+        "intervalMs":  1345.61,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1118212096,
+        "privateBytes":  781348864,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.10590000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  22089.25,
+        "intervalMs":  1342.15,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1118208000,
+        "privateBytes":  781324288,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.1529,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  23406.66,
+        "intervalMs":  1317.42,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1119195136,
+        "privateBytes":  782090240,
+        "cpuDeltaMs":  62,
+        "cpuOneCorePercent":  4.7061838344710649,
+        "wmNullMs":  0.2277,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  24729.34,
+        "intervalMs":  1322.67,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1119002624,
+        "privateBytes":  782106624,
+        "cpuDeltaMs":  16,
+        "cpuOneCorePercent":  1.209673547667828,
+        "wmNullMs":  0.1144,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  26072.16,
+        "intervalMs":  1342.82,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1118994432,
+        "privateBytes":  782098432,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.1303,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  27376.55,
+        "intervalMs":  1304.4,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1118994432,
+        "privateBytes":  782098432,
+        "cpuDeltaMs":  16,
+        "cpuOneCorePercent":  1.22662211575142,
+        "wmNullMs":  0.11760000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  28739.78,
+        "intervalMs":  1363.23,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1120169984,
+        "privateBytes":  783208448,
+        "cpuDeltaMs":  62,
+        "cpuOneCorePercent":  4.5480326531139195,
+        "wmNullMs":  0.18580000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  30084.48,
+        "intervalMs":  1344.7,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1120145408,
+        "privateBytes":  783122432,
+        "cpuDeltaMs":  48,
+        "cpuOneCorePercent":  3.5695601297981314,
+        "wmNullMs":  0.1374,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  31409.8,
+        "intervalMs":  1325.32,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1134206976,
+        "privateBytes":  785203200,
+        "cpuDeltaMs":  110,
+        "cpuOneCorePercent":  8.2999035853018164,
+        "wmNullMs":  0.1409,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  32706.86,
+        "intervalMs":  1297.06,
+        "pids":  [
+                     30352,
+                     48112,
+                     38148,
+                     31868,
+                     48028,
+                     45824,
+                     38220,
+                     13308,
+                     47616,
+                     30596,
+                     39608,
+                     42652
+                 ],
+        "processCount":  12,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  1136185344,
+        "privateBytes":  781508608,
+        "cpuDeltaMs":  47,
+        "cpuOneCorePercent":  3.6235817146973717,
+        "wmNullMs":  0.11460000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  34057.51,
+        "intervalMs":  1350.65,
+        "pids":  [
+                     48112,
+                     38148
+                 ],
+        "processCount":  2,
+        "members":  [
+
+                    ],
+        "workingSetBytes":  169533440,
+        "privateBytes":  52408320,
+        "cpuDeltaMs":  234,
+        "cpuOneCorePercent":  17.32497371268413,
+        "wmNullMs":  null,
+        "responsive":  null
+    }
+]

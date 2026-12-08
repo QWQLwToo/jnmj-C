@@ -1,0 +1,30 @@
+﻿[
+    {
+        "label":  "before",
+        "startedAt":  "2026-12-08T12:52:35.5549427+08:00",
+        "endedAt":  "2026-12-08T12:54:20.1320841+08:00",
+        "scriptExitCode":  0,
+        "output":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-performance\\before"
+    },
+    {
+        "label":  "after",
+        "startedAt":  "2026-12-08T12:54:20.1320841+08:00",
+        "endedAt":  "2026-12-08T12:56:04.5725332+08:00",
+        "scriptExitCode":  0,
+        "output":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-performance\\after"
+    },
+    {
+        "label":  "before-idle",
+        "startedAt":  "2026-12-08T12:56:04.5735329+08:00",
+        "endedAt":  "2026-12-08T13:01:10.3153677+08:00",
+        "scriptExitCode":  0,
+        "output":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-performance\\before-idle"
+    },
+    {
+        "label":  "after-idle",
+        "startedAt":  "2026-12-08T13:01:10.3153677+08:00",
+        "endedAt":  "2026-12-08T13:06:15.8256845+08:00",
+        "scriptExitCode":  0,
+        "output":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-performance\\after-idle"
+    }
+]

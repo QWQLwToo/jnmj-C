@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Name, [switch]$TooltipOnly, [switch]$PreparedOnly, [string]$BinaryDirectory)
+param([Parameter(Mandatory)][string]$Name, [switch]$TooltipOnly, [switch]$PreparedOnly, [string]$BinaryDirectory, [switch]$UseLauncher)
 $ErrorActionPreference = 'Stop'
 $taskRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if ($Name -notmatch '^ui-step2-[a-zA-Z0-9_-]+$') { throw 'Use a dedicated step2 diagnostic name.' }
@@ -9,7 +9,7 @@ New-Item -ItemType File -Path (Join-Path $taskData '.diagnostic-sandbox') | Out-
 $taskStart = New-Object Diagnostics.ProcessStartInfo
 $taskBinary = if ($BinaryDirectory) { [IO.Path]::GetFullPath($BinaryDirectory) } else { Join-Path $taskRoot 'src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0' }
 if (-not $taskBinary.StartsWith($taskRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Binary must be in this task workspace.' }
-$taskStart.FileName = Join-Path $taskBinary 'Jinnangdai.Client.exe'
+$taskStart.FileName = Join-Path $taskBinary $(if ($UseLauncher) { 'Jinnangdai.exe' } else { 'Jinnangdai.Client.exe' })
 $taskStart.Arguments = '--hero-settings-smoke --diagnostic-startup'
 $taskStart.WorkingDirectory = Split-Path -Parent $taskStart.FileName
 $taskStart.UseShellExecute = $false
@@ -21,7 +21,7 @@ if ($PreparedOnly) { $taskStart.EnvironmentVariables['JND_HERO_PREPARED_ONLY'] =
 $taskProcess = [Diagnostics.Process]::Start($taskStart)
 Write-Output ('Isolated native test PID=' + $taskProcess.Id)
 if (-not $taskProcess.WaitForExit(180000)) { throw ('Diagnostic timeout; inspect isolated PID ' + $taskProcess.Id) }
-[ordered]@{pid=$taskProcess.Id;exitCode=$taskProcess.ExitCode;tooltipOnly=[bool]$TooltipOnly;preparedOnly=[bool]$PreparedOnly} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskData 'launch-result.json') -Encoding UTF8
+[ordered]@{pid=$taskProcess.Id;exitCode=$taskProcess.ExitCode;tooltipOnly=[bool]$TooltipOnly;preparedOnly=[bool]$PreparedOnly;useLauncher=[bool]$UseLauncher;binary=$taskStart.FileName;clientSha256=(Get-FileHash -LiteralPath (Join-Path $taskBinary 'Jinnangdai.Client.dll') -Algorithm SHA256).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskData 'launch-result.json') -Encoding UTF8
 $taskReport = Join-Path $taskData 'report/result.txt'
 if (-not (Test-Path -LiteralPath $taskReport)) { throw ('No report; exit=' + $taskProcess.ExitCode) }
 Get-Content -LiteralPath $taskReport -Encoding UTF8

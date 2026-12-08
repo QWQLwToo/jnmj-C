@@ -1,0 +1,76 @@
+﻿{
+    "capturedAt":  "2026-12-08T12:52:35.4471363+08:00",
+    "sourceCommit":  "f4a35e824351ae224f488782f38d3cd7da2108c8",
+    "sourceStatus":  [
+                         " M docs/ui-update-workflow/Run-NativeInteractions.ps1",
+                         "?? docs/ui-update-workflow/Run-Step4Performance.ps1"
+                     ],
+    "beforeCommit":  "bf493f3",
+    "before":  "artifacts/ui-step2-before-package",
+    "after":  "artifacts/ui-step3-step4-standard-package",
+    "conditions":  "Same pinned WebView2, single diagnostic tab, no scripts, GPU on, fresh data, zero popup/frame/window cycles. No parallel build/browser/native test while sampling. Fixture has 250ms heartbeat; not real game idle, not 16GB hardware.",
+    "afterBuildLog":  "artifacts/ui-step3-step4-standard-package-build.log",
+    "power":  [
+                  "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+              ],
+    "packages":  [
+                     {
+                         "path":  "artifacts/ui-step2-before-package",
+                         "files":  [
+                                       {
+                                           "file":  "Jinnangdai.exe",
+                                           "sha256":  "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Client.exe",
+                                           "sha256":  "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Client.dll",
+                                           "sha256":  "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Common.dll",
+                                           "sha256":  "0F3C4053CB2FE95BE290472C745B6625CB3B477CF5AE4DB0EE1E5D62F9D8516D"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Core.dll",
+                                           "sha256":  "70C3DBA8CE4750C0FAF77B76118B45A85E3FABBE92CFA4643FE418698ADD57BB"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Resources.dll",
+                                           "sha256":  "1DA9F5126884AD2477B68B6D2CFFB58712AE8771C12DD65715F825D1581527FA"
+                                       }
+                                   ]
+                     },
+                     {
+                         "path":  "artifacts/ui-step3-step4-standard-package",
+                         "files":  [
+                                       {
+                                           "file":  "Jinnangdai.exe",
+                                           "sha256":  "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Client.exe",
+                                           "sha256":  "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Client.dll",
+                                           "sha256":  "F365BBE9FC07AAC90DDFE7B18674ECB7E2002D250CC31954E962F401371047ED"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Common.dll",
+                                           "sha256":  "F8E0EE3BBD16198387B2BEA3C7486FD1E5F0DD5EA4676D6D2E891732F7171257"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Core.dll",
+                                           "sha256":  "91E361AD446C29CC993BB3A5D45B2B224868D19FB0F9BD0FED456F0A01952E02"
+                                       },
+                                       {
+                                           "file":  "Jinnangdai.Resources.dll",
+                                           "sha256":  "94A073C785B117BF0C9971CCBC57C6D8C94963CCD2FDD24BFEDD2F2103977106"
+                                       }
+                                   ]
+                     }
+                 ]
+}
