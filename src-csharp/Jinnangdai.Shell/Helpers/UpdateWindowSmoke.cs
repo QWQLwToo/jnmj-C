@@ -39,6 +39,7 @@ internal static class UpdateWindowSmoke
     }
     [DllImport("user32.dll")] private static extern nint SendMessage(nint handle, uint message, nint w, nint l);
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint handle, out uint processId);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool IsWindow(nint handle);
     internal static async Task RunAsync()
     {
@@ -59,10 +60,40 @@ internal static class UpdateWindowSmoke
             ClientUpdateWindows.UseSmokeSession(session); ClientUpdateWindows.Show();
             var window = ClientUpdateWindows.Current!;
             await window.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30));
-            async Task Until(Func<bool> predicate)
+            CoreWebView2? lastClickedCore = null;
+            string? lastClickedText = null, lastClickedSelector = null, lastClickedPoint = null;
+            async Task Until(Func<bool> predicate, [System.Runtime.CompilerServices.CallerArgumentExpression("predicate")] string? condition = null)
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                while (!predicate()) { if (watch.Elapsed.TotalSeconds > 15) throw new TimeoutException("Native state timeout"); await Task.Delay(30); }
+                while (!predicate())
+                {
+                    if (watch.Elapsed.TotalSeconds > 15)
+                    {
+                        // Failure-only observation. No focus, click, retry, or assertion changes.
+                        nint foreground = GetForegroundWindow();
+                        GetWindowThreadProcessId(foreground, out uint foregroundPid);
+                        string processName;
+                        try { using var process = System.Diagnostics.Process.GetProcessById((int)foregroundPid); processName = process.ProcessName; }
+                        catch (ArgumentException) { processName = "already-exited"; }
+                        async Task<string?> Dom(CoreWebView2? core)
+                        {
+                            if (core == null) return null;
+                            try { return await core.ExecuteScriptAsync("({hasFocus:document.hasFocus(),active:document.activeElement?.outerHTML?.slice(0,700),heading:document.querySelector('h1')?.textContent,body:document.body.innerText.slice(0,2400)})"); }
+                            catch (Exception error) { return error.GetType().Name; }
+                        }
+                        File.WriteAllText(Path.Combine(output, "native-timeout.json"), JsonSerializer.Serialize(new {
+                            at = DateTimeOffset.Now, condition, elapsedMs = watch.Elapsed.TotalMilliseconds,
+                            foreground = foreground.ToInt64(), foregroundPid, foregroundProcess = processName,
+                            updateHwnd = WinRT.Interop.WindowNative.GetWindowHandle(window).ToInt64(),
+                            updateVisible = window.AppWindow.IsVisible, sameUpdateOwner = ReferenceEquals(window, ClientUpdateWindows.Current),
+                            session = session.Snapshot, backend.Checks, backend.Downloads, backend.ActiveDownloads, backend.Installs,
+                            lastClickedText, lastClickedSelector, lastClickedPoint,
+                            sourceDom = await Dom(lastClickedCore), updateDom = await Dom(window.SmokeSurface?.Core)
+                        }, new JsonSerializerOptions { WriteIndented = true }));
+                        throw new TimeoutException("Native state timeout: " + condition);
+                    }
+                    await Task.Delay(30);
+                }
             }
             async Task WaitText(string text)
             {
@@ -74,6 +105,7 @@ internal static class UpdateWindowSmoke
             {
                 await Until(() => core != null);
                 string point = await core.ExecuteScriptAsync("(()=>{const b=[...document.querySelectorAll(" + JsonSerializer.Serialize(selector) + ")].find(b=>" + (text.Length == 0 ? "true" : "b.textContent.trim()===" + JsonSerializer.Serialize(text)) + ");b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()");
+                lastClickedCore = core; lastClickedText = text; lastClickedSelector = selector; lastClickedPoint = point;
                 using var document = JsonDocument.Parse(point);
                 double x = document.RootElement.GetProperty("x").GetDouble(), y = document.RootElement.GetProperty("y").GetDouble();
                 await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mousePressed", x, y, button = "left", clickCount = 1 }));

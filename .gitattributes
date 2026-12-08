@@ -1,0 +1,6 @@
+# Preserve the exact bytes of step-4 evidence inputs recorded in inputs.json.
+/docs/ui-update-workflow/test-step4-basic.cjs -text
+/docs/ui-update-workflow/Run-Step4Round4Followup.ps1 -text
+/docs/ui-update-workflow/collect-step4-basic.cjs -text
+/docs/ui-update-workflow/verify-step4-basic.cjs -text
+/src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs -text

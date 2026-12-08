@@ -1,0 +1,4 @@
+phase probe restores same HWND and one real byte transfer
+phase probe cancellation removes partial bytes
+phase probe never invokes installation
+UPDATE_WINDOW_PASSED
