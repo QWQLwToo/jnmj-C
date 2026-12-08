@@ -1,0 +1,170 @@
+{
+  "current": [
+    {
+      "path": "docs/ui-update-workflow/Run-Step4Round5.ps1",
+      "sha256": "05B3A5164816263536082C982F1FEA5A46973DF931FE2F27654ADEFA8837DAFC"
+    },
+    {
+      "path": "docs/ui-update-workflow/collect-step4-round5.cjs",
+      "sha256": "604619D9FDD4A3A8B2602DFB14CBEAC93C6CABC0B143A4B4031E830EF46F8AF2"
+    },
+    {
+      "path": "docs/ui-update-workflow/test-step4-basic.cjs",
+      "sha256": "0127A4D9C0C63AE6BA0B35FA0185473C99D10F4ECD415F7528388BD4BB9FB16E"
+    },
+    {
+      "path": "docs/ui-update-workflow/test-step3-round5-icons.cjs",
+      "sha256": "0E4ED31F2050CA978F0DCE1844A77E0B2AD74B13B98BB51CD122B87F4167D508"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-SupplementalNative.ps1",
+      "sha256": "57A762DC7D99215F249EE00717E9CA049B3F3CE0600F4BB3BEFBC7FA0E9BBF86"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-UpdateWindowNative.ps1",
+      "sha256": "4E51ADB5AC687916BBB9AC9BD41DFF773F7CC4095EBA9EBBDAA76BF384B98DBA"
+    }
+  ],
+  "copied": [
+    {
+      "source": "artifacts/ui-step4-supplement-round5-accept-lifecycle/identity.json",
+      "target": "native/lifecycle/identity.json",
+      "sha256": "ADB1BEF889BA6515CBEA37832BA2F3EBB9D090D38CDC7A404319BC56BF8D4C15"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-accept-lifecycle/launch-result.json",
+      "target": "native/lifecycle/launch-result.json",
+      "sha256": "DC542030FF875DD8030ABD3AB199FAA06525C7639500FA9D9517B2D7EEDE6BBF"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-accept-lifecycle/samples.json",
+      "target": "native/lifecycle/samples.json",
+      "sha256": "720205B67DE1540625CA16AEFD012F29E43A50E50FEE43A928DE5E57B10D9270"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-accept-lifecycle/report/result.txt",
+      "target": "native/lifecycle/report/result.txt",
+      "sha256": "63B380823EA8DD7BBC8464FDCBD3ECA691A8D4D767EBA893C3A34A3AFFEEC1A5"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-accept-lifecycle/report/checkpoints.txt",
+      "target": "native/lifecycle/report/checkpoints.txt",
+      "sha256": "63B380823EA8DD7BBC8464FDCBD3ECA691A8D4D767EBA893C3A34A3AFFEEC1A5"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-accept-lifecycle/report/supplemental.json",
+      "target": "native/lifecycle/report/supplemental.json",
+      "sha256": "48F4E09CA1A1122EC08663ACB3EDEC247673F837F90C41F1331C7402A54AB816"
+    },
+    {
+      "source": "artifacts/ui-step3-step4-round5-accept-exit/launch-result.json",
+      "target": "native/update-exit/launch-result.json",
+      "sha256": "085C97CD61333FF97E81A3E8AF9F9C3791BCD8F92EA599405175D45764081F77"
+    },
+    {
+      "source": "artifacts/ui-step3-step4-round5-accept-exit/exit-observation.json",
+      "target": "native/update-exit/exit-observation.json",
+      "sha256": "D69074057AF781754495BFA5B5FF9A5E4A712D4D411D6AEF79D4C26408E2B2CE"
+    },
+    {
+      "source": "artifacts/ui-step3-step4-round5-accept-exit/report/result.txt",
+      "target": "native/update-exit/report/result.txt",
+      "sha256": "11534CDD8E421F98B7964E65D7BFEE62D6C325231BAA76EA66FD45C4FF390227"
+    },
+    {
+      "source": "artifacts/ui-step3-step4-round5-accept-exit/report/checkpoints.txt",
+      "target": "native/update-exit/report/checkpoints.txt",
+      "sha256": "CDEBDD8B83D4FD3D3CC08204C6AD721F524D762F235EBEE9BBE70C22400D2B30"
+    },
+    {
+      "source": "artifacts/ui-step3-step4-round5-accept-exit/report/foreground-preparation.json",
+      "target": "native/update-exit/report/foreground-preparation.json",
+      "sha256": "93BD633F8D633562C6CB7C962C620F2884AAC3DD4FFF49C63D5230B86A64DA6C"
+    },
+    {
+      "source": "artifacts/ui-step3-step4-round5-accept-exit/report/foreground.json",
+      "target": "native/update-exit/report/foreground.json",
+      "sha256": "4DBEEAAD67012423FCC2034CD867F2469291BEE0A1F93E95C12A7CB452C687CD"
+    },
+    {
+      "source": "artifacts/ui-step3-step4-round5-accept-exit/report/native-timeout.json",
+      "target": "native/update-exit/report/native-timeout.json",
+      "sha256": "8EF6AE364281CB48B06EB8B5123F031F80EAA41CB099C73BD484CD8011CD7451"
+    },
+    {
+      "source": "artifacts/ui-step4-r4-round5-accept/result.json",
+      "target": "browser/basic.json",
+      "sha256": "06B49C18A7AB6533D1266952E9A2B15737A9E485B90A63FF9696235CFC97B2F3"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-step4-accept/result.json",
+      "target": "browser/icons.json",
+      "sha256": "FCB0B46CD2F169259EC60AEA74C78EC6DC34833639825E8072A21F6DFC6AEDC2"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-step4-accept/collapsed.png",
+      "target": "browser/collapsed.png",
+      "sha256": "987A7D3A771C9CAA4DE679FDFF8244C226531237045F9C1D7E12C3D5D3E8BF57"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-step4-accept/expanded.png",
+      "target": "browser/expanded.png",
+      "sha256": "7BBBD174CB34DF3BFD09CDC64498892A4D48DF92EE96F1C88CF265FB604E24B2"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-step4-accept/drawer.png",
+      "target": "browser/drawer.png",
+      "sha256": "9869A912B3EA03D17620A40AA2922C2DE3C3C64F40F25D02092929524B20D175"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-step4-accept/menu.png",
+      "target": "browser/menu.png",
+      "sha256": "B45DF97E9C2C4339EA5378E56BC4CF7A721BE11B48FF48158570BDE1011E5E29"
+    },
+    {
+      "source": "artifacts/ui-step4-round5-runs.json",
+      "target": "runs.json",
+      "sha256": "5ED78050F63FBBDC38D967C88520809C9D9AC5C4FD7C52AA49B3651FF4AC4CCE"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-accept-debug/build-identity.json",
+      "target": "debug-build-identity.json",
+      "sha256": "2D58D9246A52467B73D1058308310FE69A9ED237E5311019D99904277D3CAEF0"
+    },
+    {
+      "source": "docs/ui-update-workflow/evidence/step3-round5/build-identity.json",
+      "target": "update-build-identity.json",
+      "sha256": "505A8B3E2CAABCE1D67E6F88558EA3C3B4EA2F11647372E066E430001D6FD50D"
+    }
+  ],
+  "history": [
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round4/native/ui-step4-supplement-r4-retest-lifecycle1/samples.json",
+      "sha256": "940B005CEB9BF71BB0491861AAED02F0A711E83366E1757FABEE1731F36F0858"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round4/native/ui-step4-supplement-r4-retest-lifecycle1/report/supplemental.json",
+      "sha256": "745EFF19F66463D861396259A13F790EE8E8FFA2EAF63DAA6532150196DAB325"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP2-ROUND5.md",
+      "sha256": "66322AA5D94E33618C087A0B5B81FD88015C7D61F5A12B0E9595A97510963860"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP3-ROUND5.md",
+      "sha256": "4351AD79D8D3AC135D75C1854A9FE959FECDEA15E0F26A562C93388F1DE2BAF1"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round5/native-summary.json",
+      "sha256": "2EA5D3492DBBA5752386219EA74834002E632C524A1A9EDAA491679ECB43C1FE"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round5/standard-build.json",
+      "sha256": "2EA26E39F2661999A04365C9637B9A6878A1473AF415E192EEFAF40BB4505372"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round3/performance.json",
+      "sha256": "3F61DD978A655F0206B779E945738C643AA0AC1481F8E13C9957DA32A55A3528"
+    }
+  ]
+}

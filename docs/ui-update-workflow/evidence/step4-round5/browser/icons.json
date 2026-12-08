@@ -1,0 +1,139 @@
+{
+  "scope": "Production React with explicit in-memory host; CSS-pixel responsive checks, not OS DPI or native installation",
+  "results": [
+    {
+      "name": "九分类图标与折叠适配",
+      "status": "passed",
+      "details": {
+        "collapsed": {
+          "width": 48,
+          "scrollWidth": 47,
+          "state": "collapsed",
+          "icons": 9,
+          "brandHidden": true,
+          "footerHidden": true,
+          "rows": [
+            {
+              "name": "常规与启动",
+              "width": 35,
+              "height": 36
+            },
+            {
+              "name": "界面与主题",
+              "width": 35,
+              "height": 36
+            },
+            {
+              "name": "账号与登录",
+              "width": 35,
+              "height": 36
+            },
+            {
+              "name": "游戏显示",
+              "width": 35,
+              "height": 36
+            },
+            {
+              "name": "脚本与插件",
+              "width": 35,
+              "height": 36
+            },
+            {
+              "name": "性能与诊断",
+              "width": 35,
+              "height": 36
+            },
+            {
+              "name": "隐私与权限",
+              "width": 35,
+              "height": 36
+            },
+            {
+              "name": "更新与关于",
+              "width": 35,
+              "height": 36
+            },
+            {
+              "name": "实验性功能",
+              "width": 35,
+              "height": 36
+            }
+          ]
+        },
+        "expanded": {
+          "width": 240,
+          "scrollWidth": 239,
+          "state": "expanded",
+          "icons": 9,
+          "brandHidden": false,
+          "footerHidden": false,
+          "rows": [
+            {
+              "name": "常规与启动",
+              "width": 215,
+              "height": 36
+            },
+            {
+              "name": "界面与主题",
+              "width": 215,
+              "height": 36
+            },
+            {
+              "name": "账号与登录",
+              "width": 215,
+              "height": 36
+            },
+            {
+              "name": "游戏显示",
+              "width": 215,
+              "height": 36
+            },
+            {
+              "name": "脚本与插件",
+              "width": 215,
+              "height": 36
+            },
+            {
+              "name": "性能与诊断",
+              "width": 215,
+              "height": 36
+            },
+            {
+              "name": "隐私与权限",
+              "width": 215,
+              "height": 36
+            },
+            {
+              "name": "更新与关于",
+              "width": 215,
+              "height": 36
+            },
+            {
+              "name": "实验性功能",
+              "width": 215,
+              "height": 36
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "窄窗口抽屉与选择后关闭",
+      "status": "passed",
+      "details": {
+        "viewport": 560,
+        "scrollWidth": 560
+      }
+    },
+    {
+      "name": "下拉命令图标与选中禁用行为",
+      "status": "passed",
+      "details": {
+        "icons": 6,
+        "selectedIndicators": 1,
+        "disabledPreserved": true
+      }
+    }
+  ],
+  "errors": []
+}
