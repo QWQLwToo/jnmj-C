@@ -1,0 +1,48 @@
+[
+  {
+    "at": "2026-12-09T00:59:02.7492782+08:00",
+    "phase": "intent-initial",
+    "data": {
+      "settingsAbsent": true,
+      "input": "CDP pointer and keys through production React/bridge; not OS input"
+    }
+  },
+  {
+    "at": "2026-12-09T00:59:04.8200511+08:00",
+    "phase": "intent-pointer-prepared",
+    "data": {
+      "settingsPainted": true,
+      "terminalAbsent": true,
+      "configuredSeconds": 20
+    }
+  },
+  {
+    "at": "2026-12-09T00:59:05.2611636+08:00",
+    "phase": "intent-expanded",
+    "data": {
+      "sameSettingsOwner": true,
+      "inline": false,
+      "terminalConstructed": true,
+      "terminalRendered": true
+    }
+  },
+  {
+    "at": "2026-12-09T00:59:05.3046117+08:00",
+    "phase": "intent-natural-expiry",
+    "data": {
+      "waitSeconds": 25,
+      "configuredSeconds": 20,
+      "forcedGc": false,
+      "trim": false
+    }
+  },
+  {
+    "at": "2026-12-09T00:59:30.3208349+08:00",
+    "phase": "intent-released",
+    "data": {
+      "settingsOwnerAbsent": true,
+      "settingsCoreAbsent": true,
+      "terminalCoreAbsent": true
+    }
+  }
+]

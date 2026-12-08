@@ -132,8 +132,10 @@ public partial class App : Application
             appWindow.Show(false);
             await main.PrepareStartupMainAsync();
         });
-        startup.Add("prepare-settings", "正在准备设置", () => _mainWindow?.PrepareStartupSettingsAsync() ?? Task.CompletedTask);
-        startup.Add("prepare-terminal", "正在准备运行终端", () => _mainWindow?.PrepareStartupTerminalAsync() ?? Task.CompletedTask);
+        // Settings and its terminal are optional surfaces. Do not allocate their
+        // full-sized WebView composition trees beside the main view at startup.
+        // Settings still prepares on pointer/keyboard intent with a bounded lease;
+        // its terminal is created only when the user expands it.
         startup.Add("prepare-menus", "正在准备菜单和登录界面", () => _mainWindow is { } main ? Helpers.HeroOverlayWindow.PrepareStartupAsync(main) : Task.CompletedTask);
         try
         {

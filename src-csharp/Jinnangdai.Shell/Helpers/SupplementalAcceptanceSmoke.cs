@@ -40,6 +40,40 @@ internal static class SupplementalAcceptanceSmoke
         try
         {
             await Ready(dock);
+            if (Environment.GetEnvironmentVariable("JND_SETTINGS_INTENT_ONLY") == "1")
+            {
+                if (Field<SettingsWindow>(main, "_settingsWindow") != null) throw new Exception("Settings existed without intent");
+                Record("intent-initial", new { settingsAbsent = true, input = "CDP pointer and keys through production React/bridge; not OS input" });
+                string point = await dock.Core!.ExecuteScriptAsync("(()=>{const r=document.querySelector('[aria-label=\"客户端设置\"]').getBoundingClientRect();return {type:'mouseMoved',x:r.left+r.width/2,y:r.top+r.height/2}})()");
+                await dock.Core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", point);
+                await Until(() => Task.FromResult(Field<SettingsWindow>(main, "_settingsWindow") != null), "pointer intent creates settings");
+                var settings = Field<SettingsWindow>(main, "_settingsWindow")!;
+                var surface = Field<HeroWebSurface>(settings, "_heroSettings")!;
+                await surface.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
+                if (Field<HeroWebSurface>(settings, "_heroTerminalSurface") != null) throw new Exception("Intent also allocated terminal");
+                Record("intent-pointer-prepared", new { settingsPainted = true, terminalAbsent = true, configuredSeconds = Field<Microsoft.UI.Xaml.DispatcherTimer>(settings, "_heroPrepareExpiry")!.Interval.TotalSeconds });
+                await dock.Core.ExecuteScriptAsync("document.querySelector('[aria-label=\"客户端设置\"]').focus()");
+                await Key(dock.Core, "Enter", 13);
+                await Until(() => Task.FromResult(settings.AppWindow.IsVisible && settings.AppWindow.IsShownInSwitchers), "keyboard opens prepared settings");
+                if (!ReferenceEquals(settings, Field<SettingsWindow>(main, "_settingsWindow"))) throw new Exception("Keyboard created duplicate settings");
+                await Until(async () => await surface.Core!.ExecuteScriptAsync("Boolean([...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='运行终端'))") == "true", "terminal toggle ready");
+                await surface.Core!.ExecuteScriptAsync("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='运行终端').click()");
+                await Until(() => Task.FromResult((bool)settings.GetType().GetField("_heroTerminalOpen", Private)!.GetValue(settings)!), "terminal expanded");
+                bool inline = (bool)settings.GetType().GetField("_heroTerminalInline", Private)!.GetValue(settings)!;
+                var terminal = Field<HeroWebSurface>(settings, "_heroTerminalSurface");
+                var terminalSurface = inline ? surface : terminal ?? throw new Exception("Docked terminal not constructed on expand");
+                await Until(async () => terminalSurface.Core != null && await terminalSurface.Core.ExecuteScriptAsync("Boolean(document.querySelector('.terminal [role=log]'))") == "true", "lazy terminal rendered");
+                Record("intent-expanded", new { sameSettingsOwner = true, inline, terminalConstructed = terminal != null, terminalRendered = true });
+                await surface.Core.ExecuteScriptAsync("document.querySelector('.caption-close').click()");
+                await Until(() => Task.FromResult(!settings.AppWindow.IsVisible), "intent settings hides");
+                Record("intent-natural-expiry", new { waitSeconds = 25, configuredSeconds = 20, forcedGc = false, trim = false });
+                await Task.Delay(25000);
+                bool released = Field<SettingsWindow>(main, "_settingsWindow") == null && surface.Core == null && (terminal == null || terminal.Core == null);
+                Record("intent-released", new { settingsOwnerAbsent = Field<SettingsWindow>(main, "_settingsWindow") == null, settingsCoreAbsent = surface.Core == null, terminalCoreAbsent = terminal?.Core == null });
+                if (!released) throw new Exception("Intent surfaces not released by natural cache expiry");
+                report.Add("INTENT pointer prepares settings without terminal; keyboard Enter opens same owner; first terminal expand renders; natural20s lease releases owner and both cores without GC/trim");
+                return;
+            }
             Record("baseline-idle", new { seconds = 30, mainHwnd = WinRT.Interop.WindowNative.GetWindowHandle(main).ToInt64() });
             await Task.Delay(30000);
             typeof(MainWindow).GetMethod("OpenSettingsWindow", Private)!.Invoke(main, [true]);

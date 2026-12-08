@@ -20,8 +20,6 @@ public sealed partial class MainWindow
     private (double X, double Y)? _heroMenuAnchor;
     private bool _heroTabsReady, _heroTabsQueued;
     internal Task PrepareStartupMainAsync() => Task.WhenAll(_heroTabs!.FirstPaint, _firstBrowserReady.Task);
-    internal Task PrepareStartupSettingsAsync() => GetSettingsWindow(prepareOnly: true, startup: true).WaitForHeroPaintAsync();
-    internal Task PrepareStartupTerminalAsync() => _settingsWindow!.PrepareHeroTerminalAsync();
     private void InitializeHeroTabs()
     {
         _heroTabs = new("tabs") { Height = 64, VerticalAlignment = VerticalAlignment.Top };

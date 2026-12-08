@@ -1,4 +1,4 @@
-param([ValidateSet('prewarm','lifecycle','update','feedback','system-menu')][string]$Mode,[Parameter(Mandatory)][string]$Name,[string]$Package='artifacts/ui-step4-supplement-debug',[int]$DebugPort=9188)
+param([ValidateSet('intent','prewarm','lifecycle','update','feedback','system-menu')][string]$Mode,[Parameter(Mandatory)][string]$Name,[string]$Package='artifacts/ui-step4-supplement-debug',[int]$DebugPort=9188)
 $ErrorActionPreference='Stop'
 if(-not ('Step2Round4GuiResources' -as [type])){
     Add-Type -TypeDefinition @'
@@ -19,7 +19,7 @@ $taskBinary=[IO.Path]::GetFullPath((Join-Path $taskRoot $Package))
 if(-not $taskBinary.StartsWith($taskRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Task-local package required.'}
 $taskStart=New-Object Diagnostics.ProcessStartInfo
 $taskStart.FileName=Join-Path $taskBinary $(if($Mode -eq 'feedback'){'Jinnangdai.exe'}else{'Jinnangdai.Client.exe'})
-$taskStart.Arguments=if($Mode -in 'prewarm','lifecycle','system-menu'){'--hero-settings-smoke --diagnostic-startup'}elseif($Mode -eq 'feedback'){'--diagnostic-startup'}else{'--update-window-smoke --update-window-signed-package-smoke --diagnostic-startup'}
+$taskStart.Arguments=if($Mode -in 'intent','prewarm','lifecycle','system-menu'){'--hero-settings-smoke --diagnostic-startup'}elseif($Mode -eq 'feedback'){'--diagnostic-startup'}else{'--update-window-smoke --update-window-signed-package-smoke --diagnostic-startup'}
 $taskStart.WorkingDirectory=$taskBinary
 $taskStart.UseShellExecute=$false
 $taskStart.CreateNoWindow=$true
@@ -27,6 +27,7 @@ $taskStart.EnvironmentVariables['JND_DATA_ROOT']=$taskData
 $taskStart.EnvironmentVariables['JND_WEBVIEW_RUNTIME']='C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.43'
 $taskStart.EnvironmentVariables['JND_SUPPLEMENTAL_ACCEPTANCE']='1'
 if($Mode -eq 'prewarm'){$taskStart.EnvironmentVariables['JND_PREPARE_EXPIRY_ONLY']='1'}
+if($Mode -eq 'intent'){$taskStart.EnvironmentVariables['JND_SETTINGS_INTENT_ONLY']='1'}
 if($Mode -eq 'system-menu'){$taskStart.EnvironmentVariables['JND_SYSTEM_MENU_SMOKE']='1'}
 $taskStart.EnvironmentVariables['JND_TEST_TRUSTED_BINARY']='C:\Program Files\dotnet\dotnet.exe'
 if($Mode -eq 'feedback'){
@@ -78,7 +79,7 @@ ConvertTo-Json -InputObject @($taskSamples.ToArray()) -Depth 6 | Set-Content -Li
 if(-not $taskProcess.HasExited){throw ('Isolated diagnostic timeout; inspect PID '+$taskProcess.Id)}
 $taskProcess.WaitForExit()
 $taskReport=Join-Path $taskData 'report/result.txt'
-$taskMarker=if($Mode -in 'prewarm','lifecycle','system-menu'){'HERO_SETTINGS_PASSED'}else{'UPDATE_WINDOW_PASSED'}
+$taskMarker=if($Mode -in 'intent','prewarm','lifecycle','system-menu'){'HERO_SETTINGS_PASSED'}else{'UPDATE_WINDOW_PASSED'}
 $taskPassed=(Test-Path -LiteralPath $taskReport) -and (Get-Content -LiteralPath $taskReport -Raw -Encoding UTF8).Contains($taskMarker) -and $taskProcess.ExitCode -eq 0
 if($Mode -eq 'feedback'){
     $taskDriverResult=Join-Path $taskData 'report/driver-result.json'
