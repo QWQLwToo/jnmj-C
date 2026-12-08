@@ -1,0 +1,235 @@
+{
+  "reviewedHead": "0e9b081566dc3c78acebe86e8c9a27cb358d4c70",
+  "previousReview": "d25a8eeec84548ce0a738d4291acfdc97ca03031",
+  "changedFiles": [
+    "docs/ui-update-workflow/README.md",
+    "docs/ui-update-workflow/STEP4-ROUND9.md",
+    "docs/ui-update-workflow/index-step4-round9.cjs",
+    "docs/ui-update-workflow/step4-round9-instances.csv",
+    "docs/ui-update-workflow/step4-round9-logical.csv",
+    "docs/ui-update-workflow/step4-round9-scenarios.csv"
+  ],
+  "productChangesSincePreviousReview": false,
+  "logicalControls": 172,
+  "instanceKeys": 299,
+  "sceneRows": 2392,
+  "logicalStatuses": {
+    "未验证": 146,
+    "部分验证（所列断言）": 25,
+    "不适用（当前已移除）": 1
+  },
+  "instanceKinds": {
+    "源码展开规则／待枚举": 93,
+    "有原始观察": 55,
+    "逻辑实例／待逐场景验证": 150,
+    "源码确认已移除": 1
+  },
+  "scenarioStatuses": {
+    "未验证": 2279,
+    "部分验证（所列断言）": 78,
+    "不适用": 8,
+    "阻塞": 27
+  },
+  "references": {
+    "occurrences": 4541,
+    "anchoredOccurrences": 3306,
+    "uniqueFiles": 41
+  },
+  "sampledMetadata": {
+    "topEntries": 3,
+    "settingsEntries": 3,
+    "mainWindows": 2,
+    "updateWindows": 1,
+    "realClosedAndExternalExit": true,
+    "installsMeaning": "One injected refusal, no file executed",
+    "browserGroups": 5,
+    "scope": "Inherited observations, no application or UI tests rerun in review"
+  },
+  "inheritedReadOnlyAudit": {
+    "passed": true,
+    "originalProtected": {
+      "files": 268,
+      "statusEntries": 473,
+      "hashesAndStatusMatch": true
+    },
+    "standardSha256": "4FAA9A2386E2B9A89AE81E0CDB73F573377D13BCBE29851364183827C0B9DC0E",
+    "fixtureSha256": "D354B68E9D49E4AF356166B9D3E8545533F7A590C0EB91A27A8127EA68A9914D",
+    "performanceGateAccepted": false
+  },
+  "gates": {
+    "E1IndexStructureAccepted": true,
+    "E1ActualMatrixComplete": false,
+    "E2FullPerformanceAccepted": false,
+    "E3RealInstallAccepted": false,
+    "focusedStageEvidenceAccepted": true,
+    "allFourGoalsComplete": false,
+    "releaseApproved": false
+  },
+  "conclusion": "验收证据需补全",
+  "inputs": [
+    {
+      "file": "../../src-csharp/Jinnangdai.Core/Services/ClientUpdateSession.cs",
+      "sha256": "5D85986DC948A5589F2F0A2E2736BE3D29F46963144CBF4ECB1D04C720D3F2F8"
+    },
+    {
+      "file": "../../src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs",
+      "sha256": "7D9D117FFA0935B855B143BA8D92011F22A4005907D1F6E9E1399FE1975490CC"
+    },
+    {
+      "file": "../../src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroStates.cs",
+      "sha256": "AC26B9A8F3286510632B997BEDB57688C2EC4B46E07548412AE033E653358EAD"
+    },
+    {
+      "file": "../../src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroUI.cs",
+      "sha256": "178CCEE22C0C91DFE7B76597F492D79BE9D6278CD56D677DC403F6E0DDA767BB"
+    },
+    {
+      "file": "../../src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Appearance.cs",
+      "sha256": "E170687034D56A3462A206EC72EF9A4F2FDD945BC9D4C555D55667AD680FAF48"
+    },
+    {
+      "file": "../../src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Experiments.cs",
+      "sha256": "824181E25BDAED9D0CF140AAADA65FCD28A99A346651A88ED447D4CD9AB877AF"
+    },
+    {
+      "file": "../../src-csharp/Jinnangdai.Shell/Views/SettingsWindow.LobbyBackground.cs",
+      "sha256": "E55DCAD0AED4F98AAD3539773BEB271AD27463B85B5CEAF8C9EEE422AF2D5574"
+    },
+    {
+      "file": "../../src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Plugins.cs",
+      "sha256": "B3BC0E17AFF2D4A9949E0273D503A960E4CCFA4C795C770B7A306E1034F6838F"
+    },
+    {
+      "file": "../../src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs",
+      "sha256": "E9DF5F30294B25DD2109513B63A5B2A419E51ADC66B03F009F6B46EADA7A8E7C"
+    },
+    {
+      "file": "../../src-ui/src/MainPanel.tsx",
+      "sha256": "6BF47513A36E5FFE7C7304BC985BC09F50EAB4D2F4EEBE1B32B7DE24DFF7DF60"
+    },
+    {
+      "file": "../../src-ui/src/Notifications.tsx",
+      "sha256": "4DCAFE0062229D3EC03392C6CBB6421D0C980D8AFC96AF0224BC17C596C9F281"
+    },
+    {
+      "file": "../../src-ui/src/Overlay.tsx",
+      "sha256": "298E4802F8F23A0F27BE40909A8D2FCB39CBA825F3CB5B31BC3F8C15B938F104"
+    },
+    {
+      "file": "../../src-ui/src/Settings.tsx",
+      "sha256": "DF7FD2D79D767BD471D49A61A6BADC4B19C513D4D43C8E164B9276841AA9772F"
+    },
+    {
+      "file": "../../src-ui/src/Tabs.tsx",
+      "sha256": "71414716B27ED818A69C94D3A9121237D9F26DED1099B8FDC88466C4D53DCA30"
+    },
+    {
+      "file": "../../src-ui/src/Terminal.tsx",
+      "sha256": "54EAA883AD048A7B212F6F6E8A2ECBA155C00C5CA7DE7F3E369740E678346120"
+    },
+    {
+      "file": "../../src-ui/src/Update.tsx",
+      "sha256": "FA843142A612D8359C30522B667444F9B036EB21CFCFE5529053543BC5CB4764"
+    },
+    {
+      "file": "../../src-ui/src/ViewportSettings.tsx",
+      "sha256": "6576768BFD193C5103CA49900B0CE827DD80D71CA2F0EC8B7F3EBC3C2594FCBF"
+    },
+    {
+      "file": "../../src-ui/src/WindowDock.tsx",
+      "sha256": "529D83051FD7315A135A74EC9677B44F033F156204AE2F3D63EC8A8D69E05AB9"
+    },
+    {
+      "file": "README.md",
+      "sha256": "C888ADF4E826B111130D215ED06A49051D372F78F2928CF77008C8421AD5D072"
+    },
+    {
+      "file": "STEP4-ROUND9.md",
+      "sha256": "3FC5F2BD81839E29B86C65BB6B25CD758D313A20F50FBD28C1FE472C82619222"
+    },
+    {
+      "file": "STEP5-ROUND2-REVIEW.md",
+      "sha256": "941CE8926C2E712531C5AF1AD26FF35561AB7C474C19E18939CF47C123E5E44E"
+    },
+    {
+      "file": "evidence/step2-round7/native/intent/report/supplemental.json",
+      "sha256": "93FABB404B4D34D134C639426EB99610C7CA64F4005868BD4773673CADF26B20"
+    },
+    {
+      "file": "evidence/step3-round6/native/ui-step3-r6-final-signed/report/result.txt",
+      "sha256": "19C8663AC3E070F115FB334124062F4D7DE04C98FAD064BB2EDD805317BF21B2"
+    },
+    {
+      "file": "evidence/step3-round6/native/ui-step3-r6-final-signed/report/signed-fixture.json",
+      "sha256": "23A5F7523B6F1F27CD3A538564E964866ECFF2528CC90EED2536FF81A0DBA6D2"
+    },
+    {
+      "file": "evidence/step3-round7/tests/step3-round7.trx",
+      "sha256": "E11688ED02FD386F117E2984F7E70C7700F94ED5F85EA021896E947260B16092"
+    },
+    {
+      "file": "evidence/step4-round6/browser/basic.json",
+      "sha256": "06B49C18A7AB6533D1266952E9A2B15737A9E485B90A63FF9696235CFC97B2F3"
+    },
+    {
+      "file": "evidence/step4-round8/browser-check.json",
+      "sha256": "4FD7C6B2351ED7831DF8C64F9B7B99ABF8B4C61B7163E5EDB043A8F449EE48B9"
+    },
+    {
+      "file": "evidence/step4-round8/native/launcher/exit-observation.json",
+      "sha256": "D9FD55178F120CA400CCBE5BEE76790A026495A8228F3970BEF1BD1B08CD18FA"
+    },
+    {
+      "file": "evidence/step4-round8/native/launcher/report/result.txt",
+      "sha256": "37A2D6F1299DA45FEFEA7862BEF07B5D37DA505866DE978F32289D3879700031"
+    },
+    {
+      "file": "evidence/step4-round8/native/launcher/report/settings-activation.json",
+      "sha256": "8C70E907AD071D052ACE81B22DF56560DC84BC87162EB3015D69585017BE7377"
+    },
+    {
+      "file": "evidence/step4-round8/native/launcher/report/terminal-state.json",
+      "sha256": "3867AA0C96DB753798D58A2859D22AD87887A757FFDEDE00703E9E04DAD96FC7"
+    },
+    {
+      "file": "evidence/step4-round8/native/launcher/report/top-activation.json",
+      "sha256": "B656A95B78CDA18468E4EB13F67E0EBB808F2E577772DD25F7A8C612EB17D64F"
+    },
+    {
+      "file": "evidence/step5-review/validation.json",
+      "sha256": "C53F3E30DA0AA16DE1AF13B239C207C65A6BB6DF8D4B1BAA6AD698AA6A738C01"
+    },
+    {
+      "file": "index-step4-round9.cjs",
+      "sha256": "F76BBF13DB761CA25AD6672E8555761C6CC0A104A2D9F4B595861311707FE1D2"
+    },
+    {
+      "file": "review-step5-round2.cjs",
+      "sha256": "9E5F978F92C177B944BF59BC198C5AF1E776B51CC5BB9D14EC3FFC984214F074"
+    },
+    {
+      "file": "step4-round3-acceptance.csv",
+      "sha256": "55A8DEEEBC430A34A4460144F24B15ED5F17953774103AEAF10456F07D9C2CE9"
+    },
+    {
+      "file": "step4-round3-profile-gaps.csv",
+      "sha256": "DD91DD0394BCB79A528912F4D699379CB5346D4AB856E3A9044E00F49DA08C4F"
+    },
+    {
+      "file": "step4-round9-instances.csv",
+      "sha256": "7E431A4F5FDCF5F540C5024CF95CB8E29069B4F4136B7D56F6C5EE521FFB3AB9"
+    },
+    {
+      "file": "step4-round9-logical.csv",
+      "sha256": "404CF2963F7F0D7C63CEE074DDA658AC8462DE138C6B863794403D30052A48B3"
+    },
+    {
+      "file": "step4-round9-scenarios.csv",
+      "sha256": "F61347539B1C1046777A43A3C06F9321541ABE017AC91CEAD5A3F515C1EDFF13"
+    },
+    {
+      "file": "test-step4-basic.cjs",
+      "sha256": "0127A4D9C0C63AE6BA0B35FA0185473C99D10F4ECD415F7528388BD4BB9FB16E"
+    }
+  ]
+}
