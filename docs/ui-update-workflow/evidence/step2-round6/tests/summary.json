@@ -1,0 +1,8 @@
+{
+  "total": 732,
+  "executed": 730,
+  "passed": 730,
+  "failed": 0,
+  "skipped": 2,
+  "skippedReason": "Two trust-positive tests require an explicitly supplied trusted signed binary."
+}

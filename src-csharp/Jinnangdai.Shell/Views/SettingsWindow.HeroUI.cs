@@ -23,6 +23,9 @@ public sealed partial class SettingsWindow
     private bool _heroReady, _heroTerminalInline, _heroTerminalOpen;
     private Windows.Graphics.RectInt32? _heroPreparedBounds;
     private DispatcherTimer? _heroPrepareExpiry;
+    private EventHandler<object>? _heroPrepareTick;
+    private CancellationTokenSource? _heroPrepareCancellation;
+    private int _heroPrepareLease;
     private bool _keepPrepared;
     internal bool StartupSurfacesPainted => _heroSettings?.FirstPaint.IsCompletedSuccessfully == true &&
         _heroTerminalSurface?.FirstPaint.IsCompletedSuccessfully == true;
@@ -38,14 +41,41 @@ public sealed partial class SettingsWindow
     }
     private void ArmHeroPrepareExpiry()
     {
-        _heroPrepareExpiry ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-        _heroPrepareExpiry.Tick -= OnHeroPrepareExpired;
-        _heroPrepareExpiry.Tick += OnHeroPrepareExpired; _heroPrepareExpiry.Start();
+        if (_heroPrepareExpiry != null)
+        {
+            _heroPrepareExpiry.Stop();
+            if (_heroPrepareTick != null) _heroPrepareExpiry.Tick -= _heroPrepareTick;
+        }
+        _heroPrepareCancellation?.Cancel();
+        _heroPrepareCancellation?.Dispose();
+        _heroPrepareCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        int lease = ++_heroPrepareLease;
+        _heroPrepareExpiry = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        _heroPrepareTick = (_, _) => TryExpireHeroPreparation(lease);
+        _heroPrepareExpiry.Tick += _heroPrepareTick;
+        _heroPrepareExpiry.Start();
+        _ = ExpireHeroPreparationAsync(lease, _heroPrepareCancellation.Token);
     }
     private void OnHeroPrepareExpired(object? sender, object args)
     {
+        TryExpireHeroPreparation(_heroPrepareLease);
+    }
+    private async Task ExpireHeroPreparationAsync(int lease, CancellationToken cancellation)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(20), cancellation);
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High,
+                () => TryExpireHeroPreparation(lease));
+        }
+        catch (OperationCanceledException) { }
+    }
+    private void TryExpireHeroPreparation(int lease)
+    {
+        if (_closed || lease != _heroPrepareLease) return;
+        _heroPrepareExpiry?.Stop();
         // A warm startup/closed settings view is a bounded cache, not a permanent WebView pair.
-        // Visible settings must never be closed by an old warm-up timer.
+        // Visible settings must never be closed by an old warm-up lease.
         if (_heroPreparedBounds != null || !AppWindow.IsVisible) CloseFromOwner();
     }
     internal void ShowHeroSettings()
@@ -54,7 +84,11 @@ public sealed partial class SettingsWindow
         // close/open gestures release transient work but reuse one HWND/WebView;
         // the existing 20-second expiry still performs the real close.
         _keepPrepared = true;
+        _heroPrepareLease++;
         _heroPrepareExpiry?.Stop();
+        _heroPrepareCancellation?.Cancel();
+        _heroPrepareCancellation?.Dispose();
+        _heroPrepareCancellation = null;
         AppWindow.IsShownInSwitchers = true;
         if (_heroPreparedBounds is { } bounds)
         {
@@ -388,7 +422,16 @@ public sealed partial class SettingsWindow
     }
     private void CloseHeroSettings()
     {
-        if (_heroPrepareExpiry != null) { _heroPrepareExpiry.Stop(); _heroPrepareExpiry.Tick -= OnHeroPrepareExpired; _heroPrepareExpiry = null; }
+        _heroPrepareLease++;
+        _heroPrepareCancellation?.Cancel();
+        _heroPrepareCancellation?.Dispose();
+        _heroPrepareCancellation = null;
+        if (_heroPrepareExpiry != null)
+        {
+            _heroPrepareExpiry.Stop();
+            if (_heroPrepareTick != null) _heroPrepareExpiry.Tick -= _heroPrepareTick;
+            _heroPrepareExpiry = null; _heroPrepareTick = null;
+        }
         AppWindow.Changed -= OnHeroWindowChanged;
         AppWindow.Closing -= OnHeroSettingsClosing;
         if (_heroRefreshTimer is { } refresh)

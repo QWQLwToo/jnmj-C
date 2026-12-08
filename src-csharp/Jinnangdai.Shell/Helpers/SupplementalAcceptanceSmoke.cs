@@ -45,10 +45,33 @@ internal static class SupplementalAcceptanceSmoke
             typeof(MainWindow).GetMethod("OpenSettingsWindow", Private)!.Invoke(main, [true]);
             var warm = Field<SettingsWindow>(main, "_settingsWindow")!;
             var warmSurface = Field<HeroWebSurface>(warm, "_heroSettings")!; await Ready(warmSurface);
-            Record("natural-prepare-expiry", new { seconds = 25, configuredSeconds = Field<Microsoft.UI.Xaml.DispatcherTimer>(warm, "_heroPrepareExpiry")!.Interval.TotalSeconds });
+            object PreparationState()
+            {
+                bool ownerPresent = Field<SettingsWindow>(main, "_settingsWindow") != null;
+                var appWindow = ownerPresent ? warm.AppWindow : null;
+                double? rasterizationScale = ownerPresent ? (warm.Content as Microsoft.UI.Xaml.FrameworkElement)?.XamlRoot?.RasterizationScale : null;
+                return new
+                {
+                    settingsOwnerPresent = ownerPresent,
+                    settingsCorePresent = warmSurface.Core != null,
+                    preparedBoundsPresent = warm.GetType().GetField("_heroPreparedBounds", Private)!.GetValue(warm) != null,
+                    timerEnabled = Field<Microsoft.UI.Xaml.DispatcherTimer>(warm, "_heroPrepareExpiry")?.IsEnabled,
+                    keepPrepared = (bool)warm.GetType().GetField("_keepPrepared", Private)!.GetValue(warm)!,
+                    visible = appWindow?.IsVisible,
+                    shownInSwitchers = appWindow?.IsShownInSwitchers,
+                    physicalWidth = appWindow == null ? (int?)null : appWindow.Size.Width,
+                    physicalHeight = appWindow == null ? (int?)null : appWindow.Size.Height,
+                    rasterizationScale,
+                    logicalTarget = new { width = SettingsWindow.DefaultLogicalWidth, height = SettingsWindow.DefaultLogicalHeight }
+                };
+            }
+            Record("natural-prepare-expiry", new { seconds = 25, configuredSeconds = Field<Microsoft.UI.Xaml.DispatcherTimer>(warm, "_heroPrepareExpiry")!.Interval.TotalSeconds, before = PreparationState() });
             await Task.Delay(25000);
-            if (Field<SettingsWindow>(main, "_settingsWindow") != null || warmSurface.Core != null) throw new Exception("Natural 20s prepared cache failed to release");
+            var preparationAfter = PreparationState();
+            Record("natural-prepare-expiry-result", preparationAfter);
+            if (Field<SettingsWindow>(main, "_settingsWindow") != null || warmSurface.Core != null) throw new Exception("Natural 20s prepared cache failed to release: " + JsonSerializer.Serialize(preparationAfter));
             report.Add("NATURAL prepared settings expires without timer acceleration");
+            if (Environment.GetEnvironmentVariable("JND_PREPARE_EXPIRY_ONLY") == "1") return;
             var sections = new[] { "常规与启动", "界面与主题", "账号与登录", "游戏显示", "脚本与插件", "性能与诊断", "隐私与权限", "更新与关于", "实验性功能" };
             HeroWebSurface? lastMenuSurface = null, lastSettingsSurface = null;
             for (int series = 1; series <= 2; series++)

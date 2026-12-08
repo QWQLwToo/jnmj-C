@@ -153,18 +153,42 @@ internal static class UpdateWindowSmoke
             var settingsWatch = System.Diagnostics.Stopwatch.StartNew();
             while (await settingsCore.ExecuteScriptAsync("document.body.innerText.includes('打开独立更新窗口')") != "true")
             { if (settingsWatch.Elapsed.TotalSeconds > 20) throw new TimeoutException("settings update entry"); await Task.Delay(40); }
+            var activationRecords = new List<object>();
             for (int i = 0; i < 3; i++)
             {
                 window.HideProgress(); settingsWindow.Activate();
                 await SystemMenuSmoke.PrepareForegroundAsync(settingsWindow);
+                nint foregroundBeforeClick = GetForegroundWindow();
                 await ClickCore(settingsCore, "打开独立更新窗口");
+                nint foregroundAfterClick = GetForegroundWindow();
                 await Until(() => window.AppWindow.IsVisible && GetForegroundWindow() == handle);
+                activationRecords.Add(new { repeat = i, settingsHwnd = WinRT.Interop.WindowNative.GetWindowHandle(settingsWindow).ToInt64(),
+                    updateHwnd = handle.ToInt64(), foregroundBeforeClick = foregroundBeforeClick.ToInt64(),
+                    foregroundAfterClick = foregroundAfterClick.ToInt64(), foregroundAfterWait = GetForegroundWindow().ToInt64() });
+                File.WriteAllText(Path.Combine(output, "settings-activation.json"), JsonSerializer.Serialize(activationRecords, new JsonSerializerOptions { WriteIndented = true }));
                 Check(ReferenceEquals(window, ClientUpdateWindows.Current) && backend.Downloads == 1,
                     "actual settings entry restores same HWND and worker " + i);
             }
             settingsWindow.CloseFromOwner();
             backend.Progress.Report(72); await WaitText("72%");
             Check(backend.Downloads == 1, "closing settings does not cancel independent download");
+            if (Environment.GetCommandLineArgs().Contains("--update-window-settings-entry-only-smoke"))
+            {
+                await ClientUpdateWindows.ShutdownAsync();
+                Check(!session.Snapshot.Busy && backend.ActiveDownloads == 0,
+                    "focused settings-entry run retires its controlled worker");
+                File.WriteAllText(Path.Combine(output, "settings-entry-summary.json"), JsonSerializer.Serialize(new
+                {
+                    backend.Checks,
+                    backend.Downloads,
+                    backend.Installs,
+                    backend.ActiveDownloads,
+                    backend.RetiredDownloads,
+                    session = session.Snapshot
+                }, new JsonSerializerOptions { WriteIndented = true }));
+                checks.Add("UPDATE_WINDOW_PASSED"); File.WriteAllLines(Path.Combine(output, "result.txt"), checks);
+                return;
+            }
             }
             if (Environment.GetCommandLineArgs().Contains("--update-window-main-entry-smoke"))
             {

@@ -26,6 +26,8 @@ namespace Jinnangdai.Shell.Views;
 
 public sealed partial class SettingsWindow : Window
 {
+    internal const int DefaultLogicalWidth = 1120;
+    internal const int DefaultLogicalHeight = 760;
     private readonly SettingsService _settings = SettingsService.Instance;
     private readonly CredentialStore _credentials;
     private readonly PluginStore _plugins;
@@ -112,8 +114,8 @@ public sealed partial class SettingsWindow : Window
             {
                 var workArea = displayArea.WorkArea;
                 double scale = Math.Max(1, GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0);
-                int width = Math.Min((int)(workArea.Width * .85), (int)(880 * scale));
-                int height = Math.Min((int)(workArea.Height * .85), (int)(640 * scale));
+                int width = Math.Min((int)(workArea.Width * .85), (int)Math.Round(DefaultLogicalWidth * scale));
+                int height = Math.Min((int)(workArea.Height * .85), (int)Math.Round(DefaultLogicalHeight * scale));
                 int posX = workArea.X + (workArea.Width - width) / 2;
                 int posY = workArea.Y + (workArea.Height - height) / 2;
 
@@ -121,7 +123,10 @@ public sealed partial class SettingsWindow : Window
             }
             else
             {
-                this.AppWindow?.Resize(new Windows.Graphics.SizeInt32(880, 640));
+                double scale = Math.Max(1, GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0);
+                this.AppWindow?.Resize(new Windows.Graphics.SizeInt32(
+                    (int)Math.Round(DefaultLogicalWidth * scale),
+                    (int)Math.Round(DefaultLogicalHeight * scale)));
             }
 
             string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico");
@@ -701,7 +706,7 @@ public sealed partial class SettingsWindow : Window
         card.Children.Add(new TextBlock { Text = "在独立窗口检查、下载和安装更新。隐藏或关闭更新窗口会继续后台工作；真正退出应用会停止任务。",
             TextWrapping = TextWrapping.Wrap });
         var open = new Button { Content = "打开独立更新窗口", HorizontalAlignment = HorizontalAlignment.Left };
-        open.Click += (_, _) => ClientUpdateWindows.Show();
+        open.Click += (_, _) => ClientUpdateWindows.Show(this);
         card.Children.Add(open);
         return card;
     }

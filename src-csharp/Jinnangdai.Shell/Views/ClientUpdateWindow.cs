@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Runtime.InteropServices;
 using Jinnangdai.Common.Models;
 using Jinnangdai.Core.Services;
 using Jinnangdai.Shell.Helpers;
@@ -10,6 +11,9 @@ namespace Jinnangdai.Shell.Views;
 
 internal sealed class ClientUpdateWindow : Window
 {
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool BringWindowToTop(nint window);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
     private readonly ClientUpdateSession _session;
     private readonly Grid _root = new();
     private readonly WindowDockController _dock;
@@ -41,13 +45,22 @@ internal sealed class ClientUpdateWindow : Window
         SettingsService.Instance.SettingsChanged += OnSettingsChanged;
         LoadSurface();
     }
-    internal void ShowProgress()
+    internal void ShowProgress(Window? activationSource = null)
     {
         if (_closed) return;
+        nint source = activationSource == null ? 0 : WinRT.Interop.WindowNative.GetWindowHandle(activationSource);
+        bool transferForeground = source != 0 && GetForegroundWindow() == source;
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
         _presentation++;
         _visible = true;
-        AppWindow.IsShownInSwitchers = true; Activate(); Publish();
+        AppWindow.IsShownInSwitchers = true; Activate();
+        if (transferForeground)
+        {
+            nint target = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            BringWindowToTop(target);
+            SetForegroundWindow(target);
+        }
+        Publish();
     }
     internal void HideProgress()
     {

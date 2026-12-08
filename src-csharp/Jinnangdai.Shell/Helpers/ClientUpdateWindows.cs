@@ -21,11 +21,11 @@ internal static class ClientUpdateWindows
         _session = session;
     }
 #endif
-    internal static void Show()
+    internal static void Show(Microsoft.UI.Xaml.Window? activationSource = null)
     {
         if (_stopping) return;
         _window ??= new ClientUpdateWindow(Session);
-        _window.ShowProgress();
+        _window.ShowProgress(activationSource);
     }
     internal static async Task ShutdownAsync()
     {

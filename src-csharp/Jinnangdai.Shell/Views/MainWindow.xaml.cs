@@ -3058,7 +3058,7 @@ public sealed partial class MainWindow : Window
         mPlugins.Click += (_, _) => OpenSettingsAt("Plugins");
 
         var mUpdates = new MenuFlyoutItem { Text = "客户端更新窗口", Icon = new FontIcon { Glyph = "\uE896" } };
-        mUpdates.Click += (_, _) => ClientUpdateWindows.Show();
+        mUpdates.Click += (_, _) => ClientUpdateWindows.Show(this);
 
         var mAbout = new MenuFlyoutItem { Text = "关于 锦囊妙计", Icon = new FontIcon { Glyph = "\uE946" } };
         mAbout.Click += (_, _) => OpenSettingsAt("About");

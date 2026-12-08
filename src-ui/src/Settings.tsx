@@ -188,7 +188,6 @@ export default function Settings() {
             <Sidebar className="settings-sidebar">
               <Sidebar.Header>
                 <div className="brand" title="锦囊妙计 · 客户端设置">
-                  <img className="settings-brand-mark" src="/brand.png" alt="" draggable={false} />
                   <div className="settings-brand-copy">
                     <strong>锦囊妙计</strong>
                     <span>客户端设置</span>
