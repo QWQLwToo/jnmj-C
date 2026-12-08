@@ -1,0 +1,41 @@
+{
+  "package": "artifacts/ui-step3-r5-complete-fixture",
+  "configuration": "Release with UPDATE_WINDOW_SMOKE",
+  "head": "77c78600f6e3a2cb027efc2ebb65ef19a8090849",
+  "log": {
+    "path": "artifacts/ui-step3-r5-complete-fixture-build.log",
+    "sha256": "72C51AC9825A91F854C0D9A2D624ADA1E7D431F44DC4980B926C9562539B1BF0"
+  },
+  "files": [
+    {
+      "file": "Jinnangdai.exe",
+      "sha256": "868B8A2A392C63D22A4F0660079AACADE80783CBA8E2630C1CD7A86BB986A501"
+    },
+    {
+      "file": "Jinnangdai.Client.exe",
+      "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+    },
+    {
+      "file": "Jinnangdai.Client.dll",
+      "sha256": "51FC708016DEF91DD9E420BB4C8D4BA69FF5274D3FD507C946C91BE4A0743A8D"
+    },
+    {
+      "file": "Jinnangdai.Common.dll",
+      "sha256": "00B10B3393A408E8425D68419BE77344A74B7CE02350852C934396F4A3E27B0F"
+    },
+    {
+      "file": "Jinnangdai.Core.dll",
+      "sha256": "F7465812E06566C93B84CB415CFA3F326FB40B026C6CE8996690BE60AEED438E"
+    },
+    {
+      "file": "Jinnangdai.Resources.dll",
+      "sha256": "54B5C0C8D8D78A1C67E81ED6BFACAEC400C2CA37A025A957C9FF980F0B4DBE2C"
+    },
+    {
+      "file": "MRM.dll",
+      "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+    }
+  ],
+  "notInstaller": true,
+  "noStandardReleasePerformanceClaim": true
+}

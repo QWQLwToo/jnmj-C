@@ -1,8 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Button, Dropdown, Header, Label, SearchField, Tooltip } from "@heroui/react";
-import { Check, ChevronRight } from "@gravity-ui/icons";
+import { Check, ChevronRight, Gear, Person, Code, ArrowDownToLine, CircleQuestion, Layers, ArrowLeft, ArrowRight, ArrowUpRightFromSquare, ArrowRotateRight, SquarePlus, VolumeSlash, Globe, QrCode, Xmark, ClockArrowRotateLeft } from "@gravity-ui/icons";
 import { motionEnabled, send, useHost, useSurfaceReady } from "./bridge";
 import { Notifications } from "./Notifications";
+
+// Preserve native command icon metadata; structured tab/channel commands use
+// their stable IDs. Unknown/generated entries keep a consistent fallback icon.
+const commandIcons = { "\uE77B": Person, "\uE713": Gear, "\uE82D": Code, "\uE896": ArrowDownToLine, "\uE946": CircleQuestion, "\uE711": Xmark };
+function MenuIcon({ item }: { item: NonNullable<NonNullable<ReturnType<typeof useHost>["overlay"]>["items"]>[number] }) {
+  const Icon = commandIcons[item.icon as keyof typeof commandIcons]
+    ?? ({ "back": ArrowLeft, "tabs.previous": ArrowLeft, "tabs.next": ArrowRight, "tabs.mute": VolumeSlash, "tabs.detach": ArrowUpRightFromSquare, "tabs.close": Xmark, "channel": Globe, "channel-qr": QrCode, "channel-web": Globe }[item.id])
+    ?? (item.id.startsWith("qr:") ? QrCode : item.id.startsWith("web:") || item.id.startsWith("entry:") ? Globe
+      : /返回|后退/.test(item.text) ? ArrowLeft : /前进/.test(item.text) ? ArrowRight
+      : /新建/.test(item.text) ? SquarePlus : /刷新|重试/.test(item.text) ? ArrowRotateRight
+      : /静音/.test(item.text) ? VolumeSlash : /关闭/.test(item.text) ? Xmark
+      : /最近|恢复/.test(item.text) ? ClockArrowRotateLeft : /网页|渠道/.test(item.text) ? Globe : Layers);
+  return <Icon className="menu-item-icon" aria-hidden="true" />;
+}
 
 export default function Overlay() {
   const state = useHost(), content = state.overlay;
@@ -100,7 +114,7 @@ export default function Overlay() {
               {group && <Header>{group}</Header>}
               {items.filter((item) => (item.group || "") === group).map((item) => (
                 <Dropdown.Item id={item.id} key={item.id} textValue={item.text} isDisabled={item.disabled} shouldCloseOnSelect={false} variant={item.danger ? "danger" : undefined}>
-                  <span className="menu-check" aria-hidden="true">{item.selected && <Check />}</span><Label>{item.text}</Label>{item.submenu && <ChevronRight className="menu-next" />}
+                  <MenuIcon item={item} /><Label>{item.text}</Label><span className="menu-check" aria-hidden="true">{item.selected && <Check />}</span>{item.submenu && <ChevronRight className="menu-next" aria-hidden="true" />}
                 </Dropdown.Item>
               ))}
             </Dropdown.Section>

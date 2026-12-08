@@ -5,6 +5,7 @@ import {
   Card,
   Chip,
   Input,
+  Sheet,
   SearchField,
   Modal,
   Switch,
@@ -14,6 +15,7 @@ import { EmptyState } from "@heroui-pro/react/empty-state";
 import { ItemCard } from "@heroui-pro/react/item-card";
 import { Segment } from "@heroui-pro/react/segment";
 import { Sidebar } from "@heroui-pro/react/sidebar";
+import { Gear, Palette, Person, Display, Code, ChartColumn, ShieldCheck, ArrowDownToLine, Flask, Check } from "@gravity-ui/icons";
 import {
   send,
   useHost,
@@ -27,46 +29,55 @@ const Terminal = lazy(() => import("./Terminal").then(module => ({ default: modu
 const sections = [
   {
     id: "General",
+    icon: Gear,
     label: "常规与启动",
     description: "让客户端按你的习惯工作。",
   },
   {
     id: "Appearance",
+    icon: Palette,
     label: "界面与主题",
     description: "选择舒适的外观，立即应用。",
   },
   {
     id: "Accounts",
+    icon: Person,
     label: "账号与登录",
     description: "你的账号，各归其位。一张卡片即可继续登录。",
   },
   {
     id: "Experimental",
+    icon: Display,
     label: "游戏显示",
     description: "为当前屏幕调整清晰度与画面比例。",
   },
   {
     id: "Plugins",
+    icon: Code,
     label: "脚本与插件",
     description: "管理已安装的扩展与每个游戏标签的运行状态。",
   },
   {
     id: "Performance",
+    icon: ChartColumn,
     label: "性能与诊断",
     description: "控制资源使用，查看真实的运行状态。",
   },
   {
     id: "Permissions",
+    icon: ShieldCheck,
     label: "隐私与权限",
     description: "按需允许网页使用设备与系统能力。",
   },
   {
     id: "Updates",
+    icon: ArrowDownToLine,
     label: "更新与关于",
     description: "客户端、运行组件与更新渠道。",
   },
   {
     id: "Experiments",
+    icon: Flask,
     label: "实验性功能",
     description: "为你的牌局与大厅选择专属背景。",
   },
@@ -157,9 +168,12 @@ export default function Settings() {
           id={s.id}
           key={s.id}
           textValue={s.label}
+          aria-label={s.label}
+          tooltip={s.label}
           isCurrent={state.section === s.id}
           onAction={() => nav(s.id)}
         >
+          <Sidebar.MenuIcon aria-hidden="true"><s.icon /></Sidebar.MenuIcon>
           <Sidebar.MenuLabel>{s.label}</Sidebar.MenuLabel>
         </Sidebar.MenuItem>
       ))}
@@ -173,8 +187,9 @@ export default function Settings() {
           <Sidebar.Provider className="settings-layout" defaultOpen reduceMotion={reduceMotion}>
             <Sidebar className="settings-sidebar">
               <Sidebar.Header>
-                <div className="brand">
-                  <div>
+                <div className="brand" title="锦囊妙计 · 客户端设置">
+                  <img className="settings-brand-mark" src="/brand.png" alt="" draggable={false} />
+                  <div className="settings-brand-copy">
                     <strong>锦囊妙计</strong>
                     <span>客户端设置</span>
                   </div>
@@ -184,13 +199,15 @@ export default function Settings() {
                 <Sidebar.Group>{menu}</Sidebar.Group>
               </Sidebar.Content>
               <Sidebar.Footer>
-                <p className="sidebar-note">偏好设置自动保存</p>
-                <span className="version">{state.version}</span>
+                <div className="settings-save-state" title="偏好设置自动保存" aria-label="偏好设置自动保存">
+                  <Check aria-hidden="true" /><span className="sidebar-note">偏好设置自动保存</span>
+                </div>
+                <span className="version" title={state.version}>{state.version}</span>
               </Sidebar.Footer>
             </Sidebar>
             <Sidebar.Mobile>
               <Sidebar.Header>
-                <strong>客户端设置</strong>
+                <Sheet.Heading className="settings-mobile-title">客户端设置</Sheet.Heading>
               </Sidebar.Header>
               <Sidebar.Content>
                 <Sidebar.Group>{menu}</Sidebar.Group>

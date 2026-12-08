@@ -19,12 +19,20 @@ try {
         'src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/SystemMenuSmoke.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs',
+        'src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs',
         'src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/ClientUpdateWindows.cs',
+        'src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroUI.cs',
         'src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs',
         'src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs',
         'src-ui/src/Update.tsx',
+        'src-ui/src/Settings.tsx',
+        'src-ui/src/Overlay.tsx',
+        'src-ui/src/bridge.ts',
+        'src-ui/src/style.css',
         'src-ui/src/WindowDock.tsx',
+        'src-ui/src/IconButton.tsx',
+        'src-ui/src/Tabs.tsx',
         'docs/ui-update-workflow/Build-Step3Diagnostic.ps1'
     ) | ForEach-Object {@{path=$_;sha256=(Get-FileHash -LiteralPath $_).Hash}}} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $taskOutput 'build-identity.json') -Encoding UTF8
     Write-Output ('Unpacked local diagnostic layout; not a release or installer: ' + $taskOutput)

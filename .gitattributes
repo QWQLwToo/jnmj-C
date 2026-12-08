@@ -4,3 +4,10 @@
 /docs/ui-update-workflow/collect-step4-basic.cjs -text
 /docs/ui-update-workflow/verify-step4-basic.cjs -text
 /src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs -text
+# Keep round-5 copied evidence and its new runners byte-exact in Git.
+/docs/ui-update-workflow/evidence/step3-round5/** -text
+/docs/ui-update-workflow/collect-step3-round5.cjs -text
+/docs/ui-update-workflow/verify-step3-round5.cjs -text
+/docs/ui-update-workflow/test-step3-round5-icons.cjs -text
+/docs/ui-update-workflow/Run-Step3Round5Closeout.ps1 -text
+/docs/ui-update-workflow/step3-round5-scenes.csv -text

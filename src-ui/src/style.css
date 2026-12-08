@@ -95,6 +95,27 @@ svg {
 .settings-sidebar {
   border-right: 1px solid var(--border);
 }
+.settings-brand-mark { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; }
+.settings-brand-copy { min-width: 0; white-space: nowrap; }
+.settings-save-state { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.settings-save-state .sidebar-note { margin: 0; }
+.settings-save-state svg { width: 14px; height: 14px; }
+.settings-sidebar .version { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-sidebar[data-state="collapsed"] .sidebar__header { padding: 18px 8px; }
+.settings-sidebar[data-state="collapsed"] .brand,
+.settings-sidebar[data-state="collapsed"] .settings-save-state { justify-content: center; gap: 0; }
+.settings-sidebar[data-state="collapsed"] .settings-brand-copy,
+.settings-sidebar[data-state="collapsed"] .sidebar-note,
+.settings-sidebar[data-state="collapsed"] .version { display: none; }
+.settings-sidebar[data-state="collapsed"] .sidebar__footer { padding: 12px 8px; }
+.settings-sidebar[data-state="collapsed"] .sidebar__group { padding-inline: 0; }
+.settings-sidebar[data-state="collapsed"] .sidebar__menu-item { justify-content: center; }
+/* Sheet's offscreen swipe padding must not consume the mobile panel width.
+   The app-wide border-box reset otherwise leaves its dialog at zero width. */
+.sidebar__mobile-sheet { box-sizing: content-box; }
+.settings-mobile-title { font-size: 15px; font-weight: 600; }
+.menu-item-icon { width: 17px; height: 17px; flex-shrink: 0; color: var(--muted); }
+[data-disabled] > .menu-item-icon { color: inherit; }
 .settings-sidebar .sidebar__header {
   padding: 24px 20px 20px;
 }

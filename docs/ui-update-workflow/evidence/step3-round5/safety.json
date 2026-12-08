@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-08T15:01:31.778Z",
+  "originalRoot": "E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev",
+  "checkedSourceFiles": 268,
+  "mismatches": [],
+  "originalStatusEntries": 473,
+  "originalStatusUnchanged": true,
+  "remainingDiagnosticProcesses": [],
+  "productChanges": [
+    "src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs",
+    "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroUI.cs",
+    "src-ui/src/Overlay.tsx",
+    "src-ui/src/Settings.tsx",
+    "src-ui/src/bridge.ts",
+    "src-ui/src/style.css"
+  ],
+  "trustDiff": "",
+  "notExecuted": [
+    "update candidate",
+    "installer",
+    "production update"
+  ],
+  "notPerformed": [
+    "purchase",
+    "certificate import",
+    "upload",
+    "publish",
+    "push",
+    "version change"
+  ]
+}

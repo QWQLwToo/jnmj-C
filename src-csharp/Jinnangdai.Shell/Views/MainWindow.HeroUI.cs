@@ -268,7 +268,7 @@ public sealed partial class MainWindow
             if (item is MenuFlyoutItem command)
             {
                 if (!command.IsEnabled && command.Text.StartsWith("──", StringComparison.Ordinal)) { group = command.Text.Trim('─', ' '); continue; }
-                items.Add(new(key, command.Text, selected: command.Icon is FontIcon { Glyph: "\uE73E" }, group: group, disabled: !command.IsEnabled));
+                items.Add(new(key, command.Text, selected: command.Icon is FontIcon { Glyph: "\uE73E" }, group: group, disabled: !command.IsEnabled, icon: (command.Icon as FontIcon)?.Glyph));
                 actions[key] = () => { if (command.IsEnabled && new MenuFlyoutItemAutomationPeer(command).GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke) invoke.Invoke(); };
             }
             else if (item is MenuFlyoutSubItem submenu)

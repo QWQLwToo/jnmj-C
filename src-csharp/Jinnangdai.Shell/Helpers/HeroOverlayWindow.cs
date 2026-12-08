@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml;
 
 namespace Jinnangdai.Shell.Helpers;
 
-internal sealed record HeroMenuItem(string id, string text, bool selected = false, bool danger = false, string? group = null, bool disabled = false, bool submenu = false);
+internal sealed record HeroMenuItem(string id, string text, bool selected = false, bool danger = false, string? group = null, bool disabled = false, bool submenu = false, string? icon = null);
 
 // A popup lease. Its host is reusable for 30 seconds, with at most one idle host
 // per owner. The HWND region follows the actual HeroUI surfaces, not their canvas.
