@@ -92,13 +92,14 @@ for ($round = 1; $round -le $Rounds; $round++) {
             try {
                 $process = Get-Process -Id $processId -ErrorAction Stop
                 $used = $process.TotalProcessorTime.TotalMilliseconds
-                if ($previousCpu.ContainsKey($processId)) { $cpuDelta += [Math]::Max(0, $used - $previousCpu[$processId]) }
+                $memberCpuDelta = if ($previousCpu.ContainsKey($processId)) { [Math]::Max(0, $used - $previousCpu[$processId]) } else { 0.0 }
+                $cpuDelta += $memberCpuDelta
                 $previousCpu[$processId] = $used
                 $working += $process.WorkingSet64; $private += $process.PrivateMemorySize64; $alive += $processId
                 if ($IncludeMembers) {
                     $command = ($tree | Where-Object { [int]$_.ProcessId -eq $processId } | Select-Object -First 1).CommandLine
                     $role = if ($command -match '--type=([a-zA-Z0-9_-]+)') { $Matches[1] } elseif ($process.ProcessName -eq 'msedgewebview2') { 'browser' } else { 'native' }
-                    $members += [pscustomobject]@{pid=$processId;name=$process.ProcessName;role=$role;privateBytes=$process.PrivateMemorySize64;workingSetBytes=$process.WorkingSet64}
+                    $members += [pscustomobject]@{pid=$processId;name=$process.ProcessName;role=$role;privateBytes=$process.PrivateMemorySize64;workingSetBytes=$process.WorkingSet64;cpuDeltaMs=$memberCpuDelta}
                 }
             } catch [Microsoft.PowerShell.Commands.ProcessCommandException] { }
         }

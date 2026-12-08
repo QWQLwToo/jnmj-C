@@ -1,0 +1,38 @@
+[
+  {
+    "source": "artifacts/ui-step2-round2-heap/debugger.txt",
+    "sourceSha256": "095EB76DC19BD46C1A152ED21EECDBE82ADC75500B469B5B034FF1CE0B18C31B",
+    "excerpt": "debugger/heap.txt",
+    "omitted": "Module inventory, PEB/environment, dumps and test profiles remain local; bounded arguments and stacks only."
+  },
+  {
+    "source": "artifacts/ui-step2-round2-writewatch/debugger.txt",
+    "sourceSha256": "209A748670231756A52544CB46399A6DAA0AAE25219F1B6F6E9302C9560514A5",
+    "excerpt": "debugger/writewatch.txt",
+    "omitted": "Module inventory, PEB/environment, dumps and test profiles remain local; bounded arguments and stacks only."
+  },
+  {
+    "source": "artifacts/ui-step2-round2-writer/debugger.txt",
+    "sourceSha256": "D2C16D5DF86739219153B4BDF5340855AA63AE8EF37002DC983E8A92BAA73FC9",
+    "excerpt": "debugger/writer.txt",
+    "omitted": "Module inventory, PEB/environment, dumps and test profiles remain local; bounded arguments and stacks only."
+  },
+  {
+    "source": "artifacts/ui-step2-round2-parameters/debugger.txt",
+    "sourceSha256": "685DDE52561485AAF49FD4CAB0F683AFAF51A310E5F94279BEB7E254F9C6D31D",
+    "excerpt": "debugger/parameters.txt",
+    "omitted": "Module inventory, PEB/environment, dumps and test profiles remain local; bounded arguments and stacks only."
+  },
+  {
+    "source": "artifacts/ui-step2-round2-fixed-probe/debugger.txt",
+    "sourceSha256": "BDAC5B5DD3FC80AD7267301D7C43F5B009CE158AD7E90BAB57C4972A62D22C5B",
+    "excerpt": "debugger/fixed-probe.txt",
+    "omitted": "Module inventory, PEB/environment, dumps and test profiles remain local; bounded arguments and stacks only."
+  },
+  {
+    "source": "artifacts/ui-step2-round2-capacity17/debugger.txt",
+    "sourceSha256": "471487E684CBC3FC13267C60646B41946E1A330BA1C81B1170C7D463D0727185",
+    "excerpt": "debugger/capacity17.txt",
+    "omitted": "Module inventory, PEB/environment, dumps and test profiles remain local; bounded arguments and stacks only."
+  }
+]

@@ -30,13 +30,29 @@ internal static class HeroNativeSmoke
     {
         nint handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
         window.Activate(); SetForegroundWindow(handle);
+        await Task.Delay(150);
         using var position = JsonDocument.Parse(await surface.Core!.ExecuteScriptAsync(pointScript));
         double scale = GetDpiForWindow(handle) / 96.0;
         var point = new Point { X = (int)(position.RootElement.GetProperty("x").GetDouble() * scale), Y = (int)(position.RootElement.GetProperty("y").GetDouble() * scale) };
         ClientToScreen(handle, ref point); GetCursorPos(out var previous);
-        SetCursorPos(point.X, point.Y); await Task.Delay(100);
+        // Queue a genuine OS mouse move as well as positioning the cursor. A
+        // cursor warp alone can leave WebView's hover cache at its old target.
+        MoveMouse(point.X - 8, point.Y + 8);
+        await Task.Delay(50);
+        MoveMouse(point.X, point.Y); await Task.Delay(150);
+        GetCursorPos(out var actual);
+        Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("smoke-pointer", $"requested={point.X},{point.Y};actual={actual.X},{actual.Y};hit={SendMessage(handle,0x84,0,(nint)((point.Y & 0xffff)<<16|(point.X&0xffff)))};dpiScale={scale};surface={surface.ActualWidth},{surface.ActualHeight};dom=" + await surface.Core.ExecuteScriptAsync("({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,more:document.querySelector('[aria-label=\"更多功能\"]')?.getBoundingClientRect().toJSON(),hover:[...document.querySelectorAll(':hover')].map(n=>n.getAttribute('aria-label')||n.tagName)})"));
         if (GetAncestor(WindowFromPoint(point), 2) != handle) throw new Exception("Isolated hover target is covered by another window");
         return () => SetCursorPos(previous.X, previous.Y);
+    }
+    private static void MoveMouse(int x, int y)
+    {
+        int left = GetSystemMetrics(76), top = GetSystemMetrics(77);
+        int width = GetSystemMetrics(78), height = GetSystemMetrics(79);
+        var input = new Input { Type = 0, Data = new InputData { Mouse = new MouseInput {
+            X = (int)Math.Round((x - left) * 65535.0 / (width - 1)),
+            Y = (int)Math.Round((y - top) * 65535.0 / (height - 1)), Flags = 0xC001 } } };
+        if (SendInput(1, [input], Marshal.SizeOf<Input>()) != 1) throw new Exception("OS rejected diagnostic mouse movement");
     }
     internal static async Task DragAsync(Window window, HeroWebSurface surface, string pointScript = CaptionPoint, int width = 1000, bool resizeTop = false)
     {
@@ -172,6 +188,7 @@ internal static class HeroNativeSmoke
     [StructLayout(LayoutKind.Sequential)] private struct BitmapHeader { public uint Size; public int Width, Height; public ushort Planes, BitCount; public uint Compression, SizeImage; public int XPelsPerMeter, YPelsPerMeter; public uint Used, Important; }
     [StructLayout(LayoutKind.Sequential)] private struct BitmapInfo { public BitmapHeader Header; public uint Colors; }
     [DllImport("user32.dll")] private static extern uint SendInput(uint count, Input[] inputs, int size);
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
@@ -181,6 +198,7 @@ internal static class HeroNativeSmoke
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32.dll")] private static extern bool IsWindowEnabled(nint window);
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern nint SendMessage(nint window, uint message, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern bool ClientToScreen(nint window, ref Point point);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out Rect rect);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint window);

@@ -470,6 +470,15 @@ internal static class HeroSettingsSmoke
             await Task.Delay(750);
             if (tooltip.IsShown) throw new Exception("Tooltip did not close after pointer left");
             report.Add("TOOLTIP real pointer hover -> tightly bounded independent HeroUI tooltip -> pointer leave disposed");
+            for (int cycle = 2; cycle <= 3; cycle++)
+            {
+                await HeroNativeSmoke.MovePointerAsync(main, mainSurface, "(()=>{const r=document.querySelector('[aria-label=\"更多功能\"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+                var repeatedTooltip = await WaitOverlay("tooltip");
+                await HeroNativeSmoke.MovePointerAsync(main, mainSurface, "({x:innerWidth/2,y:160})");
+                await Task.Delay(750);
+                if (repeatedTooltip.IsShown) throw new Exception("Repeated OS tooltip hover did not release its lease");
+                report.Add("TOOLTIP real OS hover/leave cycle=" + cycle + " passed");
+            }
             var showNotification = typeof(MainWindow).GetMethod("ShowHeroNotification", BindingFlags.Instance | BindingFlags.NonPublic)!;
             HeroOverlayWindow? Notifications() => (HeroOverlayWindow?)typeof(MainWindow).GetField("_heroNotifications", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main);
             showNotification.Invoke(main, new object[] { "通知验证 1", true });

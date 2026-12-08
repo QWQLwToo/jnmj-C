@@ -1,0 +1,11 @@
+{
+  "controls": 172,
+  "profiles": 1376,
+  "scenes": 32,
+  "fullyPassedControls": 0,
+  "partialControls": 85,
+  "nativeLaunchRecords": 11,
+  "nativePassed": 6,
+  "browserGroups": 21,
+  "unitTests": 725
+}
