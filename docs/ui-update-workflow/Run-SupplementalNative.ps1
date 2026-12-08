@@ -1,5 +1,14 @@
-param([ValidateSet('lifecycle','update','feedback')][string]$Mode,[Parameter(Mandatory)][string]$Name,[string]$Package='artifacts/ui-step4-supplement-debug',[int]$DebugPort=9188)
+param([ValidateSet('lifecycle','update','feedback','system-menu')][string]$Mode,[Parameter(Mandatory)][string]$Name,[string]$Package='artifacts/ui-step4-supplement-debug',[int]$DebugPort=9188)
 $ErrorActionPreference='Stop'
+if(-not ('Step2Round4GuiResources' -as [type])){
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Step2Round4GuiResources {
+    [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr process, uint kind);
+}
+'@
+}
 $taskRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if($Name -notmatch '^ui-step4-supplement-[a-zA-Z0-9_-]+$'){throw 'Dedicated evidence name required.'}
 $taskData=Join-Path $taskRoot ('artifacts/'+$Name)
@@ -10,13 +19,14 @@ $taskBinary=[IO.Path]::GetFullPath((Join-Path $taskRoot $Package))
 if(-not $taskBinary.StartsWith($taskRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Task-local package required.'}
 $taskStart=New-Object Diagnostics.ProcessStartInfo
 $taskStart.FileName=Join-Path $taskBinary $(if($Mode -eq 'feedback'){'Jinnangdai.exe'}else{'Jinnangdai.Client.exe'})
-$taskStart.Arguments=if($Mode -eq 'lifecycle'){'--hero-settings-smoke --diagnostic-startup'}elseif($Mode -eq 'feedback'){'--diagnostic-startup'}else{'--update-window-smoke --update-window-signed-package-smoke --diagnostic-startup'}
+$taskStart.Arguments=if($Mode -in 'lifecycle','system-menu'){'--hero-settings-smoke --diagnostic-startup'}elseif($Mode -eq 'feedback'){'--diagnostic-startup'}else{'--update-window-smoke --update-window-signed-package-smoke --diagnostic-startup'}
 $taskStart.WorkingDirectory=$taskBinary
 $taskStart.UseShellExecute=$false
 $taskStart.CreateNoWindow=$true
 $taskStart.EnvironmentVariables['JND_DATA_ROOT']=$taskData
 $taskStart.EnvironmentVariables['JND_WEBVIEW_RUNTIME']='C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.43'
 $taskStart.EnvironmentVariables['JND_SUPPLEMENTAL_ACCEPTANCE']='1'
+if($Mode -eq 'system-menu'){$taskStart.EnvironmentVariables['JND_SYSTEM_MENU_SMOKE']='1'}
 $taskStart.EnvironmentVariables['JND_TEST_TRUSTED_BINARY']='C:\Program Files\dotnet\dotnet.exe'
 if($Mode -eq 'feedback'){
     if($DebugPort -lt 9100 -or $DebugPort -gt 9199){throw 'Dedicated diagnostic port required.'}
@@ -55,7 +65,7 @@ while(-not $taskProcess.HasExited -and $taskWatch.Elapsed.TotalSeconds -lt 600){
             $taskMemberDelta=if($taskCpu.ContainsKey($taskMember.Id)){[Math]::Max(0,$taskUsed-$taskCpu[$taskMember.Id])}else{0.0}
             $taskCpu[$taskMember.Id]=$taskUsed
             $taskPrivate+=$taskMember.PrivateMemorySize64;$taskWorking+=$taskMember.WorkingSet64;$taskDelta+=$taskMemberDelta
-            $taskMembers+= [ordered]@{pid=$taskMember.Id;name=$taskMember.ProcessName;privateBytes=$taskMember.PrivateMemorySize64;workingSetBytes=$taskMember.WorkingSet64;cpuDeltaMs=$taskMemberDelta;handles=$taskMember.HandleCount}
+            $taskMembers+= [ordered]@{pid=$taskMember.Id;name=$taskMember.ProcessName;privateBytes=$taskMember.PrivateMemorySize64;workingSetBytes=$taskMember.WorkingSet64;cpuDeltaMs=$taskMemberDelta;handles=$taskMember.HandleCount;gdi=$(if($taskMember.ProcessName -eq 'Jinnangdai.Client'){[Step2Round4GuiResources]::GetGuiResources($taskMember.Handle,0)}else{$null});user=$(if($taskMember.ProcessName -eq 'Jinnangdai.Client'){[Step2Round4GuiResources]::GetGuiResources($taskMember.Handle,1)}else{$null})}
         }catch [Microsoft.PowerShell.Commands.ProcessCommandException]{}
     }
     $taskNow=$taskWatch.Elapsed.TotalMilliseconds;$taskInterval=$taskNow-$taskPrevious;$taskPrevious=$taskNow
@@ -67,7 +77,7 @@ ConvertTo-Json -InputObject @($taskSamples.ToArray()) -Depth 6 | Set-Content -Li
 if(-not $taskProcess.HasExited){throw ('Isolated diagnostic timeout; inspect PID '+$taskProcess.Id)}
 $taskProcess.WaitForExit()
 $taskReport=Join-Path $taskData 'report/result.txt'
-$taskMarker=if($Mode -eq 'lifecycle'){'HERO_SETTINGS_PASSED'}else{'UPDATE_WINDOW_PASSED'}
+$taskMarker=if($Mode -in 'lifecycle','system-menu'){'HERO_SETTINGS_PASSED'}else{'UPDATE_WINDOW_PASSED'}
 $taskPassed=(Test-Path -LiteralPath $taskReport) -and (Get-Content -LiteralPath $taskReport -Raw -Encoding UTF8).Contains($taskMarker) -and $taskProcess.ExitCode -eq 0
 if($Mode -eq 'feedback'){
     $taskDriverResult=Join-Path $taskData 'report/driver-result.json'

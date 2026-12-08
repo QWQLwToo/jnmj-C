@@ -10,6 +10,16 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Diagnostic build failed.'}
     New-Item -ItemType Directory -Path $taskOutput | Out-Null
     Copy-Item -Path 'src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0/*' -Destination $taskOutput -Recurse
-    @{at=(Get-Date).ToString('o');configuration='Debug';sources=@('src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs','src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs','src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs') | ForEach-Object {@{path=$_;sha256=(Get-FileHash -LiteralPath $_).Hash}};dllSha256=(Get-FileHash -LiteralPath (Join-Path $taskOutput 'Jinnangdai.Client.dll')).Hash} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $taskOutput 'build-identity.json') -Encoding UTF8
+    @{at=(Get-Date).ToString('o');configuration='Debug';sources=@(
+        'src-ui/src/WindowDock.tsx',
+        'src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs',
+        'src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs',
+        'src-csharp/Jinnangdai.Shell/Helpers/SystemMenuSmoke.cs',
+        'src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs',
+        'src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs',
+        'src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Search.cs',
+        'src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs',
+        'src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs'
+    ) | ForEach-Object {@{path=$_;sha256=(Get-FileHash -LiteralPath $_).Hash}};dllSha256=(Get-FileHash -LiteralPath (Join-Path $taskOutput 'Jinnangdai.Client.dll')).Hash} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $taskOutput 'build-identity.json') -Encoding UTF8
     Write-Output 'Supplemental Debug diagnostic only; no installer or release.'
 } finally {Pop-Location}

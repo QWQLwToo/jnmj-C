@@ -50,7 +50,12 @@ public sealed partial class SettingsWindow
     }
     internal void ShowHeroSettings()
     {
+        // A visible settings window becomes a bounded warm cache. Repeated
+        // close/open gestures release transient work but reuse one HWND/WebView;
+        // the existing 20-second expiry still performs the real close.
+        _keepPrepared = true;
         _heroPrepareExpiry?.Stop();
+        AppWindow.IsShownInSwitchers = true;
         if (_heroPreparedBounds is { } bounds)
         {
             _heroPreparedBounds = null;
@@ -73,8 +78,11 @@ public sealed partial class SettingsWindow
     private readonly Dictionary<string, (string Entry, string Account)> _heroAccounts = new();
     private void InitializeHeroSettings()
     {
-        foreach (var child in SettingsRoot.Children.OfType<FrameworkElement>()) child.Visibility = Visibility.Collapsed;
-        _saveStatusTimer?.Stop();
+        // The projection only needs the control objects. Connecting the hidden
+        // NavigationView/ScrollViewer to every settings HWND gives them a second
+        // visual tree, including native focus, scrolling and composition state.
+        SettingsRoot.Children.Clear();
+        StopSaveStatusTimer();
         _statusTerminal?.Dispose(); _statusTerminal = null;
         _heroSettings = new HeroWebSurface("settings");
         _settingsDock = new(this, HideOrCloseHeroSettings, QueueHeroRefresh);
@@ -88,18 +96,21 @@ public sealed partial class SettingsWindow
             var panel = new StackPanel { Spacing = 16, Margin = new Thickness(32), VerticalAlignment = VerticalAlignment.Center };
             panel.Children.Add(new TextBlock { Text = error, TextWrapping = TextWrapping.Wrap });
             var retry = new Button { Content = "重新打开设置" };
-            retry.Click += (_, _) => { var window = new SettingsWindow(); window.Activate(); Close(); };
+            retry.Click += (_, _) => { var window = new SettingsWindow(); window.Activate(); CloseFromOwner(); };
             panel.Children.Add(retry); SettingsRoot.Children.Add(panel);
         };
         SettingsRoot.Children.Add(_heroSettings);
         _heroProjection = new(QueueHeroRefresh);
         _heroRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
-        _heroRefreshTimer.Tick += (_, _) => { _heroRefreshTimer.Stop(); PublishHeroSettings(); };
+        _heroRefreshTimer.Tick += OnHeroRefreshTick;
         _heroOutputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
-        _heroOutputTimer.Tick += (_, _) => PublishHeroOutput();
+        _heroOutputTimer.Tick += OnHeroOutputTick;
         AppWindow.Changed += OnHeroWindowChanged;
         AppWindow.Closing += OnHeroSettingsClosing;
     }
+    private void OnHeroRefreshTick(object? sender, object args)
+    { _heroRefreshTimer?.Stop(); PublishHeroSettings(); }
+    private void OnHeroOutputTick(object? sender, object args) => PublishHeroOutput();
     private void OnHeroSettingsClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
     {
         if (!_keepPrepared) return;
@@ -110,7 +121,7 @@ public sealed partial class SettingsWindow
     {
         if (!_keepPrepared) { Close(); return; }
         _heroDialogResult?.TrySetResult(ContentDialogResult.None);
-        AppWindow.Hide();
+        AppWindow.Hide(); AppWindow.IsShownInSwitchers = false;
         UpdateHeroTerminalPlacement();
         ArmHeroPrepareExpiry();
     }
@@ -380,11 +391,16 @@ public sealed partial class SettingsWindow
         if (_heroPrepareExpiry != null) { _heroPrepareExpiry.Stop(); _heroPrepareExpiry.Tick -= OnHeroPrepareExpired; _heroPrepareExpiry = null; }
         AppWindow.Changed -= OnHeroWindowChanged;
         AppWindow.Closing -= OnHeroSettingsClosing;
-        _heroRefreshTimer?.Stop(); _heroOutputTimer?.Stop(); _heroDialogResult?.TrySetResult(ContentDialogResult.None);
+        if (_heroRefreshTimer is { } refresh)
+        { refresh.Stop(); refresh.Tick -= OnHeroRefreshTick; _heroRefreshTimer = null; }
+        if (_heroOutputTimer is { } output)
+        { output.Stop(); output.Tick -= OnHeroOutputTick; _heroOutputTimer = null; }
+        _heroDialogResult?.TrySetResult(ContentDialogResult.None);
         _heroProjection?.Dispose(); _heroDialogProjection?.Dispose(); _heroAccounts.Clear();
         _heroTerminalHistory.Clear();
         _heroTerminalSurface?.Dispose(); _heroTerminalSurface = null;
         _settingsDock?.Dispose(); _settingsDock = null;
-        _heroSettings?.Dispose(); _heroSettings = null;
+        if (_heroSettings is { } settings)
+        { settings.Dispose(); SettingsRoot.Children.Remove(settings); _heroSettings = null; }
     }
 }

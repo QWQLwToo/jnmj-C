@@ -1,0 +1,523 @@
+﻿[
+    {
+        "at":  "2026-12-08T20:48:49.1399822+08:00",
+        "elapsedMs":  418.3756,
+        "intervalMs":  407.505,
+        "phase":  "startup",
+        "privateBytes":  112422912,
+        "workingSetBytes":  161218560,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "processCount":  1,
+        "members":  [
+                        {
+                            "pid":  46940,
+                            "name":  "Jinnangdai.Client",
+                            "privateBytes":  112422912,
+                            "workingSetBytes":  161218560,
+                            "cpuDeltaMs":  0,
+                            "handles":  965,
+                            "gdi":  60,
+                            "user":  35
+                        }
+                    ]
+    },
+    {
+        "at":  "2026-12-08T20:48:50.4209421+08:00",
+        "elapsedMs":  1699.8733,
+        "intervalMs":  1281.4977,
+        "phase":  "startup",
+        "privateBytes":  360931328,
+        "workingSetBytes":  622817280,
+        "cpuDeltaMs":  594,
+        "cpuOneCorePercent":  46.352014521758413,
+        "processCount":  7,
+        "members":  [
+                        {
+                            "pid":  46940,
+                            "name":  "Jinnangdai.Client",
+                            "privateBytes":  133201920,
+                            "workingSetBytes":  205492224,
+                            "cpuDeltaMs":  594,
+                            "handles":  1295,
+                            "gdi":  52,
+                            "user":  50
+                        },
+                        {
+                            "pid":  35332,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  34172928,
+                            "workingSetBytes":  117248000,
+                            "cpuDeltaMs":  0,
+                            "handles":  1154,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  31648,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  2777088,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0,
+                            "handles":  154,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  32444,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  130752512,
+                            "workingSetBytes":  131719168,
+                            "cpuDeltaMs":  0,
+                            "handles":  793,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  5064,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  11890688,
+                            "workingSetBytes":  40865792,
+                            "cpuDeltaMs":  0,
+                            "handles":  357,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50504,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  8085504,
+                            "workingSetBytes":  25186304,
+                            "cpuDeltaMs":  0,
+                            "handles":  197,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50124,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  40050688,
+                            "workingSetBytes":  88346624,
+                            "cpuDeltaMs":  0,
+                            "handles":  273,
+                            "gdi":  null,
+                            "user":  null
+                        }
+                    ]
+    },
+    {
+        "at":  "2026-12-08T20:48:51.6942914+08:00",
+        "elapsedMs":  2972.1893,
+        "intervalMs":  1272.316,
+        "phase":  "startup",
+        "privateBytes":  367415296,
+        "workingSetBytes":  630697984,
+        "cpuDeltaMs":  125,
+        "cpuOneCorePercent":  9.8246033218162783,
+        "processCount":  7,
+        "members":  [
+                        {
+                            "pid":  46940,
+                            "name":  "Jinnangdai.Client",
+                            "privateBytes":  135987200,
+                            "workingSetBytes":  207867904,
+                            "cpuDeltaMs":  78,
+                            "handles":  1220,
+                            "gdi":  42,
+                            "user":  54
+                        },
+                        {
+                            "pid":  35332,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  37109760,
+                            "workingSetBytes":  121528320,
+                            "cpuDeltaMs":  0,
+                            "handles":  1224,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  31648,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  2772992,
+                            "workingSetBytes":  13955072,
+                            "cpuDeltaMs":  0,
+                            "handles":  154,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  32444,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  128954368,
+                            "workingSetBytes":  129957888,
+                            "cpuDeltaMs":  31,
+                            "handles":  793,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  5064,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  11767808,
+                            "workingSetBytes":  40808448,
+                            "cpuDeltaMs":  0,
+                            "handles":  357,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50504,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  8134656,
+                            "workingSetBytes":  25210880,
+                            "cpuDeltaMs":  0,
+                            "handles":  197,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50124,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  42688512,
+                            "workingSetBytes":  91369472,
+                            "cpuDeltaMs":  16,
+                            "handles":  273,
+                            "gdi":  null,
+                            "user":  null
+                        }
+                    ]
+    },
+    {
+        "at":  "2026-12-08T20:48:53.0512184+08:00",
+        "elapsedMs":  4329.7126,
+        "intervalMs":  1357.5232999999998,
+        "phase":  "startup",
+        "privateBytes":  366608384,
+        "workingSetBytes":  632897536,
+        "cpuDeltaMs":  63,
+        "cpuOneCorePercent":  4.640804323579566,
+        "processCount":  7,
+        "members":  [
+                        {
+                            "pid":  46940,
+                            "name":  "Jinnangdai.Client",
+                            "privateBytes":  136122368,
+                            "workingSetBytes":  207921152,
+                            "cpuDeltaMs":  31,
+                            "handles":  1218,
+                            "gdi":  40,
+                            "user":  54
+                        },
+                        {
+                            "pid":  35332,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  37990400,
+                            "workingSetBytes":  125456384,
+                            "cpuDeltaMs":  16,
+                            "handles":  1275,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  31648,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  2772992,
+                            "workingSetBytes":  13955072,
+                            "cpuDeltaMs":  0,
+                            "handles":  154,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  32444,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  126689280,
+                            "workingSetBytes":  127815680,
+                            "cpuDeltaMs":  0,
+                            "handles":  796,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  5064,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  11763712,
+                            "workingSetBytes":  40804352,
+                            "cpuDeltaMs":  0,
+                            "handles":  357,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50504,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  8134656,
+                            "workingSetBytes":  25210880,
+                            "cpuDeltaMs":  0,
+                            "handles":  197,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50124,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  43134976,
+                            "workingSetBytes":  91734016,
+                            "cpuDeltaMs":  16,
+                            "handles":  273,
+                            "gdi":  null,
+                            "user":  null
+                        }
+                    ]
+    },
+    {
+        "at":  "2026-12-08T20:48:54.4164633+08:00",
+        "elapsedMs":  5694.7859,
+        "intervalMs":  1365.0733,
+        "phase":  "startup",
+        "privateBytes":  352161792,
+        "workingSetBytes":  623087616,
+        "cpuDeltaMs":  156,
+        "cpuOneCorePercent":  11.427957751426241,
+        "processCount":  7,
+        "members":  [
+                        {
+                            "pid":  46940,
+                            "name":  "Jinnangdai.Client",
+                            "privateBytes":  120832000,
+                            "workingSetBytes":  194310144,
+                            "cpuDeltaMs":  109,
+                            "handles":  1220,
+                            "gdi":  42,
+                            "user":  54
+                        },
+                        {
+                            "pid":  35332,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  37990400,
+                            "workingSetBytes":  125456384,
+                            "cpuDeltaMs":  0,
+                            "handles":  1275,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  31648,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  2772992,
+                            "workingSetBytes":  13955072,
+                            "cpuDeltaMs":  0,
+                            "handles":  154,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  32444,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  126947328,
+                            "workingSetBytes":  128057344,
+                            "cpuDeltaMs":  16,
+                            "handles":  796,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  5064,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  11763712,
+                            "workingSetBytes":  40804352,
+                            "cpuDeltaMs":  0,
+                            "handles":  357,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50504,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  8134656,
+                            "workingSetBytes":  25210880,
+                            "cpuDeltaMs":  0,
+                            "handles":  197,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50124,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  43720704,
+                            "workingSetBytes":  95293440,
+                            "cpuDeltaMs":  31,
+                            "handles":  273,
+                            "gdi":  null,
+                            "user":  null
+                        }
+                    ]
+    },
+    {
+        "at":  "2026-12-08T20:48:55.7523012+08:00",
+        "elapsedMs":  7030.7203,
+        "intervalMs":  1335.9344,
+        "phase":  "startup",
+        "privateBytes":  356732928,
+        "workingSetBytes":  628633600,
+        "cpuDeltaMs":  156,
+        "cpuOneCorePercent":  11.67722007906975,
+        "processCount":  7,
+        "members":  [
+                        {
+                            "pid":  46940,
+                            "name":  "Jinnangdai.Client",
+                            "privateBytes":  122499072,
+                            "workingSetBytes":  196415488,
+                            "cpuDeltaMs":  109,
+                            "handles":  1222,
+                            "gdi":  42,
+                            "user":  55
+                        },
+                        {
+                            "pid":  35332,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  37990400,
+                            "workingSetBytes":  125464576,
+                            "cpuDeltaMs":  0,
+                            "handles":  1275,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  31648,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  2772992,
+                            "workingSetBytes":  13955072,
+                            "cpuDeltaMs":  0,
+                            "handles":  154,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  32444,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  127369216,
+                            "workingSetBytes":  128495616,
+                            "cpuDeltaMs":  0,
+                            "handles":  798,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  5064,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  11763712,
+                            "workingSetBytes":  40816640,
+                            "cpuDeltaMs":  0,
+                            "handles":  357,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50504,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  8134656,
+                            "workingSetBytes":  25210880,
+                            "cpuDeltaMs":  0,
+                            "handles":  197,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50124,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  46202880,
+                            "workingSetBytes":  98275328,
+                            "cpuDeltaMs":  47,
+                            "handles":  283,
+                            "gdi":  null,
+                            "user":  null
+                        }
+                    ]
+    },
+    {
+        "at":  "2026-12-08T20:48:57.0665859+08:00",
+        "elapsedMs":  8344.8743,
+        "intervalMs":  1314.1539999999995,
+        "phase":  "startup",
+        "privateBytes":  357486592,
+        "workingSetBytes":  629125120,
+        "cpuDeltaMs":  31,
+        "cpuOneCorePercent":  2.35893205819105,
+        "processCount":  7,
+        "members":  [
+                        {
+                            "pid":  46940,
+                            "name":  "Jinnangdai.Client",
+                            "privateBytes":  122499072,
+                            "workingSetBytes":  196423680,
+                            "cpuDeltaMs":  0,
+                            "handles":  1222,
+                            "gdi":  42,
+                            "user":  54
+                        },
+                        {
+                            "pid":  35332,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  37990400,
+                            "workingSetBytes":  125464576,
+                            "cpuDeltaMs":  0,
+                            "handles":  1275,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  31648,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  2772992,
+                            "workingSetBytes":  13955072,
+                            "cpuDeltaMs":  0,
+                            "handles":  154,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  32444,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  127307776,
+                            "workingSetBytes":  128471040,
+                            "cpuDeltaMs":  31,
+                            "handles":  798,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  5064,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  11763712,
+                            "workingSetBytes":  40816640,
+                            "cpuDeltaMs":  0,
+                            "handles":  357,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50504,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  8134656,
+                            "workingSetBytes":  25210880,
+                            "cpuDeltaMs":  0,
+                            "handles":  197,
+                            "gdi":  null,
+                            "user":  null
+                        },
+                        {
+                            "pid":  50124,
+                            "name":  "msedgewebview2",
+                            "privateBytes":  47017984,
+                            "workingSetBytes":  98783232,
+                            "cpuDeltaMs":  0,
+                            "handles":  283,
+                            "gdi":  null,
+                            "user":  null
+                        }
+                    ]
+    }
+]

@@ -68,16 +68,6 @@ export function WindowDock({
     };
   }, [state.dockEnabled]);
   useSurfaceReady();
-  useEffect(() => {
-    const menu = (event: KeyboardEvent) => {
-      if (event.altKey && event.code === "Space") {
-        event.preventDefault();
-        send("window.system-menu");
-      }
-    };
-    window.addEventListener("keydown", menu);
-    return () => window.removeEventListener("keydown", menu);
-  }, []);
   return (
     <div ref={frame} className="dock-frame" data-active={state.windowActive !== false}>
       <Navbar

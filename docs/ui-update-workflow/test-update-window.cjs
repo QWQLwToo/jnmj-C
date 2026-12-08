@@ -8,7 +8,8 @@ if(fs.existsSync(output))throw Error('Use fresh evidence name');fs.mkdirSync(out
  await context.route('**/brand.png',r=>r.fulfill({path:path.resolve('src-csharp/Jinnangdai.Assets/Images/LoadingLogo.png'),contentType:'image/png'}));
  const page=await context.newPage(), results=[],errors=[];page.on('pageerror',e=>errors.push(String(e)));page.setDefaultTimeout(5000);
  const button=name=>page.getByRole('button',{name,exact:true});
- const reset=async(s='')=>{await page.goto('http://127.0.0.1:5187/update-fixture.html?surface=update&scenario='+s);await button('检查更新').waitFor();};
+ const port=Number(process.env.UI_PORT||5187);
+ const reset=async(s='')=>{await page.goto('http://127.0.0.1:'+port+'/update-fixture.html?surface=update&scenario='+s);await button('检查更新').waitFor();};
  const phase=async(value)=>page.waitForFunction(v=>window.__updateFixture.state.update.phase===v,value);
  const check=async(name,test)=>{try{await reset();await test();results.push({name,status:'passed'});}catch(e){results.push({name,status:'failed',error:String(e)});await page.screenshot({path:path.join(output,`failed-${results.length}.png`)});}console.log(name,results.at(-1).status);fs.writeFileSync(path.join(output,'partial.json'),JSON.stringify(results,null,2));};
  await check('rapid-check-single-command-and-busy-channel',async()=>{

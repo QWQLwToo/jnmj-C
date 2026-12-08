@@ -12,7 +12,13 @@ internal sealed class WindowDockController : IDisposable
 {
     private readonly Window _window;
     private readonly Action _close, _changed;
+    private readonly nint _handle;
+    private readonly SubclassProcedure _subclass;
     private bool _maximized;
+    private bool _systemMenuOpen;
+    private nint _systemMenuFocus;
+    private DispatcherTimer? _focusRestoreTimer;
+    private int _focusRestoreAttempts;
     private InputNonClientPointerSource? _captionSource;
     private (double X, double Y, double Width, double Height)[] _captionLayout = [];
     private double _captionScale;
@@ -23,6 +29,10 @@ internal sealed class WindowDockController : IDisposable
     internal WindowDockController(Window window, Action close, Action changed)
     {
         _window = window; _close = close; _changed = changed;
+        _handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        _subclass = WindowProcedure;
+        if (!SetWindowSubclass(_handle, _subclass, 1, 0))
+            throw new InvalidOperationException("Unable to attach the window command bridge.");
         window.AppWindow.Changed += OnChanged;
         window.Activated += OnActivated;
     }
@@ -41,7 +51,12 @@ internal sealed class WindowDockController : IDisposable
         _maximized = maximized; _changed();
     }
     private void OnActivated(object sender, WindowActivatedEventArgs args)
-    { Active = args.WindowActivationState != WindowActivationState.Deactivated; _changed(); }
+    {
+        Active = args.WindowActivationState != WindowActivationState.Deactivated;
+        if (Active && _systemMenuFocus != 0 && IsWindow(_systemMenuFocus))
+        { SetFocus(_systemMenuFocus); _systemMenuFocus = 0; }
+        _changed();
+    }
 
     internal bool Handle(string? action, JsonElement data = default)
     {
@@ -54,7 +69,6 @@ internal sealed class WindowDockController : IDisposable
             "window.maximize" => Maximized ? "还原窗口" : "最大化窗口",
             "window.close" => "关闭窗口",
             "window.drag" => "拖动窗口",
-            "window.system-menu" => "打开系统菜单",
             _ => null
         };
         if (operation != null) DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Accepted, operation);
@@ -89,13 +103,8 @@ internal sealed class WindowDockController : IDisposable
                     PostMessage(handle, 0x00A1, 2, (nint)((point.Y & 0xffff) << 16 | (point.X & 0xffff)));
                 }
                 break;
-            case "window.system-menu":
-                if (GetCursorPos(out var cursor))
-                {
-                    uint command = TrackPopupMenu(GetSystemMenu(handle, false), 0x0102, cursor.X, cursor.Y, 0, handle, 0);
-                    if (command != 0) PostMessage(handle, 0x0112, (nint)command, 0);
-                }
-                break;
+            // Alt+Space and caption context menus go through the HWND's native
+            // system menu, including its modal loop and focus restoration.
             default: return false;
         }
         return true;
@@ -115,14 +124,82 @@ internal sealed class WindowDockController : IDisposable
         if (regions.Count == 0) _captionSource?.ClearRegionRects(NonClientRegionKind.Caption);
         else _captionSource?.SetRegionRects(NonClientRegionKind.Caption, regions.ToArray());
     }
+    private nint WindowProcedure(nint hwnd, uint message, nint wParam, nint lParam, nuint id, nint data)
+    {
+        const uint WmSysCommand = 0x0112;
+        const uint ScKeyMenu = 0xF100;
+        if (Enabled && message == WmSysCommand && ((uint)wParam & 0xfff0) == ScKeyMenu &&
+            (uint)lParam == 0x20 && !_systemMenuOpen)
+        {
+            nint previousFocus = GetFocus();
+            uint command = 0;
+            _systemMenuOpen = true;
+            try
+            {
+                if (!GetWindowRect(hwnd, out var bounds)) return 0;
+                command = TrackPopupMenu(GetSystemMenu(hwnd, false), 0x0102,
+                    bounds.Left + GetSystemMetrics(32), bounds.Top + GetSystemMetrics(33), 0, hwnd, 0);
+                if (command != 0) PostMessage(hwnd, WmSysCommand, (nint)command, 0);
+            }
+            finally
+            {
+                _systemMenuOpen = false;
+                // Restore after the current SC_KEYMENU dispatch fully unwinds;
+                // setting focus inside TrackPopupMenu's teardown is overwritten.
+                if (command == 0 && previousFocus != 0 && IsWindow(previousFocus))
+                {
+                    _systemMenuFocus = previousFocus;
+                    SetForegroundWindow(hwnd);
+                    _focusRestoreTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+                    _focusRestoreTimer.Tick -= OnFocusRestore;
+                    _focusRestoreTimer.Tick += OnFocusRestore;
+                    _focusRestoreAttempts = 0;
+                    _focusRestoreTimer.Start();
+                }
+            }
+            return 0;
+        }
+        return DefSubclassProc(hwnd, message, wParam, lParam);
+    }
+    private void OnFocusRestore(object? sender, object args)
+    {
+        if (_systemMenuFocus == 0 || !IsWindow(_systemMenuFocus))
+        { _focusRestoreTimer?.Stop(); _systemMenuFocus = 0; return; }
+        SetForegroundWindow(_handle);
+        SetFocus(_systemMenuFocus);
+        SendMessage(_systemMenuFocus, 0x0007, 0, 0);
+        if (GetFocus() == _systemMenuFocus)
+        { _focusRestoreTimer?.Stop(); _systemMenuFocus = 0; return; }
+        if (++_focusRestoreAttempts >= 10)
+        { _focusRestoreTimer?.Stop(); _systemMenuFocus = 0; }
+    }
     public void Dispose()
-    { _captionSource?.ClearRegionRects(NonClientRegionKind.Caption); _captionSource = null; _captionLayout = []; _window.AppWindow.Changed -= OnChanged; _window.Activated -= OnActivated; }
+    {
+        RemoveWindowSubclass(_handle, _subclass, 1);
+        if (_focusRestoreTimer != null)
+        { _focusRestoreTimer.Stop(); _focusRestoreTimer.Tick -= OnFocusRestore; _focusRestoreTimer = null; }
+        _captionSource?.ClearRegionRects(NonClientRegionKind.Caption); _captionSource = null; _captionLayout = [];
+        _window.AppWindow.Changed -= OnChanged; _window.Activated -= OnActivated;
+    }
 
     [StructLayout(LayoutKind.Sequential)] private struct ScreenPoint { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] private struct WindowBounds { public int Left, Top, Right, Bottom; }
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nint SubclassProcedure(nint hwnd, uint message, nint wParam, nint lParam, nuint id, nint data);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out ScreenPoint point);
     [DllImport("user32.dll")] private static extern bool ReleaseCapture();
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hwnd);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint hwnd, out WindowBounds bounds);
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] private static extern nint GetFocus();
+    [DllImport("user32.dll")] private static extern nint SetFocus(nint hwnd);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll")] private static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool PostMessage(nint hwnd, uint message, nint wParam, nint lParam);
+    [DllImport("user32.dll")] private static extern nint SendMessage(nint hwnd, uint message, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern nint GetSystemMenu(nint hwnd, bool revert);
     [DllImport("user32.dll")] private static extern uint TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint hwnd, nint rect);
+    [DllImport("comctl32.dll", SetLastError = true)] private static extern bool SetWindowSubclass(nint hwnd, SubclassProcedure procedure, nuint id, nint data);
+    [DllImport("comctl32.dll")] private static extern bool RemoveWindowSubclass(nint hwnd, SubclassProcedure procedure, nuint id);
+    [DllImport("comctl32.dll")] private static extern nint DefSubclassProc(nint hwnd, uint message, nint wParam, nint lParam);
 }

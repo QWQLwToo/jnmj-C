@@ -11,6 +11,7 @@ public sealed partial class SettingsWindow
     private DispatcherTimer? _saveStatusTimer;
     private TextBlock? _saveStatus;
     private FrameworkElement? _settingsFooter;
+    private Button? _saveRetryButton;
     private int _searchHighlightGeneration;
     private sealed record SearchSetting(string Section, string Title, string Keywords)
     { public override string ToString() => Title + " · " + SectionLabel(Section); }
@@ -78,7 +79,7 @@ public sealed partial class SettingsWindow
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _saveStatus = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         footer.Children.Add(_saveStatus);
-        var retry = new Button { Content = "重试保存", Visibility = Visibility.Collapsed };
+        var retry = _saveRetryButton = new Button { Content = "重试保存", Visibility = Visibility.Collapsed };
         retry.Click += (_, _) => { bool saved = _settings.Save(); RefreshSaveStatus(); ShowToast(saved ? "设置已保存。" : "保存失败，请检查目录是否可写。", !saved); if (saved) RenderSection(_currentSection, true); };
         Grid.SetColumn(retry, 1); footer.Children.Add(retry);
         var expand = new Button { Content = "展开终端", Style = Helpers.ResourceHelper.TryGetStyle("HeroFlatButton") };
@@ -90,8 +91,23 @@ public sealed partial class SettingsWindow
         _statusTerminal = new SettingsTerminalPanel(ToggleStatusTerminal) { Visibility = Visibility.Collapsed };
         SettingsRoot.Children.Add(layout);
         _saveStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        _saveStatusTimer.Tick += (_, _) => { RefreshSaveStatus(); retry.Visibility = _settings.HasPendingSave || _settings.LastPersistenceError != null ? Visibility.Visible : Visibility.Collapsed; RefreshStatusTerminal(); };
+        _saveStatusTimer.Tick += OnSaveStatusTick;
         _saveStatusTimer.Start(); RefreshSaveStatus();
+    }
+    private void OnSaveStatusTick(object? sender, object args)
+    {
+        RefreshSaveStatus();
+        if (_saveRetryButton != null)
+            _saveRetryButton.Visibility = _settings.HasPendingSave || _settings.LastPersistenceError != null ? Visibility.Visible : Visibility.Collapsed;
+        RefreshStatusTerminal();
+    }
+    private void StopSaveStatusTimer()
+    {
+        if (_saveStatusTimer == null) return;
+        _saveStatusTimer.Stop();
+        _saveStatusTimer.Tick -= OnSaveStatusTick;
+        _saveStatusTimer = null;
+        _saveRetryButton = null;
     }
 
     private async Task NavigateSearchAsync(string query, SearchSetting? suggestion = null)

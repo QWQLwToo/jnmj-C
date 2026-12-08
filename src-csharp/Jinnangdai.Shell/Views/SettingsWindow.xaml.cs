@@ -80,9 +80,11 @@ public sealed partial class SettingsWindow : Window
         _notifications = new SettingsNotifications();
         SettingsRoot.Children.Add(_notifications);
         Canvas.SetZIndex(_notifications, 10);
-        SettingsRoot.SizeChanged += (_, _) => RefreshNotificationLayout();
-        if (_settingsFooter != null) _settingsFooter.SizeChanged += (_, _) => RefreshNotificationLayout();
+        SettingsRoot.SizeChanged += OnSettingsRootSizeChanged;
+        if (_settingsFooter != null) _settingsFooter.SizeChanged += OnSettingsFooterSizeChanged;
     }
+    private void OnSettingsRootSizeChanged(object sender, SizeChangedEventArgs args) => RefreshNotificationLayout();
+    private void OnSettingsFooterSizeChanged(object sender, SizeChangedEventArgs args) => RefreshNotificationLayout();
 
     private void RefreshNotificationLayout() => _notifications?.Resize(SettingsRoot.ActualWidth, SettingsRoot.ActualHeight,
         _settingsFooter == null ? 0 : _settingsFooter.ActualHeight + _settingsFooter.Margin.Top + _settingsFooter.Margin.Bottom);
@@ -144,7 +146,7 @@ public sealed partial class SettingsWindow : Window
         {
             _closed = true;
             CloseHeroSettings();
-            _saveStatusTimer?.Stop();
+            StopSaveStatusTimer();
             CloseStatusTerminal();
             CloseBackgroundSettings();
             _activeDialog?.Hide();
@@ -162,16 +164,38 @@ public sealed partial class SettingsWindow : Window
             _settings.ExperimentalGameViewportScaleChanged -= OnExperimentalGameViewportScaleChanged;
             if (_builtInUpdates != null) _builtInUpdates.StateChanged -= OnBuiltInUpdateStateChanged;
             _lifetime.Dispose();
+            ReleaseSettingsVisualTree();
         };
 
-        SettingsScroll.SizeChanged += (_, e) =>
-        {
-            var padding = new Thickness(e.NewSize.Width < 648 ? 12 : 24);
-            if (SettingsScroll.Padding != padding) SettingsScroll.Padding = padding;
-        };
+        SettingsScroll.SizeChanged += OnSettingsScrollSizeChanged;
         if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell) NavigateToSection(_settings.Current.LastSettingsSection);
         if (NavView.SelectedItem == null) NavView.SelectedItem = NavView.MenuItems[0];
         InitializeHeroSettings();
+    }
+    private void OnSettingsScrollSizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        var padding = new Thickness(args.NewSize.Width < 648 ? 12 : 24);
+        if (SettingsScroll.Padding != padding) SettingsScroll.Padding = padding;
+    }
+    private void ReleaseSettingsVisualTree()
+    {
+        SettingsRoot.SizeChanged -= OnSettingsRootSizeChanged;
+        SettingsScroll.SizeChanged -= OnSettingsScrollSizeChanged;
+        if (_settingsFooter != null) _settingsFooter.SizeChanged -= OnSettingsFooterSizeChanged;
+        NavView.SelectionChanged -= NavView_SelectionChanged;
+        NavView.AutoSuggestBox = null;
+        NavView.MenuItems.Clear();
+        NavView.FooterMenuItems.Clear();
+        SettingsScroll.Content = null;
+        ContentPanel.Children.Clear();
+        SettingsRoot.Children.Clear();
+        _settingsFooter = null;
+        _saveStatus = null;
+        _notifications = null!;
+        ContentPanel = null!;
+        SettingsScroll = null!;
+        NavView = null!;
+        Content = null;
     }
 
     private void OnExternalStateChanged()

@@ -3,7 +3,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'C:/Users/24670/AppData/Local/npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright');
 const phase = process.argv[2] || 'after';
-const port = phase === 'before' ? 5174 : 5186;
+const port = Number(process.env.UI_PORT || (phase === 'before' ? 5174 : 5186));
 const output = path.resolve(`artifacts/ui-step2-browser-${phase}-${process.argv[3] || '1'}`);
 if (fs.existsSync(output)) throw Error('Use a fresh evidence name');
 fs.mkdirSync(output,{recursive:true});
@@ -33,6 +33,8 @@ const url = surface => `http://127.0.0.1:${port}/interaction-fixture.html?surfac
    assert.equal(await page.getByRole('button',{name:'关闭窗口',exact:true}).count(),1);
    await page.keyboard.press('Control+f');
    assert.equal(await page.getByRole('searchbox',{name:'搜索设置'}).evaluate(el=>el===document.activeElement),true);
+   assert.equal(await page.evaluate(()=>!window.dispatchEvent(new KeyboardEvent('keydown',{altKey:true,code:'Space',key:' ',cancelable:true}))),false);
+   assert.equal(await page.evaluate(()=>window.__fixture.messages.some(m=>m.action==='window.system-menu')),false);
  });
  await check('search-clear-escape-and-whitespace',async()=>{
    const input=page.getByLabel('搜索设置',{exact:true});

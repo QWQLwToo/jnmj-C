@@ -50,7 +50,7 @@ internal static class SupplementalAcceptanceSmoke
             if (Field<SettingsWindow>(main, "_settingsWindow") != null || warmSurface.Core != null) throw new Exception("Natural 20s prepared cache failed to release");
             report.Add("NATURAL prepared settings expires without timer acceleration");
             var sections = new[] { "常规与启动", "界面与主题", "账号与登录", "游戏显示", "脚本与插件", "性能与诊断", "隐私与权限", "更新与关于", "实验性功能" };
-            HeroWebSurface? lastMenuSurface = null;
+            HeroWebSurface? lastMenuSurface = null, lastSettingsSurface = null;
             for (int series = 1; series <= 2; series++)
             {
             Record("cycles-" + series, new { count = 50, series });
@@ -62,9 +62,9 @@ internal static class SupplementalAcceptanceSmoke
                 var overlay = Field<HeroOverlayWindow>(main, "_heroOverlay")!; lastMenuSurface = overlay.Surface;
                 overlay.Dispose();
                 await dock.Core.ExecuteScriptAsync("document.querySelector('[aria-label=\"客户端设置\"]').click()");
-                await Until(() => Task.FromResult(Field<SettingsWindow>(main, "_settingsWindow") is { } s && s.AppWindow.IsVisible), "settings visible");
+                await Until(() => Task.FromResult(Field<SettingsWindow>(main, "_settingsWindow") is { } s && s.AppWindow.IsVisible && s.AppWindow.IsShownInSwitchers), "settings visible and in switcher");
                 var settings = Field<SettingsWindow>(main, "_settingsWindow")!;
-                var surface = Field<HeroWebSurface>(settings, "_heroSettings")!; await Ready(surface);
+                var surface = Field<HeroWebSurface>(settings, "_heroSettings")!; lastSettingsSurface = surface; await Ready(surface);
                 for (int repeat = 0; repeat < 5; repeat++)
                 {
                     await dock.Core.ExecuteScriptAsync("document.querySelector('[aria-label=\"客户端设置\"]').click()");
@@ -79,17 +79,17 @@ internal static class SupplementalAcceptanceSmoke
                 for (int tab = 0; tab < 3; tab++) await Key(surface.Core, "Tab", 9);
                 string controls = await surface.Core.ExecuteScriptAsync("({focus:document.activeElement?.tagName,focusLabel:document.activeElement?.getAttribute('aria-label'),controls:[...document.querySelectorAll('button,input,select,[role=switch],[role=slider],[role=combobox]')].filter(n=>n.getBoundingClientRect().width>0).map(n=>({role:n.getAttribute('role')||n.tagName,label:n.getAttribute('aria-label')||n.textContent.trim().slice(0,80),disabled:n.disabled===true,tabIndex:n.tabIndex}))})");
                 if (await surface.Core.ExecuteScriptAsync("document.activeElement!==document.body && document.contains(document.activeElement)") != "true") throw new Exception("Keyboard focus escaped settings");
-                long hwnd = WinRT.Interop.WindowNative.GetWindowHandle(settings).ToInt64(); bool closed = false; settings.Closed += (_, _) => closed = true;
+                long hwnd = WinRT.Interop.WindowNative.GetWindowHandle(settings).ToInt64();
                 await surface.Core.ExecuteScriptAsync("document.querySelector('.caption-close').click()");
-                await Until(() => Task.FromResult(closed && Field<SettingsWindow>(main, "_settingsWindow") == null && surface.Core == null), "settings closed and released");
-                records.Add(new { at = DateTimeOffset.Now, phase = "cycle", data = new { series, cycle, section, hwnd, elapsedMs = clock.Elapsed.TotalMilliseconds, closed, surfaceReleased = surface.Core == null, input = "CDP key Enter/Tab; DOM click through production bridge; not physical OS keys", inventory = JsonSerializer.Deserialize<JsonElement>(controls) } });
+                await Until(() => Task.FromResult(!settings.AppWindow.IsVisible && !settings.AppWindow.IsShownInSwitchers && ReferenceEquals(settings, Field<SettingsWindow>(main, "_settingsWindow")) && surface.Core != null), "settings hidden in bounded cache");
+                records.Add(new { at = DateTimeOffset.Now, phase = "cycle", data = new { series, cycle, section, hwnd, elapsedMs = clock.Elapsed.TotalMilliseconds, hidden = true, sameCachedOwner = true, surfaceRetainedUntilExpiry = surface.Core != null, input = "CDP key Enter/Tab; DOM click through production bridge; not physical OS keys", inventory = JsonSerializer.Deserialize<JsonElement>(controls) } });
                 File.WriteAllText(Path.Combine(output, "supplemental.json"), JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true }));
-                report.Add("LIFECYCLE " + series + "/" + cycle + ": More show/dispose + settings open/repeat5/section Enter/Tab3/close released");
+                report.Add("LIFECYCLE " + series + "/" + cycle + ": More show/dispose + settings open/repeat5/section Enter/Tab3/hide same bounded owner");
                 await Task.Delay(150);
             }
             Record("recovery-idle-" + series, new { seconds = 60, series, forcedGc = false, memoryTrim = false });
             await Task.Delay(60000);
-            if (lastMenuSurface?.Core != null || Field<SettingsWindow>(main, "_settingsWindow") != null) throw new Exception("Natural 60s recovery retained cached surfaces");
+            if (lastMenuSurface?.Core != null || lastSettingsSurface?.Core != null || Field<SettingsWindow>(main, "_settingsWindow") != null) throw new Exception("Natural 60s recovery retained cached surfaces");
             Record("recovered-" + series, new { series, settingsReleased = true, popupReleased = true });
             report.Add("NATURAL series " + series + " 50 cycles +60s: settings owner null and popup cache WebView disposed; no GC/trim");
             }
