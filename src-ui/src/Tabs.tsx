@@ -72,15 +72,19 @@ export default function TabStrip() {
   }, [state.theme, state.animations]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.ctrlKey && ["t", "w", "r", "Tab"].includes(event.key)) {
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (event.ctrlKey && !event.altKey && ["t", "w", "r", "Tab"].includes(key)) {
         event.preventDefault();
-        send("tabs.shortcut", { key: event.key, shift: event.shiftKey });
+        if (!event.repeat || key === "Tab") send("tabs.shortcut", { key, shift: event.shiftKey });
+      } else if (event.altKey && !event.ctrlKey && ["ArrowLeft", "ArrowRight"].includes(key)) {
+        event.preventDefault();
+        if (key === "ArrowLeft" ? state.canGoBack : state.canGoForward) send(key === "ArrowLeft" ? "dock.back" : "dock.forward");
       }
       if (event.key === "Escape") dragging.current = null;
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, []);
+  }, [state.canGoBack, state.canGoForward]);
   return (
     <><WindowDock title="锦囊妙计">
       <Toolbar className="dock-nav" aria-label="页面导航">
@@ -123,7 +127,11 @@ export default function TabStrip() {
           <ListUl />
         </IconButton>
       </Toolbar>
-      <div className="tabstrip" ref={strip}>
+      <div className="tabstrip" ref={strip} onKeyDown={event => {
+        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+        const tab = (event.target as HTMLElement).closest<HTMLElement>("[role=tab][data-tab-id]");
+        if (tab) { event.preventDefault(); openOverlay("tab", tab, { id: tab.dataset.tabId }); }
+      }}>
         <Tabs
           className="game-tabs"
           selectedKey={id}
@@ -132,7 +140,9 @@ export default function TabStrip() {
           <Tabs.ListContainer>
             <Tabs.List aria-label="游戏标签">
               {state.tabs.map((tab) => (
-                <Tabs.Tab id={tab.id} key={tab.id}>
+                <Tabs.Tab id={tab.id} key={tab.id}
+                  aria-label={`标签 ${tab.slot}，${tab.channel}，${tab.nick || "未登录"}${tab.muted ? "，已静音" : ""}`}
+                  data-menu-trigger data-tab-id={tab.id}>
                   <span
                     className="tab-content"
                     draggable
@@ -222,6 +232,7 @@ export default function TabStrip() {
             <Toolbar className="active-tab-actions" aria-label={`当前标签 ${active.slot} 的操作`}>
               <span className="active-tab-label">当前标签</span>
               <IconButton size="sm" variant="secondary" className="active-tab-secondary" aria-label={active.muted ? "取消标签静音" : "静音此标签"}
+                aria-pressed={active.muted}
                 onPress={() => send("tabs.mute", { id })}>{active.muted ? <VolumeSlash /> : <Volume />}</IconButton>
               <IconButton size="sm" variant="secondary" aria-label="当前标签操作"
                 data-menu-trigger aria-haspopup="menu" aria-expanded={state.openOverlayToken === `tab:${id}`}
@@ -238,6 +249,7 @@ export default function TabStrip() {
           variant="ghost"
           className="dock-secondary"
           aria-label={state.allMuted ? "取消全局静音" : "全局静音"}
+          aria-pressed={Boolean(state.allMuted)}
           onPress={() => send("dock.mute")}
         >
           {state.allMuted ? <VolumeSlash /> : <Volume />}

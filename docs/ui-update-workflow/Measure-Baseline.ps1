@@ -4,13 +4,14 @@ param(
     [string]$RuntimeDirectory = 'C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.43',
     [int]$Rounds = 3,
     [int]$Seconds = 30,
-    [string]$Classification = 'Synthetic isolated packaged baseline; not 16 GB hardware and not a build of the current dirty source tree.'
+    [string]$Classification = 'Synthetic isolated packaged baseline; not 16 GB hardware and not a build of the current dirty source tree.',
+    [switch]$IncludeMembers
 )
 $ErrorActionPreference = 'Stop'
 $package = (Resolve-Path -LiteralPath $PackageDirectory).ProviderPath
 $output = [IO.Path]::GetFullPath($OutputRoot)
 if (Test-Path -LiteralPath $output) { throw 'Use a new output directory to preserve evidence.' }
-if ($Rounds -lt 1 -or $Rounds -gt 10 -or $Seconds -lt 12 -or $Seconds -gt 120) { throw 'Invalid measurement duration.' }
+if ($Rounds -lt 1 -or $Rounds -gt 10 -or $Seconds -lt 12 -or $Seconds -gt 600) { throw 'Invalid measurement duration.' }
 if (-not (Test-Path -LiteralPath (Join-Path $RuntimeDirectory 'msedgewebview2.exe'))) { throw 'Pinned WebView2 runtime is unavailable.' }
 foreach ($name in @('Jinnangdai.exe', 'Jinnangdai.Client.dll', 'Jinnangdai.Resources.dll')) {
     if (-not (Test-Path -LiteralPath (Join-Path $package $name))) { throw ('Missing package file: ' + $name) }
@@ -76,7 +77,7 @@ for ($round = 1; $round -le $Rounds; $round++) {
     $samples = New-Object 'System.Collections.Generic.List[object]'
     Write-Output ('Round ' + $round + ': isolated client PID ' + $clientId)
     while (-not $launcher.HasExited -and $watch.Elapsed.TotalSeconds -lt ($Seconds + 90)) {
-        $tree = @(Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId)
+        $tree = if ($IncludeMembers) { @(Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine) } else { @(Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId) }
         do {
             $added = $false
             foreach ($item in $tree) {
@@ -86,7 +87,7 @@ for ($round = 1; $round -le $Rounds; $round++) {
         } while ($added)
         $ids = @($tree | Where-Object {$known.ContainsKey([int]$_.ProcessId)} | ForEach-Object {[int]$_.ProcessId})
         if (-not $launcher.HasExited) { $ids += $launcher.Id }
-        $working = 0L; $private = 0L; $cpuDelta = 0.0; $alive = @()
+        $working = 0L; $private = 0L; $cpuDelta = 0.0; $alive = @(); $members = @()
         foreach ($processId in ($ids | Select-Object -Unique)) {
             try {
                 $process = Get-Process -Id $processId -ErrorAction Stop
@@ -94,6 +95,11 @@ for ($round = 1; $round -le $Rounds; $round++) {
                 if ($previousCpu.ContainsKey($processId)) { $cpuDelta += [Math]::Max(0, $used - $previousCpu[$processId]) }
                 $previousCpu[$processId] = $used
                 $working += $process.WorkingSet64; $private += $process.PrivateMemorySize64; $alive += $processId
+                if ($IncludeMembers) {
+                    $command = ($tree | Where-Object { [int]$_.ProcessId -eq $processId } | Select-Object -First 1).CommandLine
+                    $role = if ($command -match '--type=([a-zA-Z0-9_-]+)') { $Matches[1] } elseif ($process.ProcessName -eq 'msedgewebview2') { 'browser' } else { 'native' }
+                    $members += [pscustomobject]@{pid=$processId;name=$process.ProcessName;role=$role;privateBytes=$process.PrivateMemorySize64;workingSetBytes=$process.WorkingSet64}
+                }
             } catch [Microsoft.PowerShell.Commands.ProcessCommandException] { }
         }
         $now = $watch.Elapsed.TotalMilliseconds
@@ -106,7 +112,7 @@ for ($round = 1; $round -le $Rounds; $round++) {
             $responsive = [BaselineWindowProbe]::SendMessageTimeout($clientProcess.MainWindowHandle, 0, [IntPtr]::Zero, [IntPtr]::Zero, 3, 1000, [ref]$reply) -ne [IntPtr]::Zero
             $responseMs = $probe.Elapsed.TotalMilliseconds
         }
-        $samples.Add([pscustomobject]@{elapsedMs=[Math]::Round($now,2);intervalMs=[Math]::Round($interval,2);pids=@($alive);processCount=$alive.Count;workingSetBytes=$working;privateBytes=$private;cpuDeltaMs=$cpuDelta;cpuOneCorePercent=$(if($interval -gt 0){100*$cpuDelta/$interval}else{$null});wmNullMs=$responseMs;responsive=$responsive})
+        $samples.Add([pscustomobject]@{elapsedMs=[Math]::Round($now,2);intervalMs=[Math]::Round($interval,2);pids=@($alive);processCount=$alive.Count;members=$members;workingSetBytes=$working;privateBytes=$private;cpuDeltaMs=$cpuDelta;cpuOneCorePercent=$(if($interval -gt 0){100*$cpuDelta/$interval}else{$null});wmNullMs=$responseMs;responsive=$responsive})
         Start-Sleep -Milliseconds 1000
     }
     $samples | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $run 'samples.json') -Encoding UTF8

@@ -43,6 +43,7 @@ export type State = {
   tabActionLayout?: string;
   savedAt?: string | null;
   persistencePhase?: string;
+  busyAction?: string | null;
   viewport?: { mode: number; percent: number; handles: boolean };
   overlay?: { id: string; kind: string; label: string; searchable?: boolean; error?: boolean; closing?: boolean; direction?: "forward" | "back"; maxWidth?: number; maxHeight?: number; items?: { id: string; text: string; selected: boolean; danger: boolean; group?: string; disabled?: boolean; submenu?: boolean }[] };
   nodes: Node[];
@@ -63,6 +64,7 @@ export type State = {
     slot: number;
   }[];
   dialog?: {
+    id: string;
     title: string;
     nodes: Node[];
     primary: string;
@@ -190,21 +192,37 @@ export function takeNotices() {
 }
 export function useSurfaceReady() {
   const host = useHost();
+  const reduceMotion = useReducedMotion(host.animations);
   useEffect(() => { send("ready"); }, []);
   useEffect(() => {
     if (host.type !== "state") return;
     const media = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => { document.documentElement.classList.toggle("dark", host.theme === "Dark" || (host.theme === "System" && media.matches));
-      document.documentElement.dataset.motion = host.animations ? "on" : "off"; };
+      document.documentElement.dataset.motion = host.animations ? "on" : "off";
+      document.documentElement.dataset.reduceMotion = String(reduceMotion);
+      if (!motionEnabled(host.animations)) document.getAnimations().forEach(animation => animation.cancel()); };
     apply(); media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
-  }, [host.type, host.theme, host.animations]);
+  }, [host.type, host.theme, host.animations, reduceMotion]);
   useEffect(() => {
     if (host.type !== "state") return;
     let second = 0;
     const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => send("painted")); });
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
   }, [host.type, host.overlay?.id]);
+}
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function subscribeMotion(listener: () => void) {
+  reducedMotion.addEventListener("change", listener);
+  return () => reducedMotion.removeEventListener("change", listener);
+}
+export function useReducedMotion(animations: boolean) {
+  const reduced = useSyncExternalStore(subscribeMotion, () => reducedMotion.matches);
+  useEffect(() => {
+    if (!animations || reduced) document.getAnimations().forEach(animation => animation.cancel());
+  }, [animations, reduced]);
+  return !animations || reduced;
 }
 export function openOverlay(kind: string, element: Element, data: Record<string, unknown> = {}) {
   if (element instanceof HTMLElement && element.matches("[data-menu-trigger]")) {

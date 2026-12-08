@@ -1,10 +1,11 @@
 import { WindowDock } from "./WindowDock";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Button,
   Card,
   Chip,
   Input,
+  SearchField,
   Modal,
   Switch,
   TextField,
@@ -16,12 +17,13 @@ import { Sidebar } from "@heroui-pro/react/sidebar";
 import {
   send,
   useHost,
+  useReducedMotion,
   type Node,
 } from "./bridge";
 import { NodeView } from "./NodeView";
 import { Notifications } from "./Notifications";
 import { ViewportSettings } from "./ViewportSettings";
-import { Terminal } from "./Terminal";
+const Terminal = lazy(() => import("./Terminal").then(module => ({ default: module.Terminal })));
 const sections = [
   {
     id: "General",
@@ -71,23 +73,6 @@ const sections = [
 ];
 const nodeText = (node: Node): string =>
   [node.heading, node.text, ...(node.children || []).map(nodeText)].filter(Boolean).join(" ");
-function Theme({ theme, animations }: { theme: string; animations: boolean }) {
-  useEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    const sync = () =>
-      document.documentElement.classList.toggle(
-        "dark",
-        theme === "Dark" || (theme === "System" && media.matches),
-      );
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, [theme]);
-  useEffect(() => {
-    document.documentElement.dataset.motion = animations ? "on" : "off";
-  }, [animations]);
-  return null;
-}
 function Blank({ title, text }: { title: string; text: string }) {
   return (
     <EmptyState className="empty">
@@ -106,6 +91,44 @@ export default function Settings() {
     [url, setUrl] = useState(""),
     [visibleAccounts, setVisibleAccounts] = useState(24);
   const active = sections.find((s) => s.id === state.section) || sections[0];
+  const reduceMotion = useReducedMotion(state.animations);
+  const search = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previousSection = useRef(state.section);
+  const dialogFocus = useRef<HTMLElement | null>(null);
+  const busy = Boolean(state.busyAction);
+  const respond = (result: string) => send("dialog", { id: state.dialog?.id, result });
+  useEffect(() => {
+    const remember = (event: FocusEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest(".settings-frame") && !target.closest('[role="dialog"]')) dialogFocus.current = target;
+    };
+    document.addEventListener("focusin", remember);
+    return () => document.removeEventListener("focusin", remember);
+  }, []);
+  useEffect(() => {
+    if (previousSection.current !== state.section) {
+      previousSection.current = state.section;
+      if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+    }
+  }, [state.section]);
+  useEffect(() => {
+    if (!state.dialog && dialogFocus.current) {
+      const target = dialogFocus.current;
+      const frame = requestAnimationFrame(() => (target.isConnected && !target.matches(':disabled,[aria-disabled="true"]') ? target : heading.current)?.focus({ preventScroll: true }));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [state.dialog?.id]);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && !state.dialog) {
+        event.preventDefault(); search.current?.focus(); search.current?.select();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [Boolean(state.dialog)]);
+  useEffect(() => setVisibleAccounts(24), [accountQuery]);
   useEffect(() => {
     if (!state.marketEnabled) setPluginTab("installed");
   }, [state.marketEnabled]);
@@ -113,14 +136,15 @@ export default function Settings() {
     document.querySelector(".settings-scroll")?.scrollTo({ top: 0 });
     setVisibleAccounts(24);
   }, [state.section]);
+  const normalizedQuery = query.trim().toLocaleLowerCase();
   const cards = state.nodes.filter(
     (n) =>
       n.kind !== "hero-header" &&
-      (!query || nodeText(n).toLowerCase().includes(query.toLowerCase())),
+      (!normalizedQuery || nodeText(n).toLocaleLowerCase().includes(normalizedQuery)),
   );
-  const matching = sections.filter((s) => s.label.includes(query));
+  const matching = sections.filter((s) => s.label.toLocaleLowerCase().includes(normalizedQuery));
   const accounts = state.accounts.filter((a) =>
-    `${a.nick} ${a.channel}`.toLowerCase().includes(accountQuery.toLowerCase()),
+    `${a.nick} ${a.channel}`.toLocaleLowerCase().includes(accountQuery.trim().toLocaleLowerCase()),
   );
   const nav = (s: string) => {
     setQuery("");
@@ -143,11 +167,10 @@ export default function Settings() {
   );
   return (
     <>
-      <Theme theme={state.theme} animations={state.animations} />
       <div className="settings-frame" data-terminal={state.terminal}>
         <div className="settings-workspace">
           <WindowDock title="设置 · 锦囊妙计" />
-          <Sidebar.Provider className="settings-layout" defaultOpen>
+          <Sidebar.Provider className="settings-layout" defaultOpen reduceMotion={reduceMotion}>
             <Sidebar className="settings-sidebar">
               <Sidebar.Header>
                 <div className="brand">
@@ -175,24 +198,24 @@ export default function Settings() {
             </Sidebar.Mobile>
             <Sidebar.Main className="settings-main">
               <header className="settings-topbar">
-                <Sidebar.Trigger />
+                <Sidebar.Trigger aria-label="展开或收起设置分类" />
                 <span>
                   偏好设置 <span className="crumb">/</span> {active.label}
                 </span>
-                <TextField
+                <SearchField
                   aria-label="搜索设置"
                   value={query}
                   onChange={setQuery}
                 >
-                  <Input placeholder="搜索设置…" />
-                </TextField>
+                  <SearchField.Group><SearchField.SearchIcon /><SearchField.Input ref={search} placeholder="搜索当前分类或分类名称…" /><SearchField.ClearButton aria-label="清除设置搜索" /></SearchField.Group>
+                </SearchField>
               </header>
               <main className="settings-scroll">
                 <div className="settings-content">
                   <header className="page-heading">
                     <div>
                       <p className="eyebrow">你的客户端 · 你的偏好</p>
-                      <h1>{active.label}</h1>
+                      <h1 ref={heading} tabIndex={-1}>{active.label}</h1>
                       <p>{active.description}</p>
                     </div>
                   </header>
@@ -219,13 +242,13 @@ export default function Settings() {
                           </h2>
                           <p>只显示昵称。登录信息由 Windows 加密保存在本机。</p>
                         </div>
-                        <TextField
+                        <SearchField
                           aria-label="搜索账号昵称或渠道"
                           value={accountQuery}
                           onChange={setAccountQuery}
                         >
-                          <Input placeholder="搜索昵称或渠道" />
-                        </TextField>
+                          <SearchField.Group><SearchField.SearchIcon /><SearchField.Input placeholder="搜索昵称或渠道" /><SearchField.ClearButton aria-label="清除账号搜索" /></SearchField.Group>
+                        </SearchField>
                       </div>
                       {accounts.length === 0 ? (
                         <>
@@ -263,6 +286,7 @@ export default function Settings() {
                               <Card.Footer>
                                 <Button
                                   size="sm"
+                                  isDisabled={busy}
                                   onPress={() =>
                                     send("account.login", { id: a.id })
                                   }
@@ -273,6 +297,7 @@ export default function Settings() {
                                   size="sm"
                                   variant="ghost"
                                   aria-label={`删除 ${a.nick} 的凭据`}
+                                  isDisabled={busy}
                                   onPress={() =>
                                     send("account.remove", { id: a.id })
                                   }
@@ -340,12 +365,13 @@ export default function Settings() {
                                 onPress={() =>
                                   send("plugin.install-url", { url })
                                 }
-                                isDisabled={!url.trim()}
+                                isDisabled={!url.trim() || busy}
                               >
                                 从链接安装
                               </Button>
                               <Button
                                 variant="secondary"
+                                isDisabled={busy}
                                 onPress={() => send("plugin.install")}
                               >
                                 选择本地脚本
@@ -396,6 +422,7 @@ export default function Settings() {
                             <Button
                               size="sm"
                               variant="secondary"
+                              isDisabled={busy}
                               onPress={() => send("plugin.install")}
                             >
                               添加脚本
@@ -442,6 +469,7 @@ export default function Settings() {
                                   <Button
                                     size="sm"
                                     variant="ghost"
+                                    isDisabled={busy}
                                     onPress={() =>
                                       send("plugin.manage", { id: p.id })
                                     }
@@ -474,13 +502,15 @@ export default function Settings() {
                 </div>
               </main>
               <footer className="settings-footer">
-                <span role="status">
+                <span role="status" aria-live="polite" aria-busy={busy}>
+                  {busy ? "正在处理，请稍候… · " : ""}
                   {state.status}{state.savedAt && !state.status.includes("失败") && !state.status.includes("正在保存") ? ` · ${new Date(state.savedAt).toLocaleTimeString("zh-CN", { hour12: false })}` : ""}
                 </span>
                 <Button
                   size="sm"
                   variant="ghost"
                   onPress={() => send("settings.retry")}
+                  isDisabled={busy || state.persistencePhase !== "failed"}
                 >
                   重试保存
                 </Button>
@@ -495,13 +525,13 @@ export default function Settings() {
             </Sidebar.Main>
           </Sidebar.Provider>
         </div>
-        {state.terminal === "inline" && <Terminal />}
+        {state.terminal === "inline" && <Suspense fallback={<p role="status">正在准备运行终端…</p>}><Terminal /></Suspense>}
       </div>
       {state.dialog && (
         <Modal
           isOpen
           onOpenChange={(open) => {
-            if (!open) send("dialog", { result: "close" });
+            if (!open) respond("close");
           }}
         >
           <Modal.Backdrop>
@@ -517,23 +547,23 @@ export default function Settings() {
                   ))}
                 </Modal.Body>
                 <Modal.Footer>
-                  <Button
+                  <Button autoFocus
                     variant="secondary"
-                    onPress={() => send("dialog", { result: "close" })}
+                    onPress={() => respond("close")}
                   >
                     {state.dialog.close || "取消"}
                   </Button>
                   {state.dialog.secondary && (
                     <Button
                       variant="danger-soft"
-                      onPress={() => send("dialog", { result: "secondary" })}
+                      onPress={() => respond("secondary")}
                     >
                       {state.dialog.secondary}
                     </Button>
                   )}
                   {state.dialog.primary && (
                     <Button
-                      onPress={() => send("dialog", { result: "primary" })}
+                      onPress={() => respond("primary")}
                     >
                       {state.dialog.primary}
                     </Button>

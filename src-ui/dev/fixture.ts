@@ -1,0 +1,69 @@
+// Dev-only host double. This is not imported by the production entry or bundled UI.
+import type { State, Node } from "../src/bridge";
+if (!import.meta.env.DEV) throw new Error("Fixture is available only on the development server");
+const callbacks = new Set<(event: MessageEvent) => void>();
+const params = new URLSearchParams(location.search);
+const surface = params.get("surface") || "settings";
+const card = (id: string, kind: string, text: string, value?: string | number | boolean): Node => ({ id: `card-${id}`, kind: "hero-card", children: [{ id: `title-${id}`, kind: "text", text }, { id: `description-${id}`, kind: "text", text: "隔离测试数据；不连接账号、不安装更新。" }, { id, kind, text, value, ...(kind === "select" ? { options: ["第一项", "第二项", "第三项"] } : {}), ...(kind === "number" || kind === "slider" ? { min: 25, max: 150, step: 1 } : {}) }] });
+const initialNodes = () => [card("switch", "switch", "隔离开关", false), card("select", "select", "隔离选项", 0), card("number", "number", "隔离数值", 100), card("slider", "slider", "隔离滑块", 100), card("input", "input", "隔离文本", ""), card("dialog", "button", "打开隔离确认"), card("disabled", "switch", "禁用开关", false), card("disclosure", "expander", "展开隔离说明", false)];
+let state: State = {
+  type: "state", section: "General", version: "1.0.4 · 隔离测试", theme: "Light", animations: true,
+  dockEnabled: true, windowActive: true, windowMaximized: false, canGoBack: true, canGoForward: false,
+  nodes: initialNodes(), accounts: Array.from({length:30},(_,i)=>({id:`account-${i}`,nick:`测试账号 ${i+1}`,channel:"隔离渠道",lastUsedAt:0,kind:"password"})),
+  plugins: [{id:"fixture-plugin",name:"隔离插件",version:"0.0.0",enabled:false,source:"fixture",status:"未运行"}],
+  marketAvailable: true, marketEnabled: false, status: "所有更改已保存到本机", terminal: "closed", pages: [],
+  persistencePhase: "saved", tabs: [1,2,3].map(i=>({id:`tab-${i}`,nick:`隔离账号 ${i}`,channel:"官服",muted:false,active:i===1,slot:i})),
+};
+state.nodes[6].children![2].disabled = true;
+state.nodes[7].children![2].children = [{id:"disclosure-text",kind:"text",text:"展开后的说明"}];
+const messages: Record<string, unknown>[] = [];
+const emit = () => callbacks.forEach(callback => callback(new MessageEvent("message",{data: structuredClone(state)})));
+const find = (id: unknown, nodes = state.nodes): Node | undefined => {
+  for (const node of nodes) { if (node.id === id) return node; const child = find(id,node.children || []); if (child) return child; }
+};
+const fixture = { get state() { return state; }, messages, patch: (patch: Partial<State>) => { state = {...state,...patch}; emit(); },
+  rejectNext: false, delay: 0 };
+Object.assign(window, { __fixture: fixture });
+const host = {
+  addEventListener: (_: string, callback: (event: MessageEvent) => void) => callbacks.add(callback),
+  removeEventListener: (_: string, callback: (event: MessageEvent) => void) => callbacks.delete(callback),
+  postMessage: (message: Record<string, unknown>) => {
+    messages.push({...message, at: performance.now()});
+    const action = message.action;
+    if (action === "ready") { emit(); return; }
+    if (action === "navigate") {
+      state.section = String(message.section); state.nodes = initialNodes();
+      if (state.section === "Experimental") state.viewport = {mode:2,percent:100,handles:false};
+      else state.viewport = undefined;
+    } else if (action === "control") {
+      const node = find(message.id);
+      if (!node || node.disabled) return;
+      if (message.id === "dialog") state.dialog = { id: crypto.randomUUID(), title: "隔离确认", nodes: [{id:"confirmation-description",kind:"text",text:"仅验证焦点与取消，不执行真实操作。"}], primary:"确认", secondary:"", close:"取消" };
+      else if (fixture.rejectNext) { fixture.rejectNext = false; state.status = "保存失败；测试故障，可重试"; state.persistencePhase = "failed"; }
+      else { node.value = message.value as Node["value"]; state.status = "所有更改已保存到本机"; }
+    } else if (action === "dialog") {
+      if (message.id !== undefined && message.id !== state.dialog?.id) return;
+      state.dialog = undefined;
+    } else if (action === "settings.retry") { state.persistencePhase="saved"; state.status="所有更改已保存到本机"; }
+    else if (action === "terminal.toggle") state.terminal = state.terminal === "closed" ? "inline" : "closed";
+    else if (action === "plugin.toggle") {
+      if (message.id === "shell-marketplace") state.marketEnabled = Boolean(message.enabled);
+      else state.plugins = state.plugins.map(plugin => plugin.id === message.id ? {...plugin,enabled:Boolean(message.enabled)} : plugin);
+    } else if (action === "tabs.select") state.tabs = state.tabs.map(tab => ({...tab,active:tab.id===message.id}));
+    else if (action === "tabs.mute") state.tabs = state.tabs.map(tab => tab.id===message.id ? {...tab,muted:!tab.muted} : tab);
+    else if (action === "dock.mute") state.allMuted = !state.allMuted;
+    else if (action === "tabs.add") { const slot=state.tabs.length+1; state.tabs.push({id:`tab-${slot}`,slot,nick:"",channel:"官服",muted:false,active:false}); }
+    else if (action === "overlay.open") state.openOverlayToken = String(message.token);
+    else if (action === "viewport.scale" && state.viewport) state.viewport.percent = Number(message.value);
+    else if (action === "viewport.mode" && state.viewport) state.viewport.mode = Number(message.value);
+    else if (action === "viewport.handles" && state.viewport) state.viewport.handles = Boolean(message.value);
+    else if (action === "window.maximize") state.windowMaximized = !state.windowMaximized;
+    if (fixture.delay) setTimeout(emit,fixture.delay); else queueMicrotask(emit);
+  },
+};
+Object.assign(window.chrome ?? (window.chrome = {}), {webview: host});
+// The desktop host normally serves the bundled brand image at /brand.png.
+const brand = (await import("../../src-csharp/Jinnangdai.Assets/Images/LoadingLogo.png")).default;
+new MutationObserver(() => document.querySelectorAll<HTMLImageElement>('img[src="/brand.png"]').forEach(image => { image.src = brand; })).observe(document.getElementById("root")!, {childList:true,subtree:true});
+if (surface === "overlay") state.overlay = {id:"fixture-menu",kind:"menu",label:"隔离菜单",searchable:true,items:[{id:"first",text:"第一项",selected:true,danger:false},{id:"second",text:"第二项",selected:false,danger:false},{id:"disabled",text:"不可用项",selected:false,danger:false,disabled:true}]};
+await import("../src/main");

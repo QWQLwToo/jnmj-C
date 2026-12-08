@@ -17,6 +17,8 @@ public sealed partial class SettingsWindow
     private DispatcherTimer? _heroRefreshTimer, _heroOutputTimer;
     private TaskCompletionSource<ContentDialogResult>? _heroDialogResult;
     private ContentDialog? _heroDialog;
+    private string? _heroDialogId;
+    private readonly Jinnangdai.Common.Presentation.UiOperationGate _heroOperations = new();
     private readonly Queue<(string Text, bool Error)> _heroPendingToasts = new();
     private bool _heroReady, _heroTerminalInline, _heroTerminalOpen;
     private Windows.Graphics.RectInt32? _heroPreparedBounds;
@@ -32,14 +34,20 @@ public sealed partial class SettingsWindow
         _heroPreparedBounds = new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
         AppWindow.IsShownInSwitchers = false;
         AppWindow.Move(new(-20000, -20000)); AppWindow.Show(false);
-        if (!_keepPrepared)
-        {
-            _heroPrepareExpiry ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-            _heroPrepareExpiry.Tick -= OnHeroPrepareExpired;
-            _heroPrepareExpiry.Tick += OnHeroPrepareExpired; _heroPrepareExpiry.Start();
-        }
+        ArmHeroPrepareExpiry();
     }
-    private void OnHeroPrepareExpired(object? sender, object args) { if (_heroPreparedBounds != null) Close(); }
+    private void ArmHeroPrepareExpiry()
+    {
+        _heroPrepareExpiry ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        _heroPrepareExpiry.Tick -= OnHeroPrepareExpired;
+        _heroPrepareExpiry.Tick += OnHeroPrepareExpired; _heroPrepareExpiry.Start();
+    }
+    private void OnHeroPrepareExpired(object? sender, object args)
+    {
+        // A warm startup/closed settings view is a bounded cache, not a permanent WebView pair.
+        // Visible settings must never be closed by an old warm-up timer.
+        if (_heroPreparedBounds != null || !AppWindow.IsVisible) CloseFromOwner();
+    }
     internal void ShowHeroSettings()
     {
         _heroPrepareExpiry?.Stop();
@@ -104,6 +112,7 @@ public sealed partial class SettingsWindow
         _heroDialogResult?.TrySetResult(ContentDialogResult.None);
         AppWindow.Hide();
         UpdateHeroTerminalPlacement();
+        ArmHeroPrepareExpiry();
     }
     internal void CloseFromOwner()
     {
@@ -122,6 +131,10 @@ public sealed partial class SettingsWindow
         if (_closed || !message.TryGetProperty("action", out var actionValue) || actionValue.ValueKind != JsonValueKind.String) return;
         string action = actionValue.GetString()!;
         string Text(string key) => message.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+        bool exclusive = action is "account.remove" or "plugin.manage" or "plugin.install" or "plugin.install-url" or "plugin.apply" or "settings.retry";
+        using var operation = exclusive ? _heroOperations.TryBegin(action) : null;
+        if (exclusive && operation == null) return;
+        if (exclusive) PublishHeroSettings();
         try
         {
             switch (action)
@@ -138,6 +151,7 @@ public sealed partial class SettingsWindow
                     if (!message.TryGetProperty("value", out var value) || (_heroDialogProjection ?? _heroProjection)?.Apply(Text("id"), value) != true) return;
                     break;
                 case "dialog":
+                    if (_heroDialogId == null || Text("id") != _heroDialogId) return;
                     _heroDialogResult?.TrySetResult(Text("result") switch { "primary" => ContentDialogResult.Primary, "secondary" => ContentDialogResult.Secondary, _ => ContentDialogResult.None }); break;
                 case "account.login":
                     if (_heroAccounts.TryGetValue(Text("id"), out var selected)) RequestOpenAccountInNewTab?.Invoke(selected.Entry, selected.Account);
@@ -226,6 +240,11 @@ public sealed partial class SettingsWindow
             DiagnosticLog.RecordOperation(OperationSource.Client, "settings.error", OperationResult.Failure, "设置操作未完成");
             ShowToast("操作未完成：" + ex.Message, true);
         }
+        finally
+        {
+            operation?.Dispose();
+            if (exclusive) PublishHeroSettings();
+        }
     }
     private void PublishHeroSettings()
     {
@@ -253,26 +272,27 @@ public sealed partial class SettingsWindow
                 enabled = p.Enabled, source = p.Source, status = RuntimeState(p.Id, p.Enabled, p.Version) }).ToArray() : [],
             marketAvailable = ShellMarketplacePlugin.IsAvailable(_settings.ClientVersion), marketEnabled = ShellMarketplacePlugin.IsEnabled(_settings),
             status = _credentials.LastPersistenceError ?? _settings.LastPersistenceError ?? (_settings.HasPendingSave ? "正在保存…" : _settings.Persistence.Phase == "defaults" ? "当前使用默认设置" : "所有更改已保存到本机"),
-            persistencePhase = _settings.Persistence.Phase, savedAt = _settings.Persistence.SavedAt?.ToString("O"),
+            persistencePhase = _credentials.LastPersistenceError != null ? "failed" : _settings.Persistence.Phase, savedAt = _settings.Persistence.SavedAt?.ToString("O"),
+            busyAction = _heroOperations.ActiveAction,
             viewport = _currentSection == "Experimental" ? new { mode = (int)_settings.Current.GameViewportMode,
                 percent = _settings.Current.ExperimentalGameViewportScale * 100, handles = _settings.Current.GameViewportHandlesVisible } : null,
             terminalView = HeroTerminalView(),
             terminal = !_heroTerminalOpen ? "closed" : _heroTerminalInline ? "inline" : "docked",
             pages = PluginWorkspace.Current.Pages.Select(p => new { id = p.Id, title = p.Title }).ToArray(),
-            dialog = _heroDialog == null ? null : new { title = _heroDialog.Title?.ToString() ?? "", nodes = _heroDialog.Content is FrameworkElement content ? new[] { _heroDialogProjection?.Read(content) }.OfType<SettingsWebProjection.Node>().ToArray() : [],
+            dialog = _heroDialog == null ? null : new { id = _heroDialogId, title = _heroDialog.Title?.ToString() ?? "", nodes = _heroDialog.Content is FrameworkElement content ? new[] { _heroDialogProjection?.Read(content) }.OfType<SettingsWebProjection.Node>().ToArray() : [],
                 primary = _heroDialog.PrimaryButtonText, secondary = _heroDialog.SecondaryButtonText, close = _heroDialog.CloseButtonText } });
     }
     private Task<ContentDialogResult> ShowHeroDialogAsync(ContentDialog dialog)
     {
         if (_heroDialogResult != null) return Task.FromResult(ContentDialogResult.None);
-        _heroDialog = dialog; _heroDialogProjection = new(QueueHeroRefresh);
+        _heroDialog = dialog; _heroDialogId = Guid.NewGuid().ToString("N"); _heroDialogProjection = new(QueueHeroRefresh);
         _heroDialogResult = new(TaskCreationOptions.RunContinuationsAsynchronously); PublishHeroSettings();
         return CompleteHeroDialogAsync(_heroDialogResult.Task);
     }
     private async Task<ContentDialogResult> CompleteHeroDialogAsync(Task<ContentDialogResult> task)
     {
         try { return await task; }
-        finally { _heroDialog = null; _heroDialogResult = null; _heroDialogProjection?.Dispose(); _heroDialogProjection = null; QueueHeroRefresh(); }
+        finally { _heroDialog = null; _heroDialogId = null; _heroDialogResult = null; _heroDialogProjection?.Dispose(); _heroDialogProjection = null; QueueHeroRefresh(); }
     }
     private void UpdateHeroTerminalPlacement()
     {

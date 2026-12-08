@@ -14,12 +14,17 @@ namespace Jinnangdai.Shell.Helpers;
 // A real WinUI/WebView test. The caller supplies an isolated JND_DATA_ROOT.
 internal static class HeroSettingsSmoke
 {
+    // Flush completed assertions so an unmanaged host failure cannot erase earlier evidence.
+    private sealed class CheckpointReport(string path) : List<string>
+    {
+        public new void Add(string entry) { base.Add(entry); File.WriteAllLines(path, this); }
+    }
     internal static async Task RunAsync()
     {
         string root = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot;
         if (!File.Exists(Path.Combine(root, ".diagnostic-sandbox"))) throw new InvalidOperationException("Isolated smoke directory required");
         string output = Path.Combine(root, "report"); Directory.CreateDirectory(output);
-        var report = new List<string>();
+        var report = new CheckpointReport(Path.Combine(output, "checkpoints.txt"));
         SettingsWindow? window = null;
         MainWindow? main = null;
         Action? restorePointer = null;
@@ -68,6 +73,17 @@ internal static class HeroSettingsSmoke
                 { if (preparedWait.Elapsed.TotalSeconds > 10) throw new Exception("Prepared-only settings timeout"); await Task.Delay(25); }
                 window.ShowHeroSettings();
                 await HeroNativeSmoke.DragAsync(window, preparedOnly);
+                typeof(SettingsWindow).GetMethod("OnHeroPrepareExpired", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [null, new object()]);
+                if (!window.AppWindow.IsVisible || preparedOnly.Core == null) throw new Exception("Stale cache timer closed visible settings");
+                window.Close();
+                window = new SettingsWindow(); window.PrepareHeroOpen(startup: true);
+                var cached = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                var expiry = (DispatcherTimer)typeof(SettingsWindow).GetField("_heroPrepareExpiry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                if (expiry.Interval != TimeSpan.FromSeconds(20)) throw new Exception("Startup settings cache is unbounded");
+                expiry.Stop(); expiry.Interval = TimeSpan.FromMilliseconds(100); expiry.Start();
+                await Task.Delay(350);
+                if (cached.Core != null) throw new Exception("Startup settings cache did not release its WebView");
+                report.Add("PREPARED startup settings: 20s expiry configured; accelerated timer released WebView");
                 report.Add("PREPARED_ONLY_PASSED"); return;
             }
             if (Environment.GetEnvironmentVariable("JND_HERO_MOTION_ONLY") == "1")
@@ -204,6 +220,12 @@ internal static class HeroSettingsSmoke
             await Click("登录"); await Task.Delay(100); if (login != 1) throw new Exception("Credential routing failed");
             await Capture("settings-accounts"); report.Add("VAULT nickname only; opaque login id routed exactly once");
             await Eval("document.querySelector('[aria-label*=删除]').click()"); await Wait("document.querySelector('[role=dialog]')");
+            string dialogId = (string)typeof(SettingsWindow).GetField("_heroDialogId", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            if (string.IsNullOrEmpty(dialogId)) throw new Exception("Confirmation has no operation token");
+            await Eval("window.chrome.webview.postMessage({action:'dialog',id:'stale-reply',result:'primary'})");
+            await Task.Delay(100);
+            if (!(await Eval("Boolean(document.querySelector('[role=dialog]'))")).GetBoolean() || vault.ListSummaries("guanfu").Count != 1) throw new Exception("Stale dialog reply was accepted");
+            report.Add("DIALOG stale id ignored; active confirmation and fixture vault preserved");
             await Click("取消"); await Wait("!document.querySelector('[role=dialog]')");
             if (vault.ListSummaries("guanfu").Count != 1) throw new Exception("Cancel deleted credentials");
             report.Add("MODAL HeroUI confirmation cancellation preserved vault");
@@ -424,9 +446,12 @@ internal static class HeroSettingsSmoke
             history.Dispose();
             report.Add("DROPDOWNS open tab list and nickname/channel search use independent HeroUI menu");
             main.Activate();
+            await TabEval("(()=>{window.__tooltipProbe=[];const original=window.chrome.webview.postMessage.bind(window.chrome.webview);window.chrome.webview.postMessage=m=>{if(window.__tooltipProbe.length<100)window.__tooltipProbe.push(m);original(m)};for(const type of ['pointerover','pointerout','focusin','focusout'])document.addEventListener(type,e=>{if(window.__tooltipProbe.length<100)window.__tooltipProbe.push({event:type,label:e.target.getAttribute?.('aria-label')})},true)})()");
             await HeroNativeSmoke.ClickAsync(main, mainSurface, "(()=>{const r=document.querySelector('[role=tab][aria-selected=true] .tab-nick').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
             await HeroNativeSmoke.MovePointerAsync(main, mainSurface, "(()=>{const r=document.querySelector('[aria-label=\"更多功能\"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
-            var tooltip = await WaitOverlay("tooltip");
+            HeroOverlayWindow tooltip;
+            try { tooltip = await WaitOverlay("tooltip"); }
+            catch { report.Add("TOOLTIP failure probe=" + await TabEval("({messages:window.__tooltipProbe,hover:[...document.querySelectorAll(':hover')].map(n=>n.getAttribute('aria-label')||n.tagName),focus:document.activeElement?.getAttribute('aria-label')})")); throw; }
             using (var geometry = JsonDocument.Parse(await tooltip.Surface.Core!.ExecuteScriptAsync("(()=>{const t=document.querySelector('[role=tooltip]'),r=document.createRange();r.selectNodeContents(t);const b=r.getBoundingClientRect(),p=t.getBoundingClientRect(),s=getComputedStyle(t);return {height:innerHeight,content:t.offsetHeight,scroll:t.scrollHeight,panelTop:p.top,panelBottom:p.bottom,maxHeight:s.maxHeight,lineHeight:s.lineHeight,padding:s.padding,inline:t.getAttribute('style'),text:document.body.innerText,textTop:b.top,textBottom:b.bottom}})()")))
             {
                 report.Add("TOOLTIP geometry=" + geometry.RootElement);

@@ -47,6 +47,7 @@ export function WindowDock({
     const schedule = () => { if (!pending) pending = requestAnimationFrame(publish); };
     const resize = new ResizeObserver(schedule);
     resize.observe(root);
+    root.querySelectorAll("button,[role=tab]").forEach(element => resize.observe(element));
     const changes = new MutationObserver(records => {
       if (records.some(record => record.type === "childList")) {
         resize.disconnect(); resize.observe(root);

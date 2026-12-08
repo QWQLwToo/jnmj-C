@@ -1,0 +1,27 @@
+﻿{
+    "round":  1,
+    "launcherPid":  13860,
+    "clientPid":  5108,
+    "exitCode":  0,
+    "wallMs":  304288,
+    "result":  {
+                   "passed":  true,
+                   "pid":  5108,
+                   "SessionId":  "63a0a6286f2e45e3ab107fa860db5b5d",
+                   "count":  1,
+                   "restoredTabs":  0,
+                   "displaySlots":  [
+                                        1
+                                    ],
+                   "cycles":  0,
+                   "frameCycles":  0,
+                   "windowCycles":  0,
+                   "seconds":  300,
+                   "startupMs":  658,
+                   "_processFailures":  0,
+                   "_recoveries":  0,
+                   "reopenCount":  0,
+                   "runtime":  "159.0.4402.43 beta",
+                   "gpu":  true
+               }
+}

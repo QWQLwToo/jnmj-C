@@ -162,6 +162,11 @@ svg {
   margin-left: auto;
   width: 220px;
 }
+.settings-topbar .search-field { margin-left: auto; width: min(300px, 70vw); min-width: 0; }
+.settings-topbar .search-field__input { min-width: 0; font-size: 12px; }
+.section-heading .search-field { min-width: 0; max-width: 100%; }
+.settings-scroll h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.settings-footer > span { overflow-wrap: anywhere; }
 .settings-topbar .input {
   min-height: 32px;
   font-size: 12px;

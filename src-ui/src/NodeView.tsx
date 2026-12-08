@@ -8,6 +8,7 @@ import {
   Input,
   Label,
   ListBox,
+  NumberField,
   Select,
   ProgressBar,
   Slider,
@@ -24,29 +25,31 @@ function InputNode({ node }: { node: Node }) {
       aria-label={node.text || "输入"}
       isDisabled={node.disabled}
       value={value}
-      onBlur={() => {
-        if (node.kind !== "number") return;
-        const parsed = Number(value);
-        if (!value.trim() || !Number.isFinite(parsed)) { setValue(String(node.value ?? "")); return; }
-        const bounded = Math.min(node.max ?? Infinity, Math.max(node.min ?? -Infinity, parsed));
-        setValue(String(bounded)); update(node.id, bounded);
-      }}
       onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLElement).blur(); }}
       onChange={(v) => {
         setValue(v);
-        if (node.kind !== "number") update(node.id, v);
+        update(node.id, v);
       }}
     >
       {node.text && <Label>{node.text}</Label>}
       <Input
-        type={node.kind === "number" ? "number" : "text"}
-        min={node.min}
-        max={node.max}
-        step={node.step}
+        type="text"
         placeholder={node.text}
       />
     </TextField>
   );
+}
+function NumberNode({ node, label }: { node: Node; label?: string }) {
+  const [value, setValue] = useState(Number(node.value ?? 0));
+  useEffect(() => setValue(Number(node.value ?? 0)), [node.value]);
+  return <NumberField aria-label={node.text || label || "数值"} value={value} minValue={node.min} maxValue={node.max}
+    step={node.step || 1} isDisabled={node.disabled} onChange={next => {
+      if (!Number.isFinite(next)) { setValue(Number(node.value ?? 0)); return; }
+      setValue(next); update(node.id, next);
+    }}>
+    {node.text && <Label>{node.text}</Label>}
+    <NumberField.Group><NumberField.DecrementButton aria-label="减小数值" /><NumberField.Input /><NumberField.IncrementButton aria-label="增大数值" /></NumberField.Group>
+  </NumberField>;
 }
 function SliderNode({ node, label }: { node: Node; label?: string }) {
   const [value, setValue] = useState(Number(node.value));
@@ -129,7 +132,7 @@ export const NodeView = memo(function NodeView({
           aria-label={node.text || label || "选项"}
           className="setting-select"
           selectedKey={String(node.value)}
-          onSelectionChange={(v) => update(node.id, Number(v))}
+          onSelectionChange={(v) => { if (v !== null) update(node.id, Number(v)); }}
           isDisabled={node.disabled}
         >
           <Select.Trigger>
@@ -168,8 +171,9 @@ export const NodeView = memo(function NodeView({
     case "slider":
       return <SliderNode node={node} label={label} />;
     case "input":
-    case "number":
       return <InputNode node={node} />;
+    case "number":
+      return <NumberNode node={node} label={label} />;
     case "notice":
       return (
         <Alert className="notice" status={node.value === "danger" || node.value === "warning" || node.value === "success" ? node.value : "default"}>

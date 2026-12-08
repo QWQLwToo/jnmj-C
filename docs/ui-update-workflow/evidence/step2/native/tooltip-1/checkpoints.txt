@@ -1,0 +1,4 @@
+TOOLTIP cycle=0: virtual pointer opens/closes actual HeroUI Tooltip; More menu replaces lease; rehover works
+TOOLTIP cycle=1: virtual pointer opens/closes actual HeroUI Tooltip; More menu replaces lease; rehover works
+TOOLTIP cycle=2: virtual pointer opens/closes actual HeroUI Tooltip; More menu replaces lease; rehover works
+TOOLTIP_ONLY_PASSED

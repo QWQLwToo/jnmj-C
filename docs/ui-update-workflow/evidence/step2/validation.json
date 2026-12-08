@@ -1,0 +1,30 @@
+{
+  "capturedAt": "2026-12-08T04:02:53.290Z",
+  "evidenceStatus": "recorded_with_explicit_blockers",
+  "jsonFilesParsed": 80,
+  "acceptanceRows": 172,
+  "sourceFilesUnchanged": 268,
+  "unitPassed": 705,
+  "browserGroupsPassed": 12,
+  "localReportLinksValid": true,
+  "productionFixtureEntryExcluded": true,
+  "nativeFinalExitCode": -1073740940,
+  "finalPerformanceStatus": "measured_on_clean_rebuild",
+  "performanceShortWindowGates": {
+    "privateDeltaMiB": 12.197265625,
+    "privateDeltaPercent": 1.7495545569662818,
+    "privateBudgetMiB": 34.858203125,
+    "cpuDeltaPercentagePoints": 0.2056485089824185,
+    "memoryPass": true,
+    "cpuPass": true
+  },
+  "preliminaryShortWindowGates": {
+    "privateDeltaMiB": 8.03515625,
+    "privateDeltaPercent": 1.1525488306419973,
+    "privateBudgetMiB": 34.858203125,
+    "cpuDeltaPercentagePoints": 1.1290009028751151,
+    "memoryPass": true,
+    "cpuPass": false
+  },
+  "note": "Validates the evidence records including both failed incremental launches, NOT all product acceptance. Native crash/tooltip and any failed or unavailable performance gates remain blockers; clean-rebuild results must be judged separately."
+}

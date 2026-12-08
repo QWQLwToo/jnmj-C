@@ -33,5 +33,5 @@ export function IconButton(props: ComponentProps<typeof Button>) {
   }} onBlur={(event) => { close(); props.onBlur?.(event); }} onPress={(event) => {
     close(); props.onPress?.(event);
   }}>{(render) => <><PressableFeedback.Ripple />{typeof props.children === "function" ? props.children(render) : props.children}</>}</Button>;
-  return isTabs ? control : <Tooltip delay={600}><Tooltip.Trigger>{control}</Tooltip.Trigger><Tooltip.Content>{label}</Tooltip.Content></Tooltip>;
+  return isTabs ? control : <Tooltip delay={600}>{control}<Tooltip.Content>{label}</Tooltip.Content></Tooltip>;
 }
