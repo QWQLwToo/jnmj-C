@@ -16,6 +16,10 @@
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(UpdateWindowDiagnostics)' == 'true'">
+    <DefineConstants>$(DefineConstants);UPDATE_WINDOW_SMOKE</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../Jinnangdai.Assets/Jinnangdai.Assets.csproj" />
     <ProjectReference Include="../Jinnangdai.Resources/Jinnangdai.Resources.csproj" />

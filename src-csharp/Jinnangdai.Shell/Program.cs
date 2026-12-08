@@ -59,8 +59,8 @@ public static class Program
 
     private static void Run(string[] args)
     {
-#if DEBUG
-        if (args.Contains("--settings-smoke") || args.Contains("--native-browser-smoke") || args.Contains("--hero-settings-smoke"))
+#if DEBUG || UPDATE_WINDOW_SMOKE
+        if (args.Contains("--settings-smoke") || args.Contains("--native-browser-smoke") || args.Contains("--hero-settings-smoke") || args.Contains("--update-window-smoke"))
         {
             AppDomain.CurrentDomain.FirstChanceException += (_, e) =>
             {

@@ -44,6 +44,10 @@ export type State = {
   savedAt?: string | null;
   persistencePhase?: string;
   busyAction?: string | null;
+  updatePresentation?: number;
+  update?: { revision: number; phase: string; channel: number; progress: number; message: string;
+    version?: string; notes?: string; installer?: boolean; hasOffer: boolean; failedAction?: string | null;
+    bytes?: number; totalBytes?: number | null; bytesPerSecond?: number; indeterminate?: boolean };
   viewport?: { mode: number; percent: number; handles: boolean };
   overlay?: { id: string; kind: string; label: string; searchable?: boolean; error?: boolean; closing?: boolean; direction?: "forward" | "back"; maxWidth?: number; maxHeight?: number; items?: { id: string; text: string; selected: boolean; danger: boolean; group?: string; disabled?: boolean; submenu?: boolean }[] };
   nodes: Node[];

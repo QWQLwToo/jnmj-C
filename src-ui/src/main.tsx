@@ -9,6 +9,7 @@ document.documentElement.classList.toggle("dark", theme === "Dark" || (theme ===
 const App = surface === "tabs" ? lazy(() => import("./Tabs"))
   : surface === "overlay" ? lazy(() => import("./Overlay"))
   : surface === "terminal" ? lazy(() => import("./Terminal"))
+  : surface === "update" ? lazy(() => import("./Update"))
   : lazy(() => import("./Settings"));
 createRoot(document.getElementById("root")!).render(
   <Suspense

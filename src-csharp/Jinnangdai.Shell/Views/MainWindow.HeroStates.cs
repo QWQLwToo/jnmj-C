@@ -73,7 +73,8 @@ public sealed partial class MainWindow
         { _heroStateSignature = signature; _heroStateId = (++_heroStateSequence).ToString(System.Globalization.CultureInfo.InvariantCulture); WebSheetHost.Visibility = Visibility.Collapsed; }
         return kind switch
         {
-            "close" => new(_heroStateId, kind, "关闭此窗口？", $"此窗口的 {_tabs.Count} 个账号页面将关闭，账号资料和标签记录会保留。"),
+            "close" => new(_heroStateId, kind, "关闭此窗口？", $"此窗口的 {_tabs.Count} 个账号页面将关闭，账号资料和标签记录会保留。" +
+                (LiveWindows.Count == 1 && Helpers.ClientUpdateWindows.HasActiveWork ? "这是最后一个主窗口，退出会停止后台更新任务。若希望继续更新，请取消并隐藏更新窗口。" : "")),
             "popup" => new(_heroStateId, kind, _popups!.Presented!.Surface.IsLoading ? "正在打开渠道网页" : "渠道网页未能加载",
                 _popups.Presented.Surface.IsLoading ? "正在连接，请稍候…" : _popups.Presented.Surface.Failure,
                 retry: !_popups.Presented.Surface.IsLoading, loading: _popups.Presented.Surface.IsLoading),

@@ -57,6 +57,13 @@ public partial class App : Application
             return completion.Task;
         };
         DiagnosticLog.Write("startup-stage", "app-launched");
+#if DEBUG || UPDATE_WINDOW_SMOKE
+        if (Environment.GetCommandLineArgs().Contains("--update-window-smoke"))
+        {
+            _ = Helpers.UpdateWindowSmoke.RunAsync();
+            return;
+        }
+#endif
 #if DEBUG
         if (Environment.GetCommandLineArgs().Contains("--hero-settings-smoke"))
         {

@@ -54,7 +54,7 @@ internal sealed class HeroWebSurface : Grid, IDisposable
             var core = _view.CoreWebView2;
             core.AddWebResourceRequestedFilter(Origin + "/*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
             core.WebResourceRequested += OnResource;
-            core.Settings.IsNonClientRegionSupportEnabled = _surface is "tabs" or "settings";
+            core.Settings.IsNonClientRegionSupportEnabled = _surface is "tabs" or "settings" or "update";
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsStatusBarEnabled = false;

@@ -21,6 +21,7 @@ public class GitHubUpdateResult
     public string ReleaseNotes { get; set; } = string.Empty;
     public string DownloadUrl { get; set; } = string.Empty;
     public string AssetName { get; set; } = string.Empty;
+    public string Sha256 { get; set; } = string.Empty;
     public bool IsInstaller { get; set; }
     public long FileSize { get; set; }
     public bool IsPreRelease { get; set; }
@@ -129,6 +130,7 @@ public class GitHubUpdateService
                         ReleaseNotes = ReadString(release, "body"),
                         IsPreRelease = version.IsPreRelease,
                         AssetName = ReadString(asset, "name"),
+                        Sha256 = ReadSha256(asset),
                         DownloadUrl = ReadString(asset, "browser_download_url"),
                         FileSize = asset.GetProperty("size").GetInt64(),
                         IsInstaller = isInstaller
@@ -140,6 +142,7 @@ public class GitHubUpdateService
             if (best != null) return best;
             if (missingPackage) result.ErrorMessage = "发现所选渠道的新版本，但 Release 尚未提供可用的客户端安装包或便携包";
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
             result.ErrorMessage = ex.Message;
@@ -179,6 +182,13 @@ public class GitHubUpdateService
     private static string ReadString(JsonElement element, string name) =>
         element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() ?? "" : "";
 
+    private static string ReadSha256(JsonElement asset)
+    {
+        string digest = ReadString(asset, "digest");
+        return digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) && digest.Length == 71 && digest[7..].All(Uri.IsHexDigit)
+            ? digest[7..].ToUpperInvariant() : "";
+    }
+
     private static bool IsTrue(JsonElement element, string name) =>
         element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.True;
 
@@ -187,7 +197,8 @@ public class GitHubUpdateService
         string targetDirectory,
         string? fileName = null,
         IProgress<int>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<UpdateDownloadProgress>? transferProgress = null)
     {
         if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var target) || !IsDownloadUri(target))
             throw new InvalidDataException("更新下载地址必须是受支持的 GitHub HTTPS 地址");
@@ -220,6 +231,9 @@ public class GitHubUpdateService
             if (expected == 0 || expected > limit) throw new InvalidDataException("更新文件大小无效");
             using var source = await response.Content.ReadAsStreamAsync(deadline.Token);
             long received = 0;
+            var clock = Stopwatch.StartNew();
+            long lastReport = 0;
+            transferProgress?.Report(new(expected > 0 ? 0 : -1, 0, expected > 0 ? expected : null));
             await using (var destination = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 byte[] buffer = new byte[81920];
@@ -230,12 +244,19 @@ public class GitHubUpdateService
                     if (received > limit) throw new InvalidDataException("更新文件超过大小限制");
                     await destination.WriteAsync(buffer.AsMemory(0, read), deadline.Token);
                     if (expected > 0) progress?.Report((int)Math.Min(99, received * 100 / expected));
+                    if (clock.ElapsedMilliseconds - lastReport >= 100)
+                    {
+                        lastReport = clock.ElapsedMilliseconds;
+                        transferProgress?.Report(new(expected > 0 ? (int)Math.Min(99, received * 100 / expected) : -1,
+                            received, expected > 0 ? expected : null, received / Math.Max(.001, clock.Elapsed.TotalSeconds)));
+                    }
                 }
                 if (received == 0 || (expected >= 0 && expected != received)) throw new InvalidDataException("更新文件下载不完整，请重试");
                 await destination.FlushAsync(deadline.Token);
             }
             File.Move(temporary, savePath, true);
             progress?.Report(100);
+            transferProgress?.Report(new(100, received, expected > 0 ? expected : null, received / Math.Max(.001, clock.Elapsed.TotalSeconds)));
             return savePath;
         }
         finally { response?.Dispose(); try { File.Delete(temporary); } catch { } }

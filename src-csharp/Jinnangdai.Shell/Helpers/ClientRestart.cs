@@ -10,6 +10,7 @@ internal static class ClientRestart
     internal static Task ShutdownAsync() => _shutdown ??= ShutdownCoreAsync();
     private static async Task ShutdownCoreAsync()
     {
+        await ClientUpdateWindows.ShutdownAsync();
         foreach (var window in MainWindow.LiveWindows.ToArray()) await window.CloseForRestartAsync();
         Program.RunState?.Complete();
         Microsoft.UI.Xaml.Application.Current.Exit();

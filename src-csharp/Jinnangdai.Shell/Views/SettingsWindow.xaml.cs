@@ -30,7 +30,6 @@ public sealed partial class SettingsWindow : Window
     private readonly CredentialStore _credentials;
     private readonly PluginStore _plugins;
     private readonly MarketplaceInstallStore _marketplace;
-    private readonly OverwriteUpdater _updater = new();
     private string _currentSection = "General";
     private TextBlock? _runningVersions;
     private string? _runtimePageId;
@@ -674,132 +673,13 @@ public sealed partial class SettingsWindow : Window
 
     private StackPanel CreateClientUpdateCard()
     {
-        var cardVer = CreateCard("客户端更新", $"综合微端版本：{_settings.ClientVersion}");
-        var channelRow = new SettingsActionPanel { Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
-        channelRow.Children.Add(new TextBlock { Text = "更新渠道", VerticalAlignment = VerticalAlignment.Center });
-        var comboChannel = new ComboBox { Width = 170 };
-        comboChannel.Items.Add(new ComboBoxItem { Content = "稳定版" });
-        comboChannel.Items.Add(new ComboBoxItem { Content = "Beta 体验版" });
-        comboChannel.Items.Add(new ComboBoxItem { Content = "Dev 开发版" });
-        comboChannel.SelectedIndex = (int)_settings.Current.UpdateChannel;
-        var statusText = new TextBlock
-        {
-            Text = "尚未检查所选渠道的更新。",
-            Margin = new Thickness(0, 8, 0, 0),
-            Foreground = HeroTheme.Brush("HeroTextSecondary"),
-            TextWrapping = TextWrapping.Wrap
-        };
-        var btnApply = new Button
-        {
-            Content = "下载并覆盖更新",
-            Style = ResourceHelper.TryGetStyle("AccentButtonStyle") ?? ResourceHelper.TryGetStyle("HeroPrimaryButton"),
-            Visibility = Visibility.Collapsed
-        };
-        UpdateCheckResult? pendingUpdate = null;
-        comboChannel.SelectionChanged += (_, _) =>
-        {
-            if (_syncingSettings || _closed || comboChannel.SelectedIndex < 0) return;
-            _settings.SetClientUpdateChannel((ClientUpdateChannel)comboChannel.SelectedIndex);
-            pendingUpdate = null;
-            btnApply.Visibility = Visibility.Collapsed;
-            statusText.Text = _settings.LastPersistenceError == null
-                ? "更新渠道已保存，请重新检查更新。切换渠道不会自动降级。"
-                : "渠道已在当前会话切换，保存失败：" + _settings.LastPersistenceError;
-        };
-        ObserveSetting(() =>
-        {
-            if (comboChannel.SelectedIndex == (int)_settings.Current.UpdateChannel) return;
-            comboChannel.SelectedIndex = (int)_settings.Current.UpdateChannel;
-            pendingUpdate = null;
-            btnApply.Visibility = Visibility.Collapsed;
-            statusText.Text = "更新渠道已变更，请重新检查更新。";
-        });
-        channelRow.Children.Add(comboChannel);
-        cardVer.Children.Add(channelRow);
-        cardVer.Children.Add(new TextBlock
-        {
-            Text = "稳定版默认使用 vX.Y.Z；Beta 和 Dev 分别使用 vX.Y.ZBeta、vX.Y.ZDev。",
-            FontSize = 12,
-            Foreground = HeroTheme.Brush("HeroTextSecondary"),
-            TextWrapping = TextWrapping.Wrap
-        });
-        var btnCheck = new Button { Content = "检查更新", HorizontalAlignment = HorizontalAlignment.Right };
-
-        btnCheck.Click += async (_, _) =>
-        {
-            if (_closed) return;
-            var requestedChannel = _settings.Current.UpdateChannel;
-            btnCheck.IsEnabled = false;
-            comboChannel.IsEnabled = false;
-            btnApply.Visibility = Visibility.Collapsed;
-            pendingUpdate = null;
-            statusText.Text = "正在连接 GitHub 检查所选渠道的更新...";
-            try
-            {
-                var res = await _updater.CheckUpdateAsync(updateChannel: requestedChannel, cancellationToken: _lifetime.Token);
-                if (_closed || requestedChannel != _settings.Current.UpdateChannel) return;
-                if (!string.IsNullOrWhiteSpace(res.ErrorMessage))
-                {
-                    statusText.Text = "检查更新失败：" + res.ErrorMessage;
-                }
-                else if (res.HasUpdate)
-                {
-                    pendingUpdate = res;
-                    statusText.Text = $"发现新版本：{res.LatestVersion}。点击下方按钮下载并覆盖更新。";
-                    btnApply.Visibility = Visibility.Visible;
-                }
-                else
-                {
-                    statusText.Text = "所选渠道暂无比当前客户端更高的可用版本。";
-                }
-            }
-            catch (OperationCanceledException) when (_closed) { }
-            catch (Exception ex)
-            {
-                if (!_closed) statusText.Text = "检查更新失败：" + ex.Message;
-            }
-            finally
-            {
-                if (!_closed) btnCheck.IsEnabled = comboChannel.IsEnabled = true;
-            }
-        };
-
-        btnApply.Click += async (_, _) =>
-        {
-            if (_closed) return;
-            var res = pendingUpdate;
-            if (res == null) return;
-            btnApply.IsEnabled = btnCheck.IsEnabled = comboChannel.IsEnabled = false;
-            statusText.Text = "正在下载更新包...";
-            try
-            {
-                var progress = new Progress<int>(percent => { if (!_closed) statusText.Text = $"正在下载更新包：{percent}%"; });
-                string localPkg = await _updater.DownloadAndStageUpdateAsync(res.DownloadUrl, res.Sha256, progress, _lifetime.Token);
-                if (_closed || !ReferenceEquals(res, pendingUpdate)) return;
-                statusText.Text = res.IsInstaller ? "安装包下载完成，正在启动覆盖升级..." : "更新包已就绪，即将重启完成更新...";
-                _updater.ApplyOverwriteUpdateAndRestart(res.IsInstaller ? localPkg : null);
-            }
-            catch (OperationCanceledException) when (_closed) { }
-            catch (Exception ex)
-            {
-                if (!_closed) statusText.Text = "更新失败：" + ex.Message;
-            }
-            finally
-            {
-                if (!_closed) btnApply.IsEnabled = btnCheck.IsEnabled = comboChannel.IsEnabled = true;
-            }
-        };
-
-        cardVer.Children.Add(btnCheck);
-        cardVer.Children.Add(statusText);
-        cardVer.Children.Add(btnApply);
-        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.IsTrial)
-        {
-            statusText.Text = "A/B 试用包使用独立数据，客户端覆盖更新已停用。请保留两版，验收后再选择正式版本。";
-            btnCheck.IsEnabled = false;
-            comboChannel.IsEnabled = false;
-        }
-        return cardVer;
+        var card = CreateCard("客户端更新", $"综合微端版本：{_settings.ClientVersion}");
+        card.Children.Add(new TextBlock { Text = "在独立窗口检查、下载和安装更新。隐藏或关闭更新窗口会继续后台工作；真正退出应用会停止任务。",
+            TextWrapping = TextWrapping.Wrap });
+        var open = new Button { Content = "打开独立更新窗口", HorizontalAlignment = HorizontalAlignment.Left };
+        open.Click += (_, _) => ClientUpdateWindows.Show();
+        card.Children.Add(open);
+        return card;
     }
 
     private void RenderPermissionsSection()

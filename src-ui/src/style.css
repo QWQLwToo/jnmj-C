@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@heroui/styles";
+
 @import "@heroui-pro/react/css/components/navbar.css";
 @import "@heroui-pro/react/css/components/sidebar.css";
 @import "@heroui-pro/react/css/components/segment.css";
@@ -1078,3 +1079,16 @@ html[data-surface="overlay"], [data-surface="overlay"] body { background: transp
   .game-tabs .tab-channel .chip__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .game-tabs .tab-channel svg { flex-shrink: 0; }
 }
+
+.update-window { height: 100dvh; display: flex; flex-direction: column; background: var(--background); color: var(--foreground); }
+.update-content { flex: 1; min-height: 0; overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.update-content h1 { font-size: 26px; font-weight: 650; margin-block: 4px 10px; }
+.update-eyebrow, .update-help { font-size: 12px; color: var(--muted); line-height: 1.65; }
+.update-card { flex-shrink: 0; padding: 18px; gap: 14px; }
+.update-card .card__header { flex-direction: row; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 12px; }
+.update-card .card__content { display: flex; flex-direction: column; gap: 14px; }
+.update-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.update-notes { max-height: 180px; overflow: auto; overflow-wrap: anywhere; }
+.update-notes summary { cursor: pointer; }
+.update-notes p { white-space: pre-wrap; margin-top: 10px; }
+@media (max-width: 520px) { .update-content { padding: 14px; gap: 14px; } .update-card { padding: 14px; } }

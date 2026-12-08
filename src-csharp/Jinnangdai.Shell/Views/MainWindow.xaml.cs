@@ -333,7 +333,7 @@ public sealed partial class MainWindow : Window
         {
             try
             {
-                if (_settings.Current.ConfirmClose && _tabs.Count > 1)
+                if ((_settings.Current.ConfirmClose && _tabs.Count > 1) || (LiveWindows.Count == 1 && ClientUpdateWindows.HasActiveWork))
                 {
                     if (_heroTabsReady && _heroStatesEnabled)
                     { if (!await ConfirmHeroCloseAsync()) return; }
@@ -343,15 +343,18 @@ public sealed partial class MainWindow : Window
                     {
                         XamlRoot = ShellRoot.XamlRoot,
                         Title = "关闭此窗口？",
-                        Content = $"此窗口的 {_tabs.Count} 个账号页面将关闭，账号资料和标签记录会保留。",
+                        Content = $"此窗口的 {_tabs.Count} 个账号页面将关闭，账号资料和标签记录会保留。" +
+                            (LiveWindows.Count == 1 && ClientUpdateWindows.HasActiveWork ? "这是最后一个主窗口，退出会停止后台更新任务。若希望继续更新，请取消并隐藏更新窗口。" : ""),
                         PrimaryButtonText = "关闭窗口", CloseButtonText = "取消",
                         DefaultButton = ContentDialogButton.Close
                     };
                     if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
                     }
                 }
+                if (LiveWindows.Count == 1) await ClientUpdateWindows.ShutdownAsync();
                 CleanupWindow();
                 await Task.WhenAll(_pendingTabCloses.Append(_webSheetRetirement).ToArray());
+                if (LiveWindows.All(window => window._closed)) await ClientUpdateWindows.ShutdownAsync();
                 _nativeCloseReady = true;
                 Close();
             }
@@ -3040,8 +3043,8 @@ public sealed partial class MainWindow : Window
         var mPlugins = new MenuFlyoutItem { Text = "脚本与插件管理", Icon = new FontIcon { Glyph = "\uE82D" } };
         mPlugins.Click += (_, _) => OpenSettingsAt("Plugins");
 
-        var mUpdates = new MenuFlyoutItem { Text = "检查与覆盖更新", Icon = new FontIcon { Glyph = "\uE896" } };
-        mUpdates.Click += (_, _) => OpenSettingsAt("Updates");
+        var mUpdates = new MenuFlyoutItem { Text = "客户端更新窗口", Icon = new FontIcon { Glyph = "\uE896" } };
+        mUpdates.Click += (_, _) => ClientUpdateWindows.Show();
 
         var mAbout = new MenuFlyoutItem { Text = "关于 锦囊妙计", Icon = new FontIcon { Glyph = "\uE946" } };
         mAbout.Click += (_, _) => OpenSettingsAt("About");

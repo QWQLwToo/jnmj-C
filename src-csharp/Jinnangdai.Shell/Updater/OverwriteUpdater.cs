@@ -25,15 +25,19 @@ public class UpdateCheckResult
     public string? ErrorMessage { get; set; }
 }
 
-public class OverwriteUpdater
+public class OverwriteUpdater : IClientUpdateBackend
 {
     private readonly GitHubUpdateService _gitHubService;
     private readonly string _installDir;
+    private readonly string _stagingDir;
+    private string? _stagedPath, _stagedHash;
 
     public OverwriteUpdater(string? installDir = null, GitHubUpdateService? gitHubService = null)
     {
         _installDir = installDir ?? Jinnangdai.Common.Security.RuntimeCachePreparer.InstallationDirectory;
         _gitHubService = gitHubService ?? new GitHubUpdateService();
+        _stagingDir = Path.Combine(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.LocalRoot,
+            "staging", "session-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N"));
     }
 
     public async Task<UpdateCheckResult> CheckUpdateAsync(
@@ -52,75 +56,85 @@ public class OverwriteUpdater
             CurrentVersion = ghRes.CurrentVersion,
             LatestVersion = ghRes.LatestVersion,
             DownloadUrl = ghRes.DownloadUrl,
+            Sha256 = ghRes.Sha256,
             ReleaseNotes = ghRes.ReleaseNotes,
             IsInstaller = ghRes.IsInstaller,
             ErrorMessage = ghRes.ErrorMessage
         };
     }
 
-    public async Task<string> DownloadAndStageUpdateAsync(string downloadUrl, string expectedSha256 = "", IProgress<int>? progress = null, CancellationToken cancellationToken = default)
+    public async Task<string> DownloadAndStageUpdateAsync(string downloadUrl, string expectedSha256 = "", IProgress<int>? progress = null, CancellationToken cancellationToken = default,
+        IProgress<UpdateDownloadProgress>? transferProgress = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.IsTrial)
             throw new InvalidOperationException("试用版已停用客户端覆盖更新，请下载新的试用包。");
         if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var downloadUri))
             throw new InvalidDataException("更新下载地址无效。");
-        string stagingDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "jinnangdai-micro", "staging");
+        if (expectedSha256.Length != 64 || !System.Linq.Enumerable.All(expectedSha256, Uri.IsHexDigit))
+            throw new InvalidDataException("官方 Release 未提供有效 SHA-256，已阻止下载与安装。");
+        _stagedPath = _stagedHash = null;
+        string stagingDir = _stagingDir;
         Directory.CreateDirectory(stagingDir);
 
         bool isExe = downloadUri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         string packagePath = await _gitHubService.DownloadAssetAsync(downloadUrl, stagingDir,
-            isExe ? "Jinnangdai_Setup_Update.exe" : "update_package.zip", progress, cancellationToken);
+            isExe ? "Jinnangdai_Setup_Update.exe" : "update_package.zip", progress, cancellationToken, transferProgress);
 
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!string.IsNullOrEmpty(expectedSha256))
-            {
-                using var sha = SHA256.Create();
-                using var fs = File.OpenRead(packagePath);
-                byte[] hash = sha.ComputeHash(fs);
-                string hex = Convert.ToHexString(hash).ToLowerInvariant();
-                if (!string.Equals(hex, expectedSha256.ToLowerInvariant(), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("更新包校验失败：SHA-256 不一致！");
-            }
+            await Task.Run(() => ValidatePackage(packagePath, expectedSha256, isExe, cancellationToken), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            _stagedPath = packagePath; _stagedHash = expectedSha256;
+            return packagePath;
         }
         catch
         {
             try { File.Delete(packagePath); } catch { }
+            try { string extracted = Path.Combine(_stagingDir, "extracted"); if (Directory.Exists(extracted)) Directory.Delete(extracted, true); } catch { }
             throw;
         }
 
-        if (isExe)
-        {
-            return packagePath;
-        }
+    }
 
-        // 若为压缩包，解压到 extracted
-        cancellationToken.ThrowIfCancellationRequested();
-        string extractedDir = Path.Combine(stagingDir, "extracted");
+    private void ValidatePackage(string packagePath, string expectedSha256, bool isExe, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        UpdatePackageTrust.VerifyHash(packagePath, expectedSha256);
+        string installed = Path.Combine(_installDir, "Jinnangdai.Client.exe");
+        if (isExe) { UpdatePackageTrust.VerifyPublisher(packagePath, installed); return; }
+        // Rebuild extracted content from the verified archive on every install attempt.
+        string extractedDir = Path.Combine(_stagingDir, "extracted");
         if (Directory.Exists(extractedDir)) Directory.Delete(extractedDir, true);
         Directory.CreateDirectory(extractedDir);
 
         ZipFile.ExtractToDirectory(packagePath, extractedDir, true);
-        cancellationToken.ThrowIfCancellationRequested();
+        token.ThrowIfCancellationRequested();
         InstallPayloadPolicy.ValidateDirectory(extractedDir);
-        if (File.Exists(Path.Combine(extractedDir, ReleasePackage.ManifestName))) ReleasePackage.Validate(extractedDir);
-
-        return packagePath;
+        if (!File.Exists(Path.Combine(extractedDir, ReleasePackage.ManifestName))) throw new InvalidDataException("更新包缺少完整性清单。");
+        ReleasePackage.Validate(extractedDir);
+        UpdatePackageTrust.VerifyPublisher(Path.Combine(extractedDir, "Jinnangdai.Client.exe"), installed);
     }
 
-    public void ApplyOverwriteUpdateAndRestart(string? installerPath = null)
+    public void ApplyOverwriteUpdateAndRestart(string? installerPath = null, CancellationToken cancellationToken = default)
     {
         if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.IsTrial)
             throw new InvalidOperationException("试用版已停用客户端覆盖更新。");
+        if (_stagedPath == null || _stagedHash == null) throw new InvalidOperationException("尚无通过校验的更新包。");
+        bool isExe = _stagedPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+        if (isExe && !string.Equals(installerPath, _stagedPath, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("安装路径与已校验更新包不一致。");
+        using var packageLock = new FileStream(_stagedPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        ValidatePackage(_stagedPath, _stagedHash, isExe, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!string.IsNullOrEmpty(installerPath) && installerPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(installerPath))
         {
             GitHubUpdateService.LaunchInstallerAndExit(installerPath, silent: false);
             return;
         }
 
-        string stagingDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "jinnangdai-micro", "staging");
+        string stagingDir = _stagingDir;
         string extractedDir = Path.Combine(stagingDir, "extracted");
         string cmdPath = Path.Combine(stagingDir, "apply_overwrite.cmd");
         InstallPayloadPolicy.ValidateSeparateDirectories(extractedDir, _installDir);
@@ -169,7 +183,20 @@ exit
             CreateNoWindow = true
         };
 
-        Process.Start(psi);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Process.Start(psi) == null) throw new InvalidOperationException("覆盖更新进程未能启动，请重试。");
         _ = Jinnangdai.Common.Runtime.ClientShutdown.RequestAsync();
     }
+
+    async Task<ClientUpdateCheck> IClientUpdateBackend.CheckAsync(ClientUpdateChannel channel, CancellationToken token)
+    {
+        var result = await CheckUpdateAsync(channel, token);
+        if (!string.IsNullOrWhiteSpace(result.ErrorMessage)) throw new InvalidOperationException(result.ErrorMessage);
+        return new(result.HasUpdate ? new(result.LatestVersion, result.DownloadUrl, result.Sha256, result.ReleaseNotes, result.IsInstaller) : null,
+            result.HasUpdate ? $"发现新版本 {result.LatestVersion}，可下载并校验。" : string.IsNullOrWhiteSpace(result.ReleaseNotes) ? "所选渠道暂无更高的可用版本。" : result.ReleaseNotes);
+    }
+    Task<string> IClientUpdateBackend.DownloadAsync(ClientUpdateOffer offer, IProgress<UpdateDownloadProgress> progress, CancellationToken token)
+        => DownloadAndStageUpdateAsync(offer.Url, offer.Sha256, cancellationToken: token, transferProgress: progress);
+    Task IClientUpdateBackend.InstallAsync(ClientUpdateOffer offer, string path, CancellationToken token)
+        => Task.Run(() => { token.ThrowIfCancellationRequested(); ApplyOverwriteUpdateAndRestart(offer.Installer ? path : null, token); }, token);
 }

@@ -8,9 +8,11 @@ import { send, useHost, useSurfaceReady } from "./bridge";
 export function WindowDock({
   title,
   children,
+  closeLabel = "关闭窗口",
 }: {
   title: string;
   children?: ReactNode;
+  closeLabel?: string;
 }) {
   const state = useHost();
   const frame = useRef<HTMLDivElement>(null);
@@ -115,7 +117,7 @@ export function WindowDock({
                 variant="ghost"
                 size="sm"
                 className="caption-close"
-                aria-label="关闭窗口"
+                aria-label={closeLabel}
                 onPress={() => send("window.close")}
               >
                 <Xmark />

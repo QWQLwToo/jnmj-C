@@ -1,0 +1,149 @@
+{
+  "rawPath": "artifacts\\ui-step3-tests\\step3-transfer.trx",
+  "sha256": "01390cb809a4cc28331defc3f3fba3d91259dbc12f3ec6e9ca1f73f75bb0c185",
+  "counters": {
+    "total": "725",
+    "executed": "725",
+    "passed": "725",
+    "failed": "0",
+    "error": "0",
+    "timeout": "0",
+    "aborted": "0",
+    "inconclusive": "0",
+    "passedButRunAborted": "0",
+    "notRunnable": "0",
+    "notExecuted": "0",
+    "disconnected": "0",
+    "warning": "0",
+    "completed": "0",
+    "inProgress": "0",
+    "pending": "0"
+  },
+  "updateTests": [
+    {
+      "name": "Jinnangdai.Tests.UpdatePackageTrustTests.ActualDownloadRejectsHashMismatchAndUnsignedPackageAndCleansItsOwnStage(correctHash: False)",
+      "outcome": "Passed",
+      "duration": "00:00:00.1170361"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.RealExitCancelsActiveWorkAndRejectsFurtherCommands(downloading: False)",
+      "outcome": "Passed",
+      "duration": "00:00:00.0731503"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.UnknownLengthUsesBytesWithoutInventingPercentOrInvalidatingCancel",
+      "outcome": "Passed",
+      "duration": "00:00:00.0292854"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.ChangingChannelInvalidatesOfferAndStagedPackage",
+      "outcome": "Passed",
+      "duration": "00:00:00.0011364"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdateDownloadRecoveryTests.UnknownLengthReportsActualBytesWithoutPercentUntilComplete",
+      "outcome": "Passed",
+      "duration": "00:00:00.0621903"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdatePackageTrustTests.MissingOrInvalidDigestNeverStartsDownload(digest: &quot;sha512:123&quot;)",
+      "outcome": "Passed",
+      "duration": "00:00:00.0000816"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdatePackageTrustTests.ApplyCannotBypassStagingWithArbitraryInstaller",
+      "outcome": "Passed",
+      "duration": "00:00:00.0006447"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdateDownloadRecoveryTests.InvalidDownloadTargetsAreRejected(url: &quot;https://github.com/setup.exe&quot;, file: &quot;../setup.exe&quot;)",
+      "outcome": "Passed",
+      "duration": "00:00:00.0009206"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdateDownloadRecoveryTests.InvalidDownloadTargetsAreRejected(url: &quot;http://github.com/setup.exe&quot;, file: &quot;setup.exe&quot;)",
+      "outcome": "Passed",
+      "duration": "00:00:00.0000292"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.CancelWaitsForWorkerAndRetryIgnoresOldProgress",
+      "outcome": "Passed",
+      "duration": "00:00:00.0526248"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdateDownloadRecoveryTests.InvalidDownloadTargetsAreRejected(url: &quot;https://malicious.example/setup.exe&quot;, file: &quot;setup.exe&quot;)",
+      "outcome": "Passed",
+      "duration": "00:00:00.0003221"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.DetachedViewsDoNotStopWorkAndReattachedViewReadsActualProgress",
+      "outcome": "Passed",
+      "duration": "00:00:00.0119829"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdateDownloadRecoveryTests.CancellationCleansPartialAndPreservesPreviousFile",
+      "outcome": "Passed",
+      "duration": "00:00:00.0147977"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.InstallRequiresStagedPackageAndExplicitFreshCommandAndCanRetryLaunchFailure",
+      "outcome": "Passed",
+      "duration": "00:00:00.0469442"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.ConcurrentChecksReserveOneWorkerAndRejectStaleRevision",
+      "outcome": "Passed",
+      "duration": "00:00:00.1157177"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdatePackageTrustTests.HashAndUnsignedPublisherFailClosed",
+      "outcome": "Passed",
+      "duration": "00:00:00.0112112"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.RealExitCancelsActiveWorkAndRejectsFurtherCommands(downloading: True)",
+      "outcome": "Passed",
+      "duration": "00:00:00.0372793"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdateDownloadRecoveryTests.PartialDownloadPreservesPreviousFileAndCanRetry",
+      "outcome": "Passed",
+      "duration": "00:00:00.0435017"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.CurrentVersionDoesNotEnableDownload",
+      "outcome": "Passed",
+      "duration": "00:00:00.0028366"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdatePackageTrustTests.MissingOrInvalidDigestNeverStartsDownload(digest: &quot;&quot;)",
+      "outcome": "Passed",
+      "duration": "00:00:00.0003476"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdatePackageTrustTests.MissingOrInvalidDigestNeverStartsDownload(digest: &quot;sha256:bad&quot;)",
+      "outcome": "Passed",
+      "duration": "00:00:00.0039211"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdatePackageTrustTests.GithubDigestReachesShellWithoutChangingItsValue",
+      "outcome": "Passed",
+      "duration": "00:00:00.0004943"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdateDownloadRecoveryTests.DownloadRedirectCannotLeaveAllowedHosts",
+      "outcome": "Passed",
+      "duration": "00:00:00.0012463"
+    },
+    {
+      "name": "Jinnangdai.Tests.ClientUpdateSessionTests.FailedCheckAndDownloadCanRetryWithoutDuplicateOrAutomaticInstall",
+      "outcome": "Passed",
+      "duration": "00:00:00.0015441"
+    },
+    {
+      "name": "Jinnangdai.Tests.UpdatePackageTrustTests.ActualDownloadRejectsHashMismatchAndUnsignedPackageAndCleansItsOwnStage(correctHash: True)",
+      "outcome": "Passed",
+      "duration": "00:00:00.1018940"
+    }
+  ]
+}
