@@ -27,6 +27,7 @@ internal static class Program
         public void StartClient(IReadOnlyList<string> args)
         {
             _diagnostic = args.Contains("--diagnostic-startup");
+            bool requiresCache = RuntimeCachePreparer.RequiresRuntimeCache(_directory);
             string trialMarker = Path.Combine(_directory, "trial-flavor.txt");
             if (File.Exists(trialMarker))
             {
@@ -48,7 +49,7 @@ internal static class Program
                 }
                 catch (ArgumentException) { }
             }
-            if (File.Exists(Path.Combine(_directory, "release-manifest.json")))
+            if (requiresCache)
             {
                 var migration = new ProcessStartInfo(Path.Combine(_directory, LauncherPolicy.ClientExecutable)) { UseShellExecute = false, CreateNoWindow = true };
                 migration.ArgumentList.Add("--migrate-install-assets");
@@ -57,7 +58,7 @@ internal static class Program
                 if (!check.WaitForExit(15000) || check.ExitCode != 0)
                     throw new IOException("安装目录检查失败。存在无法确认归属的工程文件或旧资源，请使用干净目录重新安装；诊断已写入用户目录。");
             }
-            string runtimeDirectory = File.Exists(Path.Combine(_directory, "release-manifest.json"))
+            string runtimeDirectory = requiresCache
                 ? RuntimeCachePreparer.Prepare(_directory) : _directory;
             var start = new ProcessStartInfo(Path.Combine(runtimeDirectory, LauncherPolicy.ClientExecutable)) { WorkingDirectory = runtimeDirectory, UseShellExecute = false };
             start.Environment[RuntimeCachePreparer.InstallDirectoryVariable] = _directory;

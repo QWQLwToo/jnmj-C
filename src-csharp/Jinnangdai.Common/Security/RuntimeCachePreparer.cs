@@ -33,6 +33,15 @@ public static class RuntimeCachePreparer
     public static string InstallationDirectory => Environment.GetEnvironmentVariable(InstallDirectoryVariable) is { Length: > 0 } path
         && File.Exists(Path.Combine(path, "release-manifest.json")) ? Path.GetFullPath(path) : AppContext.BaseDirectory;
 
+    public static bool RequiresRuntimeCache(string directory)
+    {
+        if (File.Exists(Path.Combine(directory, "release-manifest.json"))) return true;
+        // A development output can run with loose PRI resources. An unfinished
+        // encrypted release has neither and must not bounce launcher <-> client.
+        if (File.Exists(Path.Combine(directory, "Jinnangdai.Client.pri"))) return false;
+        throw new InvalidDataException("发布目录不完整：缺少 release-manifest.json 和原生 PRI 资源。请重新构建或重新解压完整便携包，不要启动构建失败留下的目录。");
+    }
+
     public static string Prepare(string installationDirectory, string? cacheRoot = null)
     {
         string manifestPath = Path.Combine(installationDirectory, "release-manifest.json");

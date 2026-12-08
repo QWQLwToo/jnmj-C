@@ -36,3 +36,5 @@
 /docs/ui-update-workflow/evidence/step4-round8/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 /docs/ui-update-workflow/collect-step4-round8.cjs -text
 /docs/ui-update-workflow/Run-Step4Round8.ps1 -text
+
+/src-csharp/Jinnangdai.Resources/Payload/*.js -text

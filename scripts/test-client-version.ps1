@@ -1,6 +1,22 @@
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'client-version.ps1')
+$dotnet = (Get-Command dotnet -CommandType Application -ErrorAction Stop).Source
+
+function Invoke-VersionMSBuild {
+    param([string[]]$Arguments)
+    $previousErrorAction = $ErrorActionPreference
+    try {
+        # Invalid/missing fixtures intentionally write to stderr and exit nonzero.
+        # PS 5.1 must drain their diagnostics before we check that exit code.
+        $ErrorActionPreference = 'Continue'
+        $output = & $dotnet msbuild @Arguments 2>&1 | ForEach-Object { $_.ToString() } | Out-String
+        $exitCode = $LASTEXITCODE
+    }
+    finally { $ErrorActionPreference = $previousErrorAction }
+    [pscustomobject]@{ Output = $output; ExitCode = $exitCode }
+}
+
 $work = Join-Path ([IO.Path]::GetTempPath()) ('jnd-version-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -31,21 +47,21 @@ try {
         $parsed = $null; $parseError = $null
         try { $parsed = Get-CSharpClientVersion -Path $paths[$i] } catch { $parseError = $_ }
         if (($null -eq $parseError) -ne $valid) { throw "PowerShell version validation mismatch: $($paths[$i])" }
-        $result = & dotnet msbuild $probe -nologo -v:quiet -t:ValidateCSharpClientVersion "-p:CSharpClientVersionFile=$($paths[$i])" '-getProperty:CSharpClientVersion,Version,AssemblyVersion,FileVersion,InformationalVersion' 2>&1 | Out-String
-        if (($LASTEXITCODE -eq 0) -ne $valid) { throw "MSBuild version validation mismatch: $($paths[$i]): $result" }
+        $result = Invoke-VersionMSBuild -Arguments @($probe, '-nologo', '-v:quiet', '-t:ValidateCSharpClientVersion', "-p:CSharpClientVersionFile=$($paths[$i])", '-getProperty:CSharpClientVersion,Version,AssemblyVersion,FileVersion,InformationalVersion')
+        if (($result.ExitCode -eq 0) -ne $valid) { throw "MSBuild version validation mismatch: $($paths[$i]): $($result.Output)" }
         if ($valid) {
-            $properties = ($result | ConvertFrom-Json).Properties
+            $properties = ($result.Output | ConvertFrom-Json).Properties
             if ($properties.CSharpClientVersion -ne $parsed.Raw -or $properties.Version -ne $parsed.SemVer -or
                 $properties.AssemblyVersion -ne $parsed.Assembly -or $properties.FileVersion -ne $parsed.Assembly -or
-                $properties.InformationalVersion -ne $parsed.Raw) { throw "MSBuild/PowerShell version mapping mismatch: $result" }
+                $properties.InformationalVersion -ne $parsed.Raw) { throw "MSBuild/PowerShell version mapping mismatch: $($result.Output)" }
         }
     }
     $missing = Join-Path $work 'missing.props'
     $missingRejected = $false
     try { Get-CSharpClientVersion -Path $missing | Out-Null } catch { $missingRejected = $true }
     if (-not $missingRejected) { throw 'Missing version.props was accepted.' }
-    $result = & dotnet msbuild $probe -nologo -v:quiet -t:ValidateCSharpClientVersion "-p:CSharpClientVersionFile=$missing" 2>&1 | Out-String
-    if ($LASTEXITCODE -eq 0) { throw 'MSBuild accepted missing version.props.' }
+    $result = Invoke-VersionMSBuild -Arguments @($probe, '-nologo', '-v:quiet', '-t:ValidateCSharpClientVersion', "-p:CSharpClientVersionFile=$missing")
+    if ($result.ExitCode -eq 0) { throw 'MSBuild accepted missing version.props.' }
     Write-Output "CLIENT_VERSION_PASSED current version plus $($cases.Count) stable/prerelease/invalid cases; missing file rejected; MSBuild and PowerShell agree."
 }
 finally {

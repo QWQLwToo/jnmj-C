@@ -5,17 +5,28 @@
 
 # Keep this script UTF-8 with BOM for Windows PowerShell 5.1.
 $ErrorActionPreference = "Stop"
+# Native .NET tools emit UTF-8 when redirected. PowerShell 5.1 otherwise
+# decodes them using the system code page, corrupting Chinese build output.
+$previousConsoleEncoding = [Console]::OutputEncoding
+$previousPipelineEncoding = $OutputEncoding
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = $OutputEncoding
 # Windows Explorer and shortcut launches can expose different console/input
 # states. Make the interactive behavior explicit: direct runs stay open unless
 # the caller opts out for automation with -NoPause.
 $pauseOnExit = -not $NoPause
 $buildFailure = $null
+$buildLock = $null
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
 . (Join-Path $PSScriptRoot 'scripts\csharp-build-diagnostics.ps1')
+. (Join-Path $PSScriptRoot 'scripts\csharp-release-output.ps1')
+$buildLock = Enter-CSharpBuildLock -Workspace $PSScriptRoot
 Assert-ReleaseDirectoryUnlocked -Directory (Join-Path $PSScriptRoot 'dist-win-x64')
-$strictBuildArguments = @('-warnAsError', '-p:TreatWarningsAsErrors=true')
+# Stable line-oriented output also works in narrow terminals and saved logs;
+# the animated terminal logger otherwise redraws progress hundreds of times.
+$strictBuildArguments = @('-warnAsError', '-p:TreatWarningsAsErrors=true', '-tl:off')
 $isccExe = "F:\Inno Setup 7\ISCC.exe"
 if (-not (Test-Path -LiteralPath $isccExe -PathType Leaf)) {
     throw "Inno Setup 7 not found at $isccExe. A complete release requires the installer compiler."
@@ -56,6 +67,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 & (Join-Path $PSScriptRoot 'scripts\test-installer-prerequisites.ps1')
 & (Join-Path $PSScriptRoot 'scripts\test-client-version.ps1')
+& (Join-Path $PSScriptRoot 'scripts\test-csharp-build-output.ps1')
+& (Join-Path $PSScriptRoot 'scripts\test-csharp-release-output.ps1')
 
 Write-Host "==> [3/6] Publishing the dependency-checking native launcher..." -ForegroundColor Cyan
 $launcherPublishDir = Join-Path $PSScriptRoot "src-csharp\Jinnangdai.Launcher\bin\$Configuration\net8.0-windows10.0.19041.0\win-x64\publish"
@@ -106,37 +119,42 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot "src-csharp\Jinnangdai.Resources
 Get-ChildItem -LiteralPath $stagingDir -Recurse -File | Where-Object { $_.Extension -in @('.pri', '.xbf', '.winmd', '.mui') } | Remove-Item -Force
 Remove-Item -LiteralPath $nativeArchive -Force
 Write-Host "==> [5/6] Validating clean runtime distribution..." -ForegroundColor Cyan
-$distDir = Join-Path $PSScriptRoot "dist-win-x64"
-if ([IO.Path]::GetFullPath($distDir) -ne (Join-Path ([IO.Path]::GetFullPath($PSScriptRoot)) "dist-win-x64")) { throw "Unexpected distribution directory" }
-Assert-ReleaseDirectoryUnlocked -Directory $distDir
-if (Test-Path -LiteralPath $distDir) { Remove-Item -LiteralPath $distDir -Recurse -Force }
-Move-Item -LiteralPath $stagingDir -Destination $distDir
 
-Write-Host "    -> Applying Authenticode Digital Signature to executable binaries..." -ForegroundColor Gray
+Write-Host "    -> Signing and validating the candidate before replacing dist-win-x64..." -ForegroundColor Gray
 $certName = "CN=Jinnangdai Secure Client"
-$cert = Get-ChildItem -Path Cert:\CurrentUser\My | Where-Object { $_.Subject -eq $certName } | Select-Object -First 1
+$cert = Get-ChildItem -Path Cert:\CurrentUser\My -CodeSigningCert | Where-Object { $_.Subject -eq $certName -and $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) } | Sort-Object NotAfter -Descending | Select-Object -First 1
 if (-not $cert) {
-    Write-Host "       Creating self-signed Code Signing Certificate..." -ForegroundColor DarkGray
-    $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $certName -CertStoreLocation "Cert:\CurrentUser\My" -NotAfter (Get-Date).AddYears(5)
+    throw "An existing, valid code-signing certificate is required: $certName. No certificate or trust setting was created. Existing dist-win-x64 was preserved."
 }
 if ($cert) {
-    Set-AuthenticodeSignature -FilePath (Join-Path $distDir "Jinnangdai.exe") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
-    Set-AuthenticodeSignature -FilePath (Join-Path $distDir "Jinnangdai.Client.exe") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
+    Set-AuthenticodeSignature -FilePath (Join-Path $stagingDir "Jinnangdai.exe") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
+    Set-AuthenticodeSignature -FilePath (Join-Path $stagingDir "Jinnangdai.Client.exe") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
+    Set-AuthenticodeSignature -FilePath (Join-Path $stagingDir "Jinnangdai.Resources.dll") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
     Set-AuthenticodeSignature -FilePath (Join-Path $PSScriptRoot 'installer\obj\Jinnangdai.SetupHost.exe') -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
     $installerOutDir = "installer_output"
     if (-not (Test-Path $installerOutDir)) { New-Item -ItemType Directory -Path $installerOutDir -Force | Out-Null }
     Export-Certificate -Cert $cert -FilePath (Join-Path $installerOutDir "Jinnangdai_RootCA.cer") -Force -ErrorAction Stop | Out-Null
 }
 
+# A failed manifest/native-resource check must leave the previous output intact.
+foreach ($required in @('Jinnangdai.Client.dll', 'Jinnangdai.Assets.dll')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $stagingDir $required) -PathType Leaf)) { throw "Candidate runtime assembly missing: $required" }
+}
+& $packagerExe --write-manifest $stagingDir
+if ($LASTEXITCODE -ne 0) { throw "Candidate release manifest validation failed! Existing dist-win-x64 was preserved." }
+$promotion = Publish-CSharpReleaseDirectory -Workspace $PSScriptRoot -Candidate $stagingDir -Validate {
+    param($directory)
+    & $packagerExe --validate-release $directory
+    if ($LASTEXITCODE -ne 0) { throw 'Candidate release validation failed. Existing output was preserved.' }
+}
+$distDir = $promotion.Directory
+if ($promotion.Backup) { Write-Host "    -> Previous output preserved at: $($promotion.Backup)" -ForegroundColor Gray }
+
 Write-Host "==> [6/6] Compiling Inno Setup 7 Installer & Portable Archive..." -ForegroundColor Cyan
 $installerOutDir = "installer_output"
 if (-not (Test-Path $installerOutDir)) {
     New-Item -ItemType Directory -Path $installerOutDir -Force | Out-Null
 }
-
-Set-AuthenticodeSignature -FilePath (Join-Path $distDir "Jinnangdai.Resources.dll") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
-& $packagerExe --write-manifest $distDir
-if ($LASTEXITCODE -ne 0) { throw "Release manifest validation failed!" }
 
 # Generate green portable edition
 Write-Host "    -> Packing green portable edition (Jinnangdai_Portable_v$clientVersion.zip)..." -ForegroundColor Gray
@@ -182,10 +200,14 @@ Write-Host "    [Signed Installer] installer_output\Jinnangdai_Setup_v$clientVer
 catch {
     $buildFailure = $_
     Write-Host "`n[锦囊妙计构建失败] $($buildFailure.Exception.Message)" -ForegroundColor Red
-    Write-Host "详细错误：$buildFailure" -ForegroundColor DarkRed
+    Write-Host $buildFailure.InvocationInfo.PositionMessage -ForegroundColor DarkRed
+    Write-Host $buildFailure.ScriptStackTrace -ForegroundColor DarkGray
 }
 finally {
+    if ($null -ne $buildLock) { $buildLock.Dispose() }
     Pop-Location
+    [Console]::OutputEncoding = $previousConsoleEncoding
+    $OutputEncoding = $previousPipelineEncoding
 }
 
 if ($pauseOnExit) {

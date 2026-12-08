@@ -97,6 +97,7 @@ public static class Program
         {
             if (RuntimeCachePreparer.InstallationDirectory != AppContext.BaseDirectory)
                 throw new InvalidDataException("用户运行缓存不完整，请重新从安装目录启动；若仍失败，请修复安装。");
+            _ = RuntimeCachePreparer.RequiresRuntimeCache(AppContext.BaseDirectory);
             var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Jinnangdai.exe")) { UseShellExecute = false };
             foreach (string arg in args) start.ArgumentList.Add(arg);
             System.Diagnostics.Process.Start(start);

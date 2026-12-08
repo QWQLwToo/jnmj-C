@@ -10,6 +10,10 @@ public static class ReleasePackage
     private sealed record Manifest(int Schema, string Version, Entry[] Files);
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
     private static readonly string[] Required = ["Jinnangdai.exe", "Jinnangdai.Client.exe", "Jinnangdai.Resources.dll", "Jinnangdai.Common.dll", "Jinnangdai.Client.runtimeconfig.json", "Jinnangdai.Client.deps.json"];
+    // WindowsAppSDK 1.7.260224002 SelfContained.targets explicitly copies
+    // these runtime dependency manifests. Do not allow arbitrary JSON/globs.
+    private static readonly HashSet<string> SdkWorkloadFiles = new(StringComparer.Ordinal)
+        { "workloads.json", "workloads.365.json", "workloads.j32.json", "workloads.lnl.json", "workloads.qnn.json", "workloads.stx.json" };
     public static bool IsRuntimeFile(string relativePath)
     {
         if (InstallPayloadPolicy.IsForbidden(relativePath)) return false;
@@ -18,6 +22,7 @@ public static class ReleasePackage
         if (name == "trial-flavor.txt" && relativePath == name) return true;
         if (name.Contains(".Tests", StringComparison.OrdinalIgnoreCase) || name.Contains(".Packager", StringComparison.OrdinalIgnoreCase) || name.Contains(".WebViewSmoke", StringComparison.OrdinalIgnoreCase) || name.Equals("Installer.exe", StringComparison.OrdinalIgnoreCase)) return false;
         if (name.Equals("Jinnangdai.Core.dll", StringComparison.OrdinalIgnoreCase)) return false;
+        if (relativePath == name && SdkWorkloadFiles.Contains(name)) return true;
         if (name is "Jinnangdai.exe" or "Jinnangdai.Client.exe" or "RestartAgent.exe" or ManifestName or "Jinnangdai.Client.deps.json" or "Jinnangdai.Client.runtimeconfig.json" or "LICENSE.txt" or "ThirdPartyNotices.txt") return true;
         return Path.GetExtension(name).ToLowerInvariant() is ".dll" or ".ico" or ".png";
     }

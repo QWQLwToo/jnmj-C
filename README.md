@@ -12,6 +12,10 @@ Windows 10 及以上的 WinUI 3 多标签客户端。每个标签使用独立 We
 .\build-csharp.ps1 -Configuration Release -NoPause
 ```
 
+也可以双击 `build-csharp.cmd`，结束后窗口会保留；在终端或自动化中使用 `.\build-csharp.cmd -NoPause` 可跳过暂停并保留真实退出码。此入口统一使用 UTF-8 和逐行构建日志，避免中文乱码及动态进度刷屏。构建时自动运行输出回归，也可单独执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-csharp-build-output.ps1`。
+
+此入口的 `dist-win-x64` 是完整、可直接运行的预打包版本，请启动其中的 `Jinnangdai.exe`，不要单独搬走客户端或 DLL。构建先在隔离候选目录完成签名、资源与发布清单校验，再整体替换输出；旧目录保留在 `artifacts/release-backups/<唯一编号>`，替换失败时自动回滚。构建使用本工作区独占锁，且不会自动结束程序；重建前请退出从该目录启动的客户端（含隐藏窗口）。缺失清单且没有原生 PRI 的不完整目录会直接报错，不再由启动器与客户端互相拉起。签名复用本机已有有效证书，不创建证书或修改信任设置。目录替换与占用回归可单独运行 `scripts/test-csharp-release-output.ps1`。
+
 默认生成采用 B 版界面的 v1.0.4 正式免安装包，不覆盖 `dist-win-x64` 或现有安装：
 
 ```powershell

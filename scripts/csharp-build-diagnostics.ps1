@@ -7,10 +7,20 @@ function Assert-ReleaseDirectoryUnlocked {
     foreach ($file in Get-ChildItem -LiteralPath $Directory -Recurse -File) {
         $handle = $null
         try {
-            $handle = [IO.File]::Open($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+            # Promotion renames the old directory; it does not rewrite its files.
+            # Read-only attributes alone must not be misdiagnosed as a live lock.
+            $handle = [IO.File]::Open($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
         }
         catch {
-            throw "Release output is in use or not writable: $($file.FullName). Close clients/test processes using this directory before rebuilding. Existing output was preserved."
+            $cause = $_.Exception.GetBaseException()
+            $nativeError = $cause.HResult -band 0xffff
+            if ($nativeError -in @(32, 33)) {
+                throw "Release output is in use: $($file.FullName). Close the client launched from this directory before rebuilding (including a hidden launcher/client). No process was stopped. Existing output was preserved. OS error ${nativeError}: $($cause.Message)"
+            }
+            if ($cause -is [UnauthorizedAccessException] -or $nativeError -eq 5) {
+                throw "Release output cannot be accessed: $($file.FullName). Check directory permissions or security software. Existing output was preserved. $($cause.Message)"
+            }
+            throw "Release output check failed: $($file.FullName). Existing output was preserved. OS error ${nativeError}: $($cause.Message)"
         }
         finally { if ($null -ne $handle) { $handle.Dispose() } }
     }
