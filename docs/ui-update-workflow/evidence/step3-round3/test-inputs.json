@@ -1,0 +1,50 @@
+{
+  "parentCommit": "e4a6e8688a84cd0ccfc7ed8278383d2bafadc87b",
+  "productCommit": "359c283f9289228068baeb260bd0b95211f5feaa",
+  "files": [
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs",
+      "sha256": "7C504B8BA9D8E944545E2A2190562C1D7D792E4B762110757B587AFBA3A95E74"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml.cs",
+      "sha256": "679BD5BC13C1C8ED45D0D8314D6A9A26894DEF084CEEFE4AE32CDCE05A5A4BB9"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/ClientUpdateWindows.cs",
+      "sha256": "92FF08816B7153059DC7E09197B1B3063C7BAAEA7ABEAB4DDAE2DC9CA00F68DA"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs",
+      "sha256": "B1D1B1F670462216A5293DAC8BE0F2A7A63E6E6DC30E901D06C8CB9931F924D3"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/ClientUpdateSession.cs",
+      "sha256": "5D85986DC948A5589F2F0A2E2736BE3D29F46963144CBF4ECB1D04C720D3F2F8"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Installation/UpdatePackageTrust.cs",
+      "sha256": "58CCEBE9C79CD5F6B4CF01D12CBFFBFEEB0B616C535F5E5B6630139056A72AFF"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Updater/OverwriteUpdater.cs",
+      "sha256": "BE839C211FD73A5351AC8DA9B8E6B8A008B5AB43ADBDDD415D352CCDDF9C9A8F"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-UpdateWindowNative.ps1",
+      "sha256": "2BAC5EE78D4705685C1B4570F1CA504AD33EFE2C657D6C0EA327163B252E4999"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-Step3Round3Native.ps1",
+      "sha256": "5E01FF83D36CF54DFEFE52F218A0579AA56362A5C2CF8B4B789363C1EA9358EB"
+    },
+    {
+      "path": "docs/ui-update-workflow/collect-step3-round3.cjs",
+      "sha256": "709C7650CCA32249291E99919755202386DC059E80C973EF8713A8D27BF9778C"
+    },
+    {
+      "path": "docs/ui-update-workflow/verify-step3-round3.cjs",
+      "sha256": "A4A47166BDDB8C4AC53B7E9F15A1E5CA32BFCEDFB594E1FB532B608DAC8D75D9"
+    }
+  ]
+}

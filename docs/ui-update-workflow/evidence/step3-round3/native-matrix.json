@@ -1,0 +1,176 @@
+﻿[
+    {
+        "name":  "ui-step3-r3-final-direct1",
+        "started":  "2026-12-08T16:47:08.8673523+08:00",
+        "finished":  "2026-12-08T16:47:17.5607219+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-direct1",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SettingsEntry",
+                          "-MainEntry"
+                      ],
+        "scriptExitCode":  0
+    },
+    {
+        "name":  "ui-step3-r3-final-launcher1",
+        "started":  "2026-12-08T16:47:17.7938576+08:00",
+        "finished":  "2026-12-08T16:47:26.5319562+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-launcher1",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SettingsEntry",
+                          "-MainEntry",
+                          "-UseLauncher"
+                      ],
+        "scriptExitCode":  0
+    },
+    {
+        "name":  "ui-step3-r3-final-direct2",
+        "started":  "2026-12-08T16:47:26.7280864+08:00",
+        "finished":  "2026-12-08T16:47:35.5415389+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-direct2",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SettingsEntry",
+                          "-MainEntry"
+                      ],
+        "scriptExitCode":  0
+    },
+    {
+        "name":  "ui-step3-r3-final-launcher2",
+        "started":  "2026-12-08T16:47:35.7441554+08:00",
+        "finished":  "2026-12-08T16:47:44.4225537+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-launcher2",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SettingsEntry",
+                          "-MainEntry",
+                          "-UseLauncher"
+                      ],
+        "scriptExitCode":  0
+    },
+    {
+        "name":  "ui-step3-r3-final-direct3",
+        "started":  "2026-12-08T16:47:44.6411608+08:00",
+        "finished":  "2026-12-08T16:47:53.3456978+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-direct3",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SettingsEntry",
+                          "-MainEntry"
+                      ],
+        "scriptExitCode":  0
+    },
+    {
+        "name":  "ui-step3-r3-final-launcher3",
+        "started":  "2026-12-08T16:47:53.5560887+08:00",
+        "finished":  "2026-12-08T16:48:02.3512457+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-launcher3",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SettingsEntry",
+                          "-MainEntry",
+                          "-UseLauncher"
+                      ],
+        "scriptExitCode":  0
+    },
+    {
+        "name":  "ui-step3-r3-final-exit-direct",
+        "started":  "2026-12-08T16:48:02.5521519+08:00",
+        "finished":  "2026-12-08T16:48:12.2463518+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-exit-direct",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SettingsEntry",
+                          "-CoordinatedExit"
+                      ],
+        "scriptExitCode":  0
+    },
+    {
+        "name":  "ui-step3-r3-final-exit-launcher",
+        "started":  "2026-12-08T16:48:12.4454036+08:00",
+        "finished":  "2026-12-08T16:48:22.0303269+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-exit-launcher",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SettingsEntry",
+                          "-CoordinatedExit",
+                          "-UseLauncher"
+                      ],
+        "scriptExitCode":  0
+    },
+    {
+        "name":  "ui-step3-r3-final-signed",
+        "started":  "2026-12-08T16:48:22.2197362+08:00",
+        "finished":  "2026-12-08T16:48:30.3821583+08:00",
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-r3-final-signed",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r3-fixture",
+                          "-SignedPackage"
+                      ],
+        "scriptExitCode":  0
+    }
+]

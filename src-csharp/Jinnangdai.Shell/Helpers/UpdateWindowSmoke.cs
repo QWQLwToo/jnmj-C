@@ -17,7 +17,7 @@ internal static class UpdateWindowSmoke
 {
     private sealed class Backend : IClientUpdateBackend
     {
-        internal int Checks, Downloads, Installs;
+        internal int Checks, Downloads, Installs, ActiveDownloads, RetiredDownloads;
         internal bool FailDownload;
         internal IProgress<UpdateDownloadProgress>? Progress;
         internal TaskCompletionSource Gate = new();
@@ -25,15 +25,21 @@ internal static class UpdateWindowSmoke
         { Checks++; return Task.FromResult(new ClientUpdateCheck(new("v99.0.0", "https://github.com/fixture.exe", new string('A',64), "原生窗口隔离夹具\n不会下载或安装真实更新。", true), "已找到夹具更新")); }
         public async Task<string> DownloadAsync(ClientUpdateOffer offer, IProgress<UpdateDownloadProgress> progress, CancellationToken token)
         {
-            Downloads++; Progress = progress; await Gate.Task.WaitAsync(token);
-            if (FailDownload) throw new IOException("injected download failure");
-            progress.Report(100); await Task.Delay(80, token); return "fixture-only.exe";
+            Downloads++; Interlocked.Increment(ref ActiveDownloads); Progress = progress;
+            try
+            {
+                await Gate.Task.WaitAsync(token);
+                if (FailDownload) throw new IOException("injected download failure");
+                progress.Report(100); await Task.Delay(80, token); return "fixture-only.exe";
+            }
+            finally { Interlocked.Decrement(ref ActiveDownloads); Interlocked.Increment(ref RetiredDownloads); }
         }
         public Task InstallAsync(ClientUpdateOffer offer, string path, CancellationToken token)
         { Installs++; throw new IOException("injected launch denied; no executable launched"); }
     }
     [DllImport("user32.dll")] private static extern nint SendMessage(nint handle, uint message, nint w, nint l);
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool IsWindow(nint handle);
     internal static async Task RunAsync()
     {
         if (Environment.GetCommandLineArgs().Contains("--update-window-signed-package-smoke"))
@@ -78,6 +84,8 @@ internal static class UpdateWindowSmoke
             { await WaitText(text); await ClickCore(window.SmokeSurface!.Core!, text); }
             await WaitText("尚未检查更新");
             var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
+            bool updateClosed = false;
+            window.Closed += (_, _) => updateClosed = true;
             for (int i=0;i<50;i++) { ClientUpdateWindows.Show(); Check(ReferenceEquals(window,ClientUpdateWindows.Current), "single instance reopen " + i); }
             File.WriteAllText(Path.Combine(output, "foreground.json"), JsonSerializer.Serialize(new { expected = handle.ToInt64(), observedBeforeWait = GetForegroundWindow().ToInt64() }));
             await Until(() => GetForegroundWindow() == handle);
@@ -182,6 +190,44 @@ internal static class UpdateWindowSmoke
             await Until(()=>session.Snapshot.Phase=="downloading");
             if (lastMain != null)
             {
+                bool legacyReport = Environment.GetCommandLineArgs().Contains("--update-window-legacy-report-smoke");
+                bool terminalObserved = false;
+                // Both exit paths can stop the UI dispatcher before an awaited CDP
+                // command resumes. Observe the real Closed event, after production
+                // cleanup and LiveWindows removal, without initiating shutdown here.
+                void ObserveTerminal(object sender, WindowEventArgs args)
+                {
+                    if (MainWindow.LiveWindows.Count != 0 || terminalObserved) return;
+                    terminalObserved = true;
+                    try
+                    {
+                        var state = session.Snapshot;
+                        var work = (Task)typeof(ClientUpdateSession).GetField("_work", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+                        var terminal = new
+                        {
+                            processId = Environment.ProcessId, source = "last-main.Closed", legacyReport,
+                            liveMainWindows = MainWindow.LiveWindows.Count, phase = state.Phase, busy = state.Busy,
+                            workCompleted = work.IsCompletedSuccessfully, activeDownloads = Volatile.Read(ref backend.ActiveDownloads),
+                            downloads = backend.Downloads, retiredDownloads = Volatile.Read(ref backend.RetiredDownloads),
+                            updateOwnerReleased = ClientUpdateWindows.Current == null, updateClosed,
+                            updateHwnd = handle.ToInt64(), updateHwndExists = IsWindow(handle), backend.Installs
+                        };
+                        File.WriteAllText(Path.Combine(output, "terminal-state.json"), JsonSerializer.Serialize(terminal));
+                        Check(terminal.phase == "stopped" && !terminal.busy && terminal.workCompleted && terminal.activeDownloads == 0 &&
+                            terminal.downloads == terminal.retiredDownloads,
+                            "real last-main Closed observes stopped session and fully retired worker");
+                        Check(terminal.updateOwnerReleased && terminal.updateClosed && !terminal.updateHwndExists,
+                            "real last-main Closed observes update Closed, released owner and destroyed native HWND");
+                        Check(backend.Checks >= 2 && backend.Downloads >= 3, "checks and retries reached controlled backend through real UI bridge");
+                        // The diagnostic control retains the old post-CDP reporter;
+                        // it must still fail if that continuation never runs.
+                        if (!legacyReport)
+                            File.WriteAllLines(Path.Combine(output, "result.txt"), checks.Append("UPDATE_WINDOW_PASSED"));
+                    }
+                    catch (Exception ex)
+                    { Environment.ExitCode = 1; File.WriteAllText(Path.Combine(output, "result.txt"), string.Join("\n", checks) + "\nFAILED\n" + ex); }
+                }
+                lastMain.Closed += ObserveTerminal;
                 lastMain.Activate(); SendMessage(WinRT.Interop.WindowNative.GetWindowHandle(lastMain), 0x0010, 0, 0);
                 await UntilAsync(async () => await lastMain.UpdateSmokeDock.Core!.ExecuteScriptAsync("document.body.innerText.includes('退出会停止后台更新任务')") == "true");
                 if (Environment.GetCommandLineArgs().Contains("--update-window-coordinated-exit-smoke"))
@@ -192,33 +238,20 @@ internal static class UpdateWindowSmoke
                     await another.UpdateSmokeDock.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30));
                     ClientUpdateWindows.Show(); await Click("退出应用…"); await Click("继续留在应用");
                     Check(MainWindow.LiveWindows.Count == 2 && session.Snapshot.Phase == "downloading", "cancel update-window app-exit confirmation preserves both main owners and worker");
-                    // Application.Exit intentionally tears down the dispatcher before
-                    // an awaited CDP click can resume. Observe the last real Closed
-                    // event, after LiveWindows removal, not a post-exit continuation.
-                    void ObserveExit(object sender, WindowEventArgs args)
-                    {
-                        if (MainWindow.LiveWindows.Count != 0) return;
-                        try
-                        {
-                            Check(ClientUpdateWindows.Current == null && session.Snapshot.Phase == "stopped" && !session.Snapshot.Busy,
-                                "actual update-window app-exit closes two main owners and pending close dialog after stopping worker");
-                            Check(backend.Checks >= 2 && backend.Downloads >= 3, "checks and retries reached controlled backend through real UI bridge");
-                            checks.Add("UPDATE_WINDOW_PASSED"); File.WriteAllLines(Path.Combine(output, "result.txt"), checks);
-                        }
-                        catch (Exception ex)
-                        { Environment.ExitCode = 1; File.WriteAllText(Path.Combine(output, "result.txt"), string.Join("\n", checks) + "\nFAILED\n" + ex); }
-                    }
-                    lastMain.Closed += ObserveExit; another.Closed += ObserveExit;
+                    another.Closed += ObserveTerminal;
+                    File.WriteAllText(Path.Combine(output, "close-command-awaiting.txt"), "update-window confirmed app exit");
                     await Click("退出应用…"); await Click("确认退出应用");
-                    await Until(() => MainWindow.LiveWindows.Count == 0 && ClientUpdateWindows.Current == null);
-                    return;
                 }
                 else
                 {
+                    File.WriteAllText(Path.Combine(output, "close-command-awaiting.txt"), "ordinary last-main confirmed close");
                     await ClickCore(lastMain.UpdateSmokeDock.Core!, "关闭窗口");
-                    await Until(() => MainWindow.LiveWindows.Count == 0 && ClientUpdateWindows.Current == null);
-                    Check(session.Snapshot.Phase == "stopped", "confirmed last-main close stops worker and destroys independent update HWND");
                 }
+                File.WriteAllText(Path.Combine(output, "close-command-resumed.txt"), "post-CDP diagnostic continuation resumed");
+                await Until(() => terminalObserved);
+                if (legacyReport && Environment.ExitCode == 0)
+                    File.WriteAllLines(Path.Combine(output, "result.txt"), checks.Append("UPDATE_WINDOW_PASSED"));
+                return;
             }
             else await session.StopAsync();
             Check(!session.Snapshot.Busy,"true exit waits for active worker cancellation");
