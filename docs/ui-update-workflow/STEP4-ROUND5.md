@@ -17,7 +17,7 @@
 ## 交回实施阶段的最小工作
 
 1. 用户本轮提供设置窗口截图，要求默认大小按图中比例、右侧内容大小适中。当前 `SettingsWindow.xaml.cs` 仍为880×640逻辑像素乘DPI、且受工作区85%限制；截图的物理像素不能直接当逻辑尺寸。请在界面实施阶段调整默认尺寸与右侧内容密度，并仅验证默认打开和窄窗不溢出，不重新扩展全DPI矩阵。
-2. 用户要求“左侧侧栏不应该出现图标，有标题栏图标即可”。已询问是仅移除侧栏顶部重复应用Logo，还是连九分类图标一起移除；以用户随后澄清为准，不静默删去此前明确要求的分类图标。本验收步骤没有改产品UI。
+2. 用户已[明确确认](evidence/step4-round5/ui-request-resolution.json)：**仅去掉侧栏顶部应用Logo，保留分类图标**；标题栏应用Logo保留。实施阶段据此移除重复品牌图标，不删除九分类图标。该确认覆盖较早`scope.json`中的待澄清记录。本验收步骤没有改产品UI。
 3. 定位上述预热到期失败，区分实际owner/Core保留、焦点/悬停重新预热与诊断初始状态；修复或补足可核查归因后，只重跑这个失败检查。复现：`Run-SupplementalNative.ps1 -Mode lifecycle -Name <ui-step4-supplement-新名称> -Package artifacts/ui-step4-supplement-round5-accept-debug`。
 4. 设置入口前台超时仍需核查窗口激活/焦点与桌面输入条件；现场不能支持把它改成通过。待前置条件有效后，仅补对应路径。完整命令见[运行索引](evidence/step4-round5/runs.json)。
 
