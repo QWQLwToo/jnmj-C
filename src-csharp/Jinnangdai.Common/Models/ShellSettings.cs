@@ -3,6 +3,13 @@ using System.Collections.Generic;
 
 namespace Jinnangdai.Common.Models;
 
+public enum ClientUpdateChannel
+{
+    Stable,
+    Beta,
+    Dev
+}
+
 public enum GameViewportMode
 {
     Disabled,
@@ -12,18 +19,33 @@ public enum GameViewportMode
 
 public class ShellSettings
 {
+    public string UiStyle { get; set; } = "HeroUI";
+    public string UiThemeMode { get; set; } = "System";
+    public bool UiAnimationsEnabled { get; set; } = true;
+    public string TabActionLayout { get; set; } = "Grouped";
+    public bool HardwareAccelerationEnabled { get; set; } = true;
+    public bool StaggeredTabLoadingEnabled { get; set; } = true;
+    public bool BackgroundMemoryOptimizationEnabled { get; set; } = true;
     public bool Restore { get; set; } = true;
     public bool ConfirmClose { get; set; } = true;
     public bool MuteNew { get; set; } = false;
     public bool Manager { get; set; } = true;
     public bool Stats { get; set; } = true;
     public bool AutoUpdateBuiltInPlugins { get; set; } = true;
-    public GameViewportMode GameViewportMode { get; set; } = GameViewportMode.Disabled;
+    public bool ShellMarketplaceEnabled { get; set; }
+    public ClientUpdateChannel UpdateChannel { get; set; } = ClientUpdateChannel.Stable;
+    public GameViewportMode GameViewportMode { get; set; } = GameViewportMode.SmartMatch;
     public double ExperimentalGameViewportScale { get; set; } = 1.0;
+    public bool GameViewportHandlesVisible { get; set; }
+    public string LastSettingsSection { get; set; } = "General";
+    public BattleBackgroundSettings BattleBackground { get; set; } = new();
+    public LobbyBackgroundSettings LobbyBackground { get; set; } = new();
     public string LastEntry { get; set; } = "guanfu";
     public string? PreferredProvider { get; set; } = null;
     public int NextSlot { get; set; } = 1;
     public List<ClosedTabRecord> ClosedTabs { get; set; } = new();
+    public List<ClosedTabRecord> LastSessionTabs { get; set; } = new();
+    public int LastSelectedSlot { get; set; }
     public List<string> DisabledPlugins { get; set; } = new();
     public List<string> RemovedPlugins { get; set; } = new();
     public WindowBounds? WindowBounds { get; set; }

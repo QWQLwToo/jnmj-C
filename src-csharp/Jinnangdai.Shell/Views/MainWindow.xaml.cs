@@ -4,6 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Threading;
+using Jinnangdai.Common.Diagnostics;
+using Jinnangdai.Shell.Helpers;
 using Windows.Graphics;
 using Jinnangdai.Common.Interfaces;
 using Jinnangdai.Common.Models;
@@ -11,6 +14,7 @@ using Jinnangdai.Core;
 using Jinnangdai.Core.Caching;
 using Jinnangdai.Core.Entries;
 using Jinnangdai.Core.Models;
+using Jinnangdai.Core.Plugins;
 using Jinnangdai.Core.Navigation;
 using Jinnangdai.Core.Scripting;
 using Jinnangdai.Core.Security;
@@ -29,27 +33,86 @@ namespace Jinnangdai.Shell.Views;
 
 public sealed partial class MainWindow : Window
 {
+    internal static List<MainWindow> LiveWindows { get; } = new();
     private class TabModel
     {
+        public string? SavedAccount { get; set; }
+        public bool CredentialLoginRequested { get; set; }
+        public bool ResumeAuthorizationRequested { get; set; }
+        public bool RecoveryPending { get; set; }
+        public bool RestoreRequested { get; set; }
+        public Dictionary<string, Jinnangdai.Common.Models.PluginMeta> CustomVersions { get; } = new();
+        public HashSet<string> RegisteredCustomKeys { get; set; } = new();
+        public Dictionary<string, GmRequestHost> CustomRequests { get; } = new();
+        public Dictionary<string, (string Token, CoreWebView2Frame? Frame)> CustomMenus { get; } = new();
+        public bool Closed { get; set; }
+        public ViewLifetimeContext Context { get; } = new();
+        public TabModel? Parent { get; set; }
+        public string? StorageScriptId { get; set; }
+        public List<Jinnangdai.Common.Models.PluginMeta> ScriptPlugins { get; set; } = new();
+        public Task StorageRegistration { get; set; } = Task.CompletedTask;
+        public int StorageRefreshVersion { get; set; }
+        public Dictionary<(CoreWebView2Frame?, string), string> CustomTokens { get; } = new();
+        public Dictionary<string, BrowserPopupManager.Popup> ScriptWindows { get; } = new();
+        public HashSet<string> PendingScriptWindowCloses { get; } = new();
+        public bool Recreating { get; set; }
+        public CoreWebView2Environment? BrowserEnvironment { get; set; }
+        public bool ControllerClosed { get; set; }
+        public TaskCompletionSource CloseCompletion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public string? FailureMessage { get; set; }
+        public string? FailureDetail { get; set; }
+        public CancellationTokenSource Lifetime { get; } = new();
+        public CancellationTokenSource Document { get; set; } = new();
+        public IDisposable? StartupLease;
+        public int MemoryPolicyVersion { get; set; }
+        public bool? AppliedLowMemory { get; set; }
+        public string? LoggedQrStage { get; set; }
+        public bool QrImageReported { get; set; }
+        public CancellationTokenSource? MemoryPolicyCancellation { get; set; }
+        public EventSubscriptions Subscriptions { get; set; } = new();
+        public Dictionary<CoreWebView2Frame, EventSubscriptions> FrameSubscriptions { get; } = new();
+        public FrameLifetimeRegistry<CoreWebView2Frame> Frames { get; } = new();
+        public TabRecoveryPolicy Recovery { get; } = new();
+        public Queue<DateTimeOffset> GpuFailures { get; } = new();
+        public HashSet<(CoreWebView2Frame?, ulong)> InjectingDocuments { get; } = new();
+        public HashSet<(CoreWebView2Frame?, ulong)> AppliedDocuments { get; } = new();
+        public Dictionary<(CoreWebView2Frame?, ulong), ScriptInjector.ComponentSnapshot> ComponentSnapshots { get; } = new();
         public int Id { get; set; }
         public int Slot { get; set; }
+        public int DisplaySlot { get; set; }
+        public bool HadAuthenticatedSession { get; set; }
         public string EntryId { get; set; } = "guanfu";
         public string? ProviderId { get; set; }
         public string Nick { get; set; } = string.Empty;
+        public string IdentityUid { get; set; } = string.Empty;
+        public bool ConfirmedGameIdentity { get; set; }
+        public CredentialLoginCandidate? CredentialCandidate { get; set; }
+        public CancellationTokenSource? CredentialExpiry { get; set; }
+        public long CredentialFlow { get; set; }
+        public long CredentialGameSequence { get; set; }
+        public Dictionary<string, long> IdentityDocuments { get; } = new();
         public bool Muted { get; set; }
         public TabViewItem TabItem { get; set; } = null!;
         public WebView2 WebView { get; set; } = null!;
-        public GmRequestHost GmRequests { get; } = new();
+        public GmRequestHost GmRequests { get; set; } = new();
+        public ResponseStreamRegistry AssetStreams { get; } = new();
+        public BackgroundMediaPublisher? BackgroundPublisher { get; set; }
         public GameAdBlockSession StartupAds { get; } = new();
         public bool Initialized { get; set; }
         public bool Loaded { get; set; }
         public string? ScriptId { get; set; }
+        public string? CustomScriptId { get; set; }
         public int BootstrapRegistrationVersion { get; set; }
         public ulong NavigationId { get; set; }
+        public long NavigationStartedAt { get; set; }
         public string? RuntimeReportToken { get; set; }
         public Dictionary<CoreWebView2Frame, string> FrameReportTokens { get; } = new();
+        public long ComponentOperationSecond;
+        public int ComponentOperationsInSecond;
+        public Dictionary<string, BackgroundDocument> BackgroundDocuments { get; } = new(StringComparer.Ordinal);
         public int QrRenderVersion { get; set; }
         public bool NeedsWebViewRecreation { get; set; }
+        public bool UnresponsiveWarningShown { get; set; }
         public DateTime RecoveryWindow { get; set; }
         public int RecoveryAttempts { get; set; }
         public string? PendingLoginProvider { get; set; }
@@ -65,6 +128,15 @@ public sealed partial class MainWindow : Window
         public int WebUrlGeneration { get; set; }
         public bool WebUrlPending { get; set; }
         public string? LastQrError { get; set; }
+        public TextBlock? HeaderSlot { get; set; }
+        public TextBlock? HeaderChannel { get; set; }
+        public TextBlock? HeaderNick { get; set; }
+        public FontIcon? HeaderChannelChevron { get; set; }
+        public FontIcon? HeaderSoundIcon { get; set; }
+        public MenuFlyout? HeaderChannelFlyout { get; set; }
+        public MenuFlyout? HeaderContextFlyout { get; set; }
+        public Button? HeaderChannelButton { get; set; }
+        public Button? HeaderSoundButton { get; set; }
         public Dictionary<CoreWebView2Frame, string> FrameUrls { get; } = new();
         // WebView2 can deliver DOMContentLoaded/NavigationCompleted for an older
         // document after a fast redirect has already started. Keep the navigation
@@ -75,37 +147,92 @@ public sealed partial class MainWindow : Window
     private readonly ICoreApp _core;
     private readonly SettingsService _settings = SettingsService.Instance;
     private readonly List<TabModel> _tabs = new();
+    private readonly HashSet<Task> _pendingTabCloses = new();
     private TabModel? _activeTab;
     private SettingsWindow? _settingsWindow;
     private int _nextTabId = 1;
     private string _pendingSaveEntry = "guanfu";
+    private TabModel? _pendingSaveTab;
     private bool _allMuted = false;
+    private bool _closed;
+    private bool _closingRequested, _nativeCloseReady;
+    private bool _minimized;
+    private bool _layoutQueued;
+    private string? _windowStateSignature;
+    private readonly CancellationTokenSource _windowLifetime = new();
+    private DispatcherTimer? _uiLatencyTimer;
+    private long _uiLastTick;
+    private double _uiMaximumDelay;
+    private readonly Microsoft.UI.Windowing.AppWindow? _resourcePolicyWindow;
     private TabModel? _webSheetTab;
     private string? _webSheetProvider;
     private DispatcherTimer? _vivoCookieTimer;
     private bool _webSheetInitialized;
+    private EventSubscriptions _webSheetSubscriptions = new();
+    private WebView2 WebSheetWebView { get; set; } = new();
+    private AuthorizationAttempt? _authorizationAttempt;
+    private readonly SemaphoreSlim _webSheetOperations = new(1, 1);
+    private CoreWebView2Environment? _webSheetEnvironment;
+    private readonly string _sessionId = Guid.NewGuid().ToString("N");
+    private readonly PerformanceSampler _performance = new();
+    private readonly System.Diagnostics.Stopwatch _startup = System.Diagnostics.Stopwatch.StartNew();
+    private readonly TaskCompletionSource _firstBrowserReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly Task _startupRestore = Task.CompletedTask;
+    private DispatcherTimer? _performanceTimer;
+    private long _startupMilliseconds;
+    private int _recoveries, _processFailures;
+    private double _webSheetPreferredWidth = 460, _webSheetPreferredHeight = 620;
+    private readonly BrowserPopupManager _popups;
+    private readonly Dictionary<BrowserPopupManager.Popup, TabModel> _popupTabs = new();
 
-    public MainWindow(ICoreApp core, string? initialEntry = null, string? providerId = null)
+    public MainWindow(ICoreApp core, string? initialEntry = null, string? providerId = null, int? restoreSlot = null)
+        : this(core, initialEntry, providerId, restoreSlot, true) { }
+
+    private MainWindow(ICoreApp core, string? initialEntry, string? providerId, int? restoreSlot, bool initializeBrowser)
     {
         _core = core;
         this.InitializeComponent();
+        InitializeTrialShell();
+        InitializeHeroTabs();
+        LiveWindows.Add(this);
+        Closed += (_, _) => LiveWindows.Remove(this);
+        WebSheetHost.Children.Add(WebSheetWebView);
+        _popups = new(DispatcherQueue, InlineBrowserHost, IsPopupOwnerVisible);
+        _popups.PresentationChanged += UpdateNavButtons;
+        _popups.PresentationChanged += BroadcastBattleBackground;
+        _popups.PresentationChanged += QueueHeroTabs;
+        _popups.HeroFeedback = true;
+        Helpers.AppThemeService.Register(this);
+        BrowserSurface.SizeChanged += (_, _) => QueueWindowLayout();
+        ShellRoot.SizeChanged += (_, _) => QueueWindowLayout();
+        ShellRoot.Loaded += (_, _) =>
+        {
+            if (ShellRoot.XamlRoot is { } root) root.Changed += OnXamlRootChanged;
+        };
+        PluginWorkspace.Current.Command += OnPluginCommand;
 
         // 设定初始窗口大小、居中与窗口图标
         try
         {
             this.AppWindow?.Resize(new SizeInt32(1366, 840));
+            if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic) this.AppWindow?.Move(new(-20000, -20000));
             string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico");
             if (File.Exists(iconPath))
             {
                 this.AppWindow?.SetIcon(iconPath);
-                try
-                {
-                    ImgLoadingLogo.Source = new BitmapImage(new Uri(iconPath));
-                }
-                catch { }
             }
         }
         catch { /* ignored */ }
+
+        _ = LoadLoadingLogoAsync();
+
+        if (!initializeBrowser)
+        {
+            Closed += (_, _) => { _closed = true; PluginWorkspace.Current.Command -= OnPluginCommand; };
+            return;
+        }
+        WebViewEnvironmentManager.Shared.PreparingRecovery += PrepareEnvironmentRecoveryAsync;
+        Closed += (_, _) => WebViewEnvironmentManager.Shared.PreparingRecovery -= PrepareEnvironmentRecoveryAsync;
 
         // 初始配置加载动画与渠道标题
         string entry = initialEntry ?? _settings.Current.LastEntry;
@@ -119,47 +246,358 @@ public sealed partial class MainWindow : Window
         _settings.RequestLogoutAll += OnRequestLogoutAll;
         _settings.RequestSwitchActiveTab += OnRequestSwitchActiveTab;
         _settings.PluginsStateChanged += OnPluginsStateChanged;
+        _settings.BattleBackgroundChanged += OnBattleBackgroundChanged;
+        _settings.LobbyBackgroundChanged += OnLobbyBackgroundChanged;
+        CoreApp.Current!.Marketplace.Changed += OnMarketplaceStateChanged;
+        CoreApp.Current.GmStorage.Changed += OnGmStorageChanged;
         _settings.AutoUpdateBuiltInPluginsChanged += OnAutoUpdateBuiltInPluginsChanged;
         _settings.ExperimentalGameViewportModeChanged += OnExperimentalGameViewportModeChanged;
+        _settings.GameViewportHandlesVisibleChanged += OnGameViewportHandlesVisibleChanged;
         _settings.ExperimentalGameViewportScaleChanged += OnExperimentalGameViewportScaleChanged;
 
-        // 注册窗口关闭事件：自动重置卡槽计数
+        // Window shutdown releases only the slots owned by this window.
         this.Closed += OnWindowClosed;
+        AppWindow!.Closing += OnWindowClosing;
+        _performanceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _performanceTimer.Tick += SamplePerformance;
+        _performanceTimer.Start();
+        _uiLastTick = System.Diagnostics.Stopwatch.GetTimestamp();
+        _uiLatencyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _uiLatencyTimer.Tick += SampleUiLatency;
+        _uiLatencyTimer.Start();
+        _settings.PerformanceSettingsChanged += OnPerformanceSettingsChanged;
+        _resourcePolicyWindow = AppWindow;
+        if (_resourcePolicyWindow != null)
+        {
+            _resourcePolicyWindow.Changed += OnAppWindowChanged;
+            UpdateWindowResourceState(_resourcePolicyWindow);
+        }
 
         // 初始化第一个标签页
-        CreateNewTab(entry, prov);
+        var previous = initialEntry == null ? _settings.ClaimStartupSession() : Array.Empty<ClosedTabRecord>();
+        int selectedSlot = _settings.Current.LastSelectedSlot;
+        if (previous.Count > 0)
+        {
+            _startupRestore = RestoreStartupTabsAsync(previous, selectedSlot);
+        }
+        else CreateNewTab(entry, prov, restoreSlot: restoreSlot);
+        if (DiagnosticLog.PreviousFailure != null)
+            ShowStorageWarning("上次运行异常结束。可在「性能与兼容」导出诊断，并通过标签列表恢复最近关闭的账号。");
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Compatibility)
+        {
+            ShowStorageWarning("当前为兼容启动：GPU 和外部脚本已临时关闭，账号依次恢复。原设置保持不变，手动恢复正常启动后生效。");
+            var normal = new Button { Content = "恢复正常启动" };
+            normal.Click += async (_, _) => { try { await ClientRestart.RestartAsync(true); } catch (Exception ex) { ShowStorageWarning(ex.Message); } };
+            PersistenceWarning.ActionButton = normal;
+        }
+    }
+
+    private async Task RestoreStartupTabsAsync(IReadOnlyList<ClosedTabRecord> tabs, int selectedSlot)
+    {
+        foreach (var saved in tabs)
+        {
+            if (_closed) return;
+            await CreateNewTabAsync(saved.EntryId, saved.Provider, saved.Account, restoreSlot: saved.Slot);
+        }
+        var selected = _tabs.FirstOrDefault(t => t.Slot == selectedSlot);
+        if (!_closed && selected != null) MainTabView.SelectedItem = selected.TabItem;
+    }
+
+    internal async Task CloseForRestartAsync()
+    {
+        _closingRequested = true;
+        CleanupWindow();
+        await Task.WhenAll(_pendingTabCloses.Append(_webSheetRetirement).ToArray());
+        _nativeCloseReady = true;
+        Close();
     }
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
+        AppWindow.Closing -= OnWindowClosing;
+        CleanupWindow();
+    }
+
+    private void OnWindowClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
+    {
+        if (_nativeCloseReady) return;
+        args.Cancel = true;
+        RequestWindowClose();
+    }
+
+    private void RequestWindowClose()
+    {
+        if (_closingRequested) return;
+        _closingRequested = true;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
+        {
+            try
+            {
+                if (_settings.Current.ConfirmClose && _tabs.Count > 1)
+                {
+                    if (_heroTabsReady && _heroStatesEnabled)
+                    { if (!await ConfirmHeroCloseAsync()) return; }
+                    else
+                    {
+                    var confirmation = new ContentDialog
+                    {
+                        XamlRoot = ShellRoot.XamlRoot,
+                        Title = "关闭此窗口？",
+                        Content = $"此窗口的 {_tabs.Count} 个账号页面将关闭，账号资料和标签记录会保留。",
+                        PrimaryButtonText = "关闭窗口", CloseButtonText = "取消",
+                        DefaultButton = ContentDialogButton.Close
+                    };
+                    if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+                    }
+                }
+                CleanupWindow();
+                await Task.WhenAll(_pendingTabCloses.Append(_webSheetRetirement).ToArray());
+                _nativeCloseReady = true;
+                Close();
+            }
+            catch (Exception ex) { DiagnosticLog.Write("window-close", ex.ToString()); }
+            finally { if (!_nativeCloseReady) _closingRequested = false; }
+        });
+    }
+
+    private void CleanupWindow()
+    {
+        if (_closed) return;
         _settings.DefaultEntryChanged -= OnDefaultEntryChanged;
         _settings.AudioMuteDefaultChanged -= OnAudioMuteDefaultChanged;
         _settings.RequestLogoutAll -= OnRequestLogoutAll;
         _settings.RequestSwitchActiveTab -= OnRequestSwitchActiveTab;
         _settings.PluginsStateChanged -= OnPluginsStateChanged;
+        _settings.BattleBackgroundChanged -= OnBattleBackgroundChanged;
+        _settings.LobbyBackgroundChanged -= OnLobbyBackgroundChanged;
+        CoreApp.Current!.Marketplace.Changed -= OnMarketplaceStateChanged;
+        CoreApp.Current.GmStorage.Changed -= OnGmStorageChanged;
         _settings.AutoUpdateBuiltInPluginsChanged -= OnAutoUpdateBuiltInPluginsChanged;
         _settings.ExperimentalGameViewportModeChanged -= OnExperimentalGameViewportModeChanged;
+        _settings.GameViewportHandlesVisibleChanged -= OnGameViewportHandlesVisibleChanged;
         _settings.ExperimentalGameViewportScaleChanged -= OnExperimentalGameViewportScaleChanged;
+        _closed = true;
+        _windowLifetime.Cancel();
+        if (ShellRoot.XamlRoot is { } xamlRoot) xamlRoot.Changed -= OnXamlRootChanged;
+        if (_uiLatencyTimer != null) { _uiLatencyTimer.Stop(); _uiLatencyTimer.Tick -= SampleUiLatency; _uiLatencyTimer = null; }
+        if (_performanceTimer != null) { _performanceTimer.Stop(); _performanceTimer.Tick -= SamplePerformance; _performanceTimer = null; }
+        PluginWorkspace.Current.Command -= OnPluginCommand;
+        SaveSession();
+        _settings.CloseWindowSession(_sessionId);
+        _settings.PerformanceSettingsChanged -= OnPerformanceSettingsChanged;
+        if (_resourcePolicyWindow != null)
+            _resourcePolicyWindow.Changed -= OnAppWindowChanged;
         _vivoCookieTimer?.Stop();
+        _vivoCookieTimer = null;
+        CloseWebSheet();
+        foreach (var tab in _tabs.ToArray())
+        {
+            var record = SnapshotTab(tab);
+            record.ClosedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            _settings.RememberClosedTab(record);
+            DisposeTab(tab);
+        }
+        _tabs.Clear();
+        _settingsWindow?.CloseFromOwner();
+    }
+
+    private void OnPerformanceSettingsChanged() => DispatcherQueue.TryEnqueue(ApplyResourcePolicies);
+
+    private void FitOverlayCards()
+    {
+        if (BrowserSurface.ActualWidth <= 0 || BrowserSurface.ActualHeight <= 0) return;
+        double width = Math.Max(240, BrowserSurface.ActualWidth - 32);
+        static void Width(FrameworkElement element, double value) { if (element.Width != value) element.Width = value; }
+        Width(SavePromptCard, Math.Min(310, width));
+        Width(QrDialogCard, Math.Min(340, width));
+        Width(WebSheetContainer, Math.Min(_webSheetPreferredWidth, width));
+        double height = Math.Min(_webSheetPreferredHeight, Math.Max(240, BrowserSurface.ActualHeight - 32));
+        if (WebSheetContainer.Height != height) WebSheetContainer.Height = height;
+    }
+
+    private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => QueueWindowLayout();
+
+    private void QueueWindowLayout()
+    {
+        if (_closed || _layoutQueued) return;
+        _layoutQueued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            _layoutQueued = false;
+            if (_closed) return;
+            bool compact = ShellRoot.ActualWidth < (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell ? 920 : 640);
+            var visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            BtnBack.Visibility = BtnForward.Visibility = BtnTabList.Visibility = BtnMuteAll.Visibility = visibility;
+            MainTabView.Resources["TabViewItemMinWidth"] = compact ? 120.0 : 212.0;
+            FitOverlayCards();
+            string state = $"presenter={AppWindow.Presenter.Kind}; state={(AppWindow.Presenter as Microsoft.UI.Windowing.OverlappedPresenter)?.State}; width={ShellRoot.ActualWidth:0.0}; height={ShellRoot.ActualHeight:0.0}; dpi={ShellRoot.XamlRoot?.RasterizationScale:0.00}";
+            if (state != _windowStateSignature) { _windowStateSignature = state; DiagnosticLog.Write("window-state", state); }
+        });
+    }
+
+    private void SampleUiLatency(object? sender, object args)
+    {
+        double delay = Math.Max(0, System.Diagnostics.Stopwatch.GetElapsedTime(_uiLastTick).TotalMilliseconds - 250);
+        _uiLastTick = System.Diagnostics.Stopwatch.GetTimestamp();
+        _uiMaximumDelay = Math.Max(_uiMaximumDelay, delay);
+        if (!_closed && delay > 2000) DiagnosticLog.Write("ui-stall", $"delayMs={delay:0}; tabs={_tabs.Count}; state={_windowStateSignature}", level: DiagnosticLevel.Warning);
+    }
+
+    private void SamplePerformance(object? sender, object args)
+    {
+        if (_closed) return;
         try
         {
-            _settings.ResetSlotCounter();
+            var environments = _tabs.Where(t => !t.Closed && t.WebView.CoreWebView2 != null)
+                .Select(t => t.WebView.CoreWebView2.Environment).Distinct();
+            var ids = environments.SelectMany(e => e.GetProcessInfos()).Select(p => (int)p.ProcessId).Append(Environment.ProcessId).Distinct();
+            DiagnosticLog.Write("performance", JsonSerializer.Serialize(_performance.Capture(ids, _tabs.Count, _startupMilliseconds, _recoveries, _processFailures)));
+            DiagnosticLog.Write("ui-latency", $"maximumDelayMs={_uiMaximumDelay:0}");
+            _uiMaximumDelay = 0;
         }
-        catch { }
+        catch (Exception ex) { DiagnosticLog.Write("performance", ex.GetType().Name, level: DiagnosticLevel.Warning); }
+    }
+
+    private static ClosedTabRecord SnapshotTab(TabModel tab) => new()
+    {
+        Slot = tab.Slot, DisplaySlot = tab.DisplaySlot, EntryId = tab.EntryId, Provider = tab.ProviderId,
+        Nick = tab.Nick,
+        Account = tab.ConfirmedGameIdentity || tab.HadAuthenticatedSession ||
+            (!string.IsNullOrWhiteSpace(tab.SavedAccount) && CoreApp.Current?.Credentials.Contains(tab.EntryId, tab.SavedAccount) == true) ? tab.SavedAccount : null,
+        UserId = tab.IdentityUid,
+        HasConfirmedIdentity = tab.ConfirmedGameIdentity || tab.HadAuthenticatedSession
+    };
+    private void SaveSession() => _settings.SaveWindowSession(_sessionId, _tabs.Select(SnapshotTab), _activeTab?.Slot ?? 0);
+
+    private void OnAppWindowChanged(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowChangedEventArgs args)
+    { UpdateWindowResourceState(sender); QueueWindowLayout(); }
+
+    private void UpdateWindowResourceState(Microsoft.UI.Windowing.AppWindow window)
+    {
+        if (_closed) return;
+        bool minimized = window.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter &&
+            presenter.State == Microsoft.UI.Windowing.OverlappedPresenterState.Minimized;
+        if (_minimized == minimized) return;
+        _minimized = minimized;
+        ApplyResourcePolicies();
+    }
+
+    private void ApplyResourcePolicies()
+    {
+        if (_closed) return;
+        BroadcastBattleBackground();
+        foreach (var tab in _tabs.ToArray()) ApplyResourcePolicy(tab);
+    }
+
+    private async void ApplyResourcePolicy(TabModel tab)
+    {
+        if (_closed || tab.Closed) return;
+        tab.MemoryPolicyCancellation?.Cancel(); tab.MemoryPolicyCancellation?.Dispose();
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(tab.Lifetime.Token, _windowLifetime.Token);
+        tab.MemoryPolicyCancellation = cancellation;
+        var view = tab.WebView;
+        var stamp = tab.Context.Capture();
+        int generation = ++tab.MemoryPolicyVersion;
+        bool visible = tab == _activeTab && !_minimized;
+        try
+        {
+            view.Visibility = tab == _activeTab ? Visibility.Visible : Visibility.Collapsed;
+            view.IsHitTestVisible = tab == _activeTab;
+            view.Opacity = tab == _activeTab ? 1 : 0;
+            bool low = _settings.Current.BackgroundMemoryOptimizationEnabled && !visible;
+            if (low) await Task.Delay(TimeSpan.FromSeconds(5), cancellation.Token);
+            if (_closed || cancellation.IsCancellationRequested || !tab.Context.IsCurrent(stamp, document: false) || view != tab.WebView || generation != tab.MemoryPolicyVersion || view.CoreWebView2 == null) return;
+            view.CoreWebView2.MemoryUsageTargetLevel = low
+                ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
+            if (tab.AppliedLowMemory != low)
+            {
+                tab.AppliedLowMemory = low;
+                DiagnosticLog.Write("memory-policy", $"{tab.DisplaySlot} · " + (low ? "已请求浏览器降低后台内存占用，网络与登录仍按页面自身逻辑运行。" : "已恢复前台常规内存策略。"));
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { DiagnosticLog.Write("memory-policy", ex.Message); }
+        finally { if (ReferenceEquals(tab.MemoryPolicyCancellation, cancellation)) tab.MemoryPolicyCancellation = null; cancellation.Dispose(); }
+    }
+
+    private void DisposeTab(TabModel tab)
+    {
+        if (!tab.Context.TryClose()) return;
+        DiagnosticLog.Write("navigation-close", $"{tab.DisplaySlot} · 已关闭，正在取消该页面请求并释放资源。");
+        tab.Closed = true;
+        DiscardCredentialCandidate(tab); tab.IdentityDocuments.Clear();
+        if (ReferenceEquals(_pendingSaveTab, tab))
+        {
+            _pendingSaveTab = null;
+            SavePromptCard.Visibility = Visibility.Collapsed;
+            TxtSavePassword.Password = string.Empty;
+        }
+        tab.MemoryPolicyCancellation?.Cancel();
+        _popups.CloseOwned(tab);
+        tab.CustomTokens.Clear();
+        tab.PendingScriptWindowCloses.Clear();
+        if (tab.Parent == null) PluginWorkspace.Current.Forget(PageId(tab));
+        foreach (var host in tab.CustomRequests.Values) host.Dispose();
+        tab.CustomRequests.Clear();
+        tab.CustomMenus.Clear();
+        tab.CustomVersions.Clear();
+        tab.Lifetime.Cancel();
+        tab.Document.Cancel();
+        Interlocked.Exchange(ref tab.StartupLease, null)?.Dispose();
+        tab.GmRequests.Dispose();
+        tab.Frames.RetireAll();
+        tab.FrameUrls.Clear();
+        tab.FrameNavigationIds.Clear();
+        tab.AppliedDocuments.Clear();
+        tab.ComponentSnapshots.Clear();
+        var view = tab.WebView;
+        if (tab.Parent == null)
+        {
+            _pendingTabCloses.Add(tab.CloseCompletion.Task);
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                await tab.Context.Operations.WaitAsync();
+                try
+                {
+                    await _popups.CloseOwnedAsync(tab);
+                    ForgetRuntimeDocuments(tab, detachLive: true);
+                    tab.Subscriptions.Dispose();
+                    if (!tab.ControllerClosed) { tab.ControllerClosed = true; view.Close(); }
+                }
+                catch (Exception ex) { DiagnosticLog.Write("view-close", ex.GetType().Name); }
+                finally
+                {
+                    tab.AssetStreams.Dispose();
+                    _settings.ReleaseSlot(tab.Slot);
+                    tab.Context.Operations.Release();
+                    tab.CloseCompletion.TrySetResult();
+                    _pendingTabCloses.Remove(tab.CloseCompletion.Task);
+                }
+            });
+        }
+        else
+        {
+            // Popup cleanup is already dispatched after the native callback.
+            ForgetRuntimeDocuments(tab, detachLive: true);
+            tab.Subscriptions.Dispose();
+            tab.CloseCompletion.TrySetResult();
+        }
+    }
+
+    private static async Task ExpireStartupLeaseAsync(TabModel tab, IDisposable lease)
+    {
+        try { await Task.Delay(TimeSpan.FromSeconds(20), tab.Lifetime.Token); }
+        catch (OperationCanceledException) { }
+        finally { if (ReferenceEquals(Interlocked.CompareExchange(ref tab.StartupLease, null, lease), lease)) lease.Dispose(); }
     }
 
     private void OnRequestSwitchActiveTab(string targetId, bool logout)
     {
-        DispatcherQueue.TryEnqueue(async () =>
+        var tab = _activeTab;
+        if (tab == null) return;
+        _ = RunViewOperationAsync(tab, async () =>
         {
-            if (_activeTab != null)
-            {
-                if (logout && _activeTab.WebView.CoreWebView2 != null)
-                {
-                    try { await _activeTab.WebView.CoreWebView2.Profile.ClearBrowsingDataAsync(); } catch { }
-                }
-                SwitchTabEntry(_activeTab, targetId);
-            }
+            if (logout && tab.WebView.CoreWebView2 != null) await LogoutTabAsync(tab);
+            if (!tab.Closed) await SwitchTabEntryCoreAsync(tab, targetId);
         });
     }
 
@@ -167,18 +605,12 @@ public sealed partial class MainWindow : Window
     {
         DispatcherQueue.TryEnqueue(async () =>
         {
+            if (_closed) return;
             foreach (var tab in _tabs.ToArray())
             {
-                if (tab.WebView.CoreWebView2 == null) continue;
-                try
-                {
-                    await RegisterBootstrapAsync(tab);
-                    tab.WebView.CoreWebView2.Reload();
-                }
-                catch (Exception ex)
-                {
-                    ShowTabFailure(tab, "更新页面组件失败", ex.Message);
-                }
+                if (tab.Closed || tab.WebView.CoreWebView2 == null) continue;
+                try { await RunViewOperationAsync(tab, () => RegisterBootstrapAsync(tab)); }
+                catch (Exception ex) { ShowStorageWarning("插件配置待应用：" + ex.Message); }
             }
         });
     }
@@ -187,20 +619,24 @@ public sealed partial class MainWindow : Window
     {
         DispatcherQueue.TryEnqueue(() =>
         {
+            if (_closed) return;
             string message = JsonSerializer.Serialize(new { type = "jnd-plugin-auto-update-policy", enabled });
             foreach (var tab in _tabs.ToArray())
             {
                 try { tab.WebView.CoreWebView2?.PostWebMessageAsJson(message); }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[PluginUpdates] 策略同步失败: {ex.Message}"); }
+                catch (Exception ex) { DiagnosticLog.Write("component-policy", "策略同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
             }
             if (enabled) CoreApp.Current?.BuiltInPluginUpdates.StartIfEnabled();
         });
     }
 
+    private void OnGameViewportHandlesVisibleChanged(bool visible) => OnExperimentalGameViewportModeChanged(_settings.Current.GameViewportMode);
+
     private void OnExperimentalGameViewportModeChanged(GameViewportMode mode)
     {
         DispatcherQueue.TryEnqueue(async () =>
         {
+            if (_closed) return;
             string script = CoreApp.Current?.Injector.BuildGameViewportModeScript(mode, _settings.Current.ExperimentalGameViewportScale) ?? string.Empty;
             if (string.IsNullOrEmpty(script)) return;
 
@@ -210,14 +646,14 @@ public sealed partial class MainWindow : Window
                 if (coreWebView != null && IsGameUrl(coreWebView.Source))
                 {
                     try { await coreWebView.ExecuteScriptAsync(script); }
-                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[GameViewportFit] 标签页即时切换失败：{ex.Message}"); }
+                    catch (Exception ex) { DiagnosticLog.Write("viewport-sync", "标签页模式同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
                 }
 
                 foreach (var frame in tab.FrameUrls.Keys.ToArray())
                 {
-                    if (frame.IsDestroyed() != 0 || !tab.FrameUrls.TryGetValue(frame, out var frameUrl) || !IsGameUrl(frameUrl)) continue;
+                    if (!tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var frameUrl) || !IsGameUrl(frameUrl)) continue;
                     try { await frame.ExecuteScriptAsync(script); }
-                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[GameViewportFit] 游戏子页面即时切换失败：{ex.Message}"); }
+                    catch (Exception ex) { DiagnosticLog.Write("viewport-sync", "子页面模式同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
                 }
             }
         });
@@ -227,6 +663,7 @@ public sealed partial class MainWindow : Window
     {
         DispatcherQueue.TryEnqueue(async () =>
         {
+            if (_closed) return;
             string script = CoreApp.Current?.Injector.BuildGameViewportFitScaleScript(scale) ?? string.Empty;
             if (string.IsNullOrEmpty(script)) return;
             foreach (var tab in _tabs.ToArray())
@@ -235,13 +672,13 @@ public sealed partial class MainWindow : Window
                 if (coreWebView != null && IsGameUrl(coreWebView.Source))
                 {
                     try { await coreWebView.ExecuteScriptAsync(script); }
-                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[GameViewportFit] 标签页缩放同步失败：{ex.Message}"); }
+                    catch (Exception ex) { DiagnosticLog.Write("viewport-sync", "标签页缩放同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
                 }
                 foreach (var frame in tab.FrameUrls.Keys.ToArray())
                 {
-                    if (frame.IsDestroyed() != 0 || !tab.FrameUrls.TryGetValue(frame, out var frameUrl) || !IsGameUrl(frameUrl)) continue;
+                    if (!tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var frameUrl) || !IsGameUrl(frameUrl)) continue;
                     try { await frame.ExecuteScriptAsync(script); }
-                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[GameViewportFit] 游戏子页面缩放同步失败：{ex.Message}"); }
+                    catch (Exception ex) { DiagnosticLog.Write("viewport-sync", "子页面缩放同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
                 }
             }
         });
@@ -251,6 +688,7 @@ public sealed partial class MainWindow : Window
     {
         DispatcherQueue.TryEnqueue(() =>
         {
+            if (_closed) return;
             var entry = EntriesManager.GetEntryById(newEntryId);
             ToolTipService.SetToolTip(MainTabView, $"新建标签页 (默认: {entry?.Label ?? "官服"})");
         });
@@ -258,40 +696,29 @@ public sealed partial class MainWindow : Window
 
     private void OnAudioMuteDefaultChanged(bool mute)
     {
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            foreach (var tab in _tabs)
-            {
-                tab.Muted = mute;
-                if (tab.WebView.CoreWebView2 != null)
-                {
-                    tab.WebView.CoreWebView2.IsMuted = mute;
-                }
-                UpdateTabHeader(tab);
-            }
-            _allMuted = mute;
-            IconMuteAll.Glyph = mute ? "\uE74F" : "\uE767";
-        });
+        // The default is read by CreateNewTab. Existing tabs own their mute state.
     }
 
     private void OnRequestLogoutAll()
     {
         DispatcherQueue.TryEnqueue(async () =>
         {
-            foreach (var tab in _tabs)
+            if (_closed) return;
+            foreach (var tab in _tabs.ToArray())
             {
-                tab.Nick = string.Empty;
-                UpdateTabHeader(tab);
+                ClearTabIdentity(tab);
                 if (tab.WebView.CoreWebView2 != null)
                 {
                     try
                     {
-                        await tab.WebView.CoreWebView2.Profile.ClearBrowsingDataAsync();
-                        var entry = EntriesManager.GetEntryById(tab.EntryId);
-                        if (entry != null)
+                        await RunViewOperationAsync(tab, async () =>
                         {
-                            tab.WebView.CoreWebView2.Navigate(entry.EntryUrl);
-                        }
+                            await LogoutTabAsync(tab);
+                            if (tab.Closed) return;
+                            await RegisterBootstrapAsync(tab);
+                            var entry = EntriesManager.GetEntryById(tab.EntryId);
+                            if (!tab.Closed && entry != null) tab.WebView.CoreWebView2.Navigate(entry.EntryUrl);
+                        });
                     }
                     catch { /* ignored */ }
                 }
@@ -299,24 +726,93 @@ public sealed partial class MainWindow : Window
         });
     }
 
+    private async Task LogoutTabAsync(TabModel tab)
+    {
+        var view = tab.WebView.CoreWebView2;
+        if (view == null || tab.Closed) return;
+        tab.GmRequests.Dispose();
+        tab.GmRequests = new GmRequestHost();
+        CoreApp.Current?.GmStorage.DeleteValue(tab.Slot, "unified-login", "wegame.qq.session.v1");
+        CoreApp.Current?.GmStorage.DeleteValue(tab.Slot, "unified-login", "unified.steam.pending.v1");
+        try
+        {
+            if (CoreApp.Current?.GmStorage.LastPersistenceError is { } error) throw new IOException(error);
+            await RegisterBootstrapAsync(tab);
+            string cleanup = await view.ExecuteScriptAsync(AuthenticationCleanupPolicy.PrepareLogoutScript);
+            string? officialToken = null;
+            using (var result = JsonDocument.Parse(cleanup))
+                if (result.RootElement.TryGetProperty("officialToken", out var token) && token.ValueKind == JsonValueKind.String) officialToken = token.GetString();
+            if (tab.EntryId == "guanfu" && tab.ProviderId == null)
+            {
+                var complete = new TaskCompletionSource<bool>();
+                void Completed(object? sender, CoreWebView2NavigationCompletedEventArgs e) => complete.TrySetResult(e.IsSuccess);
+                view.NavigationCompleted += Completed;
+                try
+                {
+                    string entry = EntriesManager.GetEntryById("guanfu")!.EntryUrl;
+                    view.Navigate("https://cas.dobest.cn/cas/logout?url=" + Uri.EscapeDataString(entry) + "&localStorage=" + Uri.EscapeDataString(officialToken ?? ""));
+                    await complete.Task.WaitAsync(TimeSpan.FromSeconds(20), tab.Lifetime.Token);
+                }
+                finally { view.NavigationCompleted -= Completed; }
+            }
+            var cookies = await view.CookieManager.GetCookiesAsync(null);
+            foreach (var cookie in cookies)
+            {
+                if (AuthenticationCleanupPolicy.IsAuthenticationCookie(cookie.Domain, cookie.Name))
+                    view.CookieManager.DeleteCookie(cookie);
+            }
+        }
+        catch (Exception ex) { ShowStorageWarning("退出登录未完成，请在渠道登录页重试：" + ex.Message); }
+    }
+
     private void MainTabView_TabDroppedOutside(TabView sender, TabViewTabDroppedOutsideEventArgs args)
     {
         if (args.Tab?.Tag is TabModel tab)
         {
-            var newWin = new MainWindow(_core, tab.EntryId, tab.ProviderId);
+            string entry = tab.EntryId;
+            string? provider = tab.ProviderId;
+            int slot = tab.Slot;
+            CloseTab(tab, createReplacement: false);
+            var newWin = new MainWindow(_core, entry, provider, slot);
             newWin.Activate();
-            if (_tabs.Count > 1)
-            {
-                CloseTab(tab);
-            }
+            if (_tabs.Count == 0) RequestWindowClose();
         }
     }
 
-    private async void CreateNewTab(string entryId, string? providerId = null, string? account = null)
+    private void CreateNewTab(string entryId, string? providerId = null, string? account = null, int? restoreSlot = null)
+        => _ = CreateNewTabAsync(entryId, providerId, account, restoreSlot);
+
+    private async Task CreateNewTabAsync(string entryId, string? providerId = null, string? account = null, int? restoreSlot = null)
     {
+        if (_closed) return;
+        int allocatedSlot = 0;
+        TabModel? created = null;
         try
         {
-            int slot = _settings.GetNextSlot();
+            if (restoreSlot is > 0 && _settings.IsSlotLeased(restoreSlot.Value))
+            {
+                foreach (var window in LiveWindows.ToArray())
+                {
+                    var existing = window._tabs.FirstOrDefault(t => !t.Closed && t.Slot == restoreSlot.Value);
+                    if (existing == null) continue;
+                    window.MainTabView.SelectedItem = existing.TabItem;
+                    window.Activate();
+                    return;
+                }
+                ShowStorageWarning("此账号空间正在关闭，请稍后恢复。");
+                return;
+            }
+            var savedSession = restoreSlot is > 0 ? _settings.FindSession(restoreSlot.Value) : null;
+            account ??= savedSession?.Account;
+            int slot = _settings.GetNextSlot(restoreSlot);
+            bool resumeAuthorization = false;
+            if (account != null && CoreApp.Current?.Credentials.GetAuthorization(entryId, account) is { } authorization)
+            {
+                providerId = authorization.GetProperty("provider").GetString();
+                CoreApp.Current.GmStorage.SetValue(slot, "unified-login", "wegame.qq.session.v1", authorization);
+                resumeAuthorization = true;
+            }
+            allocatedSlot = slot;
             int tabId = _nextTabId++;
 
             var tabItem = new TabViewItem();
@@ -333,31 +829,55 @@ public sealed partial class MainWindow : Window
             {
                 Id = tabId,
                 Slot = slot,
+                DisplaySlot = _settings.LeaseDisplaySlot(slot, savedSession?.DisplaySlot ?? 0),
+                HadAuthenticatedSession = savedSession?.HasConfirmedIdentity == true || !string.IsNullOrWhiteSpace(savedSession?.UserId),
                 EntryId = entryId,
+                SavedAccount = account,
+                CredentialLoginRequested = account != null && restoreSlot == null,
+                ResumeAuthorizationRequested = resumeAuthorization,
+                RecoveryPending = restoreSlot is > 0,
+                RestoreRequested = restoreSlot is > 0,
                 ProviderId = providerId,
                 PendingLoginProvider = providerId,
                 Muted = _settings.Current.MuteNew,
                 TabItem = tabItem,
                 WebView = webView
             };
+            model.Context.SuppressExternalScripts(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.SuppressExternalScripts);
+            created = model;
 
             tabItem.Tag = model;
             UpdateTabHeader(model);
 
             _tabs.Add(model);
+            PublishPages();
+            SaveSession();
+            // Active sessions are persisted separately; only a closed account enters recovery history.
             MainTabView.TabItems.Add(tabItem);
             WebViewContainer.Children.Add(webView);
 
             MainTabView.SelectedItem = tabItem;
 
             await InitializeTabWebViewAsync(model, account);
+            if (model.Initialized) _firstBrowserReady.TrySetResult();
+            else _firstBrowserReady.TrySetException(new InvalidOperationException(model.FailureMessage ?? "游戏浏览器初始化失败。"));
+            if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Compatibility)
+            {
+                var wait = System.Diagnostics.Stopwatch.StartNew();
+                while (!_closed && !model.Closed && !model.Loaded && model.FailureMessage == null && wait.Elapsed < TimeSpan.FromSeconds(15))
+                    await Task.Delay(100);
+                if (!_closed && !model.Closed && !model.Loaded && model.FailureMessage == null)
+                    ShowTabFailure(model, "此账号恢复超时", "已保留此页面，可以手动重试；继续恢复下一个账号。");
+            }
         }
         catch (Exception ex)
         {
+            if (created != null && _tabs.Contains(created)) ShowTabFailure(created, "标签页创建未完成，请重试", ex.Message);
+            else if (allocatedSlot > 0) { _settings.ReleaseSlot(allocatedSlot); ShowStorageWarning("标签页创建失败，请重试。"); }
+            _firstBrowserReady.TrySetException(ex);
             try
             {
-                string crashLog = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "crash.log");
-                File.AppendAllText(crashLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [CreateNewTab Exception] {ex}\n\n");
+                DiagnosticLog.Write("tab", ex.ToString());
             }
             catch { }
         }
@@ -365,153 +885,85 @@ public sealed partial class MainWindow : Window
 
     private void UpdateTabHeader(TabModel tab)
     {
+        QueueHeroTabs();
         string chipLabel = EntriesManager.GetChipLabel(tab.EntryId, tab.ProviderId);
         string displayNick = string.IsNullOrEmpty(tab.Nick) ? "未登录" : tab.Nick;
-
-        var headerPanel = new StackPanel
+        if (tab.HeaderSlot != null)
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            VerticalAlignment = VerticalAlignment.Center,
-            MinWidth = 150
-        };
+            tab.HeaderSlot.Text = tab.DisplaySlot.ToString();
+            tab.HeaderChannel!.Text = chipLabel;
+            tab.HeaderNick!.Text = displayNick;
+            tab.HeaderNick.Foreground = string.IsNullOrEmpty(tab.Nick)
+                ? (SolidColorBrush)Application.Current.Resources["HeroTextSecondary"]
+                : (SolidColorBrush)Application.Current.Resources["HeroTextPrimary"];
+            tab.HeaderSoundIcon!.Glyph = tab.Muted ? "\uE74F" : "\uE767";
+            AutomationProperties.SetName(tab.HeaderChannelButton!, $"{chipLabel} 渠道菜单");
+            AutomationProperties.SetName(tab.HeaderSoundButton!, tab.Muted ? "取消此标签静音" : "静音此标签");
+            ToolTipService.SetToolTip(tab.HeaderSoundButton!, tab.Muted ? "取消静音" : "静音");
+            ToolTipService.SetToolTip(tab.HeaderNick, displayNick);
+            ToolTipService.SetToolTip(tab.TabItem, $"{tab.DisplaySlot} · {chipLabel} · {displayNick}\n（右键菜单或拖出可独立窗口双开）");
+            AutomationProperties.SetName(tab.TabItem, $"{tab.DisplaySlot}，{chipLabel}，{displayNick}");
+            return;
+        }
 
-        // 0. 槽位标识
-        var txtSlot = new TextBlock
-        {
-            Text = $"[{tab.Slot}]",
-            FontSize = 11,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Foreground = (SolidColorBrush)Application.Current.Resources["HeroPrimary"],
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        // 1. HeroUI 胶囊 Chip 切换渠道按钮
-        var btnChip = new Button
-        {
-            Content = $"{chipLabel} ▾",
-            Style = Application.Current.Resources["HeroChipButtonStyle"] as Style,
-            Padding = new Thickness(6, 1, 6, 1),
-            Height = 22,
-            MinWidth = 48,
-            IsTabStop = true,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        AutomationProperties.SetName(btnChip, $"{chipLabel} 渠道菜单");
-        ToolTipService.SetToolTip(btnChip, "点击切换此标签的渠道服");
-        ToolTipService.SetPlacement(btnChip, PlacementMode.Bottom);
-
+        var headerGrid = new Grid { MinHeight = 34, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Stretch };
+        tab.TabItem.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var txtSlot = new TextBlock { FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = (SolidColorBrush)Application.Current.Resources["HeroPrimary"], VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,0,6,0) };
+        var chipButton = new Button { Style = Application.Current.Resources["HeroChipButtonStyle"] as Style, Padding = new Thickness(7,2,7,2), MinWidth = 54, MinHeight = 26, IsTabStop = true, VerticalAlignment = VerticalAlignment.Center };
+        var chipContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        var txtChannel = new TextBlock { FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var chevron = new FontIcon { Glyph = "\uE70D", FontSize = 9, VerticalAlignment = VerticalAlignment.Center };
+        chipContent.Children.Add(txtChannel); chipContent.Children.Add(chevron); chipButton.Content = chipContent;
+        var txtNick = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,4,0) };
+        var soundIcon = new FontIcon { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        var sound = new Button { Content = soundIcon, Padding = new Thickness(2), Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0), Width = 26, MinHeight = 32, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(txtSlot,0); Grid.SetColumn(chipButton,1); Grid.SetColumn(txtNick,2); Grid.SetColumn(sound,3);
+        headerGrid.Children.Add(txtSlot); headerGrid.Children.Add(chipButton); headerGrid.Children.Add(txtNick); headerGrid.Children.Add(sound);
+        tab.HeaderSlot = txtSlot; tab.HeaderChannel = txtChannel; tab.HeaderNick = txtNick; tab.HeaderChannelChevron = chevron; tab.HeaderSoundIcon = soundIcon;
+        tab.HeaderChannelButton = chipButton; tab.HeaderSoundButton = sound;
+        AutomationProperties.SetName(chipButton, $"{chipLabel} 渠道菜单"); ToolTipService.SetToolTip(chipButton, "点击切换此标签的渠道服");
         var chipFlyout = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
         foreach (var entry in EntriesManager.Entries)
         {
-            var item = new MenuFlyoutItem { Text = entry.Label, Tag = entry.Id };
-            item.Click += (s, e) => SwitchTabEntry(tab, entry.Id);
-            chipFlyout.Items.Add(item);
+            var item = new MenuFlyoutItem { Text = entry.Label, Tag = entry.Id }; item.Click += (_, _) => SwitchTabEntry(tab, entry.Id); chipFlyout.Items.Add(item);
         }
         chipFlyout.Items.Add(new MenuFlyoutSeparator());
         var subFlyout = new MenuFlyoutSubItem { Text = "快捷扫码登录..." };
-        foreach (var p in EntriesManager.Providers)
-        {
-            var pItem = new MenuFlyoutItem { Text = p.Label, Tag = p.Id };
-            pItem.Click += (s, e) => SwitchTabProvider(tab, p.Id);
-            subFlyout.Items.Add(pItem);
-        }
+        foreach (var p in EntriesManager.Providers) { var item = new MenuFlyoutItem { Text = p.Label, Tag = p.Id }; item.Click += (_, _) => SwitchTabProvider(tab, p.Id); subFlyout.Items.Add(item); }
         chipFlyout.Items.Add(subFlyout);
         var webFlyout = new MenuFlyoutSubItem { Text = "官方网页登录..." };
-        foreach (var p in EntriesManager.WebProviders)
-        {
-            var pItem = new MenuFlyoutItem { Text = p.Label, Tag = p.Id };
-            pItem.Click += (s, e) => SwitchTabWebLogin(tab, p.Id);
-            webFlyout.Items.Add(pItem);
-        }
-        chipFlyout.Items.Add(webFlyout);
-        btnChip.Click += (_, _) => chipFlyout.ShowAt(btnChip);
-
-        // 2. 账号状态或昵称
-        var txtNick = new TextBlock
-        {
-            Text = displayNick,
-            FontSize = 12,
-            MaxWidth = 90,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center,
-            Foreground = string.IsNullOrEmpty(tab.Nick)
-                ? (SolidColorBrush)Application.Current.Resources["HeroTextSecondary"]
-                : (SolidColorBrush)Application.Current.Resources["HeroTextPrimary"]
-        };
-
-        // 3. 静音控制按键
-        var btnSound = new Button
-        {
-            Content = new FontIcon { Glyph = tab.Muted ? "\uE74F" : "\uE767", FontSize = 11 },
-            Padding = new Thickness(2),
-            Background = new SolidColorBrush(Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            Width = 22,
-            Height = 22,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        ToolTipService.SetToolTip(btnSound, tab.Muted ? "取消静音" : "静音此标签");
-        ToolTipService.SetPlacement(btnSound, PlacementMode.Bottom);
-        btnSound.Click += (s, e) =>
-        {
-            tab.Muted = !tab.Muted;
-            if (tab.WebView.CoreWebView2 != null)
-            {
-                tab.WebView.CoreWebView2.IsMuted = tab.Muted;
-            }
-            UpdateTabHeader(tab);
-        };
-
-        headerPanel.Children.Add(txtSlot);
-        headerPanel.Children.Add(btnChip);
-        headerPanel.Children.Add(txtNick);
-        headerPanel.Children.Add(btnSound);
-        tab.TabItem.Header = headerPanel;
-
-        // 右键菜单：支持快捷双开与重载
+        foreach (var p in EntriesManager.WebProviders) { var item = new MenuFlyoutItem { Text = p.Label, Tag = p.Id }; item.Click += (_, _) => SwitchTabWebLogin(tab, p.Id); webFlyout.Items.Add(item); }
+        chipFlyout.Items.Add(webFlyout); tab.HeaderChannelFlyout = chipFlyout; chipButton.Click += (_, _) => chipFlyout.ShowAt(chipButton);
+        sound.Click += (_, _) => SetTabMuted(tab, !tab.Muted);
         var tabContextFlyout = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
-        var itemDualWin = new MenuFlyoutItem
-        {
-            Text = "在独立新窗口打开此账号 (另起双开)",
-            Icon = new FontIcon { Glyph = "\uE78B" }
-        };
-        itemDualWin.Click += (s, e) =>
-        {
-            var newWin = new MainWindow(_core, tab.EntryId, tab.ProviderId);
-            newWin.Activate();
-        };
-        tabContextFlyout.Items.Add(itemDualWin);
-
-        var itemReload = new MenuFlyoutItem
-        {
-            Text = "重新加载此标签页",
-            Icon = new FontIcon { Glyph = "\uE72C" }
-        };
-        itemReload.Click += (s, e) =>
-        {
-            tab.WebView.CoreWebView2?.Reload();
-        };
-        tabContextFlyout.Items.Add(itemReload);
-
-        var itemClose = new MenuFlyoutItem
-        {
-            Text = "关闭此标签页",
-            Icon = new FontIcon { Glyph = "\uE711" }
-        };
-        itemClose.Click += (s, e) => CloseTab(tab);
-        tabContextFlyout.Items.Add(itemClose);
-
-        tab.TabItem.ContextFlyout = tabContextFlyout;
-        ToolTipService.SetToolTip(tab.TabItem, $"[槽位 {tab.Slot}] 渠道: {chipLabel} | 账号: {displayNick}\n（右键菜单或拖出可独立窗口双开）");
-        ToolTipService.SetPlacement(tab.TabItem, PlacementMode.Bottom);
+        var itemDualWin = new MenuFlyoutItem { Text = "在独立新窗口打开此账号 (另起双开)", Icon = new FontIcon { Glyph = "\uE78B" } }; itemDualWin.Click += (_, _) => { var newWin = new MainWindow(_core, tab.EntryId, tab.ProviderId); newWin.Activate(); }; tabContextFlyout.Items.Add(itemDualWin);
+        var itemReload = new MenuFlyoutItem { Text = "重新加载此标签页", Icon = new FontIcon { Glyph = "\uE72C" } }; itemReload.Click += (_, _) => QueueTabReload(tab); tabContextFlyout.Items.Add(itemReload);
+        var itemClose = new MenuFlyoutItem { Text = "关闭此标签页", Icon = new FontIcon { Glyph = "\uE711" } }; itemClose.Click += (_, _) => CloseTab(tab); tabContextFlyout.Items.Add(itemClose);
+        tab.HeaderContextFlyout = tabContextFlyout; tab.TabItem.ContextFlyout = tabContextFlyout; tab.TabItem.Header = headerGrid;
+        UpdateTabHeader(tab);
     }
 
-    private async void SwitchTabEntry(TabModel tab, string entryId)
+    private void QueueTabReload(TabModel tab)
     {
+        if (tab.Closed) return;
+        _ = RunViewOperationAsync(tab, async () => { await CloseTabPagesAsync(tab); if (!tab.Closed) tab.WebView.CoreWebView2?.Reload(); });
+    }
+
+    private void SwitchTabEntry(TabModel tab, string entryId) => _ = RunViewOperationAsync(tab, () => SwitchTabEntryCoreAsync(tab, entryId));
+
+    private async Task SwitchTabEntryCoreAsync(TabModel tab, string entryId)
+    {
+        await CloseTabPagesAsync(tab);
+        if (tab.Closed) return;
         tab.EntryId = entryId;
+        ClearTabIdentity(tab, clearSavedAccount: true);
         tab.ProviderId = null;
         tab.PendingLoginProvider = null;
+        SaveSession();
         tab.Loaded = false;
         UpdateTabHeader(tab);
         if (_activeTab == tab)
@@ -525,19 +977,26 @@ public sealed partial class MainWindow : Window
             try
             {
                 await RegisterBootstrapAsync(tab);
+                if (tab.Closed) return;
                 tab.WebView.CoreWebView2.Navigate(entry.EntryUrl);
             }
             catch (Exception ex) { ShowTabFailure(tab, "切换渠道失败", ex.Message); }
         }
     }
 
-    private async void SwitchTabProvider(TabModel tab, string providerId)
+    private void SwitchTabProvider(TabModel tab, string providerId) => _ = RunViewOperationAsync(tab, () => SwitchTabProviderCoreAsync(tab, providerId));
+
+    private async Task SwitchTabProviderCoreAsync(TabModel tab, string providerId)
     {
+        await CloseTabPagesAsync(tab);
+        if (tab.Closed) return;
         var prov = EntriesManager.GetProviderById(providerId);
         if (prov != null)
         {
             tab.ProviderId = providerId;
             tab.EntryId = "guanfu";
+            ClearTabIdentity(tab, clearSavedAccount: true);
+            SaveSession();
             tab.Loaded = false;
             tab.LoginStartedFor = 0;
             tab.LoginRequestProvider = null;
@@ -552,7 +1011,7 @@ public sealed partial class MainWindow : Window
                     await RegisterBootstrapAsync(tab);
                     var cookieManager = tab.WebView.CoreWebView2.CookieManager;
                     var cookies = await cookieManager.GetCookiesAsync("https://web.sanguosha.com");
-                    if (!string.Equals(tab.ProviderId, providerId, StringComparison.OrdinalIgnoreCase)) return;
+                    if (tab.Closed || !string.Equals(tab.ProviderId, providerId, StringComparison.OrdinalIgnoreCase)) return;
                     foreach (var c in cookies)
                     {
                         cookieManager.DeleteCookie(c);
@@ -566,13 +1025,18 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async void SwitchTabWebLogin(TabModel tab, string providerId)
+    private void SwitchTabWebLogin(TabModel tab, string providerId) => _ = RunViewOperationAsync(tab, () => SwitchTabWebLoginCoreAsync(tab, providerId));
+
+    private async Task SwitchTabWebLoginCoreAsync(TabModel tab, string providerId)
     {
+        await CloseTabPagesAsync(tab);
+        if (tab.Closed) return;
         var prov = EntriesManager.GetProviderById(providerId);
         if (prov != null)
         {
             tab.ProviderId = providerId;
             tab.EntryId = "guanfu";
+            ClearTabIdentity(tab, clearSavedAccount: true);
             tab.Loaded = false;
             tab.LoginStartedFor = 0;
             tab.LoginRequestProvider = null;
@@ -585,6 +1049,7 @@ public sealed partial class MainWindow : Window
                 try
                 {
                     await RegisterBootstrapAsync(tab);
+                    if (tab.Closed) return;
                     tab.PendingLoginProvider = "web:" + providerId;
                     tab.LoginBridgeReady = false;
                     tab.WebView.CoreWebView2.Navigate("https://web.sanguosha.com/login/x/index");
@@ -595,28 +1060,40 @@ public sealed partial class MainWindow : Window
     }
 
     private async Task InitializeTabWebViewAsync(TabModel tab, string? account = null)
+        => await RunViewOperationAsync(tab, () => InitializeTabWebViewCoreAsync(tab, account));
+
+    private async Task InitializeTabWebViewCoreAsync(TabModel tab, string? account = null)
     {
+        var targetView = tab.WebView;
         try
         {
-            // 独立沙箱容器目录与 Chromium 低内存优化参数
-            string userDataBase = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "jinnangdai-micro", "containers", $"slot_{tab.Slot}");
-            Directory.CreateDirectory(userDataBase);
-
-            var envOptions = new CoreWebView2EnvironmentOptions
-            {
-                // 保持后台标签网络与定时器在线；仅降低后台内存目标，不冻结网页。
-                AdditionalBrowserArguments = "--disable-component-update --disable-features=Translate,OptimizationHints --enable-features=WebAssemblyBaseline,WebAssemblyTiering --js-flags=\"--max-old-space-size=512\""
-            };
-            var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, userDataBase, envOptions);
-            await tab.WebView.EnsureCoreWebView2Async(env);
+            var lease = await TabWorkScheduler.Startup.EnterAsync(() => _activeTab == tab, tab.Lifetime.Token);
+            if (tab.Closed || tab.WebView != targetView) { lease.Dispose(); return; }
+            Interlocked.Exchange(ref tab.StartupLease, lease)?.Dispose();
+            _ = ExpireStartupLeaseAsync(tab, lease);
+            // One browser environment with an isolated persistent profile per account.
+            // This shares Chromium's base processes without sharing cookies or storage.
+            var profilePolicy = WebViewEnvironmentManager.Shared.Profiles;
+            bool transitioned = profilePolicy.HasLegacyData(tab.Slot);
+            await WebViewEnvironmentManager.Shared.InitializeAsync(targetView, tab.Slot);
+            var env = targetView.CoreWebView2.Environment;
+            tab.BrowserEnvironment = env;
+            if (tab.Closed || tab.WebView != targetView) return;
 
             var coreWv = tab.WebView.CoreWebView2;
+            if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic)
+            {
+                var fixture = ReleaseStartupFixture.Attach(coreWv);
+                tab.Subscriptions.Add(fixture.Dispose);
+            }
+            if (transitioned && profilePolicy.TryAcknowledgeLegacyTransition(tab.Slot))
+                ShowStorageWarning("已启用独立账号 Profile。旧容器已保留，部分渠道需要重新登录；已保存的账号和密码仍可使用。");
             coreWv.Settings.IsStatusBarEnabled = false;
             coreWv.Settings.AreDevToolsEnabled = CoreApp.Current?.DebugMode == true;
             coreWv.IsMuted = tab.Muted;
 
             // 监听网页硬件与系统权限请求：默认全部阻止，根据设置动态裁决
-            coreWv.PermissionRequested += (s, e) =>
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2PermissionRequestedEventArgs> permissionRequested = (s, e) =>
             {
                 var cur = _settings.Current;
                 bool allow = e.PermissionKind switch
@@ -630,53 +1107,89 @@ public sealed partial class MainWindow : Window
                 };
                 e.State = allow ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
                 e.Handled = true;
+                string permission = e.PermissionKind switch { CoreWebView2PermissionKind.Camera => "摄像头", CoreWebView2PermissionKind.Microphone => "麦克风",
+                    CoreWebView2PermissionKind.Geolocation => "位置", CoreWebView2PermissionKind.Notifications => "系统通知", CoreWebView2PermissionKind.ClipboardRead => "剪贴板", _ => "其他系统能力" };
+                DiagnosticLog.Write("permission", $"{tab.DisplaySlot} · 请求{permission}：已按隐私设置{(allow ? "允许" : "拒绝")}。可在隐私与权限中调整。");
             };
+            coreWv.PermissionRequested += permissionRequested;
+            tab.Subscriptions.Add(() => coreWv.PermissionRequested -= permissionRequested);
 
-            // 监听标签页独立容器渲染崩溃与未响应，实现进程级故障隔离与自愈
-            coreWv.ProcessFailed += (s, e) =>
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2ProcessFailedEventArgs> processFailed = (s, e) =>
             {
+                _processFailures++;
+                var kind = e.ProcessFailedKind;
+                string details = $"slot={tab.Slot}; kind={kind}; runtime={env.BrowserVersionString}";
+                try
+                {
+                    using var process = System.Diagnostics.Process.GetCurrentProcess();
+                    details += $"; client={_settings.ClientVersion}; components={string.Join(",", tab.ComponentSnapshots.Values.Select(v => v.RuntimeVersion + "/" + v.DaxiaochaoVersion).Distinct())}; private={process.PrivateMemorySize64}; working={process.WorkingSet64}";
+                }
+                catch (System.ComponentModel.Win32Exception) { }
+                try { details += $"; reason={e.Reason}; exit={e.ExitCode}"; }
+                catch (NotImplementedException) { /* Older WebView2 runtimes omit optional failure details. */ }
+                catch (System.Runtime.InteropServices.COMException) { }
+                DiagnosticLog.Write("webview-failure", details);
                 DispatcherQueue.TryEnqueue(async () =>
                 {
-                    if (!_tabs.Contains(tab) || tab.WebView.CoreWebView2 != coreWv) return;
-                    System.Diagnostics.Debug.WriteLine($"[ProcessFailed] 容器 slot_{tab.Slot} 异常: {e.ProcessFailedKind}, Reason: {e.Reason}");
-                    tab.NeedsWebViewRecreation = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
-                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited ||
-                        e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive ||
-                        e.ProcessFailedKind == CoreWebView2ProcessFailedKind.FrameRenderProcessExited || tab.NeedsWebViewRecreation)
+                    if (tab.Closed || tab.WebView != targetView) return;
+                    var failureAction = TabRecoveryPolicy.Classify(kind.ToString());
+                    if (failureAction == PageFailureAction.Wait)
+                    {
+                        if (!tab.UnresponsiveWarningShown)
+                        {
+                            tab.UnresponsiveWarningShown = true;
+                            ShowStorageWarning("游戏页面暂未响应，已保留现场。可继续等待；如长时间未恢复，请从该标签的右键菜单手动重新加载。");
+                        }
+                        return;
+                    }
+                    if (kind.ToString().Contains("Gpu", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var now = DateTimeOffset.UtcNow;
+                        while (tab.GpuFailures.TryPeek(out var time) && now - time > TimeSpan.FromMinutes(5)) tab.GpuFailures.Dequeue();
+                        tab.GpuFailures.Enqueue(now);
+                        if (tab.GpuFailures.Count == 2) ShowStorageWarning("GPU 进程反复发生故障，请在性能与兼容中关闭硬件加速并重启。");
+                        return;
+                    }
+                    bool recreate = failureAction == PageFailureAction.Recreate;
+                    var environmentRecovery = recreate ? WebViewEnvironmentManager.Shared.RecoverAsync(env) : null;
+                    if (!recreate && failureAction != PageFailureAction.Reload) return;
+                    tab.NeedsWebViewRecreation |= recreate;
+                    if (tab.Recovery.InProgress) return;
+                    if (!tab.Recovery.TryBegin(DateTimeOffset.UtcNow, out var delay))
+                    {
+                        ShowTabFailure(tab, "页面连续恢复失败，请手动重试", details);
+                        return;
+                    }
+                    try
                     {
                         tab.LoginBridgeReady = false;
                         tab.LoginHandshakeGeneration++;
                         tab.LoginRequest++;
                         tab.LoginStartedFor = 0;
-                        tab.LastQrState = null;
-                        tab.QrRenderVersion++;
-                        if (DateTime.UtcNow - tab.RecoveryWindow > TimeSpan.FromMinutes(1))
+                        tab.GmRequests.AbortAll();
+                        await Task.Delay(delay, tab.Lifetime.Token);
+                        if (tab.Closed || tab.WebView != targetView) return;
+                        _recoveries++;
+                        if (_activeTab == tab) ShowLoadingOverlay(EntriesManager.GetChipLabel(tab.EntryId, tab.ProviderId), "正在恢复当前页面…");
+                        if (tab.NeedsWebViewRecreation)
                         {
-                            tab.RecoveryWindow = DateTime.UtcNow;
-                            tab.RecoveryAttempts = 0;
+                            await (environmentRecovery ?? WebViewEnvironmentManager.Shared.RecoverAsync(env));
+                            if (tab.Closed) return;
+                            await RunViewOperationAsync(tab, () => RecreateTabWebViewAsync(tab));
+                            await WaitForRecoveryAsync(tab, reload: false);
                         }
-                        if (++tab.RecoveryAttempts > 2)
-                        {
-                            ShowTabFailure(tab, "页面连续恢复失败，请手动重试", e.ProcessFailedKind.ToString());
-                            return;
-                        }
-                        if (_activeTab == tab)
-                        {
-                            string chipLabel = EntriesManager.GetChipLabel(tab.EntryId, tab.ProviderId);
-                            ShowLoadingOverlay(chipLabel, "检测到当前页面渲染引擎故障，正在自动重置恢复...");
-                        }
-                        try
-                        {
-                            if (tab.NeedsWebViewRecreation) await RecreateTabWebViewAsync(tab);
-                            else tab.WebView.CoreWebView2?.Reload();
-                        }
-                        catch (Exception ex) { ShowTabFailure(tab, "页面恢复失败", ex.Message); }
+                        else await WaitForRecoveryAsync(tab, reload: true);
                     }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex) { ShowTabFailure(tab, "页面恢复失败", ex.Message); }
+                    finally { tab.Recovery.Complete(); }
                 });
             };
+            coreWv.ProcessFailed += processFailed;
+            tab.Subscriptions.Add(() => coreWv.ProcessFailed -= processFailed);
 
             // 监听网页标题变化，实时同步至程序标题栏
-            coreWv.DocumentTitleChanged += (s, e) =>
+            Windows.Foundation.TypedEventHandler<CoreWebView2, object> documentTitleChanged = (s, e) =>
             {
                 DispatcherQueue.TryEnqueue(() =>
                 {
@@ -686,22 +1199,36 @@ public sealed partial class MainWindow : Window
                     }
                 });
             };
+            coreWv.DocumentTitleChanged += documentTitleChanged;
+            tab.Subscriptions.Add(() => coreWv.DocumentTitleChanged -= documentTitleChanged);
 
             // 注入脚本桥 (Greasemonkey GM_* shim + unified-login + 自适应缩放)
             // 注入极速轻量首屏引导脚本 (~350KB，彻底剥离7.36MB运行时以实现毫秒级极速渲染)
             await RegisterBootstrapAsync(tab);
 
+            if (tab.Closed || tab.WebView != targetView) return;
+
             // 监听前端 WebMessage 通信
-            coreWv.WebMessageReceived += (s, e) => HandleWebMessage(tab, e.WebMessageAsJson, e.Source);
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2WebMessageReceivedEventArgs> webMessageReceived = (s, e) => { if (!tab.Closed && tab.WebView == targetView) HandleWebMessage(tab, e.WebMessageAsJson, e.Source); };
+            coreWv.WebMessageReceived += webMessageReceived;
+            tab.Subscriptions.Add(() => coreWv.WebMessageReceived -= webMessageReceived);
 
             // Electron 的 preload 会在每个命中的游戏 frame 内注入组件。WebView2 的
             // CoreWebView2.ExecuteScriptAsync 只作用于顶层文档，因此必须单独接管 iframe。
-            coreWv.FrameCreated += (s, e) => AttachFrame(tab, e.Frame);
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2FrameCreatedEventArgs> frameCreated = (s, e) => { if (!tab.Closed && tab.WebView == targetView) AttachFrame(tab, e.Frame); };
+            coreWv.FrameCreated += frameCreated;
+            tab.Subscriptions.Add(() => coreWv.FrameCreated -= frameCreated);
 
             // 静态资源跨槽位共享缓存 (CDN .sgs / .atlas / .wasm / .png 拦截)
-            coreWv.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
-            coreWv.WebResourceRequested += async (s, e) =>
+            AttachBackgroundResources(tab, coreWv);
+            foreach (string pattern in BrowserRequestFilters.StaticAssets)
+                coreWv.AddWebResourceRequestedFilter(pattern, CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+            foreach (string pattern in BrowserRequestFilters.StartupAds)
+                coreWv.AddWebResourceRequestedFilter(pattern, CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2WebResourceRequestedEventArgs> webResourceRequested = async (s, e) =>
             {
+                if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic) return;
+                if (tab.Closed || tab.WebView != targetView) return;
                 string? requestReferrer = null;
                 try { requestReferrer = e.Request.Headers.GetHeader("Referer"); } catch { }
                 if (GameAdBlockPolicy.ShouldBlock(e.Request.Uri, tab.StartupAds.IsActive(DateTimeOffset.UtcNow), requestReferrer))
@@ -711,7 +1238,11 @@ public sealed partial class MainWindow : Window
                 }
                 string? range = null;
                 try { range = e.Request.Headers.GetHeader("Range"); } catch { }
+                bool authenticated = false;
+                try { authenticated |= !string.IsNullOrEmpty(e.Request.Headers.GetHeader("Authorization")); } catch { }
+                try { authenticated |= !string.IsNullOrEmpty(e.Request.Headers.GetHeader("Cookie")); } catch { }
                 if (e.Request.Method.Equals("GET", StringComparison.OrdinalIgnoreCase) &&
+                    !authenticated &&
                     string.IsNullOrEmpty(range) &&
                     IsShareableAssetContext(e.ResourceContext) &&
                     Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out var uri))
@@ -719,14 +1250,19 @@ public sealed partial class MainWindow : Window
                     if (SharedAssetCache.IsSharedAsset(uri))
                     {
                         using var deferral = e.GetDeferral();
+                        var requestStamp = tab.Context.Capture();
                         try
                         {
-                            var asset = await CoreApp.Current!.SharedAssets.GetOrCreateAssetAsync(uri, requestReferrer);
-                            if (asset != null)
+                            var asset = await CoreApp.Current!.SharedAssets.OpenCachedAsync(uri, tab.Document.Token);
+                            if (asset != null && tab.Context.IsCurrent(requestStamp) && tab.WebView == targetView)
                             {
-                                string headers = $"Content-Type: {asset.ContentType}\r\nAccess-Control-Allow-Origin: *";
-                                e.Response = env.CreateWebResourceResponse(asset.Content.AsRandomAccessStream(), 200, "OK", headers);
+                                string headers = $"Content-Type: {asset.ContentType}\r\nCache-Control: no-store";
+                                if (asset.AccessControlAllowOrigin != null) headers += "\r\nAccess-Control-Allow-Origin: " + asset.AccessControlAllowOrigin;
+                                var stream = tab.AssetStreams.Track(asset.Content);
+                                try { e.Response = env.CreateWebResourceResponse(stream.AsRandomAccessStream(), 200, "OK", headers); }
+                                catch { stream.Dispose(); throw; }
                             }
+                            else asset?.Content.Dispose();
                         }
                         catch (Exception ex)
                         {
@@ -736,9 +1272,28 @@ public sealed partial class MainWindow : Window
                     }
                 }
             };
+            coreWv.WebResourceRequested += webResourceRequested;
+            tab.Subscriptions.Add(() => coreWv.WebResourceRequested -= webResourceRequested);
 
-            coreWv.NavigationStarting += (s, e) =>
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2WebResourceResponseReceivedEventArgs> webResourceResponseReceived = async (_, responseEvent) =>
             {
+                if (tab.Closed || tab.WebView != targetView || responseEvent.Request.Method != "GET" || !Uri.TryCreate(responseEvent.Request.Uri, UriKind.Absolute, out var responseUri) || !SharedAssetCache.IsSharedAsset(responseUri)) return;
+                try
+                {
+                    if (responseEvent.Request.Headers.Contains("Authorization") || responseEvent.Request.Headers.Contains("Cookie") || responseEvent.Request.Headers.Contains("Range")) return;
+                    var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var header in responseEvent.Response.Headers) headers[header.Key] = header.Value;
+                    await CoreApp.Current!.SharedAssets.ObserveResponseAsync(responseUri, responseEvent.Response.StatusCode, headers,
+                        async () => (await responseEvent.Response.GetContentAsync())?.AsStreamForRead(), tab.Document.Token);
+                }
+                catch (Exception ex) { DiagnosticLog.Write("asset-observe", ex.GetType().Name); }
+            };
+            coreWv.WebResourceResponseReceived += webResourceResponseReceived;
+            tab.Subscriptions.Add(() => coreWv.WebResourceResponseReceived -= webResourceResponseReceived);
+
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2NavigationStartingEventArgs> navigationStarting = (s, e) =>
+            {
+                if (tab.Closed || tab.WebView != targetView) { e.Cancel = true; return; }
                 if (GameAdBlockPolicy.ShouldBlock(e.Uri, tab.StartupAds.IsActive(DateTimeOffset.UtcNow), coreWv.Source)) { e.Cancel = true; return; }
                 if (TryHandleAppNavigation(tab, e.Uri)) { e.Cancel = true; return; }
                 bool restartLoginAfterNavigation = tab.LoginStartedFor > 0 &&
@@ -771,12 +1326,33 @@ public sealed partial class MainWindow : Window
                     }
                 }
 
+                tab.GmRequests.AbortAll();
+                tab.AssetStreams.Clear();
+                tab.AppliedDocuments.Clear();
+                tab.ComponentSnapshots.Clear();
+                tab.Document.Cancel();
+                tab.Document.Dispose();
+                tab.Document = new CancellationTokenSource();
+                tab.Context.BeginDocument();
+                tab.CustomTokens.Clear();
+                tab.PendingScriptWindowCloses.Clear();
+                tab.FailureMessage = tab.FailureDetail = null;
                 tab.StartupAds.BeginDocument(e.Uri, DateTimeOffset.UtcNow, topLevel: true);
                 // Only a real navigation invalidates the document; cancelled app
                 // actions (minimize, etc.) keep the game and its bridges alive.
                 tab.LoginBridgeReady = false;
                 ForgetRuntimeDocuments(tab);
                 tab.NavigationId = e.NavigationId;
+                tab.NavigationStartedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                tab.AppliedLowMemory = null; tab.LoggedQrStage = null; tab.QrImageReported = false;
+                DiagnosticLog.Write("navigation-start", $"{tab.DisplaySlot} · 正在连接渠道并加载页面。");
+                tab.Loaded = false;
+                PluginWorkspace.Current.Reset(PageId(tab));
+                foreach (var host in tab.CustomRequests.Values) host.AbortAll();
+                tab.CustomMenus.Clear();
+                foreach (var key in tab.CustomVersions.Keys.Where(k => !tab.RegisteredCustomKeys.Contains(k)).ToArray()) tab.CustomVersions.Remove(key);
+                _ = WatchNavigationAsync(tab, e.NavigationId, tab.Document.Token);
+                tab.UnresponsiveWarningShown = false;
                 tab.QrRenderVersion++;
                 tab.LoginStartedFor = 0;
                 tab.LoginRequestProvider = null;
@@ -792,23 +1368,24 @@ public sealed partial class MainWindow : Window
                     TxtLoadingStage.Text = "正在连接渠道服务器并建立安全通道...";
                 }
             };
+            coreWv.NavigationStarting += navigationStarting;
+            tab.Subscriptions.Add(() => coreWv.NavigationStarting -= navigationStarting);
 
-            coreWv.NewWindowRequested += (s, e) =>
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2NewWindowRequestedEventArgs> newWindowRequested = (s, e) =>
             {
                 e.Handled = true;
                 if (GameAdBlockPolicy.ShouldBlock(e.Uri, tab.StartupAds.IsActive(DateTimeOffset.UtcNow), coreWv.Source)) return;
                 if (TryHandleAppNavigation(tab, e.Uri)) return;
                 if (System.Text.RegularExpressions.Regex.IsMatch(e.Uri, @"\.(?:user|meta)\.js(?:[?#]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return;
-                if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var newWindowUri) && NavigationPolicy.IsSafeHttpUri(newWindowUri))
-                {
-                    try { coreWv.Navigate(newWindowUri.AbsoluteUri); }
-                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Navigation] 新窗口导航失败: {ex.Message}"); }
-                }
+                _popups.Request(e, tab, coreWv, popup => ConfigurePopupAsync(tab, popup), tab.Lifetime.Token);
             };
+            coreWv.NewWindowRequested += newWindowRequested;
+            tab.Subscriptions.Add(() => coreWv.NewWindowRequested -= newWindowRequested);
 
-            coreWv.DOMContentLoaded += async (s, e) =>
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2DOMContentLoadedEventArgs> dOMContentLoaded = async (s, e) =>
             {
-                if (e.NavigationId != tab.NavigationId) return;
+                if (tab.Closed || tab.WebView != targetView || e.NavigationId != tab.NavigationId) return;
+                Interlocked.Exchange(ref tab.StartupLease, null)?.Dispose();
                 if (_activeTab == tab)
                 {
                     tab.WebView.Opacity = 1.0;
@@ -819,12 +1396,22 @@ public sealed partial class MainWindow : Window
                     await InjectGameEnhancementsAsync(tab, null, coreWv.Source, e.NavigationId);
                 }
             };
+            coreWv.DOMContentLoaded += dOMContentLoaded;
+            tab.Subscriptions.Add(() => coreWv.DOMContentLoaded -= dOMContentLoaded);
 
-            coreWv.NavigationCompleted += (s, e) =>
+            Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2NavigationCompletedEventArgs> navigationCompleted = (s, e) =>
             {
-                if (e.NavigationId != tab.NavigationId) return;
+                if (tab.Closed || tab.WebView != targetView || e.NavigationId != tab.NavigationId) return;
+                Interlocked.Exchange(ref tab.StartupLease, null)?.Dispose();
+                DiagnosticLog.Write("navigation-completed", $"slot={tab.Slot}; elapsedMs={System.Diagnostics.Stopwatch.GetElapsedTime(tab.NavigationStartedAt).TotalMilliseconds:0}; success={e.IsSuccess}; error={e.WebErrorStatus}", level: e.IsSuccess ? DiagnosticLevel.Success : DiagnosticLevel.Warning);
                 UpdateNavButtons();
-                tab.Loaded = true;
+                tab.Loaded = e.IsSuccess;
+                if (e.IsSuccess && tab.RecoveryPending && Uri.TryCreate(coreWv.Source, UriKind.Absolute, out var recoveredUri) && EntriesManager.MatchesEntry(tab.EntryId, recoveredUri))
+                {
+                    _settings.ForgetClosedTab(tab.Slot);
+                    tab.RecoveryPending = false;
+                }
+                if (_startupMilliseconds == 0 && e.IsSuccess) _startupMilliseconds = _startup.ElapsedMilliseconds;
                 if (e.IsSuccess && !string.IsNullOrEmpty(tab.PendingLoginProvider) && IsLoginBridgeUrl(coreWv.Source))
                 {
                     StartLoginBridgeHandshake(tab);
@@ -841,8 +1428,9 @@ public sealed partial class MainWindow : Window
                         TxtLoadingStage.Text = "加载就绪，即将进入游戏...";
                         DispatcherQueue.TryEnqueue(async () =>
                         {
-                            await Task.Delay(180);
-                            if (_activeTab == tab)
+                            var stamp = tab.Context.Capture();
+                            try { await Task.Delay(180, tab.Document.Token); } catch (OperationCanceledException) { return; }
+                            if (_activeTab == tab && tab.Context.IsCurrent(stamp))
                             {
                                 FadeOutLoadingOverlay();
                             }
@@ -851,25 +1439,30 @@ public sealed partial class MainWindow : Window
                     }
                     else
                     {
-                        TxtLoadingStage.Text = $"网络连接异常: {e.WebErrorStatus}";
-                        BtnLoadingRetry.Visibility = Visibility.Visible;
+                        ShowTabFailure(tab, "网络连接异常", e.WebErrorStatus.ToString());
                         if (!string.IsNullOrEmpty(tab.ProviderId)) ShowQrError(tab, "NETWORK_ERROR");
                     }
                 }
             };
+            coreWv.NavigationCompleted += navigationCompleted;
+            tab.Subscriptions.Add(() => coreWv.NavigationCompleted -= navigationCompleted);
 
             var entry = EntriesManager.GetEntryById(tab.EntryId) ?? EntriesManager.Entries[0];
             coreWv.Navigate(entry.EntryUrl);
 
             tab.Initialized = true;
+            ApplyResourcePolicy(tab);
+            DiagnosticLog.Write("webview-ready", $"slot={tab.Slot}; runtime={env.BrowserVersionString}; gpu={CoreApp.Current?.HardwareAccelerationEnabled}");
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
+            Interlocked.Exchange(ref tab.StartupLease, null)?.Dispose();
+            if (tab.Closed) return;
             ShowTabFailure(tab, "WebView2 初始化失败", ex.Message);
             try
             {
-                string crashLog = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "crash.log");
-                File.AppendAllText(crashLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [InitializeTabWebViewAsync Exception] {ex}\n\n");
+                DiagnosticLog.Write("tab", ex.ToString());
             }
             catch { }
         }
@@ -880,65 +1473,211 @@ public sealed partial class MainWindow : Window
         var webView = tab.WebView.CoreWebView2;
         if (webView == null) return;
         int version = ++tab.BootstrapRegistrationVersion;
-        string script = CoreApp.Current!.Injector.BuildBootstrapScript(tab.Slot, tab.EntryId, null, tab.ProviderId);
+        var prepared = await Task.Run(() =>
+        {
+            var plugins = tab.Context.ExternalScriptsSuppressed ? Array.Empty<Jinnangdai.Common.Models.PluginMeta>() : CoreApp.Current!.Plugins.GetStartupRecords().Values.ToArray();
+            string code = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.BuiltInScriptsEnabled ? CoreApp.Current!.Injector.BuildBootstrapScript(tab.Slot, tab.EntryId, null, tab.ProviderId) : "void 0;";
+            return (Plugins: plugins, Code: code, Custom: CustomPluginScript.BuildCode(plugins));
+        });
+        if (tab.Closed || tab.WebView.CoreWebView2 != webView || version != tab.BootstrapRegistrationVersion) return;
+        foreach (var plugin in prepared.Plugins) tab.CustomVersions[plugin.Id + "@" + plugin.Version + "@" + plugin.UpdatedAt] = plugin;
+        foreach (var plugin in prepared.Plugins.Where(CustomPluginCompatibilityPolicy.NeedsIdentityPollCoalescing))
+            DiagnosticLog.Write("plugin-compatibility", $"slot={tab.Slot}; plugin={plugin.Id}; version={plugin.Version}; identity-poll-coalescing");
+        tab.RegisteredCustomKeys = prepared.Plugins.Select(plugin => plugin.Id + "@" + plugin.Version + "@" + plugin.UpdatedAt).ToHashSet();
+        tab.ScriptPlugins = prepared.Plugins.ToList();
+        await RefreshStorageRegistrationAsync(tab);
+        if (tab.Closed || tab.WebView.CoreWebView2 != webView || version != tab.BootstrapRegistrationVersion) return;
+        string script = prepared.Code;
         string newId = await webView.AddScriptToExecuteOnDocumentCreatedAsync(script);
-        if (version != tab.BootstrapRegistrationVersion || !_tabs.Contains(tab))
+        string customId;
+        try { customId = await webView.AddScriptToExecuteOnDocumentCreatedAsync(prepared.Custom); }
+        catch { webView.RemoveScriptToExecuteOnDocumentCreated(newId); throw; }
+        if (tab.Closed || tab.WebView.CoreWebView2 != webView || version != tab.BootstrapRegistrationVersion || (tab.Parent == null && !_tabs.Contains(tab)))
         {
             webView.RemoveScriptToExecuteOnDocumentCreated(newId);
+            webView.RemoveScriptToExecuteOnDocumentCreated(customId);
             return;
         }
         string? oldId = tab.ScriptId;
         tab.ScriptId = newId;
+        string? oldCustom = tab.CustomScriptId;
+        tab.CustomScriptId = customId;
         if (!string.IsNullOrEmpty(oldId)) webView.RemoveScriptToExecuteOnDocumentCreated(oldId);
+        if (!string.IsNullOrEmpty(oldCustom)) webView.RemoveScriptToExecuteOnDocumentCreated(oldCustom);
+    }
+
+    private static async Task WaitForRecoveryAsync(TabModel tab, bool reload)
+    {
+        if (tab.Closed || (!reload && tab.Loaded)) return;
+        var core = tab.WebView.CoreWebView2;
+        if (core == null) return;
+        var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void DomReady(object? sender, CoreWebView2DOMContentLoadedEventArgs args)
+        { if (args.NavigationId == tab.NavigationId) ready.TrySetResult(true); }
+        void Complete(object? sender, CoreWebView2NavigationCompletedEventArgs args)
+        { if (args.NavigationId == tab.NavigationId) ready.TrySetResult(args.IsSuccess); }
+        core.DOMContentLoaded += DomReady;
+        core.NavigationCompleted += Complete;
+        try
+        {
+            if (reload) core.Reload();
+            if (!await ready.Task.WaitAsync(TimeSpan.FromSeconds(20), tab.Lifetime.Token))
+                throw new IOException("恢复页面加载失败，请手动重试。");
+        }
+        finally
+        {
+            try { core.DOMContentLoaded -= DomReady; core.NavigationCompleted -= Complete; } catch { }
+        }
     }
 
     private async Task RecreateTabWebViewAsync(TabModel tab)
     {
-        ForgetRuntimeDocuments(tab);
+        if (tab.Closed || tab.Recreating) return;
+        tab.Recreating = true;
+        try
+        {
+        DiscardCredentialCandidate(RootTab(tab) ?? tab);
+        tab.Context.ReplaceView();
+        await _popups.CloseOwnedAsync(tab);
+        if (tab.Closed) return;
+        tab.CustomTokens.Clear();
+        Interlocked.Exchange(ref tab.StartupLease, null)?.Dispose();
+        tab.Document.Cancel();
+        tab.Document.Dispose();
+        tab.GmRequests.AbortAll();
+        tab.Document = new CancellationTokenSource();
+        ForgetRuntimeDocuments(tab, detachLive: true);
+        tab.FrameUrls.Clear();
+        tab.FrameNavigationIds.Clear();
+        tab.AppliedDocuments.Clear();
+        tab.ComponentSnapshots.Clear();
+        tab.Subscriptions.Dispose();
+        tab.Subscriptions = new EventSubscriptions();
         var previous = tab.WebView;
         WebViewContainer.Children.Remove(previous);
-        try { previous.Close(); } catch { }
+        // This method is entered via the dispatcher, outside native event callbacks.
+        try { if (!tab.ControllerClosed) { tab.ControllerClosed = true; previous.Close(); } } catch { }
+        tab.AssetStreams.Clear();
         tab.WebView = new WebView2
         {
             HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
             Visibility = _activeTab == tab ? Visibility.Visible : Visibility.Collapsed,
             Opacity = 0, DefaultBackgroundColor = ColorHelper.FromArgb(255, 18, 18, 20)
         };
+        tab.ControllerClosed = false;
+        tab.StorageRegistration = Task.CompletedTask;
         tab.ScriptId = null;
+        tab.CustomScriptId = null;
+        tab.StorageScriptId = null;
         tab.Initialized = false;
         tab.Loaded = false;
         tab.NeedsWebViewRecreation = false;
         tab.PendingLoginProvider = tab.ProviderId;
         WebViewContainer.Children.Add(tab.WebView);
-        await InitializeTabWebViewAsync(tab);
+        await InitializeTabWebViewCoreAsync(tab);
+        }
+        finally { tab.Recreating = false; }
     }
 
     private void ShowTabFailure(TabModel tab, string message, string detail)
     {
+        if (_closed || tab.Closed || !_tabs.Contains(tab)) return;
+        tab.FailureMessage = message;
+        tab.FailureDetail = detail;
+        tab.Loaded = false;
+        DiagnosticLog.Write("tab-failure", message + ": " + detail);
         System.Diagnostics.Debug.WriteLine($"[WebView] {message}: {detail}");
         if (_activeTab != tab) return;
         ShowLoadingOverlay(EntriesManager.GetChipLabel(tab.EntryId, tab.ProviderId), $"{message}: {detail}");
         LoadingRing.IsActive = false;
         BtnLoadingRetry.Visibility = Visibility.Visible;
+        BtnSafeRetry.Visibility = Visibility.Visible;
+        BtnFailureDiagnostics.Visibility = Visibility.Visible;
     }
 
     private async void HandleWebMessage(TabModel tab, string json, string source, CoreWebView2Frame? frame = null)
     {
         try
         {
-            if (!_tabs.Contains(tab) || (!IsGameUrl(source) && !IsLoginBridgeUrl(source) &&
+            if (tab.Closed || (tab.Parent == null && !_tabs.Contains(tab))) return;
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            string type = root.TryGetProperty("type", out var tProp) ? tProp.GetString() ?? "" : "";
+            if (type == "jnd-custom") { await HandleCustomMessageAsync(tab, root.Clone(), source, frame); return; }
+            if ((!IsGameUrl(source) && !IsLoginBridgeUrl(source) && !CredentialOriginPolicy.CanUse(tab.EntryId, source) &&
                 !string.Equals(source, EntriesManager.GetEntryById(tab.EntryId)?.EntryUrl, StringComparison.OrdinalIgnoreCase))) return;
             ulong documentNavigationId = frame != null
                 ? (tab.FrameNavigationIds.TryGetValue(frame, out var id) ? id : 0)
                 : tab.NavigationId;
-            bool IsSameDocument() => _tabs.Contains(tab) && (frame == null
+            var messageView = tab.WebView;
+            var messageStamp = tab.Context.Capture();
+            bool IsSameDocument() => !_closed && !tab.Closed && RootTab(tab) is { Closed: false } owner &&
+                _tabs.Contains(owner) && messageView == tab.WebView && tab.Context.IsCurrent(messageStamp) && (frame == null
                 ? tab.NavigationId == documentNavigationId
-                : frame.IsDestroyed() == 0 && tab.FrameNavigationIds.TryGetValue(frame, out var currentId) && currentId == documentNavigationId);
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            string type = root.TryGetProperty("type", out var tProp) ? tProp.GetString() ?? "" : "";
-
-            if (type == "jnd-runtime-cache")
+                : tab.Frames.IsCurrent(frame) && tab.FrameNavigationIds.TryGetValue(frame, out var currentId) && currentId == documentNavigationId);
+            if (type is "jnd-background-state" or "jnd-background-select" or "jnd-lobby-background-state")
+            {
+                if (json.Length > 2048 || !IsGameUrl(source) || !IsSameDocument()) return;
+                string token = root.GetProperty("documentToken").GetString() ?? "";
+                if (token.Length == 0 || token != (frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame))) return;
+                if (type == "jnd-background-select") ReceiveBackgroundSelection(tab, root, token);
+                else ReceiveBackgroundState(tab, root, token, type == "jnd-lobby-background-state");
+            }
+            else if (type == "jnd-game-diagnostics")
+            {
+                string token = root.GetProperty("documentToken").GetString() ?? "";
+                if (!IsGameUrl(source) || !IsSameDocument() || token.Length == 0 ||
+                    token != (frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame))) return;
+                if (json.Length <= 4096) DiagnosticLog.Write("game-document", $"slot={tab.Slot}; webview={tab.WebView.CoreWebView2.Environment.BrowserVersionString}; {json}");
+            }
+            else if (type == "jnd-market")
+            {
+                if (!IsGameUrl(source) || !IsSameDocument()) return;
+                string token = root.GetProperty("documentToken").GetString() ?? "";
+                if (token.Length == 0 || token != (frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame))) return;
+                string operation = root.GetProperty("operation").GetString() ?? "";
+                int requestId = root.TryGetProperty("requestId", out var request) ? request.GetInt32() : 0;
+                string? error = null;
+                try
+                {
+                    var market = CoreApp.Current!.Marketplace;
+                    if (operation == "catalog")
+                    {
+                        string Field(JsonElement p, string key) => p.TryGetProperty(key, out var value) ? value.ToString() : "";
+                        var entries = root.GetProperty("plugins").EnumerateArray().Take(1001).ToArray();
+                        var names = entries.ToDictionary(p => p.GetProperty("id").GetString()!, p => new MarketplaceCatalogEntry(Field(p, "name"), Field(p, "version"), Field(p, "description")));
+                        market.UpdateCatalog(root.GetProperty("version").GetString() ?? "", names);
+                        foreach (var p in entries)
+                        {
+                            bool installed = p.TryGetProperty("installed", out var flag) && flag.ValueKind == JsonValueKind.True;
+                            bool pending = p.TryGetProperty("pendingReload", out var wait) && wait.ValueKind == JsonValueKind.True;
+                            string failure = Field(p, "error");
+                            PluginWorkspace.Current.Report(PageId(tab), new("market:" + Field(p, "id"), Field(p, "version"), failure.Length > 0 ? "失败" : pending ? "待应用" : installed ? "正在运行" : "未安装", failure));
+                        }
+                    }
+                    else if (operation is "install" or "uninstall")
+                    {
+                        string pluginId = root.GetProperty("id").GetString() ?? "";
+                        if (!market.Read().Plugins.ContainsKey(pluginId)) throw new InvalidDataException("未识别的市场插件，请重载后重试");
+                        market.SetInstalled(pluginId, operation == "install");
+                    }
+                    else return;
+                }
+                catch (Exception ex)
+                {
+                    error = "市场插件保存失败，请重试：" + ex.Message;
+                    DiagnosticLog.Write("marketplace", ex.Message);
+                    ShowStorageWarning(error);
+                }
+                if (operation is "install" or "uninstall")
+                    DiagnosticLog.RecordOperation(OperationSource.Jinnangdai, "marketplace." + operation,
+                        error == null ? OperationResult.Success : OperationResult.Failure,
+                        operation == "install" ? "安装市场插件" : "卸载市场插件", (RootTab(tab) ?? tab).DisplaySlot);
+                if (!IsSameDocument()) return;
+                string response = JsonSerializer.Serialize(new { type = "jnd-market-result", documentToken = token, requestId, error });
+                if (frame != null) frame.PostWebMessageAsJson(response); else tab.WebView.CoreWebView2.PostWebMessageAsJson(response);
+            }
+            else if (type == "jnd-runtime-cache")
             {
                 if (!IsGameUrl(source)) return;
                 int requestId = root.GetProperty("requestId").GetInt32();
@@ -971,7 +1710,7 @@ public sealed partial class MainWindow : Window
             else if (type == "gm-xhr")
             {
                 string clientReqId = root.GetProperty("reqId").GetString() ?? "";
-                string hostReqId = $"slot_{tab.Slot}:{clientReqId}";
+                string hostReqId = $"slot_{tab.Slot}:{(frame == null ? "top" : frame.GetHashCode().ToString())}:{clientReqId}";
                 string detailsJson = root.GetProperty("details").GetRawText();
                 var connects = new List<string> { "sanguosha.com", "qq.com", "biligame.com", "heytapmobi.com", "xiaomi.com", "vivo.com.cn", "huawei.com", "hihonorcloud.com" };
 
@@ -990,45 +1729,71 @@ public sealed partial class MainWindow : Window
             else if (type == "gm-xhr-abort")
             {
                 string clientReqId = root.GetProperty("reqId").GetString() ?? "";
-                tab.GmRequests.AbortRequest($"slot_{tab.Slot}:{clientReqId}");
+                tab.GmRequests.AbortRequest($"slot_{tab.Slot}:{(frame == null ? "top" : frame.GetHashCode().ToString())}:{clientReqId}");
             }
             else if (type == "gm-store-set")
             {
                 string key = root.GetProperty("key").GetString() ?? "";
                 var val = root.GetProperty("value").Clone();
-                CoreApp.Current!.GmStorage.SetValue(tab.Slot, "unified-login", key, val);
+                if (key == "wegame.qq.session.v1" && _settings.Current.Manager && IsSameDocument())
+                {
+                    var owner = RootTab(tab) ?? tab;
+                    if (IsLoginBridgeUrl(source) && owner.LoginStartedFor != 0 && owner.LoginRequestProvider == owner.ProviderId)
+                    {
+                        // Capture before the asynchronous checkpoint: a successful authorization may redirect immediately.
+                        ClearTabIdentity(owner);
+                        SetCredentialCandidate(owner, CredentialLoginCandidate.Authorization(owner.EntryId, owner.ProviderId,
+                            owner.Context.Capture().View, owner.CredentialFlow, owner.CredentialGameSequence, DateTimeOffset.UtcNow, val));
+                    }
+                }
+                await CoreApp.Current!.GmStorage.SetValueAsync(tab.Slot, "unified-login", key, val, cancellation: tab.Document.Token);
+                if (!IsSameDocument()) return;
                 ShowStorageWarning(CoreApp.Current.GmStorage.LastPersistenceError);
             }
             else if (type == "gm-store-delete")
             {
                 string key = root.GetProperty("key").GetString() ?? "";
-                CoreApp.Current!.GmStorage.DeleteValue(tab.Slot, "unified-login", key);
+                await CoreApp.Current!.GmStorage.DeleteValueAsync(tab.Slot, "unified-login", key, cancellation: tab.Document.Token);
+                if (!IsSameDocument()) return;
                 ShowStorageWarning(CoreApp.Current.GmStorage.LastPersistenceError);
             }
             else if (type == "credential-submit")
             {
-                if (frame != null || !IsLoginBridgeUrl(source)) return;
+                if (!CredentialOriginPolicy.CanUse(tab.EntryId, source) || !IsSameDocument() || !root.TryGetProperty("slot", out var credentialSlot) || credentialSlot.GetInt32() != tab.Slot) return;
                 if (_settings.Current.Manager)
                 {
                     string acc = root.GetProperty("account").GetString() ?? "";
                     string pwd = root.GetProperty("password").GetString() ?? "";
-                    PromptSaveCredential(tab.EntryId, acc, pwd);
+                    var owner = RootTab(tab) ?? tab;
+                    ClearTabIdentity(owner);
+                    owner.SavedAccount = acc;
+                    SetCredentialCandidate(owner, CredentialLoginCandidate.Password(owner.EntryId, owner.ProviderId,
+                        owner.Context.Capture().View, owner.CredentialFlow, owner.CredentialGameSequence, DateTimeOffset.UtcNow, acc, pwd));
                 }
             }
             else if (type == "credential-query")
             {
-                if (frame != null || !IsLoginBridgeUrl(source)) return;
-                var cred = CoreApp.Current!.Credentials.Get(tab.EntryId);
+                if (!CredentialOriginPolicy.CanUse(tab.EntryId, source) || !IsSameDocument() || !root.TryGetProperty("slot", out var credentialSlot) || credentialSlot.GetInt32() != tab.Slot) return;
+                var owner = RootTab(tab) ?? tab;
+                var verified = CoreApp.Current!.Credentials.ListSummaries(owner.EntryId, verifiedOnly: true);
+                string? selectedAccount = owner.SavedAccount ?? (!tab.RestoreRequested ? verified.FirstOrDefault(x => x.Provider.Length == 0)?.Account : null);
+                var cred = selectedAccount != null && verified.Any(x => x.Account.Equals(selectedAccount, StringComparison.OrdinalIgnoreCase))
+                    ? CoreApp.Current.Credentials.Get(owner.EntryId, selectedAccount, allowMostRecent: false) : null;
                 ShowStorageWarning(CoreApp.Current.Credentials.LastPersistenceError ??
                     CoreApp.Current.Credentials.LastReadError ?? CoreApp.Current.Credentials.RecoveryNotice);
                 if (cred != null && !string.IsNullOrEmpty(cred.Account) && !string.IsNullOrEmpty(cred.Password))
                 {
-                    tab.WebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new
+                    (RootTab(tab) ?? tab).SavedAccount = cred.Account;
+                    string fillMessage = JsonSerializer.Serialize(new
                     {
                         type = "credential-fill",
+                        submit = tab.CredentialLoginRequested,
                         account = cred.Account,
                         password = cred.Password
-                    }));
+                    });
+                    if (frame != null) frame.PostWebMessageAsJson(fillMessage);
+                    else tab.WebView.CoreWebView2.PostWebMessageAsJson(fillMessage);
+                    tab.CredentialLoginRequested = false;
                 }
             }
             else if (type == "jnd-login-web-url-result")
@@ -1076,6 +1841,7 @@ public sealed partial class MainWindow : Window
                     (!enhancementSlotProp.TryGetInt32(out var enhancementSlot) || enhancementSlot != tab.Slot)) return;
                 DispatcherQueue.TryEnqueue(async () =>
                 {
+                    if (!IsSameDocument()) return;
                     string candidate = frame != null
                         ? (tab.FrameUrls.TryGetValue(frame, out var known) ? known : source)
                         : tab.WebView.CoreWebView2?.Source ?? source;
@@ -1096,8 +1862,44 @@ public sealed partial class MainWindow : Window
             {
                 DispatcherQueue.TryEnqueue(() =>
                 {
-                    OpenSettingsAt("Updates");
+                    if (IsSameDocument()) OpenSettingsAt("Updates");
                 });
+            }
+            else if (type == "jnd-component-operation")
+            {
+                if (json.Length > 512 || !IsGameUrl(source) || !IsSameDocument()) return;
+                string? Field(string name) => root.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() : null;
+                string? expectedToken = frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame);
+                if (expectedToken == null || Field("documentToken") != expectedToken) return;
+                OperationSource? component = Field("source") switch
+                {
+                    "daxiaochao" => OperationSource.Daxiaochao,
+                    "jinnangdai" => OperationSource.Jinnangdai,
+                    _ => null
+                };
+                string? action = Field("action");
+                string? description = action switch
+                {
+                    "initialize" => "初始化组件",
+                    "configure" => "更改组件设置",
+                    "toggle-panel" => "切换组件面板",
+                    "activate-control" => "操作组件功能",
+                    "shortcut" when component == OperationSource.Daxiaochao => "使用小抄快捷键",
+                    _ => null
+                };
+                if (component is not { } owner || action == null || description == null) return;
+                long second = Environment.TickCount64 / 1000;
+                if (tab.ComponentOperationSecond != second)
+                {
+                    tab.ComponentOperationSecond = second;
+                    tab.ComponentOperationsInSecond = 0;
+                }
+                if (++tab.ComponentOperationsInSecond > 120) return;
+                OperationResult result = action != "initialize" ? OperationResult.Accepted : Field("result") switch
+                {
+                    "success" => OperationResult.Success, "failure" => OperationResult.Failure, _ => OperationResult.Accepted
+                };
+                DiagnosticLog.RecordOperation(owner, action, result, description, (RootTab(tab) ?? tab).DisplaySlot);
             }
             else if (type == "runtime-version-report")
             {
@@ -1112,31 +1914,153 @@ public sealed partial class MainWindow : Window
                     {
                         if (IsSameDocument() && token == CurrentToken() &&
                             CoreApp.Current?.BuiltInPluginUpdates.ReportRuntimeVersion(token, component, ver) == true)
+                        {
                             _settings.UpdateComponentVersion(component, ver);
+                            PluginWorkspace.Current.Report(PageId(tab), new(component, ver, "正在运行"));
+                        }
                     });
                 }
             }
             else if (type == "account-identity" || type == "landing-state")
             {
+                if (root.TryGetProperty("slot", out var identitySlot) &&
+                    (!identitySlot.TryGetInt32(out int slot) || slot != tab.Slot)) return;
+                string identityToken = root.TryGetProperty("documentToken", out var it) && it.ValueKind == JsonValueKind.String ? it.GetString() ?? "" : "";
+                if (type == "account-identity" && (!IsGameUrl(source) || identityToken.Length == 0 ||
+                    identityToken != (frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame)))) return;
+                if (type == "landing-state" && IsGameUrl(source)) return;
                 string nick = root.TryGetProperty("nickname", out var np) ? np.GetString() ?? "" : "";
+                string identityUid = root.TryGetProperty("userId", out var user) ? user.ToString() : "";
                 if (!string.IsNullOrEmpty(nick))
                 {
                     DispatcherQueue.TryEnqueue(() =>
                     {
-                        tab.Nick = nick;
-                        UpdateTabHeader(tab);
-                        if (_activeTab == tab)
-                        {
-                            UpdateWindowTitle(tab);
-                        }
+                        if (!IsSameDocument()) return;
+                        ApplyTabIdentity(tab, nick, identityUid,
+                            confirmedGameIdentity: type == "account-identity" && IsGameUrl(source), identityToken: identityToken);
                     });
                 }
             }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[WebMessage] 处理异常: {ex.Message}");
+            DiagnosticLog.Write("web-message", "通信消息处理失败：" + ex.GetType().Name, level: DiagnosticLevel.Error);
         }
+    }
+
+    private void ApplyTabIdentity(TabModel source, string nickname, string userId, bool confirmedGameIdentity, string identityToken = "")
+    {
+        var root = RootTab(source) ?? source;
+        if (_closed || root.Closed) return;
+        if (!confirmedGameIdentity && root.ConfirmedGameIdentity) return;
+        nickname = nickname.Trim();
+        if (nickname.Length == 0) return;
+        if (nickname.Length > 128) nickname = nickname[..128];
+
+        // Channel and authorization pages belong to the parent game tab. Keep
+        // the identity on the root tab so headers, plugins and settings share it.
+        root.Nick = nickname;
+        if (confirmedGameIdentity)
+        {
+            root.IdentityUid = userId;
+            bool wasConfirmed = root.ConfirmedGameIdentity;
+            root.ConfirmedGameIdentity = userId.Length > 0;
+            if (!wasConfirmed && root.ConfirmedGameIdentity)
+                DiagnosticLog.RecordOperation(OperationSource.Client, "login.confirmed", OperationResult.Success, "已确认游戏身份", root.DisplaySlot);
+            root.HadAuthenticatedSession = root.ConfirmedGameIdentity;
+            SaveSession();
+        }
+        PublishPages();
+        UpdateTabHeader(root);
+        if (_activeTab == root) UpdateWindowTitle(root);
+
+        // Only a game-page identity report is authoritative for saved credentials.
+        if (confirmedGameIdentity && userId.Length > 0 && CoreApp.Current is { } app)
+        {
+            if (root.CredentialCandidate is { } candidate)
+            {
+                long view = root.Context.Capture().View, flow = root.CredentialFlow, sequence = root.IdentityDocuments.GetValueOrDefault(identityToken);
+                if (candidate.CanVerify(root.EntryId, root.ProviderId, view, flow, sequence, DateTimeOffset.UtcNow, nickname, userId))
+                {
+                    // Ownership transfers only after proof. Tab cancellation can no longer dispose the worker's ciphertext.
+                    root.CredentialCandidate = null;
+                    DiscardCredentialCandidate(root);
+                    _ = PersistVerifiedCredentialAsync(root, candidate, app.Credentials, nickname, userId, view, flow, sequence, root.CredentialFlow);
+                }
+                else if (DateTimeOffset.UtcNow >= candidate.ExpiresAt) DiscardCredentialCandidate(root);
+                return;
+            }
+            if (!_settings.Current.Manager) return;
+            if (root.SavedAccount == null)
+            {
+                // Cookie-restored sessions may bypass the login page. Associate
+                // only an already known, unambiguous UID; never guess by recency.
+                var matches = app.Credentials.ListSummaries(root.EntryId).Where(account => account.Uid == userId).Take(2).ToArray();
+                if (matches.Length == 1) root.SavedAccount = matches[0].Account;
+            }
+            if (root.SavedAccount is { Length: > 0 } saved)
+                app.Credentials.UpdateIdentity(root.EntryId, saved, nickname, userId);
+        }
+    }
+
+    private async Task PersistVerifiedCredentialAsync(TabModel tab, CredentialLoginCandidate candidate, CredentialStore store,
+        string nickname, string uid, long view, long flow, long sequence, long completionFlow)
+    {
+        string entry = tab.EntryId; string? provider = tab.ProviderId;
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                using (candidate)
+                {
+                    bool saved = candidate.TryVerify(store, entry, provider, view, flow, sequence, DateTimeOffset.UtcNow, nickname, uid, out string? account);
+                    return (saved, account);
+                }
+            });
+            if (_closed) return;
+            if (!result.saved) ShowStorageWarning(store.LastPersistenceError);
+            if (!tab.Closed && tab.CredentialFlow == completionFlow && tab.Context.Capture().View == view && tab.EntryId == entry &&
+                tab.ProviderId == provider && tab.ConfirmedGameIdentity && tab.IdentityUid == uid && result.account != null)
+            { tab.SavedAccount = result.account; SaveSession(); }
+        }
+        catch (Exception ex) { if (!_closed) ShowStorageWarning("凭据保存未完成，请重新登录后重试：" + ex.Message); }
+    }
+
+    private static void DiscardCredentialCandidate(TabModel tab)
+    {
+        tab.CredentialExpiry?.Cancel(); tab.CredentialExpiry?.Dispose(); tab.CredentialExpiry = null;
+        tab.CredentialCandidate?.Dispose(); tab.CredentialCandidate = null; tab.CredentialFlow++;
+    }
+
+    private void SetCredentialCandidate(TabModel tab, CredentialLoginCandidate? candidate)
+    {
+        tab.CredentialCandidate = candidate;
+        if (candidate == null) return;
+        var expiry = CancellationTokenSource.CreateLinkedTokenSource(tab.Lifetime.Token);
+        tab.CredentialExpiry = expiry;
+        _ = ExpireCredentialCandidateAsync(tab, candidate, expiry.Token);
+    }
+    private async Task ExpireCredentialCandidateAsync(TabModel tab, CredentialLoginCandidate candidate, CancellationToken cancellation)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMinutes(10), cancellation);
+            if (!tab.Closed && ReferenceEquals(tab.CredentialCandidate, candidate)) DiscardCredentialCandidate(tab);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void ClearTabIdentity(TabModel tab, bool clearSavedAccount = false)
+    {
+        DiscardCredentialCandidate(tab);
+        tab.Nick = tab.IdentityUid = string.Empty;
+        tab.ConfirmedGameIdentity = false;
+        tab.HadAuthenticatedSession = false;
+        _settings.ForgetClosedTab(tab.Slot);
+        if (clearSavedAccount) tab.SavedAccount = null;
+        UpdateTabHeader(tab);
+        PublishPages();
+        if (_activeTab == tab) UpdateWindowTitle(tab);
     }
 
     private bool IsCurrentLoginState(TabModel tab, JsonElement root, out JsonElement state)
@@ -1144,11 +2068,15 @@ public sealed partial class MainWindow : Window
         return LoginStatePolicy.TryGetCurrent(root, tab.Slot, tab.LoginRequest, tab.LoginStartedFor, tab.LoginRequestProvider, out state);
     }
 
-    private void PromptSaveCredential(string entryId, string account, string password)
+    private void PromptSaveCredential(TabModel tab, string account, string password)
     {
+        if (!tab.ConfirmedGameIdentity || tab.IdentityUid.Length == 0 || tab.Nick.Length == 0 ||
+            !string.Equals(tab.SavedAccount, account, StringComparison.OrdinalIgnoreCase)) return;
+        string entryId = tab.EntryId;
         var mode = CoreApp.Current!.Credentials.Compare(entryId, account, password);
         if (mode == null) return;
 
+        _pendingSaveTab = tab;
         _pendingSaveEntry = entryId;
         TxtSaveTitle.Text = mode == "changed" ? "更新密码？" : "保存密码到凭据箱？";
         TxtSaveAccount.Text = account;
@@ -1158,22 +2086,32 @@ public sealed partial class MainWindow : Window
 
     private void BtnConfirmSave_Click(object sender, RoutedEventArgs e)
     {
-        if (!CoreApp.Current!.Credentials.Set(_pendingSaveEntry, TxtSaveAccount.Text, TxtSavePassword.Password))
+        var owner = _pendingSaveTab;
+        bool sameAccount = owner is { Closed: false, ConfirmedGameIdentity: true } &&
+            owner.EntryId == _pendingSaveEntry && string.Equals(owner.SavedAccount, TxtSaveAccount.Text, StringComparison.OrdinalIgnoreCase);
+        if (!sameAccount) { BtnCancelSave_Click(sender, e); return; }
+        if (!CoreApp.Current!.Credentials.Set(_pendingSaveEntry, TxtSaveAccount.Text, TxtSavePassword.Password,
+            owner!.Nick, owner.IdentityUid, verified: true))
         {
             TxtSaveTitle.Text = CoreApp.Current.Credentials.LastPersistenceError ?? "凭据保存失败，变更仅在当前会话保留，请重试";
             return;
         }
         SavePromptCard.Visibility = Visibility.Collapsed;
+        _pendingSaveTab = null;
+        TxtSavePassword.Password = string.Empty;
     }
 
     private void BtnCancelSave_Click(object sender, RoutedEventArgs e)
     {
         SavePromptCard.Visibility = Visibility.Collapsed;
+        _pendingSaveTab = null;
+        TxtSavePassword.Password = string.Empty;
     }
 
     private void ShowStorageWarning(string? error)
     {
-        if (string.IsNullOrEmpty(error)) return;
+        if (_closed || string.IsNullOrEmpty(error)) return;
+        if (_heroTabs != null) { ShowHeroNotification(error); return; }
         PersistenceWarning.Message = error;
         PersistenceWarning.IsOpen = true;
     }
@@ -1194,12 +2132,28 @@ public sealed partial class MainWindow : Window
         TxtQrStage.Text = "正在获取二维码";
         TxtQrSubStage.Text = "正在连接扫码授权网关...";
         QrLoginOverlay.Visibility = Visibility.Visible;
+        BtnCancelQr.Focus(FocusState.Programmatic);
     }
 
     private async void UpdateQrLoginState(TabModel tab, JsonElement state)
     {
         int renderVersion = ++tab.QrRenderVersion;
         tab.LastQrState = state.Clone();
+        string observedStage = state.TryGetProperty("stage", out var observed) ? observed.GetString() ?? "" : "";
+        bool observedError = state.TryGetProperty("error", out var observedFailure) && observedFailure.ValueKind == JsonValueKind.Object;
+        string stateSignature = observedError ? "error:" + (observedFailure.TryGetProperty("code", out var observedCode) ? observedCode.GetString() : "unknown") : observedStage;
+        if (tab.LoggedQrStage != stateSignature)
+        {
+            tab.LoggedQrStage = stateSignature;
+            string message = observedError ? "扫码授权暂时不可用，请重新获取二维码或切换其他登录方式。" : observedStage switch
+            {
+                "ready" or "done" or "logged_in" => "扫码授权流程已完成，等待游戏确认身份。",
+                "waiting_confirmation" or "confirm" => "已收到扫码结果，请在手机上确认登录。",
+                "exchanging" => "正在向渠道交换授权结果，请稍候。",
+                _ => "扫码登录状态已更新；请按二维码页面提示继续。"
+            };
+            DiagnosticLog.Write("qr-stage", $"{tab.DisplaySlot} · {message}", level: observedError ? DiagnosticLevel.Warning : DiagnosticLevel.Info);
+        }
         if (_activeTab != tab) return;
 
         string qr = state.TryGetProperty("qr", out var qProp) ? qProp.GetString() ?? "" : "";
@@ -1232,6 +2186,7 @@ public sealed partial class MainWindow : Window
         // 4. 阶段映射与界面切换 (对标原版 qrStage)
         if (hasError)
         {
+            DiscardCredentialCandidate(RootTab(tab) ?? tab);
             string errCode = eProp.TryGetProperty("code", out var cVal) ? cVal.GetString() ?? "" : "ERROR";
             string resolvedReason = QrCopyHelper.ResolveReason(errCode, tab.ProviderId);
             QrLoadingPanel.Visibility = Visibility.Collapsed;
@@ -1294,6 +2249,11 @@ public sealed partial class MainWindow : Window
 
                 QrLoadingPanel.Visibility = Visibility.Collapsed;
                 ImgQrCode.Visibility = Visibility.Visible;
+                if (!tab.QrImageReported)
+                {
+                    tab.QrImageReported = true;
+                    DiagnosticLog.RecordOperation(OperationSource.Client, "login.qr-display", OperationResult.Success, "登录二维码已显示", tab.DisplaySlot);
+                }
                 BtnQrRetry.Visibility = Visibility.Collapsed;
                 QrConfirmedPanel.Visibility = Visibility.Collapsed;
 
@@ -1305,7 +2265,7 @@ public sealed partial class MainWindow : Window
             catch (Exception ex)
             {
                 if (renderVersion != tab.QrRenderVersion || _activeTab != tab) return;
-                System.Diagnostics.Debug.WriteLine($"[QR] 解码失败: {ex.Message}");
+                DiagnosticLog.Write("qr-decode", "二维码解码失败：" + ex.Message, level: DiagnosticLevel.Error);
                 ShowQrError(tab, "QR_ENCODING_FAILED", ex.Message);
             }
         }
@@ -1325,6 +2285,7 @@ public sealed partial class MainWindow : Window
     {
         if (_activeTab?.WebView.CoreWebView2 != null && !string.IsNullOrEmpty(_activeTab.ProviderId))
         {
+            DiscardCredentialCandidate(_activeTab);
             string provider = _activeTab.ProviderId;
             int canceledRequest = _activeTab.LoginStartedFor;
             _activeTab.LoginRequest++;
@@ -1345,6 +2306,7 @@ public sealed partial class MainWindow : Window
         QrLoginOverlay.Visibility = Visibility.Collapsed;
         if (_activeTab != null)
         {
+            DiscardCredentialCandidate(_activeTab);
             _activeTab.QrRenderVersion++;
             // Invalidate the request before sending cancel so a late provider
             // callback cannot resurrect the old QR state or overwrite a retry.
@@ -1367,7 +2329,7 @@ public sealed partial class MainWindow : Window
 
     private void QrLoginOverlay_PointerPressed(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (e.OriginalSource == QrLoginOverlay)
+        if (ReferenceEquals(e.OriginalSource, QrLoginOverlay))
         {
             BtnCancelQr_Click(this, new RoutedEventArgs());
             e.Handled = true;
@@ -1376,13 +2338,25 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
+        if (e.Key == Windows.System.VirtualKey.Escape && _popups.Presented is { } popup)
+        {
+            _popups.QueueClose(popup); e.Handled = true; return;
+        }
+        if (e.Key == Windows.System.VirtualKey.Escape && WebSheetOverlay.Visibility == Visibility.Visible)
+        {
+            CloseWebSheet(); e.Handled = true; return;
+        }
+        if (e.Key == Windows.System.VirtualKey.Escape && SavePromptCard.Visibility == Visibility.Visible)
+        {
+            SavePromptCard.Visibility = Visibility.Collapsed; e.Handled = true; return;
+        }
         if (e.Key == Windows.System.VirtualKey.F12 && CoreApp.Current?.DebugMode == true)
         {
             e.Handled = true;
             if (e.KeyStatus.WasKeyDown) return;
             // WebView focus uses Chromium's native F12 accelerator; native-control focus
             // reaches this handler instead. Do not also register a browser accelerator.
-            var view = WebSheetOverlay.Visibility == Visibility.Visible ? WebSheetWebView : _activeTab?.WebView;
+            var view = _popups.Presented?.View ?? (WebSheetOverlay.Visibility == Visibility.Visible ? WebSheetWebView : _activeTab?.WebView);
             try { view?.CoreWebView2?.OpenDevToolsWindow(); }
             catch (Exception ex) { ShowStorageWarning("开发人员工具打开失败：" + ex.Message); }
         }
@@ -1432,24 +2406,21 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void CloseTab(TabModel tab)
+    private void CloseTab(TabModel tab, bool createReplacement = true)
     {
-        ForgetRuntimeDocuments(tab);
+        QueueHeroTabs();
+        if (tab.Closed) return;
+        DisposeTab(tab);
         _tabs.Remove(tab);
         MainTabView.TabItems.Remove(tab.TabItem);
         WebViewContainer.Children.Remove(tab.WebView);
-        tab.WebView.Close();
+        SaveSession();
 
-        _settings.RememberClosedTab(new ClosedTabRecord
-        {
-            Slot = tab.Slot,
-            EntryId = tab.EntryId,
-            Provider = tab.ProviderId,
-            Nick = tab.Nick,
-            ClosedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-        });
+        var closedRecord = SnapshotTab(tab);
+        closedRecord.ClosedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _settings.RememberClosedTab(closedRecord);
 
-        if (!_tabs.Any())
+        if (createReplacement && !_closed && !_tabs.Any())
         {
             CreateNewTab(_settings.Current.LastEntry);
         }
@@ -1457,9 +2428,16 @@ public sealed partial class MainWindow : Window
 
     private void MainTabView_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        QueueHeroTabs();
         if (MainTabView.SelectedItem is TabViewItem selectedItem && selectedItem.Tag is TabModel tab)
         {
             _activeTab = tab;
+            _settingsWindow?.SetRuntimePageContext(PageId(tab));
+            if (_webSheetTab != null && !ReferenceEquals(RootTab(_webSheetTab), tab)) CloseWebSheet();
+            _popups.RefreshPresentation();
+            BroadcastBattleBackground();
+            PublishPages();
+            SaveSession();
             foreach (var t in _tabs)
             {
                 bool isActive = (t == tab);
@@ -1467,17 +2445,7 @@ public sealed partial class MainWindow : Window
                 t.WebView.IsHitTestVisible = isActive;
                 Microsoft.UI.Xaml.Controls.Canvas.SetZIndex(t.WebView, isActive ? 10 : 0);
 
-                if (t.WebView.CoreWebView2 != null)
-                {
-                    try
-                    {
-                        // 内存智能回收优化：非激活后台标签进入 Low 内存节能状态，激活前台标签恢复 Normal 性能
-                        t.WebView.CoreWebView2.MemoryUsageTargetLevel = isActive
-                            ? CoreWebView2MemoryUsageTargetLevel.Normal
-                            : CoreWebView2MemoryUsageTargetLevel.Low;
-                    }
-                    catch { }
-                }
+                ApplyResourcePolicy(t);
             }
             UpdateWindowTitle(tab);
             UpdateNavButtons();
@@ -1491,7 +2459,11 @@ public sealed partial class MainWindow : Window
                 QrLoginOverlay.Visibility = Visibility.Collapsed;
             }
 
-            if (tab.Loaded)
+            if (tab.FailureMessage is { } failure)
+            {
+                ShowTabFailure(tab, failure, tab.FailureDetail ?? "");
+            }
+            else if (tab.Loaded)
             {
                 tab.WebView.Opacity = 1.0;
                 LoadingOverlay.Visibility = Visibility.Collapsed;
@@ -1514,25 +2486,54 @@ public sealed partial class MainWindow : Window
             : (!string.IsNullOrWhiteSpace(docTitle) ? docTitle : chipLabel);
 
         this.Title = $"锦囊妙计 · 三国杀微端 - {chipLabel}{(string.IsNullOrEmpty(detail) ? "" : $" ({detail})")}";
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.IsTrial) this.Title += " · " + Jinnangdai.Common.Runtime.ClientLaunchContext.Current.TrialLabel;
     }
 
     private async Task InjectGameEnhancementsAsync(TabModel tab, CoreWebView2Frame? frame = null, string? documentUrl = null, ulong navigationId = 0)
+    {
+        if (!Jinnangdai.Common.Runtime.ClientLaunchContext.Current.BuiltInScriptsEnabled) return;
+        if (tab.Closed) return;
+        if (navigationId == 0) navigationId = frame != null
+            ? tab.FrameNavigationIds.GetValueOrDefault(frame) : tab.NavigationId;
+        var key = (frame, navigationId);
+        if (tab.AppliedDocuments.Contains(key) || !tab.InjectingDocuments.Add(key)) return;
+        try { await InjectGameEnhancementsCoreAsync(tab, frame, documentUrl, navigationId); }
+        finally { tab.InjectingDocuments.Remove(key); }
+    }
+
+    private async Task InjectGameEnhancementsCoreAsync(TabModel tab, CoreWebView2Frame? frame, string? documentUrl, ulong navigationId)
     {
         if (navigationId == 0) navigationId = frame != null
             ? (tab.FrameNavigationIds.TryGetValue(frame, out var frameId) ? frameId : 0)
             : tab.NavigationId;
         string currentUrl = documentUrl ?? tab.WebView.CoreWebView2?.Source ?? string.Empty;
         if (!IsGameUrl(currentUrl)) return;
-        if (frame != null && frame.IsDestroyed() != 0) return;
+        if (frame != null && !tab.Frames.IsCurrent(frame)) return;
+
+        if (tab.Closed) return;
+        var targetView = tab.WebView;
+        var injectionStamp = tab.Context.Capture();
+        var frameLifetime = frame == null ? null : tab.Frames.Find(frame);
+        long frameDocument = frameLifetime?.Capture() ?? 0;
+        bool CurrentDocument() => tab.Context.IsCurrent(injectionStamp) && targetView == tab.WebView &&
+            (frame == null ? tab.NavigationId == navigationId : frameLifetime?.IsCurrentDocument(frameDocument) == true && tab.FrameNavigationIds.GetValueOrDefault(frame) == navigationId);
+        using var documentToken = CancellationTokenSource.CreateLinkedTokenSource(tab.Lifetime.Token, tab.Document.Token, frameLifetime?.DocumentToken ?? tab.Lifetime.Token);
+        IDisposable lease;
+        try { lease = await TabWorkScheduler.Injection.EnterAsync(() => _activeTab == tab, documentToken.Token); }
+        catch (OperationCanceledException) { return; }
+        using var injectionLease = lease;
+        var injectionTime = System.Diagnostics.Stopwatch.StartNew();
+        if (tab.Closed || documentToken.IsCancellationRequested || targetView != tab.WebView) return;
 
         // WebView2 also returns JSON null if a script could not run before
         // ContentLoading. Require the explicit result from the injected script.
         const int maxAttempts = 3;
         for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
+            if (tab.Closed || documentToken.IsCancellationRequested || targetView != tab.WebView) return;
             if (frame != null)
             {
-                if (frame.IsDestroyed() != 0 ||
+                if (!tab.Frames.IsCurrent(frame) ||
                     !tab.FrameUrls.TryGetValue(frame, out var knownUrl) ||
                     !string.Equals(knownUrl, currentUrl, StringComparison.OrdinalIgnoreCase) ||
                     (navigationId != 0 && (!tab.FrameNavigationIds.TryGetValue(frame, out var knownNavigationId) || knownNavigationId != navigationId)))
@@ -1549,54 +2550,101 @@ public sealed partial class MainWindow : Window
 
             try
             {
-                var activePlugins = CoreApp.Current?.Plugins.GetStartupRecords().Values ?? Enumerable.Empty<PluginMeta>();
-                string enhScript = CoreApp.Current?.Injector.BuildGameEnhancementsScript(
-                    tab.Slot, tab.EntryId, activePlugins, _settings.Current.GameViewportMode,
-                    _settings.Current.ExperimentalGameViewportScale) ?? "";
+                string ready = frame != null ? await frame.ExecuteScriptAsync(GameDocumentScript.Ready)
+                    : await tab.WebView.CoreWebView2!.ExecuteScriptAsync(GameDocumentScript.Ready);
+                if (!CurrentDocument() || ready != "true") return;
+                if (!tab.ComponentSnapshots.TryGetValue((frame, navigationId), out var components))
+                    tab.ComponentSnapshots[(frame, navigationId)] = components = await Task.Run(() => CoreApp.Current!.Injector.CaptureComponents(), documentToken.Token);
+                var viewportMode = _settings.Current.GameViewportMode;
+                double viewportScale = _settings.Current.ExperimentalGameViewportScale;
+                string enhScript = await Task.Run(() => CoreApp.Current!.Injector.BuildGameEnhancementsScript(
+                    tab.Slot, tab.EntryId, Array.Empty<PluginMeta>(), viewportMode, viewportScale, components), documentToken.Token);
+                if (!CurrentDocument()) return;
                 if (string.IsNullOrEmpty(enhScript)) return;
                 string? token = frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame);
                 if (token == null)
                 {
                     token = Guid.NewGuid().ToString("N");
                     if (frame == null) tab.RuntimeReportToken = token; else tab.FrameReportTokens[frame] = token;
-                    CoreApp.Current?.BuiltInPluginUpdates.RegisterDocument(token);
+                    var rootTab = RootTab(tab) ?? tab;
+                    rootTab.IdentityDocuments[token] = ++rootTab.CredentialGameSequence;
+                    while (rootTab.IdentityDocuments.Count > 32) rootTab.IdentityDocuments.Remove(rootTab.IdentityDocuments.Keys.First());
+                    CoreApp.Current?.BuiltInPluginUpdates.RegisterDocument(token, PageId(rootTab), rootTab.DisplaySlot,
+                        frame == null ? (tab.Parent == null ? "主页面" : "渠道子页面") : "iframe");
                 }
-                enhScript = "window.__JND_REPORT_TOKEN = " + JsonSerializer.Serialize(token) + ";\n" + enhScript;
+                // Read only the documented market key before the runtime sees localStorage.
+                // This does not share account data or any other plugin preference.
+                string legacyJson = frame != null
+                    ? await frame.ExecuteScriptAsync(MarketplaceBridgeScript.ReadLegacy)
+                    : await tab.WebView.CoreWebView2!.ExecuteScriptAsync(MarketplaceBridgeScript.ReadLegacy);
+                if (tab.Closed || documentToken.IsCancellationRequested || targetView != tab.WebView ||
+                    (frame == null ? tab.NavigationId != navigationId : !tab.Frames.IsCurrent(frame) || tab.FrameNavigationIds.GetValueOrDefault(frame) != navigationId)) return;
+                using var legacy = JsonDocument.Parse(legacyJson);
+                if (legacy.RootElement.TryGetProperty("error", out var legacyError)) throw new InvalidDataException(legacyError.GetString());
+                var flags = new Dictionary<string, bool>();
+                foreach (var flag in legacy.RootElement.GetProperty("installed").EnumerateObject())
+                    if (flag.Value.ValueKind is JsonValueKind.True or JsonValueKind.False) flags[flag.Name] = flag.Value.GetBoolean();
+                var marketSnapshot = CoreApp.Current!.Marketplace.Migrate($"slot_{tab.Slot}:{legacy.RootElement.GetProperty("origin").GetString()}", flags);
+                enhScript = "window.__JND_REPORT_TOKEN = " + JsonSerializer.Serialize(token) + ";\n" +
+                    MarketplaceBridgeScript.Hydrate(marketSnapshot) + ";\n" + enhScript;
                 string result = frame != null
                     ? await frame.ExecuteScriptAsync(enhScript)
                     : await tab.WebView.CoreWebView2!.ExecuteScriptAsync(enhScript);
+                if (!CurrentDocument()) return;
                 using var status = JsonDocument.Parse(result);
                 if (status.RootElement.ValueKind == JsonValueKind.Object &&
-                    status.RootElement.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True) return;
-                System.Diagnostics.Debug.WriteLine($"[InjectGameEnhancements] attempt {attempt}: {result}");
+                    status.RootElement.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
+                {
+                    if (!tab.Closed && !documentToken.IsCancellationRequested && targetView == tab.WebView)
+                        tab.AppliedDocuments.Add((frame, navigationId));
+                    SendBattleBackground(tab, frame, token);
+                    DiagnosticLog.Write("component-injection", $"slot={tab.Slot}; elapsedMs={injectionTime.ElapsedMilliseconds}; runtime={components.RuntimeVersion}; small={components.DaxiaochaoVersion}");
+                    return;
+                }
+                DiagnosticLog.Write("component-injection", $"slot={tab.Slot}; attempt={attempt}/{maxAttempts}; 等待组件完成初始化", level: DiagnosticLevel.Warning);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[InjectGameEnhancements] 异常 ({currentUrl}), attempt {attempt}/{maxAttempts}: {ex.Message}");
+                DiagnosticLog.Write("component-injection", $"slot={tab.Slot}; attempt={attempt}/{maxAttempts}; {ex.Message}", level: DiagnosticLevel.Error);
+                if (attempt == 1 && ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+                    ShowStorageWarning("市场插件迁移或恢复失败，请保留用户数据并重试：" + ex.Message);
             }
             if (attempt < maxAttempts) await Task.Delay(TimeSpan.FromMilliseconds(attempt * 250));
         }
-        if (frame != null && (frame.IsDestroyed() != 0 || !tab.FrameNavigationIds.TryGetValue(frame, out var finalId) || finalId != navigationId)) return;
+        if (frame != null && (!tab.Frames.IsCurrent(frame) || !tab.FrameNavigationIds.TryGetValue(frame, out var finalId) || finalId != navigationId)) return;
         if (frame == null && navigationId != 0 && tab.NavigationId != navigationId) return;
         ShowTabFailure(tab, "小抄或锦囊袋加载失败，请重试", "组件未完成初始化");
     }
 
-    private void AttachFrame(TabModel tab, CoreWebView2Frame frame)
+    private void AttachFrame(TabModel tab, CoreWebView2Frame frame, CoreWebView2Frame? parent = null)
     {
-        if (frame == null || frame.IsDestroyed() != 0) return;
-        if (tab.FrameUrls.ContainsKey(frame)) return;
+        if (tab.Closed || frame == null || parent != null && !tab.Frames.IsCurrent(parent)) return;
+        if (tab.Frames.Find(frame) != null) return;
+        var ownerView = tab.WebView;
+        var lifetime = tab.Frames.Register(frame, tab.Context, parent);
+        string requestPrefix = $"slot_{tab.Slot}:{frame.GetHashCode()}:";
+        bool IsCurrentFrame() => !tab.Closed && tab.WebView == ownerView && lifetime.IsCurrent;
+        var subscriptions = new EventSubscriptions();
+        tab.FrameSubscriptions[frame] = subscriptions;
         tab.FrameUrls[frame] = string.Empty;
-        frame.FrameCreated += (s, e) => AttachFrame(tab, e.Frame);
-        frame.NavigationStarting += (s, e) =>
+        Windows.Foundation.TypedEventHandler<CoreWebView2Frame, CoreWebView2FrameCreatedEventArgs> onFrameCreated = (s, e) => { if (IsCurrentFrame()) AttachFrame(tab, e.Frame, frame); };
+        Windows.Foundation.TypedEventHandler<CoreWebView2Frame, CoreWebView2NavigationStartingEventArgs> onNavigationStarting = (s, e) =>
         {
+            if (!IsCurrentFrame()) { e.Cancel = true; return; }
             string? frameSource = tab.FrameUrls.TryGetValue(frame, out var currentFrameUrl) ? currentFrameUrl : null;
             if (GameAdBlockPolicy.ShouldBlock(e.Uri, tab.StartupAds.IsActive(DateTimeOffset.UtcNow), frameSource)) { e.Cancel = true; return; }
                 if (TryHandleAppNavigation(tab, e.Uri)) { e.Cancel = true; return; }
             if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var destination) &&
                 destination.Scheme != "http" && destination.Scheme != "https" && destination.Scheme != "about" &&
                 destination.Scheme != "data" && destination.Scheme != "blob") { e.Cancel = true; return; }
+            lifetime.BeginDocument();
+            tab.AppliedDocuments.RemoveWhere(key => key.Item1 == frame);
+            foreach (var key in tab.ComponentSnapshots.Keys.Where(k => k.Item1 == frame).ToArray()) tab.ComponentSnapshots.Remove(key);
+            tab.GmRequests.AbortPrefix($"slot_{tab.Slot}:{frame.GetHashCode()}:");
+            foreach (var key in tab.CustomTokens.Keys.Where(k => k.Item1 == frame).ToArray()) tab.CustomTokens.Remove(key);
+            foreach (var key in tab.CustomMenus.Where(p => p.Value.Frame == frame).Select(p => p.Key).ToArray()) tab.CustomMenus.Remove(key);
             tab.StartupAds.BeginDocument(e.Uri, DateTimeOffset.UtcNow, topLevel: false);
-            if (tab.FrameReportTokens.Remove(frame, out var oldToken)) CoreApp.Current?.BuiltInPluginUpdates.ForgetDocument(oldToken);
+            if (tab.FrameReportTokens.Remove(frame, out var oldToken)) { CoreApp.Current?.BuiltInPluginUpdates.ForgetDocument(oldToken); ForgetBackgroundDocument(tab, oldToken); }
             tab.FrameUrls[frame] = e.Uri ?? string.Empty;
             tab.FrameNavigationIds[frame] = e.NavigationId;
             if (IsGameUrl(e.Uri))
@@ -1610,38 +2658,79 @@ public sealed partial class MainWindow : Window
                 if (_activeTab == tab) QrLoginOverlay.Visibility = Visibility.Collapsed;
             }
         };
-        frame.DOMContentLoaded += async (s, e) =>
+        Windows.Foundation.TypedEventHandler<CoreWebView2Frame, CoreWebView2DOMContentLoadedEventArgs> onDOMContentLoaded = async (s, e) =>
         {
-            if (frame.IsDestroyed() != 0 || !tab.FrameUrls.TryGetValue(frame, out var url) || !IsGameUrl(url) ||
+            if (!IsCurrentFrame() || !tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var url) || !IsGameUrl(url) ||
                 !tab.FrameNavigationIds.TryGetValue(frame, out var navigationId) || navigationId != e.NavigationId) return;
             await InjectGameEnhancementsAsync(tab, frame, url, e.NavigationId);
         };
-        frame.NavigationCompleted += async (s, e) =>
+        Windows.Foundation.TypedEventHandler<CoreWebView2Frame, CoreWebView2NavigationCompletedEventArgs> onNavigationCompleted = async (s, e) =>
         {
-            if (frame.IsDestroyed() != 0 || !e.IsSuccess || !tab.FrameUrls.TryGetValue(frame, out var url) || !IsGameUrl(url) ||
+            if (!IsCurrentFrame() || !tab.Frames.IsCurrent(frame) || !e.IsSuccess || !tab.FrameUrls.TryGetValue(frame, out var url) || !IsGameUrl(url) ||
                 !tab.FrameNavigationIds.TryGetValue(frame, out var navigationId) || navigationId != e.NavigationId) return;
             // DOMContentLoaded is normally sufficient; this second guarded attempt covers
             // about:blank -> game redirects where WebView2 can omit the frame event.
             await InjectGameEnhancementsAsync(tab, frame, url, e.NavigationId);
         };
-        frame.WebMessageReceived += (s, e) =>
+        Windows.Foundation.TypedEventHandler<CoreWebView2Frame, CoreWebView2WebMessageReceivedEventArgs> onWebMessageReceived = (s, e) =>
         {
-            if (frame.IsDestroyed() != 0) return;
+            if (!IsCurrentFrame() || !tab.Frames.IsCurrent(frame)) return;
             HandleWebMessage(tab, e.WebMessageAsJson, e.Source, frame);
         };
-        frame.Destroyed += (s, e) =>
+        Windows.Foundation.TypedEventHandler<CoreWebView2Frame, object> onDestroyed = (s, e) =>
         {
-            if (tab.FrameReportTokens.Remove(frame, out var token)) CoreApp.Current?.BuiltInPluginUpdates.ForgetDocument(token);
-            tab.FrameUrls.Remove(frame);
-            tab.FrameNavigationIds.Remove(frame);
+            lifetime.Destroy();
+            subscriptions.Abandon();
+            tab.GmRequests.AbortPrefix(requestPrefix);
+            foreach (var destroyed in tab.Frames.Destroy(frame).Prepend(frame).Distinct())
+            {
+                foreach (var key in tab.CustomTokens.Keys.Where(k => ReferenceEquals(k.Item1, destroyed)).ToArray())
+                {
+                    string customPrefix = "custom:" + tab.CustomTokens[key] + ":";
+                    foreach (var host in tab.CustomRequests.Values) host.AbortPrefix(customPrefix);
+                    tab.CustomTokens.Remove(key);
+                }
+                foreach (var key in tab.CustomMenus.Where(p => ReferenceEquals(p.Value.Frame, destroyed)).Select(p => p.Key).ToArray()) tab.CustomMenus.Remove(key);
+                tab.AppliedDocuments.RemoveWhere(key => ReferenceEquals(key.Item1, destroyed));
+                foreach (var key in tab.ComponentSnapshots.Keys.Where(k => ReferenceEquals(k.Item1, destroyed)).ToArray()) tab.ComponentSnapshots.Remove(key);
+                if (tab.FrameReportTokens.Remove(destroyed, out var token)) { CoreApp.Current?.BuiltInPluginUpdates.ForgetDocument(token); ForgetBackgroundDocument(tab, token); }
+                tab.FrameUrls.Remove(destroyed);
+                tab.FrameNavigationIds.Remove(destroyed);
+                if (tab.FrameSubscriptions.Remove(destroyed, out var owned)) owned.Abandon();
+            }
+            if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic)
+                DiagnosticLog.Write("frame-destroyed", $"slot={tab.Slot}; view={tab.Context.Capture().View}; remaining={tab.Frames.Count}");
         };
+        frame.FrameCreated += onFrameCreated;
+        subscriptions.Add(() => frame.FrameCreated -= onFrameCreated);
+        frame.NavigationStarting += onNavigationStarting;
+        subscriptions.Add(() => frame.NavigationStarting -= onNavigationStarting);
+        frame.DOMContentLoaded += onDOMContentLoaded;
+        subscriptions.Add(() => frame.DOMContentLoaded -= onDOMContentLoaded);
+        frame.NavigationCompleted += onNavigationCompleted;
+        subscriptions.Add(() => frame.NavigationCompleted -= onNavigationCompleted);
+        frame.WebMessageReceived += onWebMessageReceived;
+        subscriptions.Add(() => frame.WebMessageReceived -= onWebMessageReceived);
+        frame.Destroyed += onDestroyed;
+        subscriptions.Add(() => frame.Destroyed -= onDestroyed);
     }
 
-    private static void ForgetRuntimeDocuments(TabModel tab)
+    private static void ForgetRuntimeDocuments(TabModel tab, bool detachLive = false)
     {
+        tab.Frames.RetireAll();
+        foreach (var pair in tab.FrameSubscriptions.ToArray())
+        {
+            var lifetime = tab.Frames.Find(pair.Key);
+            if (detachLive && lifetime?.CanDetach == true) pair.Value.Dispose();
+            else pair.Value.Abandon();
+            tab.Frames.Remove(pair.Key);
+        }
+        tab.FrameSubscriptions.Clear();
+        tab.ComponentSnapshots.Clear();
         var updates = CoreApp.Current?.BuiltInPluginUpdates;
         if (tab.RuntimeReportToken != null) updates?.ForgetDocument(tab.RuntimeReportToken);
         foreach (string token in tab.FrameReportTokens.Values) updates?.ForgetDocument(token);
+        foreach (string token in tab.BackgroundDocuments.Keys.Select(k => k.StartsWith("lobby:", StringComparison.Ordinal) ? k[6..] : k).Distinct().ToArray()) ForgetBackgroundDocument(tab, token);
         tab.RuntimeReportToken = null;
         tab.FrameReportTokens.Clear();
     }
@@ -1666,7 +2755,7 @@ public sealed partial class MainWindow : Window
                     if (action.Target != null) _ = Windows.System.Launcher.LaunchUriAsync(action.Target);
                     break;
                 case AppNavigationActionKind.LoadGame:
-                    if (action.Target != null) tab.WebView.CoreWebView2?.Navigate(action.Target.AbsoluteUri);
+                    if (action.Target != null) _ = RunViewOperationAsync(tab, () => { tab.WebView.CoreWebView2?.Navigate(action.Target.AbsoluteUri); return Task.CompletedTask; });
                     break;
             }
         });
@@ -1685,14 +2774,16 @@ public sealed partial class MainWindow : Window
         _ => false
     };
 
-    private async Task ClearTabCacheAsync(TabModel tab)
+    private Task ClearTabCacheAsync(TabModel tab) => RunViewOperationAsync(tab, () => ClearTabCacheCoreAsync(tab));
+
+    private async Task ClearTabCacheCoreAsync(TabModel tab)
     {
         try
         {
             if (tab.WebView.CoreWebView2?.Profile != null)
             {
                 await tab.WebView.CoreWebView2.Profile.ClearBrowsingDataAsync(
-                    CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage);
+                    CoreWebView2BrowsingDataKinds.DiskCache);
             }
         }
         catch (Exception ex)
@@ -1723,40 +2814,69 @@ public sealed partial class MainWindow : Window
 
     private void UpdateNavButtons()
     {
-        if (_activeTab?.WebView.CoreWebView2 != null)
-        {
-            BtnBack.IsEnabled = _activeTab.WebView.CoreWebView2.CanGoBack;
-            BtnForward.IsEnabled = _activeTab.WebView.CoreWebView2.CanGoForward;
-        }
+        if (_closed) { BtnBack.IsEnabled = BtnForward.IsEnabled = false; return; }
+        var core = (_popups?.Presented?.View ?? _activeTab?.WebView)?.CoreWebView2;
+        bool returnToParent = _popups?.Presented != null && core?.CanGoBack != true;
+        BtnBack.IsEnabled = _popups?.Presented != null || core?.CanGoBack == true;
+        BtnForward.IsEnabled = core?.CanGoForward == true;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(BtnBack, returnToParent ? "返回原页面" : "后退");
+        ToolTipService.SetToolTip(BtnBack, returnToParent ? "返回原页面 (Alt+←)" : "后退 (Alt+←)");
+        QueueHeroTabs();
     }
 
-    private void BtnBack_Click(object sender, RoutedEventArgs e) => _activeTab?.WebView.CoreWebView2?.GoBack();
-    private void BtnForward_Click(object sender, RoutedEventArgs e) => _activeTab?.WebView.CoreWebView2?.GoForward();
+    private void BtnBack_Click(object sender, RoutedEventArgs e)
+    {
+        if (TryRunPopupOperation(p => { if (p.View.CoreWebView2.CanGoBack) p.View.CoreWebView2.GoBack(); else _popups.QueueClose(p); })) return;
+        if (_activeTab is { } tab) _ = RunViewOperationAsync(tab, () => { if (tab.WebView.CoreWebView2?.CanGoBack == true) tab.WebView.CoreWebView2.GoBack(); return Task.CompletedTask; });
+    }
+    private void BtnForward_Click(object sender, RoutedEventArgs e)
+    {
+        if (TryRunPopupOperation(p => { if (p.View.CoreWebView2.CanGoForward) p.View.CoreWebView2.GoForward(); })) return;
+        if (_activeTab is { } tab) _ = RunViewOperationAsync(tab, () => { if (tab.WebView.CoreWebView2?.CanGoForward == true) tab.WebView.CoreWebView2.GoForward(); return Task.CompletedTask; });
+    }
 
     private void BtnRefresh_Click(object sender, RoutedEventArgs e)
     {
+        if (TryRunPopupOperation(p => p.View.CoreWebView2.Reload())) return;
         if (_activeTab?.WebView.CoreWebView2 != null)
         {
             _activeTab.Loaded = false;
             string chipLabel = EntriesManager.GetChipLabel(_activeTab.EntryId, _activeTab.ProviderId);
             ShowLoadingOverlay(chipLabel, "正在重新加载游戏页面与运行组件...");
-            _activeTab.WebView.CoreWebView2.Reload();
+            QueueTabReload(_activeTab);
         }
+    }
+
+    private async Task LoadLoadingLogoAsync()
+    {
+        try
+        {
+            // Keep the supplied 512px PNG intact; ICO decoding can select a small frame.
+            using var source = Jinnangdai.Assets.StaticAssets.OpenLoadingLogo();
+            using var stream = source.AsRandomAccessStream();
+            var bitmap = new BitmapImage();
+            await bitmap.SetSourceAsync(stream);
+            if (!_closed) ImgLoadingLogo.Source = bitmap;
+        }
+        catch (Exception ex) { DiagnosticLog.Write("loading-icon", ex.GetType().Name); }
     }
 
     private void ShowLoadingOverlay(string entryLabel, string stageText = "正在加载游戏核心资源与微端组件...")
     {
-        LoadingRing.IsActive = true;
+        LoadingRing.IsActive = !_heroStatesEnabled;
         LoadingOverlay.Opacity = 1.0;
         LoadingOverlay.Visibility = Visibility.Visible;
         TxtLoadingEntry.Text = $"正在连接：{entryLabel}";
         TxtLoadingStage.Text = stageText;
         BtnLoadingRetry.Visibility = Visibility.Collapsed;
+        BtnSafeRetry.Visibility = Visibility.Collapsed;
+        BtnFailureDiagnostics.Visibility = Visibility.Collapsed;
     }
 
     private void FadeOutLoadingOverlay()
     {
         if (LoadingOverlay.Visibility == Visibility.Collapsed) return;
+        if (_heroStatesEnabled) { LoadingOverlay.Visibility = Visibility.Collapsed; LoadingRing.IsActive = false; return; }
 
         var anim = new DoubleAnimation
         {
@@ -1781,19 +2901,21 @@ public sealed partial class MainWindow : Window
         var tab = _activeTab;
         if (tab == null) return;
         tab.RecoveryAttempts = 0;
-        if (tab.NeedsWebViewRecreation) { await RecreateTabWebViewAsync(tab); return; }
+        tab.Recovery.Reset();
+        if (tab.NeedsWebViewRecreation) { await RunViewOperationAsync(tab, () => RecreateTabWebViewAsync(tab)); return; }
         if (tab.WebView.CoreWebView2 != null)
         {
             tab.Loaded = false;
             string chipLabel = EntriesManager.GetChipLabel(tab.EntryId, tab.ProviderId);
             ShowLoadingOverlay(chipLabel, "正在重新尝试连接渠道服...");
-            tab.WebView.CoreWebView2.Reload();
+            QueueTabReload(tab);
         }
         else await InitializeTabWebViewAsync(tab);
     }
 
     private void BtnTabList_Click(object sender, RoutedEventArgs e)
     {
+        if (!_heroTabsReady && Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell) { ShowRecoverySearch(BtnTabList.Visibility == Visibility.Visible ? BtnTabList : BtnMore); return; }
         var flyout = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
 
         var headOpen = new MenuFlyoutItem { Text = "── 正在运行的标签页 ──", IsEnabled = false };
@@ -1805,7 +2927,7 @@ public sealed partial class MainWindow : Window
             string title = string.IsNullOrEmpty(t.Nick) ? "未登录" : t.Nick;
             var item = new MenuFlyoutItem
             {
-                Text = $"{chip} · {title} (槽位 {t.Slot}){(t.Muted ? " [已静音]" : "")}",
+                Text = $"{t.DisplaySlot} · {chip} · {title}{(t.Muted ? " [已静音]" : "")}",
                 Icon = new FontIcon { Glyph = (t == _activeTab) ? "\uE73E" : "\uE7C3" }
             };
             item.Click += (_, _) =>
@@ -1825,22 +2947,21 @@ public sealed partial class MainWindow : Window
             foreach (var c in closed)
             {
                 string chip = EntriesManager.GetChipLabel(c.EntryId, c.Provider);
-                string title = string.IsNullOrEmpty(c.Nick) ? "未登录" : c.Nick;
+                string title = string.IsNullOrEmpty(c.Nick) ? (c.HasConfirmedIdentity == null ? "历史会话 · 待验证" : "需要重新登录") : c.Nick;
                 var item = new MenuFlyoutItem
                 {
-                    Text = $"恢复: {chip} · {title}",
+                    Text = c.DisplaySlot > 0 ? $"{c.DisplaySlot} · 恢复 {chip} · {title}" : $"恢复 {chip} · {title}",
                     Icon = new FontIcon { Glyph = "\uE777" }
                 };
                 item.Click += (_, _) =>
                 {
-                    _settings.ForgetClosedTab(c.Slot);
-                    CreateNewTab(c.EntryId, c.Provider);
+                    CreateNewTab(c.EntryId, c.Provider, c.Account, restoreSlot: c.Slot);
                 };
                 flyout.Items.Add(item);
             }
         }
 
-        flyout.ShowAt(BtnTabList);
+        ShowHeroDockFlyout(flyout, BtnTabList.Visibility == Visibility.Visible ? BtnTabList : BtnMore, searchable: true);
     }
 
     private void BtnMuteAll_Click(object sender, RoutedEventArgs e)
@@ -1850,23 +2971,65 @@ public sealed partial class MainWindow : Window
         ToolTipService.SetToolTip(BtnMuteAll, _allMuted ? "取消全局静音" : "开启全局静音");
         foreach (var t in _tabs)
         {
-            t.Muted = _allMuted;
-            if (t.WebView.CoreWebView2 != null)
-            {
-                t.WebView.CoreWebView2.IsMuted = _allMuted;
-            }
-            UpdateTabHeader(t);
+            SetTabMuted(t, _allMuted);
         }
     }
 
     private void BtnSettings_Click(object sender, RoutedEventArgs e)
     {
-        OpenSettingsAt("Channel");
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell) OpenSettingsWindow();
+        else OpenSettingsAt("Channel");
     }
 
     private void BtnMore_Click(object sender, RoutedEventArgs e)
     {
         var flyout = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
+        var commandTab = _activeTab;
+        bool design = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell;
+        if (ShellRoot.ActualWidth < 1050)
+        {
+            var back = new MenuFlyoutItem { Text = Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(BtnBack), IsEnabled = BtnBack.IsEnabled }; back.Click += (_, _) => BtnBack_Click(BtnBack, new RoutedEventArgs()); flyout.Items.Add(back);
+            var forward = new MenuFlyoutItem { Text = "前进", IsEnabled = BtnForward.IsEnabled }; forward.Click += (_, _) => BtnForward_Click(BtnForward, new RoutedEventArgs()); flyout.Items.Add(forward);
+            var tabs = new MenuFlyoutItem { Text = "所有标签页与最近关闭" }; tabs.Click += (_, _) => DispatcherQueue.TryEnqueue(() => BtnTabList_Click(BtnMore, new RoutedEventArgs())); flyout.Items.Add(tabs);
+            var mute = new MenuFlyoutItem { Text = "全局静音开关" }; mute.Click += (_, _) => BtnMuteAll_Click(BtnMuteAll, new RoutedEventArgs()); flyout.Items.Add(mute);
+            flyout.Items.Add(new MenuFlyoutSeparator());
+        }
+        if (ShellRoot.ActualWidth <= 480)
+        {
+            var addTab = new MenuFlyoutItem { Text = "新建标签 (Ctrl+T)" };
+            addTab.Click += (_, _) => CreateNewTab(_settings.Current.LastEntry, _settings.Current.PreferredProvider);
+            flyout.Items.Add(addTab);
+            var refresh = new MenuFlyoutItem { Text = "刷新当前标签 (Ctrl+R)" };
+            refresh.Click += (_, _) => BtnRefresh_Click(BtnRefresh, new());
+            flyout.Items.Add(refresh);
+        }
+        if (_activeTab?.Context.ExternalScriptsSuppressed == true)
+        {
+            var restore = new MenuFlyoutItem { Text = "恢复此标签的外部脚本并重试" };
+            restore.Click += async (_, _) => { if (commandTab is { Closed: false } tab) { tab.Context.SuppressExternalScripts(false); await RetryWithScriptsAsync(tab); } };
+            flyout.Items.Add(restore);
+        }
+        if (_popups.Presented is { } currentPage)
+        {
+            var closePage = new MenuFlyoutItem { Text = "关闭当前渠道网页并返回", Icon = new FontIcon { Glyph = "\uE711" } };
+            closePage.Click += (_, _) =>
+            {
+                if (ReferenceEquals(_popups.Presented, currentPage)) _popups.QueueClose(currentPage);
+            };
+            flyout.Items.Add(closePage);
+        }
+        var channelPages = _popups.AvailablePages.ToArray();
+        if (channelPages.Length > 0)
+        {
+            var pages = new MenuFlyoutSubItem { Text = "此标签的渠道网页" };
+            foreach (var popup in channelPages)
+            {
+                var page = new MenuFlyoutItem { Text = popup.View.CoreWebView2.DocumentTitle is { Length: > 0 } title ? title : "渠道网页" };
+                page.Click += (_, _) => _popups.Show(popup);
+                pages.Items.Add(page);
+            }
+            flyout.Items.Add(pages);
+        }
 
         var mAccounts = new MenuFlyoutItem { Text = "账号凭据箱 (Ctrl+Shift+M)", Icon = new FontIcon { Glyph = "\uE77B" } };
         mAccounts.Click += (_, _) => OpenSettingsAt("Accounts");
@@ -1883,14 +3046,17 @@ public sealed partial class MainWindow : Window
         var mAbout = new MenuFlyoutItem { Text = "关于 锦囊妙计", Icon = new FontIcon { Glyph = "\uE946" } };
         mAbout.Click += (_, _) => OpenSettingsAt("About");
 
-        flyout.Items.Add(mAccounts);
-        flyout.Items.Add(mSettings);
-        flyout.Items.Add(mPlugins);
-        flyout.Items.Add(new MenuFlyoutSeparator());
-        flyout.Items.Add(mUpdates);
-        flyout.Items.Add(mAbout);
+        if (design) AddSessionCommands(flyout, commandTab);
+        {
+            flyout.Items.Add(mAccounts);
+            flyout.Items.Add(mSettings);
+            flyout.Items.Add(mPlugins);
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(mUpdates);
+            flyout.Items.Add(mAbout);
+        }
 
-        flyout.ShowAt(BtnMore);
+        ShowHeroDockFlyout(flyout, BtnMore);
     }
 
     private void OpenSettingsAt(string section)
@@ -1899,31 +3065,19 @@ public sealed partial class MainWindow : Window
         _settingsWindow?.NavigateToSection(section);
     }
 
-    private void OpenSettingsWindow()
+    private void OpenSettingsWindow(bool prepareOnly = false) => GetSettingsWindow(prepareOnly);
+
+    private SettingsWindow GetSettingsWindow(bool prepareOnly, bool startup = false)
     {
         if (_settingsWindow == null)
         {
-            _settingsWindow = new SettingsWindow();
-            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
-
-            _settingsWindow.RequestSwitchActiveTabChannel += async (targetId, logout) =>
+            var settingsWindow = new SettingsWindow();
+            _settingsWindow = settingsWindow;
+            settingsWindow.RequestSwitchActiveTabChannel += OnRequestSwitchActiveTab;
+            settingsWindow.Closed += (_, _) =>
             {
-                if (_activeTab != null)
-                {
-                    _activeTab.EntryId = targetId;
-                    _activeTab.ProviderId = null;
-                    UpdateTabHeader(_activeTab);
-
-                    var entry = EntriesManager.GetEntryById(targetId);
-                    if (entry != null && _activeTab.WebView.CoreWebView2 != null)
-                    {
-                        if (logout)
-                        {
-                            try { await _activeTab.WebView.CoreWebView2.Profile.ClearBrowsingDataAsync(); } catch { /* ignored */ }
-                        }
-                        _activeTab.WebView.CoreWebView2.Navigate(entry.EntryUrl);
-                    }
-                }
+                settingsWindow.RequestSwitchActiveTabChannel -= OnRequestSwitchActiveTab;
+                if (ReferenceEquals(_settingsWindow, settingsWindow)) _settingsWindow = null;
             };
 
             _settingsWindow.RequestOpenAccountInNewTab += (entryId, account) =>
@@ -1932,7 +3086,10 @@ public sealed partial class MainWindow : Window
             };
         }
 
-        _settingsWindow.Activate();
+        _settingsWindow.SetRuntimePageContext(_activeTab == null ? null : PageId(_activeTab));
+        if (prepareOnly) _settingsWindow.PrepareHeroOpen(startup);
+        else _settingsWindow.ShowHeroSettings();
+        return _settingsWindow;
     }
 
     private void OnLoginBridgeReady(TabModel tab)
@@ -1986,10 +3143,13 @@ public sealed partial class MainWindow : Window
         tab.QrRenderVersion++;
         tab.LastQrError = null;
         OpenQrLoginModal(tab, providerId);
+        bool resume = tab.ResumeAuthorizationRequested;
+        tab.ResumeAuthorizationRequested = false;
         tab.WebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new
         {
             type = "jnd-login-start",
             provider = providerId,
+            resume,
             requestId
         }));
         StartQrRequestTimeout(tab, requestId, providerId);
@@ -1997,18 +3157,14 @@ public sealed partial class MainWindow : Window
 
     private void StartQrRequestTimeout(TabModel tab, int requestId, string providerId)
     {
-        _ = Task.Run(async () =>
+        DelayForTab(tab, TimeSpan.FromSeconds(40), () =>
         {
-            await Task.Delay(TimeSpan.FromSeconds(40));
-            DispatcherQueue.TryEnqueue(() =>
-            {
                 if (tab.LoginRequest == requestId && tab.LoginStartedFor == requestId &&
                     string.Equals(tab.LoginRequestProvider, providerId, StringComparison.OrdinalIgnoreCase) &&
                     (tab.LastQrState == null || !tab.LastQrState.Value.TryGetProperty("qr", out var qr) || string.IsNullOrEmpty(qr.GetString())))
                 {
                     ShowQrError(tab, "REQUEST_TIMEOUT");
                 }
-            });
         });
     }
 
@@ -2024,18 +3180,24 @@ public sealed partial class MainWindow : Window
             }));
         }
         catch { }
-        _ = Task.Run(async () =>
+        DelayForTab(tab, TimeSpan.FromSeconds(12), () =>
         {
-            await Task.Delay(TimeSpan.FromSeconds(12));
-            DispatcherQueue.TryEnqueue(() =>
-            {
                 if (tab.LoginHandshakeGeneration == generation &&
                     !tab.LoginBridgeReady && !string.IsNullOrEmpty(tab.PendingLoginProvider))
                 {
                     ShowQrError(tab, "BRIDGE_TIMEOUT");
                 }
-            });
         });
+    }
+
+    private async void DelayForTab(TabModel tab, TimeSpan delay, Action action)
+    {
+        try
+        {
+            await Task.Delay(delay, tab.Lifetime.Token);
+            if (!_closed && !tab.Closed) action();
+        }
+        catch (OperationCanceledException) { }
     }
 
     private void ShowQrError(TabModel tab, string code, string? detail = null)
@@ -2043,6 +3205,7 @@ public sealed partial class MainWindow : Window
         tab.QrRenderVersion++;
         tab.LastQrError = code;
         string reason = QrCopyHelper.ResolveReason(code, tab.ProviderId);
+        DiagnosticLog.RecordOperation(OperationSource.Client, "login.qr", OperationResult.Failure, $"扫码登录失败：{reason}", tab.DisplaySlot);
         if (!string.IsNullOrWhiteSpace(detail)) reason = $"{reason}: {detail}";
         if (_activeTab != tab) return;
         QrLoginOverlay.Visibility = Visibility.Visible;
@@ -2057,39 +3220,46 @@ public sealed partial class MainWindow : Window
 
     private void ShowWebSheetLoading(TabModel tab, string providerId)
     {
+        DiagnosticLog.RecordOperation(OperationSource.Client, "login.web", OperationResult.Accepted, "打开渠道官方授权页面", tab.DisplaySlot);
         _webSheetTab = tab;
         _webSheetProvider = providerId;
         TxtWebSheetTitle.Text = WebLoginOAuthHelper.GetTitle(providerId);
         ImgWebSheetBrand.Source = Helpers.BrandIconHelper.GetBrandIcon(providerId);
-        WebSheetContainer.Width = WebLoginOAuthHelper.GetWidth(providerId);
-        WebSheetContainer.Height = WebLoginOAuthHelper.GetHeight(providerId);
+        _webSheetPreferredWidth = WebLoginOAuthHelper.GetWidth(providerId);
+        _webSheetPreferredHeight = WebLoginOAuthHelper.GetHeight(providerId);
+        FitOverlayCards();
         WebSheetProgressBar.Visibility = Visibility.Visible;
         WebSheetLoadingPanel.Visibility = Visibility.Visible;
         TxtWebSheetLoadingMsg.Text = "正在获取官方安全授权链接...";
         BtnWebSheetRetry.Visibility = Visibility.Collapsed;
         WebSheetWebView.Visibility = Visibility.Collapsed;
         WebSheetOverlay.Visibility = Visibility.Visible;
+        _popups.RefreshPresentation();
+        BroadcastBattleBackground();
+        BtnCloseWebSheet.Focus(FocusState.Programmatic);
     }
 
     private void RequestWebUrlForTab(TabModel tab, string providerId)
     {
+        CloseWebSheet();
         ShowWebSheetLoading(tab, providerId);
         int reqId = ++tab.WebUrlSeq;
         tab.ActiveWebUrlRequestId = reqId;
         tab.ActiveWebUrlProvider = providerId;
         tab.WebUrlGeneration = tab.LoginHandshakeGeneration;
         tab.WebUrlPending = true;
+        _authorizationAttempt = new(tab.Slot, providerId, reqId, tab.Context.Capture());
         tab.WebView.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new
         {
             type = "jnd-login-web-url",
             provider = providerId,
             reqId = reqId
         }));
-        _ = Task.Delay(TimeSpan.FromSeconds(15)).ContinueWith(_ => DispatcherQueue.TryEnqueue(() =>
+        DelayForTab(tab, TimeSpan.FromSeconds(15), () =>
         {
             if (tab.WebUrlPending && _webSheetTab == tab && tab.ActiveWebUrlRequestId == reqId)
                 OnWebUrlResult(tab, providerId, reqId, null, "授权链接请求超时，请重试");
-        }), TaskScheduler.Default);
+        });
     }
 
     private void OnWebUrlResult(TabModel tab, string provider, int reqId, string? url, string? error)
@@ -2117,79 +3287,105 @@ public sealed partial class MainWindow : Window
         });
     }
 
+    private Task _webSheetRetirement = Task.CompletedTask;
+
+    private bool IsAuthorizationCurrent(TabModel tab, AuthorizationAttempt attempt) => !_closed &&
+        ReferenceEquals(_authorizationAttempt, attempt) && _webSheetTab == tab &&
+        attempt.Matches(tab.Slot, _webSheetProvider ?? "", tab.ActiveWebUrlRequestId, tab.Context) &&
+        tab.WebUrlGeneration == tab.LoginHandshakeGeneration;
+
     private async Task OpenWebSheetUrlAsync(TabModel tab, string provider, string url)
     {
-        int requestId = tab.ActiveWebUrlRequestId;
+        var attempt = _authorizationAttempt;
+        if (attempt == null) return;
+        await _webSheetRetirement;
+        await _webSheetOperations.WaitAsync();
+        var view = WebSheetWebView;
         try
         {
+            if (!IsAuthorizationCurrent(tab, attempt)) return;
             if (!_webSheetInitialized)
             {
-                if (tab.WebView.CoreWebView2?.Environment != null)
-                {
-                    await WebSheetWebView.EnsureCoreWebView2Async(tab.WebView.CoreWebView2.Environment);
-                }
-                else
-                {
-                    await WebSheetWebView.EnsureCoreWebView2Async();
-                }
-
-                WebSheetWebView.CoreWebView2.Settings.IsStatusBarEnabled = false;
-                WebSheetWebView.CoreWebView2.Settings.AreDevToolsEnabled = CoreApp.Current?.DebugMode == true;
-
-                WebSheetWebView.CoreWebView2.NavigationStarting += (s, e) =>
-                {
-                    if (string.IsNullOrEmpty(_webSheetProvider)) return;
-
-                    var callback = WebLoginOAuthHelper.CheckCallback(_webSheetProvider, e.Uri);
-                    if (callback != null)
-                    {
-                        e.Cancel = true;
-                        var callbackTab = _webSheetTab;
-                        string callbackProvider = _webSheetProvider;
-                        int callbackRequest = callbackTab?.ActiveWebUrlRequestId ?? 0;
-                        DispatcherQueue.TryEnqueue(() =>
-                        {
-                            if (callbackTab != null && _webSheetTab == callbackTab &&
-                                callbackTab.ActiveWebUrlRequestId == callbackRequest && _webSheetProvider == callbackProvider)
-                                FinishWebLogin(callbackTab, callbackProvider, callback);
-                        });
-                    }
-                    else if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var destination) ||
-                        (!NavigationPolicy.IsSafeHttpUri(destination) && e.Uri != "about:blank")) e.Cancel = true;
-                };
-
-                WebSheetWebView.CoreWebView2.NavigationCompleted += (s, e) =>
-                {
-                    WebSheetProgressBar.Visibility = Visibility.Collapsed;
-                    if (!e.IsSuccess && WebSheetOverlay.Visibility == Visibility.Visible)
-                    {
-                        TxtWebSheetLoadingMsg.Text = $"登录页面加载失败: {e.WebErrorStatus}";
-                        WebSheetLoadingPanel.Visibility = Visibility.Visible;
-                        BtnWebSheetRetry.Visibility = Visibility.Visible;
-                    }
-                };
-
+                await WebViewEnvironmentManager.Shared.InitializeLoginAsync(view, attempt);
+                if (!IsAuthorizationCurrent(tab, attempt) || view != WebSheetWebView) return;
+                var core = view.CoreWebView2;
+                _webSheetEnvironment = core.Environment;
+                AttachAuthorizationController(tab, attempt, core, _webSheetSubscriptions);
                 _webSheetInitialized = true;
             }
-
-            if (_webSheetTab != tab || tab.ActiveWebUrlRequestId != requestId || _webSheetProvider != provider ||
-                tab.WebUrlGeneration != tab.LoginHandshakeGeneration) return;
-            if (provider.Equals("vivo", StringComparison.OrdinalIgnoreCase))
-            {
-                StartVivoCookieWatcher(tab);
-            }
-
-            WebSheetWebView.Visibility = Visibility.Visible;
+            if (!IsAuthorizationCurrent(tab, attempt)) return;
+            if (provider.Equals("vivo", StringComparison.OrdinalIgnoreCase)) StartVivoCookieWatcher(tab);
+            view.Visibility = Visibility.Visible;
             WebSheetLoadingPanel.Visibility = Visibility.Collapsed;
             WebSheetProgressBar.Visibility = Visibility.Visible;
-            WebSheetWebView.CoreWebView2.Navigate(url);
+            view.CoreWebView2.Navigate(url);
         }
         catch (Exception ex)
         {
+            if (!IsAuthorizationCurrent(tab, attempt)) return;
             TxtWebSheetLoadingMsg.Text = $"加载登录页失败: {ex.Message}";
             WebSheetProgressBar.Visibility = Visibility.Collapsed;
             BtnWebSheetRetry.Visibility = Visibility.Visible;
         }
+        finally { _webSheetOperations.Release(); }
+    }
+
+    private void AttachAuthorizationController(TabModel tab, AuthorizationAttempt attempt, CoreWebView2 core, EventSubscriptions subscriptions)
+    {
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.AreDevToolsEnabled = CoreApp.Current?.DebugMode == true;
+        Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2NavigationStartingEventArgs> starting = (_, e) =>
+        {
+            if (!IsAuthorizationCurrent(tab, attempt)) { e.Cancel = true; return; }
+            var payload = WebLoginOAuthHelper.CheckCallback(attempt.Provider, e.Uri);
+            if (payload != null)
+            {
+                e.Cancel = true;
+                DispatcherQueue.TryEnqueue(() => { if (IsAuthorizationCurrent(tab, attempt)) FinishWebLogin(tab, attempt.Provider, payload); });
+            }
+            else if (!BrowserPopupManager.Allowed(e.Uri)) e.Cancel = true;
+        };
+        core.NavigationStarting += starting; subscriptions.Add(() => core.NavigationStarting -= starting);
+        Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2NavigationCompletedEventArgs> completed = (_, e) =>
+        {
+            if (!IsAuthorizationCurrent(tab, attempt)) return;
+            DiagnosticLog.Write("authorization-page", e.IsSuccess ? "渠道授权页面加载完成，请在页面中完成登录。" : $"渠道授权页面加载失败（{e.WebErrorStatus}），请检查网络后重试。", level: e.IsSuccess ? DiagnosticLevel.Success : DiagnosticLevel.Warning);
+            WebSheetProgressBar.Visibility = Visibility.Collapsed;
+            if (!e.IsSuccess)
+            {
+                TxtWebSheetLoadingMsg.Text = $"登录页面加载失败: {e.WebErrorStatus}";
+                WebSheetLoadingPanel.Visibility = Visibility.Visible;
+                BtnWebSheetRetry.Visibility = Visibility.Visible;
+            }
+        };
+        core.NavigationCompleted += completed; subscriptions.Add(() => core.NavigationCompleted -= completed);
+        Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2NewWindowRequestedEventArgs> popup = (_, e) =>
+            _popups.Request(e, attempt, core, child =>
+            {
+                AttachAuthorizationController(tab, attempt, child.View.CoreWebView2, child.Subscriptions);
+                return Task.CompletedTask;
+            }, attempt.Token);
+        core.NewWindowRequested += popup; subscriptions.Add(() => core.NewWindowRequested -= popup);
+        Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2ProcessFailedEventArgs> failed = (_, e) =>
+        {
+            var environment = core.Environment;
+            var kind = e.ProcessFailedKind;
+            DiagnosticLog.Write("authorization-failure", $"slot={tab.Slot}; request={attempt.Request}; kind={e.ProcessFailedKind}; runtime={environment.BrowserVersionString}");
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                if (!IsAuthorizationCurrent(tab, attempt)) return;
+                CloseWebSheet();
+                await _webSheetRetirement;
+                if (kind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                    await WebViewEnvironmentManager.Shared.RecoverAsync(environment);
+                if (!_closed) ShowStorageWarning("授权页面已失效，请重新发起网页登录；旧授权请求已取消。");
+            });
+        };
+        core.ProcessFailed += failed; subscriptions.Add(() => core.ProcessFailed -= failed);
+        Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2PermissionRequestedEventArgs> permission = (_, e) =>
+        { e.State = CoreWebView2PermissionState.Deny; e.Handled = true; };
+        core.PermissionRequested += permission; subscriptions.Add(() => core.PermissionRequested -= permission);
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic) Helpers.ReleaseStartupFixture.Attach(core);
     }
 
     private void BtnWebSheetRetry_Click(object sender, RoutedEventArgs e)
@@ -2204,10 +3400,14 @@ public sealed partial class MainWindow : Window
     private void StartVivoCookieWatcher(TabModel tab)
     {
         _vivoCookieTimer?.Stop();
+        var attempt = _authorizationAttempt;
+        var view = WebSheetWebView;
+        if (attempt == null) return;
+        bool reading = false;
         _vivoCookieTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
         _vivoCookieTimer.Tick += async (s, e) =>
         {
-            if (_webSheetTab != tab || WebSheetOverlay.Visibility != Visibility.Visible)
+            if (!IsAuthorizationCurrent(tab, attempt) || WebSheetOverlay.Visibility != Visibility.Visible)
             {
                 _vivoCookieTimer?.Stop();
                 return;
@@ -2215,10 +3415,12 @@ public sealed partial class MainWindow : Window
 
             try
             {
-                if (WebSheetWebView.CoreWebView2 != null)
+                if (reading) return;
+                reading = true;
+                if (view.CoreWebView2 != null)
                 {
-                    var cookies = await WebSheetWebView.CoreWebView2.CookieManager.GetCookiesAsync("https://joint.vivo.com.cn");
-                    if (_webSheetTab != tab || _webSheetProvider != "vivo" || WebSheetOverlay.Visibility != Visibility.Visible) return;
+                    var cookies = await view.CoreWebView2.CookieManager.GetCookiesAsync("https://joint.vivo.com.cn");
+                    if (!IsAuthorizationCurrent(tab, attempt) || _webSheetProvider != "vivo" || WebSheetOverlay.Visibility != Visibility.Visible) return;
                     string subOpenId = "";
                     string openToken = "";
                     foreach (var c in cookies)
@@ -2238,19 +3440,21 @@ public sealed partial class MainWindow : Window
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { DiagnosticLog.Write("authorization-cookie", ex.GetType().Name); }
+            finally { reading = false; }
         };
         _vivoCookieTimer.Start();
     }
 
     private void FinishWebLogin(TabModel tab, string provider, WebCallbackPayload payload)
     {
-        if (_webSheetTab != tab || _webSheetProvider != provider || !tab.LoginBridgeReady ||
+        if (_authorizationAttempt is not { } attempt || !IsAuthorizationCurrent(tab, attempt) || _webSheetProvider != provider || !tab.LoginBridgeReady ||
             tab.WebUrlGeneration != tab.LoginHandshakeGeneration || !IsLoginBridgeUrl(tab.WebView.CoreWebView2?.Source)) return;
         CloseWebSheet();
 
         if (tab.WebView.CoreWebView2 != null)
         {
+            DiagnosticLog.RecordOperation(OperationSource.Client, "login.web-result", OperationResult.Success, "已收到渠道授权结果，等待游戏确认", tab.DisplaySlot);
             int reqId = ++tab.LoginRequest;
             tab.LoginStartedFor = reqId;
             tab.LoginRequestProvider = provider;
@@ -2266,20 +3470,37 @@ public sealed partial class MainWindow : Window
 
     private void CloseWebSheet()
     {
+        var attempt = _authorizationAttempt;
+        var oldView = WebSheetWebView;
+        var subscriptions = _webSheetSubscriptions;
+        attempt?.Dispose();
+        _authorizationAttempt = null;
+        _webSheetEnvironment = null;
+        _webSheetInitialized = false;
         if (_webSheetTab != null) _webSheetTab.ActiveWebUrlRequestId = 0;
-        _vivoCookieTimer?.Stop();
+        _vivoCookieTimer?.Stop(); _vivoCookieTimer = null;
         WebSheetOverlay.Visibility = Visibility.Collapsed;
-        _webSheetTab = null;
-        _webSheetProvider = null;
-
-        if (_webSheetInitialized && WebSheetWebView.CoreWebView2 != null)
+        _popups.RefreshPresentation();
+        BroadcastBattleBackground();
+        _webSheetTab = null; _webSheetProvider = null;
+        _webSheetSubscriptions = new();
+        WebSheetWebView = new WebView2();
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _webSheetRetirement = Task.WhenAll(_webSheetRetirement, completion.Task);
+        if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
         {
+            await _webSheetOperations.WaitAsync();
             try
             {
-                WebSheetWebView.CoreWebView2.Navigate("about:blank");
+                if (attempt != null) await _popups.CloseOwnedAsync(attempt);
+                subscriptions.Dispose();
+                oldView.Close();
+                WebSheetHost.Children.Remove(oldView);
+                if (!_closed && !WebSheetHost.Children.Contains(WebSheetWebView)) WebSheetHost.Children.Add(WebSheetWebView);
             }
-            catch { }
-        }
+            catch (Exception ex) { DiagnosticLog.Write("authorization-close", ex.GetType().Name); }
+            finally { _webSheetOperations.Release(); completion.TrySetResult(); }
+        })) completion.TrySetResult();
     }
 
     private void BtnCloseWebSheet_Click(object sender, RoutedEventArgs e)
@@ -2289,7 +3510,7 @@ public sealed partial class MainWindow : Window
 
     private void WebSheetOverlay_PointerPressed(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (e.OriginalSource == WebSheetOverlay)
+        if (ReferenceEquals(e.OriginalSource, WebSheetOverlay))
         {
             CloseWebSheet();
             e.Handled = true;

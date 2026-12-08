@@ -58,10 +58,13 @@ public static class PayloadArchiveHelper
 
     public static Dictionary<string, string> DecryptAndLoadPayload(string payloadDatPath)
     {
-        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (!File.Exists(payloadDatPath)) return result;
+        if (!File.Exists(payloadDatPath)) return new(StringComparer.OrdinalIgnoreCase);
+        return DecryptAndLoadPayload(File.ReadAllBytes(payloadDatPath));
+    }
 
-        byte[] encrypted = File.ReadAllBytes(payloadDatPath);
+    public static Dictionary<string, string> DecryptAndLoadPayload(byte[] encrypted)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         byte[] key = EncryptionHelper.DeriveKey(PayloadSecret);
         byte[] plainBytes = EncryptionHelper.Decrypt(encrypted, key);
 
@@ -71,10 +74,12 @@ public static class PayloadArchiveHelper
             using var br = new BinaryReader(ms, Encoding.UTF8);
 
             int count = br.ReadInt32();
+            if (count is < 1 or > 64) throw new InvalidDataException("资源条目数无效。");
             for (int i = 0; i < count; i++)
             {
                 string fileName = br.ReadString();
                 int len = br.ReadInt32();
+                if (len < 0 || len > ms.Length - ms.Position) throw new InvalidDataException("资源条目长度无效。");
                 byte[] content = br.ReadBytes(len);
                 string text = Encoding.UTF8.GetString(content);
                 result[fileName] = text;

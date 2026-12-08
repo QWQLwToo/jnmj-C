@@ -1,0 +1,200 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Jinnangdai.Common.Diagnostics;
+using Jinnangdai.Common.Runtime;
+using Jinnangdai.Shell.Helpers;
+
+namespace Jinnangdai.Shell.Views;
+
+public sealed partial class MainWindow
+{
+    internal static string RuntimeStatusSummary()
+    {
+        var tabs = LiveWindows.Where(w => !w._closed).SelectMany(w => w._tabs).Where(t => !t.Closed).ToArray();
+        if (tabs.Length == 0) return "当前没有游戏页面";
+        int loading = tabs.Count(t => !t.Loaded && t.FailureMessage == null);
+        int failures = tabs.Count(t => t.FailureMessage != null);
+        int pending = tabs.Sum(t => t.GmRequests.PendingRequestCount + t.CustomRequests.Values.Sum(h => h.PendingRequestCount));
+        return $"{tabs.Length} 个卡槽 · {loading} 个加载中 · {failures} 个页面异常 · {pending} 个通信请求处理中";
+    }
+
+    internal async Task RunDiagnosticScenarioAsync()
+    {
+        if (!ClientLaunchContext.Current.Diagnostic) throw new InvalidOperationException("仅隔离诊断允许执行。");
+        if (_heroTabs?.FirstPaint.IsCompletedSuccessfully != true || _settingsWindow?.StartupSurfacesPainted != true)
+            throw new IOException("主窗口显示前，标题栏、设置和终端应已完成首帧。");
+        DiagnosticLog.Write("startup-stage", "all-surfaces-painted");
+        await _startupRestore.WaitAsync(TimeSpan.FromSeconds(30));
+        int restoredTabs = _tabs.Count(t => t.RestoreRequested);
+        int Number(string key, int fallback) => int.TryParse(Environment.GetEnvironmentVariable(key), out int value) ? value : fallback;
+        async Task ReadyAsync()
+        {
+            var wait = Stopwatch.StartNew();
+            while (_tabs.Count == 0 || _tabs.Any(t => !t.Loaded))
+            {
+                if (_closed || _tabs.Any(t => t.FailureMessage != null) || wait.Elapsed.TotalSeconds > 30) throw new IOException("隔离启动页面未就绪。");
+                await Task.Delay(100);
+            }
+        }
+        await ReadyAsync();
+        int count = Math.Clamp(Number("JND_TABS", 1), 1, 8);
+        for (int i = _tabs.Count; i < count; i++) await CreateNewTabAsync("guanfu");
+        await ReadyAsync();
+        int frameCycles = Math.Clamp(Number("JND_FRAME_CYCLES", 0), 0, 1000);
+        int windowCycles = Math.Clamp(Number("JND_WINDOW_CYCLES", 0), 0, 200);
+        if (frameCycles > 0 || windowCycles > 0)
+            await ExerciseFrameAndWindowLifecycleAsync(frameCycles, windowCycles, ReadyAsync);
+        var pulses = new Dictionary<int, int>();
+        int cycles = Math.Clamp(Number("JND_POPUP_CYCLES", 0), 0, 1000);
+        if (cycles > 0)
+        {
+            var tab = _tabs[0];
+            MainTabView.SelectedItem = tab.TabItem;
+            async Task UntilAsync(Func<bool> condition)
+            {
+                var wait = Stopwatch.StartNew();
+                while (!condition())
+                {
+                    if (_closed || wait.Elapsed.TotalSeconds > 15) throw new IOException("主窗口内渠道网页未达到预期状态。");
+                    await Task.Delay(50);
+                }
+            }
+            await tab.WebView.CoreWebView2.ExecuteScriptAsync("window.fixturePopup=window.open('','diagnostic-blank');");
+            await UntilAsync(() => _popupTabs.Keys.Any(p => p.Ready.Task.IsCompletedSuccessfully && p.Ready.Task.Result));
+            if (_popups.Presented != null) throw new IOException("空白辅助页遮挡了游戏。");
+            await tab.WebView.CoreWebView2.ExecuteScriptAsync("fixturePopup.document.write('<html><body><form><input placeholder=authorization></form></body></html>');fixturePopup.document.close();");
+            await UntilAsync(() => _popups.Presented != null);
+            var page = _popups.Presented!;
+            if (!ReferenceEquals(page.PresentationOwner, tab) ||
+                page.View.CoreWebView2.Profile.ProfileName != tab.WebView.CoreWebView2.Profile.ProfileName ||
+                await page.View.CoreWebView2.ExecuteScriptAsync("!!opener") != "true") throw new IOException("渠道子页面的归属、Profile 或 opener 丢失。");
+            if (_tabs.Count > 1)
+            {
+                MainTabView.SelectedItem = _tabs[1].TabItem;
+                if (_popups.Presented != null) throw new IOException("渠道子页面泄漏至另一个账号标签。");
+                MainTabView.SelectedItem = tab.TabItem;
+                if (!ReferenceEquals(_popups.Presented, page)) throw new IOException("切回账号后渠道子页面未恢复。");
+            }
+            page.Surface.CloseRequested?.Invoke();
+            await UntilAsync(() => _popups.Count == 0);
+            if (InlineBrowserHost.Children.Count != 0 || await tab.WebView.CoreWebView2.ExecuteScriptAsync("fixturePopup.closed") != "true")
+                throw new IOException("返回后渠道子页面未完全释放。");
+            DiagnosticLog.Write("diagnostic-inline-popup", "blankHidden=true; contentVisible=true; profile=true; opener=true; returnClosed=true; tabs=" + _tabs.Count);
+            foreach (var entry in Core.Entries.EntriesManager.Entries)
+            {
+                await RunViewOperationAsync(tab, () => SwitchTabEntryCoreAsync(tab, entry.Id));
+                if (_popups.Count != 0 || InlineBrowserHost.Children.Count != 0) throw new IOException("换服后仍保留旧渠道子页面。");
+                await ReadyAsync();
+                await tab.WebView.CoreWebView2.ExecuteScriptAsync("window.fixturePopup=window.open('https://web.sanguosha.com/auth','diagnostic-channel');");
+                await UntilAsync(() => _popups.Presented != null);
+                if (!ReferenceEquals(_popups.Presented!.PresentationOwner, tab)) throw new IOException("渠道网页归属错误。");
+                SetTabMuted(tab, true);
+                if (!_popups.Presented.View.CoreWebView2.IsMuted) throw new IOException("渠道子页面没有跟随账号静音。");
+                SetTabMuted(tab, false);
+                DiagnosticLog.Write("diagnostic-channel-popup", "entry=" + entry.Id + "; inline=true; muted=true");
+            }
+            await RunViewOperationAsync(tab, () => SwitchTabEntryCoreAsync(tab, "guanfu"));
+            await ReadyAsync();
+        }
+        for (int i = 0; i < cycles; i++)
+        {
+            var tab = _tabs[0];
+            await tab.WebView.CoreWebView2.ExecuteScriptAsync("window.fixturePopup=window.open('https://web.sanguosha.com/auth','diagnostic-auth');");
+            var deadline = Stopwatch.StartNew();
+            while (_popups.Count == 0 && deadline.Elapsed.TotalSeconds < 10) await Task.Delay(50);
+            if (_popups.Count != 1) throw new IOException("授权弹窗未创建。");
+            if (i % 10 == 9)
+            {
+                // Navigate the parent while its child page still exists.
+                await CloseTabPagesAsync(tab);
+                await RunViewOperationAsync(tab, () => { tab.Loaded = false; tab.WebView.CoreWebView2.Reload(); return Task.CompletedTask; });
+                await ReadyAsync();
+            }
+            else await tab.WebView.CoreWebView2.ExecuteScriptAsync("fixturePopup.close();");
+            while (_popups.Count > 0 && deadline.Elapsed.TotalSeconds < 15) await Task.Delay(50);
+            if (_popups.Count != 0) throw new IOException("授权弹窗未释放。");
+            DiagnosticLog.Write("diagnostic-popup", $"cycle={i + 1}; closed=true");
+        }
+        int seconds = Math.Clamp(Number("JND_SECONDS", 8), 1, 7200);
+        int reopenCount = 0;
+        var watch = Stopwatch.StartNew();
+        int samples = 0;
+        while (watch.Elapsed.TotalSeconds < seconds)
+        {
+            await Task.Delay(1000);
+            samples++;
+            if (_processFailures > 0) throw new IOException("出现非预期浏览器进程故障。");
+            MainTabView.SelectedItem = _tabs[samples / 10 % _tabs.Count].TabItem;
+            if (samples % 5 != 0) continue;
+            foreach (var tab in _tabs)
+            {
+                int pulse = int.Parse(await tab.WebView.CoreWebView2.ExecuteScriptAsync("window.fixturePulses"));
+                if (pulse <= pulses.GetValueOrDefault(tab.Slot)) throw new IOException("后台心跳停止。");
+                pulses[tab.Slot] = pulse;
+            }
+            SamplePerformance(null, EventArgs.Empty);
+            DiagnosticLog.Write("diagnostic-heartbeat", JsonSerializer.Serialize(pulses));
+            if (samples % 30 == 0 && count > 1 && Environment.GetEnvironmentVariable("JND_REOPEN") == "1")
+            {
+                var retiring = _tabs[^1]; int slot = retiring.Slot;
+                CloseTab(retiring, createReplacement: false);
+                await retiring.CloseCompletion.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                await CreateNewTabAsync("guanfu", restoreSlot: slot);
+                await ReadyAsync(); pulses.Remove(slot); reopenCount++;
+                DiagnosticLog.Write("diagnostic-reopen", $"cycle={reopenCount}; slot={slot}; tabs={_tabs.Count}");
+            }
+        }
+        File.WriteAllText(Path.Combine(ClientLaunchContext.Current.DataRoot, "diagnostic-result.json"), JsonSerializer.Serialize(new
+        {
+            passed = true, pid = Environment.ProcessId, ClientLaunchContext.Current.SessionId, count, restoredTabs,
+            displaySlots = _tabs.Select(tab => tab.DisplaySlot).ToArray(), cycles, frameCycles, windowCycles, seconds,
+            startupMs = _startupMilliseconds, _processFailures, _recoveries, reopenCount,
+            runtime = _tabs[0].BrowserEnvironment?.BrowserVersionString, gpu = Core.CoreApp.Current?.HardwareAccelerationEnabled
+        }));
+    }
+
+    private async Task ExerciseFrameAndWindowLifecycleAsync(int frameCycles, int windowCycles, Func<Task> ready)
+    {
+        var tab = _tabs[0];
+        MainTabView.SelectedItem = tab.TabItem;
+        async Task UntilAsync(Func<bool> condition)
+        {
+            var clock = Stopwatch.StartNew();
+            while (!condition()) { if (_closed || clock.Elapsed.TotalSeconds > 15) throw new IOException("iframe 生命周期测试超时。"); await Task.Delay(25); }
+        }
+        for (int cycle = 0; cycle < frameCycles; cycle++)
+        {
+            var core = tab.WebView.CoreWebView2;
+            await core.ExecuteScriptAsync("window.testFrame=document.createElement('iframe');testFrame.src='https://web.sanguosha.com/x/pc/frame.html';document.body.appendChild(testFrame);");
+            await UntilAsync(() => tab.FrameUrls.Values.Count(u => u.Contains("frame.html", StringComparison.Ordinal)) >= 2);
+            await core.ExecuteScriptAsync("window.testNested=document.createElement('iframe');testNested.src='https://web.sanguosha.com/x/pc/frame.html';testFrame.contentDocument.body.appendChild(testNested);");
+            await UntilAsync(() => tab.FrameUrls.Values.Count(u => u.Contains("frame.html", StringComparison.Ordinal)) >= 3);
+            if (cycle % 3 == 0)
+            {
+                await core.ExecuteScriptAsync("testFrame.src='https://web.sanguosha.com/x/pc/frame.html?replace=1';");
+                await UntilAsync(() => tab.Frames.Count <= 2);
+            }
+            await core.ExecuteScriptAsync("testFrame.remove();testFrame=null;testNested=null;");
+            await UntilAsync(() => tab.Frames.Count <= 1);
+            if (cycle % 10 == 9)
+            {
+                await RunViewOperationAsync(tab, () => { tab.Loaded = false; core.Reload(); return Task.CompletedTask; });
+                await ready();
+            }
+            DiagnosticLog.Write("diagnostic-frame-cycle", $"cycle={cycle + 1}; remaining={tab.Frames.Count}");
+        }
+        var presenter = AppWindow.Presenter as Microsoft.UI.Windowing.OverlappedPresenter;
+        for (int cycle = 0; cycle < windowCycles; cycle++)
+        {
+            presenter?.Maximize(); await Task.Delay(120);
+            presenter?.Restore(); await Task.Delay(120);
+            presenter?.Minimize(); await Task.Delay(120);
+            presenter?.Restore(); await Task.Delay(120);
+            ToggleFullScreen(); await Task.Delay(120); ToggleFullScreen(); await Task.Delay(120);
+            for (int i = 0; i < _tabs.Count; i++) { MainTabView.SelectedItem = _tabs[i].TabItem; await Task.Delay(20); }
+            if (_processFailures != 0) throw new IOException("窗口状态切换出现浏览器进程故障。");
+            DiagnosticLog.Write("diagnostic-window-cycle", $"cycle={cycle + 1}; tabs={_tabs.Count}");
+        }
+        AppWindow.Move(new(-20000, -20000));
+    }
+}

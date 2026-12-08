@@ -19,11 +19,13 @@ public class UpstreamSyncAndEnhancementTests
         Assert.NotNull(root);
         string build = File.ReadAllText(Path.Combine(root!, "build-csharp.ps1"));
         string installer = File.ReadAllText(Path.Combine(root!, "installer", "setup.iss"));
-        Assert.Contains("Verifying portable archive contains no engineering files", build);
-        Assert.Contains("AGENTS.md", build);
-        Assert.Contains("*.slnx", installer);
-        Assert.Contains("src\\*", installer);
-        Assert.Contains("*.ps1", installer);
+        Assert.Contains("--write-manifest", build);
+        Assert.Contains("--validate-release", build);
+        Assert.Contains("-t:Publish", build);
+        Assert.Contains("#define MyAppBuildDir \"obj\"", installer);
+        Assert.Contains("#include MyAppBuildDir + \"\\release-files.iss\"", installer);
+        Assert.DoesNotContain("dist-win-x64\\*", installer);
+
     }
 
     [Fact]

@@ -1,0 +1,69 @@
+<!doctype html><meta charset="utf-8"><body>
+<script src="/engine-laya.core.min.js"></script><script src="/engine-laya.ui.min.js"></script>
+<script src="/engine-game-images.js"></script>
+<script>
+onerror=(message,source,line,column,error)=>chrome.webview.postMessage({ok:false,message,stack:error?.stack});
+onunhandledrejection=e=>chrome.webview.postMessage({ok:false,message:String(e.reason),stack:e.reason?.stack});
+Laya.init(960,540,Laya.WebGL);
+const states=[],responses=[];
+chrome.webview.addEventListener('message',e=>{if(e.data.type==='jnd-background-config')states.push(e.data);else responses.push(e.data);});
+const noop=()=>{},teams={}, shared={disposed:false,candidates:[],officialItems:[],selectorLifecycle:{generation:1}};
+const official=new Laya.Sprite();official.name='battlebg';official.skin='res/assets/runtime/battleBg/default.png';official.size(960,540);Laya.stage.addChild(official);
+const dependencies={positiveInteger:x=>Math.max(0,Number(x)||0),finite:(x,f=0)=>Number.isFinite(Number(x))?Number(x):f,
+    clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),read:(x,k,f)=>x?.[k]??f,childList:x=>x?._children||[],
+    nodeAlive:x=>!!x&&!x.destroyed&&!x._destroyed,nodeDescendsFrom:(x,p)=>{while(x){if(x===p)return true;x=x.parent;}return false;}};
+const architecture={contract:{MODULE_REVISION:'20260915-maxbig-static-v29',CUSTOM_ITEM_MARK:'__jndSkinBattleBackground',CUSTOM_LAYER_NAME:'skin-background-layer',STAGE_SCAN_LIMIT:12000,GUIDE_VIEW_CLASS_NAMES:new Set()},
+    stateFor:()=>shared,dependencies:()=>new Proxy(dependencies,{get:(x,k)=>x[k]||noop}),provide:(n,v)=>teams[n]=v,team:n=>teams[n]};
+window.a0AUDittraiL=()=>'';
+window.__JND={__skinBattleBackgroundArchitecture:architecture,getGameViewSession:()=>({sceneLease:1,status:'ready'}),getGameViewScene:()=>official,
+    skinBattleBackground:{revision:architecture.contract.MODULE_REVISION,getActivitySnapshot:()=>({}),restore:noop},plugins:{get:()=>({installed:true})}};
+window.__JND_REPORT_TOKEN='a'.repeat(32);window.__JND_HOST_BACKGROUND={architecture,state:shared};
+teams.preferences={accountOwnerKey:()=> 'isolated-smoke'};teams.scheduler={stopAutoSwitch:noop};
+teams.sceneRenderer={cancelBackgroundPreload:noop};teams.selectorView={applyProjection:noop,refreshVisibleChoiceState:noop,releaseThumbnailCrop:noop};
+window.ClientConfiger={GetInstance:()=>({IsDebug:false})};window.TextureAtlasManager={Instance:null};
+window.SgsText=class{};window.SgsFlatContainer=class{};
+RES.resConfig={};RES.resLoader=new ResourceLoader(RES.resConfig);RES.referenceDic={};RES.referenceCount=0;RES.waitClearResDic={};
+// Do not schedule game-owned cache housekeeping in this isolated fixture.
+RES.ClearResByUrl=noop;
+</script>
+<script src="/engine-scene.js"></script><script src="/background.js"></script>
+<script>
+(async()=>{try{
+    const wait=async(predicate,label)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,100));}throw Error(label+' timeout');};
+    chrome.webview.postMessage({type:'fixture-config'});
+    await wait(()=>window.__JND_HOST_BACKGROUND.orderItems?.([{ID:0}]).length===2,'config');
+    const item=__JND_HOST_BACKGROUND.orderItems([{ID:0}])[1];
+    const renderer={image:new SgsFlatImage(),nameTxt:{},dynamicsTag:{},useTag:{},selectframe:{}};
+    __JND_HOST_BACKGROUND.renderItem(renderer,item);
+    await wait(()=>renderer.image.texture?.width>0,'flat image');
+    await wait(()=>Laya.stage._children.some(x=>x.name==='jnd-host-battle-background'),'background layer');
+    const root=Laya.stage._children.find(x=>x.name==='jnd-host-battle-background');
+    if(official.visible)throw Error('official image must be leased');
+    chrome.webview.postMessage({type:'fixture-capture',label:'image'});
+    await wait(()=>responses.some(x=>x.type==='fixture-captured'&&x.label==='image'),'image pixels');
+    const first=responses.find(x=>x.label==='image');if(first.g<180||first.g-first.r<80||first.g-first.b<80)throw Error('image not painted');
+    // The real engine has no Laya.Video. Generate a small temporary WebM with
+    // MediaRecorder; no user media, server, microphone, or camera is involved.
+    if(typeof Laya.Video!=='undefined')throw Error('expected game build without Laya.Video');
+    const canvas=document.createElement('canvas');canvas.width=64;canvas.height=36;
+    const ctx=canvas.getContext('2d'),stream=canvas.captureStream(15),chunks=[];
+    const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
+    const finished=new Promise(resolve=>{recorder.ondataavailable=e=>chunks.push(e.data);recorder.onstop=resolve;});
+    recorder.start();
+    for(let i=0;i<15;i++){ctx.fillStyle=i%2?'#fa1010':'#1010fa';ctx.fillRect(0,0,64,36);await new Promise(r=>setTimeout(r,70));}
+    recorder.stop();await finished;stream.getTracks().forEach(t=>t.stop());
+    const blob=new Blob(chunks,{type:'video/webm'}),bytes=new Uint8Array(await blob.arrayBuffer());
+    chrome.webview.postMessage({type:'fixture-video',base64:btoa(String.fromCharCode(...bytes))});
+    await wait(()=>states.length===2,'video config');
+    const videoItem=__JND_HOST_BACKGROUND.orderItems([{ID:0}])[1];__JND_HOST_BACKGROUND.renderItem(renderer,videoItem);
+    await wait(()=>{const current=Laya.stage._children.find(x=>x.name==='jnd-host-battle-background');return current&&current!==root&&current._children.length===2&&!current._children[0].visible;},'video playing');
+    await new Promise(r=>setTimeout(r,300));
+    chrome.webview.postMessage({type:'fixture-capture',label:'video'});
+    await wait(()=>responses.some(x=>x.type==='fixture-captured'&&x.label==='video'),'video pixels');
+    const last=responses.find(x=>x.label==='video');if(last.g>80||Math.max(last.r,last.b)<150)throw Error('video not painted');
+    chrome.webview.postMessage({ok:true,flatTexture:!!renderer.image.texture,layer:true,officialHidden:!official.visible,
+        layerSize:[root.width,root.height],documentHidden:document.hidden,probe:teams.scene.probeBattleBackground().code,
+        videoElementCount:document.querySelectorAll('video').length,videoWithoutLayaVideo:true,pixels:{image:first,video:last}});
+    __JND_BATTLE_BACKGROUND.dispose();renderer.image.clear();
+}catch(e){chrome.webview.postMessage({ok:false,message:e.message,stack:e.stack,hidden:document.hidden});}})();
+</script>

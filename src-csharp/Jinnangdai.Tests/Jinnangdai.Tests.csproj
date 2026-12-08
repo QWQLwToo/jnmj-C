@@ -7,9 +7,24 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Jinnangdai.Assets/Jinnangdai.Assets.csproj" />
+    <ProjectReference Include="../Jinnangdai.Resources/Jinnangdai.Resources.csproj" />
     <ProjectReference Include="..\Jinnangdai.Common\Jinnangdai.Common.csproj" />
     <ProjectReference Include="..\Jinnangdai.Core\Jinnangdai.Core.csproj" />
     <ProjectReference Include="..\Jinnangdai.Launcher\Jinnangdai.Launcher.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Fixtures\battle-background.cjs" />
+    <EmbeddedResource Include="Fixtures\lobby-background.cjs" />
+    <EmbeddedResource Include="Fixtures\background-runtime.cjs" />
+    <EmbeddedResource Include="Fixtures\unified-login.cjs" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml" LogicalName="ThemeContracts.App.xaml" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\Views\Settings*.cs" LogicalName="ThemeContracts.%(Filename)%(Extension)" />
+    <Compile Include="..\Jinnangdai.Shell\Updater\OverwriteUpdater.cs" Link="Updater\OverwriteUpdater.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\EventSubscriptions.cs" Link="Lifecycle\EventSubscriptions.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\BackgroundMediaProbe.cs" Link="Media\BackgroundMediaProbe.cs" />
+    <Compile Include="..\Jinnangdai.SetupHost\SetupOperations.cs" Link="Installation\SetupOperations.cs" />
   </ItemGroup>
 
   <ItemGroup>

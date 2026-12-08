@@ -2,39 +2,6 @@
     x:Class="Jinnangdai.Shell.Views.SettingsWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="设置 · 锦囊妙计">
-
-    <Grid Background="#F8F9FA">
-        <NavigationView x:Name="NavView"
-                        IsBackButtonVisible="Collapsed"
-                        IsSettingsVisible="False"
-                        PaneDisplayMode="Auto"
-                        CompactModeThresholdWidth="640"
-                        ExpandedModeThresholdWidth="1100"
-                        OpenPaneLength="200"
-                        SelectionChanged="NavView_SelectionChanged">
-            <NavigationView.MenuItems>
-                <NavigationViewItem Content="渠道服与新标签" Tag="Channel" Icon="World" />
-                <NavigationViewItem Content="启动与标签页" Tag="General" Icon="Setting" />
-                <NavigationViewItem Content="账号管理" Tag="Accounts" Icon="People" />
-                <NavigationViewItem Content="脚本与插件" Tag="Plugins" Icon="Library" />
-                <NavigationViewItem Content="软件与覆盖更新" Tag="Updates" Icon="Download" />
-                <NavigationViewItem Content="权限与安全" Tag="Permissions" Icon="Permissions" />
-                <NavigationViewItem Content="实验性功能" Tag="Experimental">
-                    <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xF196;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="关于" Tag="About" Icon="Help" />
-            </NavigationView.MenuItems>
-
-            <ScrollViewer Padding="24,24,24,24" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
-                <StackPanel x:Name="ContentPanel" Spacing="24" MaxWidth="900" HorizontalAlignment="Stretch">
-                    <!-- 动态呈现各设置分段 -->
-                </StackPanel>
-            </ScrollViewer>
-        </NavigationView>
-    </Grid>
+    <Grid x:Name="SettingsRoot" Background="{ThemeResource HeroBackground}" />
 </Window>

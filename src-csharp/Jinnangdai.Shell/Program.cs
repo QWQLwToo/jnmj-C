@@ -1,4 +1,6 @@
 using System;
+using Jinnangdai.Common.Diagnostics;
+using Jinnangdai.Common.Runtime;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -12,6 +14,7 @@ namespace Jinnangdai.Shell;
 
 public static class Program
 {
+    internal static ClientRunState? RunState { get; private set; }
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
 
@@ -35,11 +38,85 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => DiagnosticLog.Write("fatal", e.ExceptionObject.ToString() ?? "unknown", fatal: true);
+        try
+        {
+            ClientLaunchContext.Configure(args);
+            DiagnosticLog.CaptureConsole();
+            Run(args);
+            if (Environment.ExitCode == 0) RunState?.Complete();
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write("startup-native", ex.ToString(), fatal: true);
+            if (!ClientLaunchContext.Current.Diagnostic)
+                MessageBox(IntPtr.Zero, "客户端无法启动，请修复安装并检查 .NET 8、WebView2 和 Windows 运行组件。\n" + ex.GetBaseException().Message,
+                    "锦囊妙计 - 运行环境错误", 0x10);
+            Environment.ExitCode = 1;
+        }
+        finally { Console.Out.Flush(); Console.Error.Flush(); }
+    }
+
+    private static void Run(string[] args)
+    {
+#if DEBUG
+        if (args.Contains("--settings-smoke") || args.Contains("--native-browser-smoke") || args.Contains("--hero-settings-smoke"))
+        {
+            AppDomain.CurrentDomain.FirstChanceException += (_, e) =>
+            {
+                if (e.Exception is InvalidCastException or FileNotFoundException) DiagnosticLog.Write("ui-first-chance", e.Exception + "\n" + Environment.StackTrace);
+            };
+            WinRT.ComWrappersSupport.InitializeComWrappers();
+            Application.Start(parameters =>
+            {
+                var dispatcher = DispatcherQueue.GetForCurrentThread();
+                System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(dispatcher));
+                _ = new App(null!);
+            });
+            return;
+        }
+#endif
+        if (args.Contains("--migrate-install-assets"))
+        {
+            try
+            {
+                int oldUiIndex = Array.IndexOf(args, "--legacy-ui-manifest");
+                if (oldUiIndex >= 0 && oldUiIndex + 1 < args.Length)
+                    Jinnangdai.Common.Installation.InstallerMaintenance.RetireLegacyUiAssets(AppContext.BaseDirectory, args[oldUiIndex + 1],
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "jinnangdai-micro", "retired-assets"));
+                Jinnangdai.Common.Installation.ReleasePackage.PreflightTarget(AppContext.BaseDirectory);
+                Jinnangdai.Common.Installation.ReleasePackage.RetireLegacyAssets(AppContext.BaseDirectory);
+            }
+            catch (Exception ex) { DiagnosticLog.Write("retire-assets", ex.ToString()); Environment.ExitCode = 1; }
+            return;
+        }
+#if !DEBUG
+        // Native resource lookup is relative to the client executable. The public
+        // launcher prepares a per-user runtime directory before starting WinUI.
+        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "Jinnangdai.Client.pri")))
+        {
+            if (RuntimeCachePreparer.InstallationDirectory != AppContext.BaseDirectory)
+                throw new InvalidDataException("用户运行缓存不完整，请重新从安装目录启动；若仍失败，请修复安装。");
+            var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Jinnangdai.exe")) { UseShellExecute = false };
+            foreach (string arg in args) start.ArgumentList.Add(arg);
+            System.Diagnostics.Process.Start(start);
+            return;
+        }
+#endif
+
         // 关键：WinUI 3 (CsWinRT) 自定义 Main 入口必须首先初始化 ComWrappers
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
+        if (!Helpers.PrimaryInstanceCoordinator.Register()) return;
+        DiagnosticLog.Initialize();
+        RunState = new ClientRunState(Path.Combine(ClientLaunchContext.Current.DataRoot, "run-state.json"),
+            ClientLaunchContext.Current.SessionId, args.Contains("--restore-normal-startup"));
+        DiagnosticLog.PreviousAbnormalRun = RunState.PreviousAbnormalRun;
+        ClientLaunchContext.Current.ApplyRunPolicy(RunState.State.Compatibility, RunState.State.RecoveryOnly);
+        DiagnosticLog.Write("launch-policy", $"compatibility={RunState.State.Compatibility}; recoveryOnly={RunState.State.RecoveryOnly}; diagnostic={ClientLaunchContext.Current.Diagnostic}");
+
         // 检测必备的微软官方 WebView2 运行时环境
-        if (!CheckWebView2Runtime())
+        if (!ClientLaunchContext.Current.RecoveryOnly && ClientLaunchContext.Current.RuntimeFolder == null && !CheckWebView2Runtime())
         {
             string msg = "【运行环境提示】\n\n" +
                          "运行《锦囊妙计》微端需要微软官方的「WebView2 运行时」支持。\n" +
@@ -59,71 +136,34 @@ public static class Program
                 }
                 catch { }
             }
+            Environment.ExitCode = 1;
             return;
         }
 
         string appDir = AppDomain.CurrentDomain.BaseDirectory;
 
-        // 语言资源解密释放（合并为 languages.dat 后按需释放当前语言）
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            DiagnosticLog.Write("unobserved-task", e.Exception.ToString());
+            e.SetObserved();
+        };
+        byte[] coreBytes;
+        DiagnosticLog.Write("startup-stage", "load-core");
         try
         {
-            LocaleArchiveHelper.EnsureCurrentLocale(appDir);
+#if DEBUG
+            string developmentCore = Path.Combine(appDir, "Jinnangdai.Core.dll");
+            coreBytes = File.Exists(Path.Combine(appDir, "Jinnangdai.Resources.dll"))
+                ? ResourceAssemblyLoader.ReadCore(appDir) : File.ReadAllBytes(developmentCore);
+#else
+            coreBytes = ResourceAssemblyLoader.ReadCore(appDir);
+#endif
         }
-        catch { /* 容错 */ }
-
-        // 全局崩溃日志记录，杜绝静默闪退
-        AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+        catch (Exception ex)
         {
-            try
-            {
-                string crashLog = Path.Combine(appDir, "crash.log");
-                File.AppendAllText(crashLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [AppDomain Unhandled] {e.ExceptionObject}\n\n");
-            }
-            catch { }
-        };
-
-        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, e) =>
-        {
-            e.SetObserved(); // 托底防穿透：标记任务异常已被捕获
-            try
-            {
-                string crashLog = Path.Combine(appDir, "crash.log");
-                File.AppendAllText(crashLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [Task Recovered] {e.Exception}\n\n");
-            }
-            catch { }
-        };
-
-        string coreBinPath = Path.Combine(appDir, "Jinnangdai.Core.bin");
-        string coreDllPath = Path.Combine(appDir, "Jinnangdai.Core.dll");
-
-        byte[] coreBytes;
-
-        if (File.Exists(coreBinPath))
-        {
-            try
-            {
-                byte[] encrypted = File.ReadAllBytes(coreBinPath);
-                byte[] key = EncryptionHelper.DeriveKey();
-                coreBytes = EncryptionHelper.Decrypt(encrypted, key);
-            }
-            catch (Exception ex)
-            {
-                MessageBox(IntPtr.Zero, $"解密核心组件失败：{ex.Message}", "锦囊妙计 - 启动异常", 0x10);
-                return;
-            }
-        }
-        else if (File.Exists(coreDllPath))
-        {
-            // 开发或未打包状态下：就地加密生成 .bin 保证后续均走加密载入
-            byte[] plain = File.ReadAllBytes(coreDllPath);
-            byte[] key = EncryptionHelper.DeriveKey();
-            byte[] encrypted = EncryptionHelper.Encrypt(plain, key);
-            try { File.WriteAllBytes(coreBinPath, encrypted); } catch { /* ignored */ }
-            coreBytes = plain;
-        }
-        else
-        {
-            MessageBox(IntPtr.Zero, "找不到核心运行组件 Jinnangdai.Core.bin！请重新安装或检查更新。", "锦囊妙计 - 启动错误", 0x10);
+            DiagnosticLog.Write("resource-load", ex.ToString(), fatal: true);
+            Environment.ExitCode = 1;
+            MessageBox(IntPtr.Zero, "资源组件缺失、损坏或无法加载，请修复安装。\n" + ex.Message, "锦囊妙计 - 启动错误", 0x10);
             return;
         }
 
@@ -133,11 +173,13 @@ public static class Program
         {
             using var ms = new MemoryStream(coreBytes);
             coreAssembly = AssemblyLoadContext.Default.LoadFromStream(ms);
-            // 关键安全加固：即时擦除内存明文，防内存转储 (Anti-Dump)
+            // Minimize the lifetime of the temporary decrypted buffer.
             Array.Clear(coreBytes, 0, coreBytes.Length);
         }
         catch (Exception ex)
         {
+            DiagnosticLog.Write("core-load", ex.ToString(), fatal: true);
+            Environment.ExitCode = 1;
             MessageBox(IntPtr.Zero, $"载入核心程序集失败：{ex.Message}", "锦囊妙计 - 核心错误", 0x10);
             return;
         }
@@ -165,18 +207,19 @@ public static class Program
         Type? coreType = coreAssembly.GetType("Jinnangdai.Core.CoreApp");
         if (coreType == null)
         {
+            Environment.ExitCode = 1;
             MessageBox(IntPtr.Zero, "核心入口类型不存在！", "锦囊妙计 - 核心错误", 0x10);
             return;
         }
 
         var coreInstance = (ICoreApp)Activator.CreateInstance(coreType)!;
-        coreInstance.Initialize(appDir, args);
-
+        DiagnosticLog.Write("startup-stage", "start-xaml");
         Application.Start(p =>
         {
+            DiagnosticLog.Write("startup-stage", "create-app");
             var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
             System.Threading.SynchronizationContext.SetSynchronizationContext(context);
-            _ = new App(coreInstance);
+            _ = new App(coreInstance, () => coreInstance.Initialize(appDir, args));
         });
     }
 }

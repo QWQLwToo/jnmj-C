@@ -1,4 +1,5 @@
 using System;
+using Jinnangdai.Common.Diagnostics;
 using System.IO;
 using Jinnangdai.Common.Interfaces;
 using Jinnangdai.Shell.Views;
@@ -9,43 +10,153 @@ namespace Jinnangdai.Shell;
 public partial class App : Application
 {
     private readonly ICoreApp _core;
+    private readonly Action? _initializeCore;
     private MainWindow? _mainWindow;
 
-    public App(ICoreApp core)
+    public App(ICoreApp core, Action? initializeCore = null)
     {
         _core = core;
+        _initializeCore = initializeCore;
 
-        // 全局未处理异常托底保险：阻止进程被系统强杀闪退，记录故障并保护运行
-        this.UnhandledException += (s, e) =>
+        this.UnhandledException += (_, e) =>
         {
-            e.Handled = true;
-            try
+            // Fatal UI faults must not leave corrupted state running indefinitely.
+            DiagnosticLog.Write("fatal-ui", e.Exception?.ToString() ?? e.Message, fatal: true);
+            Environment.ExitCode = 1;
+#if DEBUG
+            if (Environment.GetCommandLineArgs().Contains("--settings-smoke"))
             {
-                string crashLog = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "crash.log");
-                File.AppendAllText(crashLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [WinUI Recovered] {e.Message}\n{e.Exception}\nStackTrace:\n{e.Exception?.StackTrace}\n\n");
+                e.Handled = true;
+                Helpers.SettingsSmoke.RecordFailure((e.Exception?.ToString() ?? e.Message) + "\nUnhandled event stack:\n" + Environment.StackTrace);
             }
-            catch { }
+#endif
         };
 
         this.InitializeComponent();
+#if DEBUG
+        if (Environment.GetCommandLineArgs().Contains("--settings-smoke"))
+        {
+            DebugSettings.IsXamlResourceReferenceTracingEnabled = true;
+            DebugSettings.XamlResourceReferenceFailed += (_, e) => DiagnosticLog.Write("xaml-resource", e.Message);
+            DebugSettings.BindingFailed += (_, e) => DiagnosticLog.Write("xaml-binding", e.Message);
+        }
+#endif
     }
 
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
+        var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        Jinnangdai.Common.Runtime.ClientShutdown.Handler = () =>
+        {
+            var completion = new System.Threading.Tasks.TaskCompletionSource(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+            if (!dispatcher.TryEnqueue(async () =>
+            {
+                try { await Helpers.ClientRestart.ShutdownAsync(); completion.TrySetResult(); }
+                catch (Exception ex) { DiagnosticLog.Write("shutdown", ex.ToString()); completion.TrySetException(ex); }
+            })) completion.TrySetException(new InvalidOperationException("窗口调度器已关闭。"));
+            return completion.Task;
+        };
+        DiagnosticLog.Write("startup-stage", "app-launched");
+#if DEBUG
+        if (Environment.GetCommandLineArgs().Contains("--hero-settings-smoke"))
+        {
+            _ = Helpers.HeroSettingsSmoke.RunAsync();
+            return;
+        }
+        if (Environment.GetCommandLineArgs().Contains("--native-browser-smoke"))
+        {
+            _ = Helpers.NativeBrowserSmoke.RunAsync();
+            return;
+        }
+        if (Environment.GetCommandLineArgs().Contains("--settings-smoke"))
+        {
+            _ = Helpers.SettingsSmoke.RunAsync();
+            return;
+        }
+#endif
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.RecoveryOnly)
+        {
+            OpenRecovery();
+            return;
+        }
+        _ = StartAsync();
+    }
+
+    private static void OpenRecovery()
+    {
+        var recovery = new RecoveryWindow(Jinnangdai.Core.Services.SettingsService.Instance.LastPersistenceError);
+        recovery.Activate();
+        Helpers.PrimaryInstanceCoordinator.Bind(recovery.DispatcherQueue, recovery.Activate);
+    }
+
+    private async Task StartAsync()
+    {
+        var launch = Jinnangdai.Common.Runtime.ClientLaunchContext.Current;
+        var splash = new StartupSplash();
+        var lifetime = new CancellationTokenSource();
+        bool handedOff = false;
+        splash.Closed += (_, _) =>
+        {
+            if (handedOff) { lifetime.Dispose(); return; }
+            lifetime.Cancel();
+            lifetime.Dispose();
+            if (launch.Diagnostic) Environment.ExitCode = 1;
+            Exit();
+        };
+        if (launch.Diagnostic)
+        {
+            splash.AppWindow.Move(new(-20000, -20000));
+            splash.AppWindow.IsShownInSwitchers = false;
+            splash.AppWindow.Show(false);
+        }
+        else splash.Activate();
+        Helpers.PrimaryInstanceCoordinator.Bind(splash.DispatcherQueue, () => splash.Activate());
+        Windows.Graphics.RectInt32 bounds = default;
+        var startup = new Helpers.StartupCoordinator();
+        startup.Add("initialize-core", "正在初始化客户端", () => Task.Run(() => _initializeCore?.Invoke()));
+        startup.Add("create-main-window", "正在准备主窗口和浏览器", async () =>
+        {
+            if (Jinnangdai.Core.Services.SettingsService.Instance.ReadHealth == Jinnangdai.Common.Storage.StorageHealth.Blocked) return;
+            var main = _mainWindow = new MainWindow(_core);
+            var appWindow = main.AppWindow;
+            bounds = new(appWindow.Position.X, appWindow.Position.Y, appWindow.Size.Width, appWindow.Size.Height);
+            appWindow.IsShownInSwitchers = false;
+            appWindow.Move(new(-20000, -20000));
+            appWindow.Show(false);
+            await main.PrepareStartupMainAsync();
+        });
+        startup.Add("prepare-settings", "正在准备设置", () => _mainWindow?.PrepareStartupSettingsAsync() ?? Task.CompletedTask);
+        startup.Add("prepare-terminal", "正在准备运行终端", () => _mainWindow?.PrepareStartupTerminalAsync() ?? Task.CompletedTask);
+        startup.Add("prepare-menus", "正在准备菜单和登录界面", () => _mainWindow is { } main ? Helpers.HeroOverlayWindow.PrepareStartupAsync(main) : Task.CompletedTask);
         try
         {
-            _mainWindow = new MainWindow(_core);
-            _mainWindow.Activate();
+            await startup.RunAsync(splash, lifetime.Token);
+            if (_mainWindow is { } main)
+            {
+                main.AppWindow.Hide();
+                main.AppWindow.MoveAndResize(bounds);
+                main.AppWindow.IsShownInSwitchers = true;
+                main.Activate();
+                Helpers.PrimaryInstanceCoordinator.Bind(main.DispatcherQueue, () => (MainWindow.LiveWindows.LastOrDefault() ?? main).Activate());
+                if (launch.Diagnostic) _ = Helpers.ReleaseStartupFixture.ExerciseAsync(main);
+            }
+            else OpenRecovery();
+            handedOff = true;
+            splash.Close();
         }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            try
+            DiagnosticLog.Write("launch", ex.ToString(), fatal: true);
+            if (_mainWindow is { } main)
             {
-                string crashLog = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "crash.log");
-                File.AppendAllText(crashLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [OnLaunched Crash] {ex}\nStackTrace:\n{ex.StackTrace}\n\n");
+                try { await main.CloseForRestartAsync(); }
+                catch (Exception cleanupError) { DiagnosticLog.Write("startup-cleanup", cleanupError.GetType().Name); }
             }
-            catch { }
-            throw;
+            if (lifetime.IsCancellationRequested) return;
+            _mainWindow = null;
+            if (launch.Diagnostic) splash.Close();
+            else splash.ShowFailure(ex is TimeoutException);
         }
     }
 }

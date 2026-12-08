@@ -10,13 +10,48 @@ namespace Jinnangdai.Tests;
 public class SettingsServiceTests
 {
     [Fact]
-    public void GameViewportModeDefaultsDisabledAndPersistsChanges()
+    public void ClientUpdateChannelDefaultsToStableAndPersistsChanges()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_update_channel_{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new SettingsService(path);
+            Assert.Equal(ClientUpdateChannel.Stable, service.Current.UpdateChannel);
+
+            service.SetClientUpdateChannel(ClientUpdateChannel.Beta);
+
+            Assert.Equal(ClientUpdateChannel.Beta, service.Current.UpdateChannel);
+            Assert.Equal(ClientUpdateChannel.Beta, new SettingsService(path).Current.UpdateChannel);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void InvalidPersistedClientUpdateChannelFallsBackToStable()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_update_channel_invalid_{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, "{\"UpdateChannel\":99}");
+            Assert.Equal(ClientUpdateChannel.Stable, new SettingsService(path).Current.UpdateChannel);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void GameViewportModeDefaultsSmartMatchAndPersistsChanges()
     {
         string path = Path.Combine(Path.GetTempPath(), $"settings_viewport_fit_{Guid.NewGuid():N}.json");
         try
         {
             var service = new SettingsService(path);
-            Assert.Equal(GameViewportMode.Disabled, service.Current.GameViewportMode);
+            Assert.Equal(GameViewportMode.SmartMatch, service.Current.GameViewportMode);
 
             GameViewportMode? changed = null;
             service.ExperimentalGameViewportModeChanged += mode => changed = mode;
@@ -105,7 +140,7 @@ public class SettingsServiceTests
     }
 
     [Fact]
-    public void PersistenceFailureKeepsSettingsInMemoryAndCanRetry()
+    public void PersistenceFailureKeepsCommittedSettingsAndCanRetryPendingSave()
     {
         string path = Path.Combine(Path.GetTempPath(), "jnd-settings-" + Guid.NewGuid().ToString("N"));
         File.WriteAllText(path, "blocked");
@@ -113,7 +148,7 @@ public class SettingsServiceTests
         {
             var service = new SettingsService(Path.Combine(path, "settings.json"));
             service.SetDefaultEntry("4399");
-            Assert.Equal("4399", service.Current.LastEntry);
+            Assert.Equal("guanfu", service.Current.LastEntry);
             Assert.NotNull(service.LastPersistenceError);
             File.Delete(path);
             service.Save();
@@ -190,7 +225,10 @@ public class SettingsServiceTests
 
             svc.ResetSlotCounter();
             int sAfterReset = svc.GetNextSlot();
-            Assert.Equal(1, sAfterReset);
+            Assert.Equal(4, sAfterReset); // Active slots cannot be reused by another window.
+            svc.ReleaseSlot(s1);
+            svc.ResetSlotCounter();
+            Assert.Equal(1, svc.GetNextSlot());
 
             // 6. 剪贴板默认允许，其他敏感权限仍默认阻止
             Assert.False(svc.Current.PermCamera);

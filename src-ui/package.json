@@ -1,0 +1,34 @@
+{
+  "name": "jinnangdai-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@gravity-ui/icons": "^2.16.0",
+    "@heroui-pro/react": "1.0.1",
+    "@heroui/react": "3.2.8",
+    "@heroui/styles": "3.2.8",
+    "@react-aria/utils": "^3.34.1",
+    "motion": "^15.0.1",
+    "react": "^19.2.0",
+    "react-aria": "^3.54.0",
+    "react-aria-components": "^1.23.0",
+    "react-dom": "^19.2.0",
+    "react-resizable-panels": "^4.27.1",
+    "react-stately": "^3.52.0",
+    "tailwind-merge": "^3.7.3",
+    "tailwind-variants": "^4.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.2.0"
+  }
+}

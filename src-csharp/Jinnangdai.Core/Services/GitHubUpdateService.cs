@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -8,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Jinnangdai.Common;
+using Jinnangdai.Common.Models;
 using Jinnangdai.Core.Models;
 
 namespace Jinnangdai.Core.Services;
@@ -47,116 +47,98 @@ public class GitHubUpdateService
         }
     }
 
-    public async Task<GitHubUpdateResult> CheckForUpdatesAsync(
+    public Task<GitHubUpdateResult> CheckForUpdatesAsync(
         string currentVersionStr,
         string owner = DefaultOwner,
         string repo = DefaultRepo,
         CancellationToken cancellationToken = default)
     {
-        var currentVer = AppVersion.Parse(currentVersionStr);
+        return CheckForUpdatesAsync(currentVersionStr, ClientUpdateChannel.Stable, owner, repo, cancellationToken);
+    }
+
+    public async Task<GitHubUpdateResult> CheckForUpdatesAsync(
+        string currentVersionStr,
+        ClientUpdateChannel updateChannel,
+        string owner = DefaultOwner,
+        string repo = DefaultRepo,
+        CancellationToken cancellationToken = default)
+    {
         var result = new GitHubUpdateResult
         {
-            CurrentVersion = currentVer.ToString()
+            CurrentVersion = currentVersionStr,
+            LatestVersion = currentVersionStr
+        };
+        if (!AppVersion.TryParse(currentVersionStr, out var currentVer))
+        {
+            result.ErrorMessage = "当前客户端版本号无效，无法比较更新版本";
+            return result;
+        }
+        result.CurrentVersion = result.LatestVersion = currentVer.ToString();
+        ReleaseChannel releaseChannel = updateChannel switch
+        {
+            ClientUpdateChannel.Beta => ReleaseChannel.Beta,
+            ClientUpdateChannel.Dev => ReleaseChannel.Dev,
+            _ => ReleaseChannel.Stable
         };
 
         try
         {
-            string url = $"https://api.github.com/repos/{owner}/{repo}/releases";
-            using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.Accept.ParseAdd("application/vnd.github.v3+json");
-
-            using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            if (!resp.IsSuccessStatusCode)
+            GitHubUpdateResult? best = null;
+            AppVersion? bestVersion = null;
+            bool missingPackage = false;
+            bool hasNextPage;
+            int page = 1;
+            do
             {
-                result.ErrorMessage = $"GitHub API 响应失败: {resp.StatusCode}";
-                return result;
-            }
-
-            string json = await resp.Content.ReadAsStringAsync(cancellationToken);
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Array)
-            {
-                result.ErrorMessage = "GitHub API 返回数据格式不符";
-                return result;
-            }
-
-            var candidates = new List<(AppVersion Version, JsonElement ReleaseElem)>();
-
-            foreach (var elem in doc.RootElement.EnumerateArray())
-            {
-                bool isDraft = elem.TryGetProperty("draft", out var dProp) && dProp.GetBoolean();
-                if (isDraft) continue;
-
-                string tag = elem.TryGetProperty("tag_name", out var tProp) ? tProp.GetString() ?? "" : "";
-                string title = elem.TryGetProperty("name", out var nProp) ? nProp.GetString() ?? "" : "";
-                string verToParse = !string.IsNullOrWhiteSpace(tag) ? tag : title;
-
-                if (AppVersion.TryParse(verToParse, out var candVer))
+                string url = $"https://api.github.com/repos/{owner}/{repo}/releases?per_page=100&page={page++}";
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.Accept.ParseAdd("application/vnd.github+json");
+                using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                if (!resp.IsSuccessStatusCode)
                 {
-                    if (currentVer.CanUpdateTo(candVer))
+                    result.ErrorMessage = $"GitHub API 响应失败: {resp.StatusCode}";
+                    return result;
+                }
+                string json = await resp.Content.ReadAsStringAsync(cancellationToken);
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                {
+                    result.ErrorMessage = "GitHub API 返回数据格式不符";
+                    return result;
+                }
+                foreach (var release in doc.RootElement.EnumerateArray())
+                {
+                    if (release.ValueKind != JsonValueKind.Object || IsTrue(release, "draft")) continue;
+                    // 渠道只由标签决定；标题可自由填写，不能覆盖标签或把非法标签解释成稳定版。
+                    if (!AppVersion.TryParse(ReadString(release, "tag_name"), out var version) ||
+                        !currentVer.CanUpdateTo(version, releaseChannel)) continue;
+                    if (!version.IsPreRelease && IsTrue(release, "prerelease")) continue;
+                    if (!TrySelectAsset(release, version, out var asset, out bool isInstaller))
                     {
-                        candidates.Add((candVer, elem.Clone()));
+                        missingPackage = true;
+                        continue;
                     }
-                }
-            }
-
-            if (!candidates.Any())
-            {
-                result.HasUpdate = false;
-                result.LatestVersion = currentVer.ToString();
-                return result;
-            }
-
-            // 排序选取最高匹配版本
-            var best = candidates.OrderByDescending(c => c.Version).First();
-            var targetVer = best.Version;
-            var targetElem = best.ReleaseElem;
-
-            result.HasUpdate = true;
-            result.LatestVersion = targetVer.ToString();
-            result.ReleaseTitle = targetElem.TryGetProperty("name", out var nameProp) ? nameProp.GetString() ?? targetVer.ToString() : targetVer.ToString();
-            result.ReleaseNotes = targetElem.TryGetProperty("body", out var bProp) ? bProp.GetString() ?? "" : "";
-            result.IsPreRelease = targetVer.IsPreRelease;
-
-            // 优先解析 Installer 安装包 (.exe)，其次解析便携压缩包 (.zip)
-            if (targetElem.TryGetProperty("assets", out var assetsElem) && assetsElem.ValueKind == JsonValueKind.Array)
-            {
-                JsonElement? chosenAsset = null;
-                bool isExe = false;
-
-                foreach (var asset in assetsElem.EnumerateArray())
-                {
-                    string aName = asset.TryGetProperty("name", out var an) ? an.GetString() ?? "" : "";
-                    if (aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    if (bestVersion != null && version <= bestVersion) continue;
+                    bestVersion = version;
+                    best = new GitHubUpdateResult
                     {
-                        chosenAsset = asset;
-                        isExe = true;
-                        break;
-                    }
+                        HasUpdate = true,
+                        CurrentVersion = currentVer.ToString(),
+                        LatestVersion = version.ToString(),
+                        ReleaseTitle = ReadString(release, "name"),
+                        ReleaseNotes = ReadString(release, "body"),
+                        IsPreRelease = version.IsPreRelease,
+                        AssetName = ReadString(asset, "name"),
+                        DownloadUrl = ReadString(asset, "browser_download_url"),
+                        FileSize = asset.GetProperty("size").GetInt64(),
+                        IsInstaller = isInstaller
+                    };
                 }
-
-                if (chosenAsset == null)
-                {
-                    foreach (var asset in assetsElem.EnumerateArray())
-                    {
-                        string aName = asset.TryGetProperty("name", out var an) ? an.GetString() ?? "" : "";
-                        if (aName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                        {
-                            chosenAsset = asset;
-                            isExe = false;
-                            break;
-                        }
-                    }
-                }
-
-                if (chosenAsset.HasValue)
-                {
-                    result.AssetName = chosenAsset.Value.TryGetProperty("name", out var an) ? an.GetString() ?? "" : "";
-                    result.DownloadUrl = chosenAsset.Value.TryGetProperty("browser_download_url", out var dl) ? dl.GetString() ?? "" : "";
-                    result.FileSize = chosenAsset.Value.TryGetProperty("size", out var sz) ? sz.GetInt64() : 0;
-                    result.IsInstaller = isExe;
-                }
-            }
+                hasNextPage = resp.Headers.TryGetValues("Link", out var links) &&
+                    links.Any(link => link.Contains("rel=\"next\"", StringComparison.OrdinalIgnoreCase));
+            } while (hasNextPage);
+            if (best != null) return best;
+            if (missingPackage) result.ErrorMessage = "发现所选渠道的新版本，但 Release 尚未提供可用的客户端安装包或便携包";
         }
         catch (Exception ex)
         {
@@ -165,6 +147,40 @@ public class GitHubUpdateService
 
         return result;
     }
+
+    private static bool TrySelectAsset(JsonElement release, AppVersion version, out JsonElement chosen, out bool isInstaller)
+    {
+        chosen = default;
+        isInstaller = false;
+        if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return false;
+        // 限定本客户端、版本和 x64 发布包，避免把其他 .exe（如运行库）作为客户端更新。
+        // 安装器优先；同类附件优先使用英文文件名，兼容历史中文发布包名。
+        foreach (string expectedName in new[]
+        {
+            $"Jinnangdai_Setup_{version}.exe", $"锦囊妙计_Setup_{version}.exe",
+            $"Jinnangdai_Portable_{version}.zip", $"锦囊妙计_免安装_{version}.zip"
+        })
+        {
+            foreach (var asset in assets.EnumerateArray())
+            {
+                if (asset.ValueKind != JsonValueKind.Object ||
+                    !ReadString(asset, "name").Equals(expectedName, StringComparison.OrdinalIgnoreCase) ||
+                    !asset.TryGetProperty("size", out var sizeProperty) || sizeProperty.ValueKind != JsonValueKind.Number || !sizeProperty.TryGetInt64(out long size) ||
+                    size <= 0 || size > 1024L * 1024 * 1024 ||
+                    !Uri.TryCreate(ReadString(asset, "browser_download_url"), UriKind.Absolute, out var uri) || !IsDownloadUri(uri)) continue;
+                chosen = asset;
+                isInstaller = expectedName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static string ReadString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() ?? "" : "";
+
+    private static bool IsTrue(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.True;
 
     public async Task<string> DownloadAssetAsync(
         string downloadUrl,
@@ -244,6 +260,6 @@ public class GitHubUpdateService
         };
 
         if (Process.Start(psi) == null) throw new InvalidOperationException("更新安装程序未能启动，请重试");
-        Environment.Exit(0);
+        _ = Jinnangdai.Common.Runtime.ClientShutdown.RequestAsync();
     }
 }

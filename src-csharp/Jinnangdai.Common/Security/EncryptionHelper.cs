@@ -4,7 +4,11 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
+#if JND_NATIVE_LAUNCHER
+namespace Jinnangdai.Launcher.Security;
+#else
 namespace Jinnangdai.Common.Security;
+#endif
 
 /// <summary>
 /// 提供非常规多层混淆与强认证复合加密引擎（提升反编译与静态提取难度）：

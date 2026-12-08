@@ -14,7 +14,7 @@ public enum ReleaseChannel
 public class AppVersion : IComparable<AppVersion>, IEquatable<AppVersion>
 {
     private static readonly Regex VersionRegex = new(
-        @"^v?(\d+)\.(\d+)\.(\d+)(?:[-_.]?(dev|beta))?(\d*)",
+        @"\Av?([0-9]+)\.([0-9]+)\.([0-9]+)(?:[-_.]?(dev|beta)([0-9]*))?\z",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public string Raw { get; }
@@ -43,55 +43,34 @@ public class AppVersion : IComparable<AppVersion>, IEquatable<AppVersion>
             return FromConfiguredVersion();
         }
 
+        if (!TryParse(versionStr, out var version))
+        {
+            throw new FormatException($"版本号格式无效：{versionStr}");
+        }
+        return version;
+    }
+
+    public static bool TryParse(string? versionStr, out AppVersion version)
+    {
+        version = null!;
+        if (string.IsNullOrWhiteSpace(versionStr)) return false;
         string clean = versionStr.Trim();
         var match = VersionRegex.Match(clean);
-        if (!match.Success)
-        {
-            // 简单按点号拆分兜底
-            string digitsOnly = Regex.Replace(clean, @"[^\d.]", "");
-            var parts = digitsOnly.Split('.', StringSplitOptions.RemoveEmptyEntries);
-            int maj = parts.Length > 0 && int.TryParse(parts[0], out var p0) ? p0 : 1;
-            int min = parts.Length > 1 && int.TryParse(parts[1], out var p1) ? p1 : 0;
-            int pat = parts.Length > 2 && int.TryParse(parts[2], out var p2) ? p2 : 0;
-            ReleaseChannel ch = clean.Contains("dev", StringComparison.OrdinalIgnoreCase) ? ReleaseChannel.Dev
-                : clean.Contains("beta", StringComparison.OrdinalIgnoreCase) ? ReleaseChannel.Beta
-                : ReleaseChannel.Stable;
-            return new AppVersion(maj, min, pat, ch, 0, clean);
-        }
+        if (!match.Success ||
+            !int.TryParse(match.Groups[1].Value, out int major) ||
+            !int.TryParse(match.Groups[2].Value, out int minor) ||
+            !int.TryParse(match.Groups[3].Value, out int patch)) return false;
 
-        int major = int.Parse(match.Groups[1].Value);
-        int minor = int.Parse(match.Groups[2].Value);
-        int patch = int.Parse(match.Groups[3].Value);
-
-        string channelTag = match.Groups[4].Value.ToLowerInvariant();
-        ReleaseChannel channel = channelTag switch
+        int preNum = 0;
+        if (match.Groups[5].Length > 0 && !int.TryParse(match.Groups[5].Value, out preNum)) return false;
+        ReleaseChannel channel = match.Groups[4].Value.ToLowerInvariant() switch
         {
             "dev" => ReleaseChannel.Dev,
             "beta" => ReleaseChannel.Beta,
             _ => ReleaseChannel.Stable
         };
-
-        int preNum = 0;
-        if (match.Groups[5].Success && !string.IsNullOrEmpty(match.Groups[5].Value))
-        {
-            int.TryParse(match.Groups[5].Value, out preNum);
-        }
-
-        return new AppVersion(major, minor, patch, channel, preNum, clean);
-    }
-
-    public static bool TryParse(string? versionStr, out AppVersion version)
-    {
-        try
-        {
-            version = Parse(versionStr);
-            return true;
-        }
-        catch
-        {
-            version = FromConfiguredVersion();
-            return false;
-        }
+        version = new AppVersion(major, minor, patch, channel, preNum, clean);
+        return true;
     }
 
     private static AppVersion FromConfiguredVersion()
@@ -108,20 +87,14 @@ public class AppVersion : IComparable<AppVersion>, IEquatable<AppVersion>
 
     public bool CanUpdateTo(AppVersion target)
     {
+        return CanUpdateTo(target, Channel);
+    }
+
+    public bool CanUpdateTo(AppVersion target, ReleaseChannel updateChannel)
+    {
         if (target == null) return false;
         if (target.CompareTo(this) <= 0) return false;
-
-        // 渠道过滤规则：
-        // 1. 稳定版(Stable)：仅接收稳定版(Stable)更新，不主动推送 Beta 或 Dev
-        // 2. Beta 版：接收更高版本的 Beta 或正式稳定版(Stable)
-        // 3. Dev 版：接收更高版本的 Dev、Beta 或正式稳定版(Stable)
-        return Channel switch
-        {
-            ReleaseChannel.Stable => target.Channel == ReleaseChannel.Stable,
-            ReleaseChannel.Beta => target.Channel == ReleaseChannel.Beta || target.Channel == ReleaseChannel.Stable,
-            ReleaseChannel.Dev => true,
-            _ => false
-        };
+        return target.Channel == updateChannel;
     }
 
     public int CompareTo(AppVersion? other)

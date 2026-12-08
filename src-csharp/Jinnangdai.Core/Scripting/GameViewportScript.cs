@@ -11,9 +11,13 @@ internal static class GameViewportScript
         delete window.__JND_GAME_VIEWPORT_FIT_PENDING_MODE;
         delete window.__JND_GAME_VIEWPORT_FIT_PENDING_SCALE;
         const existing = window.__JND_GAME_VIEWPORT_FIT_CONTROLLER;
-        if (existing?.setMode) { existing.setScale(scale); existing.setMode(mode); return; }
-        const styleNames = ['width', 'height', 'left', 'top', 'max-width', 'max-height'];
-        const controller = { mode, scale, state: null, overlay: null, scheduled: false, renderScheduled: false, drag: null };
+        if (existing?.setMode) { existing.setScale(scale); existing.setHandlesVisible?.(window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE === true); existing.setMode(mode); return; }
+        const styleNames = ['width', 'height', 'left', 'top', 'max-width', 'max-height', 'position', 'transform', 'transform-origin', 'clip-path'];
+        const matrixNames = ['a', 'b', 'c', 'd', 'tx', 'ty'];
+        const handlesVisible = window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE === true;
+        const controller = { mode, scale, handlesVisible, quality: null, qualitySignature: null, state: null, overlay: null, scheduled: false, renderScheduled: false,
+            drag: null, contentRect: null, signature: null, timer: null, input: null, fitCount: 0, viewport: null,
+            paused: false, timeout: null, animation: null, dockDirty: true, dockNodes: [] };
         window.__JND_GAME_VIEWPORT_FIT_CONTROLLER = controller;
         const persistScale = () => {
             try { window.chrome?.webview?.postMessage({ type: 'jnd-game-viewport-scale', scale: controller.scale }); } catch (_) {}
@@ -33,6 +37,7 @@ internal static class GameViewportScript
         };
         const restore = () => {
             removeOverlay();
+            restoreInput();
             const state = controller.state;
             if (state) for (const name of styleNames) {
                 const original = state.originalStyles[name];
@@ -40,21 +45,103 @@ internal static class GameViewportScript
                 else state.canvas.style.removeProperty(name);
             }
             controller.state = null;
+            controller.contentRect = null;
+            controller.signature = null;
         };
         const capture = canvas => {
             if (controller.state?.canvas === canvas) return controller.state;
             restore();
-            const width = Number(canvas.width), height = Number(canvas.height);
-            const hasSourceDimensions = canvas.hasAttribute('width') && canvas.hasAttribute('height') && width > 0 && height > 0;
-            return controller.state = { canvas, sourceWidth: hasSourceDimensions ? width : 1600,
-                sourceHeight: hasSourceDimensions ? height : 900, hasSourceDimensions,
+            return controller.state = { canvas,
                 originalStyles: Object.fromEntries(styleNames.map(name => [name, {
                     value: canvas.style.getPropertyValue(name), priority: canvas.style.getPropertyPriority(name)
                 }])) };
         };
+        // Same 1600 x 900 content-layer selection as the built-in small-note plugin,
+        // kept here so viewport fitting also works when that plugin is disabled.
+        const readContent = canvas => {
+            const stage = window.Laya?.stage, container = stage?._children?.[0];
+            const stageWidth = Number(stage?.width), stageHeight = Number(stage?.height);
+            const fallback = { left: 0, top: 0, width: 1, height: 1 };
+            if (!container || !(stageWidth > 0 && stageHeight > 0) || !Number.isFinite(stageWidth + stageHeight)) return fallback;
+            const number = (value, defaultValue) => Number.isFinite(Number(value)) ? Number(value) : defaultValue;
+            const candidate = (node, index) => {
+                if (!node || node.destroyed || node.visible === false) return null;
+                let x = number(node.x, 0), y = number(node.y, 0);
+                let width = 1600 * number(node.scaleX, 1), height = 900 * number(node.scaleY, 1);
+                try {
+                    if (typeof node.localToGlobal === 'function') {
+                        const point = (x, y) => window.Laya.Point ? new window.Laya.Point(x, y) : { x, y };
+                        const origin = node.localToGlobal(point(0, 0), true);
+                        const right = node.localToGlobal(point(1600, 0), true);
+                        const bottom = node.localToGlobal(point(0, 900), true);
+                        x = origin.x; y = origin.y; width = right.x - x; height = bottom.y - y;
+                        if (Math.abs(right.y - y) > 0.01 || Math.abs(bottom.x - x) > 0.01) return null;
+                    } else if (node !== container) return null;
+                } catch (_) { return null; }
+                if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return null;
+                const score = 10 * (Math.abs(x + width / 2 - stageWidth / 2) / stageWidth +
+                    Math.abs(y + height / 2 - stageHeight / 2) / stageHeight) + Math.abs(width / height - 1600 / 900) +
+                    10 * (Math.max(0, -x) / stageWidth + Math.max(0, -y) / stageHeight +
+                    Math.max(0, x + width - stageWidth) / stageWidth + Math.max(0, y + height - stageHeight) / stageHeight) +
+                    1 / Math.min(width / 1600, height / 900) - 0.0001 * Math.max(-1, index);
+                return { left: x / stageWidth, top: y / stageHeight, width: width / stageWidth, height: height / stageHeight, score };
+            };
+            let best = candidate(container, -1);
+            Array.from(container._children || []).forEach((node, index) => {
+                const next = candidate(node, index);
+                if (next && (!best || next.score < best.score)) best = next;
+            });
+            if (!best) return fallback;
+            const transform = stage.transform;
+            if (transform && Number.isFinite(transform.a) && Number.isFinite(transform.d) &&
+                !transform.b && !transform.c && transform.a > 0 && transform.d > 0 && canvas.width > 0 && canvas.height > 0) {
+                best.left = (best.left * stageWidth * transform.a + (transform.tx || 0)) / canvas.width;
+                best.top = (best.top * stageHeight * transform.d + (transform.ty || 0)) / canvas.height;
+                best.width *= stageWidth * transform.a / canvas.width;
+                best.height *= stageHeight * transform.d / canvas.height;
+            }
+            return best;
+        };
+        const sameMatrix = (matrix, values) => values && matrixNames.every(name => matrix[name] === values[name]);
+        const writeMatrix = (matrix, values) => {
+            if (typeof matrix.setTo === 'function') matrix.setTo(...matrixNames.map(name => values[name]));
+            else Object.assign(matrix, values);
+        };
+        const restoreInput = () => {
+            const input = controller.input;
+            if (input && sameMatrix(input.matrix, input.applied)) writeMatrix(input.matrix, input.original);
+            controller.input = null;
+        };
+        const syncInput = (canvas, rect) => {
+            // The runtime fixes MouseManager.initEvent using the real canvas bounds.
+            // Applying our matrix as well would correct the same click twice.
+            try {
+                if (window.__JND?.getOfficialCanvasInputDiagnostics?.()?.available === true) { restoreInput(); return; }
+            } catch (_) {}
+            const matrix = window.Laya?.stage?._canvasTransform;
+            if (!matrix || !matrixNames.every(name => Number.isFinite(matrix[name])) || !(canvas.width > 0 && canvas.height > 0)) { restoreInput(); return; }
+            if (controller.input?.matrix !== matrix) restoreInput();
+            let input = controller.input;
+            if (!input || !sameMatrix(matrix, input.applied)) {
+                input = controller.input = { matrix, original: Object.fromEntries(matrixNames.map(name => [name, matrix[name]])) };
+            }
+            // Laya hit testing inverts this matrix before applying the stage transform.
+            // CSS dimensions alone leave buttons/cards at their old input coordinates.
+            input.applied = { a: rect.width / canvas.width, b: 0, c: 0, d: rect.height / canvas.height,
+                tx: rect.left + (window.scrollX || 0), ty: rect.top + (window.scrollY || 0) };
+            if (!sameMatrix(matrix, input.applied)) writeMatrix(matrix, input.applied);
+        };
         const findDockLeft = canvas => {
             let dockLeft = window.innerWidth;
-            const nodes = document.body ? document.body.querySelectorAll('*') : [];
+            if (controller.dockDirty) {
+                controller.dockDirty = false;
+                controller.dockNodes = Array.from(document.body ? document.body.querySelectorAll('*') : []).slice(0, 2500).filter(node => {
+                    if (node === canvas || controller.overlay?.contains?.(node) || node === controller.overlay || node.contains?.(canvas) || canvas.contains?.(node)) return false;
+                    const position = getComputedStyle(node).position;
+                    return position === 'fixed' || position === 'sticky';
+                });
+            }
+            const nodes = controller.dockNodes;
             for (let i = 0; i < nodes.length && i < 2500; i++) {
                 const node = nodes[i];
                 if (node === canvas || controller.overlay?.contains?.(node) || node === controller.overlay ||
@@ -67,6 +154,34 @@ internal static class GameViewportScript
                 dockLeft = Math.min(dockLeft, rect.left);
             }
             return Math.max(0, dockLeft);
+        };
+        const measure = canvas => {
+            let rect = canvas.parentElement?.getBoundingClientRect();
+            // Laya's positioned container has no intrinsic size: its only child is
+            // an absolute canvas. Such a container uses the WebView as its viewport.
+            if (canvas.parentElement?.id === 'layaContainer' && rect) {
+                // The engine may leave the previous inline container size behind.
+                // The WebView, rather than that stale box, owns the available area.
+                rect = { left: rect.left, top: rect.top, width: Math.max(0, window.innerWidth - rect.left), height: Math.max(0, window.innerHeight - rect.top) };
+            } else if (rect?.width === 0 && rect?.height === 0 && canvas.getBoundingClientRect().width > 0) rect = null;
+            const left = Math.max(0, rect?.left || 0), top = Math.max(0, rect?.top || 0);
+            const right = Math.min(window.innerWidth, (rect?.left || 0) + (rect?.width ?? window.innerWidth), findDockLeft(canvas));
+            const bottom = Math.min(window.innerHeight, (rect?.top || 0) + (rect?.height ?? window.innerHeight));
+            const width = canvas.hasAttribute('width') && canvas.width > 0 ? canvas.width : 1600;
+            const height = canvas.hasAttribute('height') && canvas.height > 0 ? canvas.height : 900;
+            const content = readContent(canvas);
+            return { width, height, content, left, top, right, bottom };
+        };
+        const signature = (canvas, layout) => {
+            const parent = canvas.offsetParent, rect = parent?.getBoundingClientRect();
+            return JSON.stringify([layout, window.devicePixelRatio || 1, [rect?.left, rect?.top, parent?.clientLeft, parent?.clientTop, parent?.scrollLeft, parent?.scrollTop],
+                styleNames.map(name => [canvas.style.getPropertyValue(name), canvas.style.getPropertyPriority(name)]),
+                matrixNames.map(name => window.Laya?.stage?._canvasTransform?.[name])]);
+        };
+        const projectContent = (canvas, content) => {
+            const rect = canvas.getBoundingClientRect();
+            return { left: rect.left + rect.width * content.left, top: rect.top + rect.height * content.top,
+                width: rect.width * content.width, height: rect.height * content.height };
         };
         const createOverlay = () => {
             if (controller.overlay?.isConnected) return controller.overlay;
@@ -91,7 +206,7 @@ internal static class GameViewportScript
                 handle.addEventListener('pointerdown', event => {
                     if (controller.mode !== 'Manual' || (event.button != null && event.button !== 0)) return;
                     event.preventDefault(); event.stopPropagation();
-                    const rect = controller.state?.canvas.getBoundingClientRect();
+                    const rect = controller.contentRect;
                     if (!rect?.width || !rect?.height) return;
                     controller.drag = { id: event.pointerId, handle, corner, x: event.clientX, y: event.clientY,
                         width: rect.width, height: rect.height, scale: controller.scale };
@@ -111,54 +226,131 @@ internal static class GameViewportScript
             controller.overlay = overlay;
             return overlay;
         };
+        const restoreQuality = () => {
+            const quality = controller.quality;
+            controller.quality = null; controller.qualitySignature = null;
+            if (!quality) return;
+            try {
+                if (quality.stage.useRetinalCanvas === true) quality.stage.useRetinalCanvas = quality.original;
+                quality.stage.setScreenSize?.(window.innerWidth * (window.devicePixelRatio || 1), window.innerHeight * (window.devicePixelRatio || 1));
+            } catch (_) {}
+        };
+        const syncQuality = () => {
+            const stage = window.Laya?.stage;
+            // Only the engine owns the drawing buffer. Never assign canvas.width/height:
+            // doing so would reset a live WebGL context and discard its render state.
+            if (!stage || !('useRetinalCanvas' in stage) || typeof stage.setScreenSize !== 'function') return;
+            // NOSCALE uses design pixels as game coordinates; a viewport-sized
+            // retinal buffer would crop that scene rather than sharpen it.
+            if (!['showall', 'noborder'].includes(stage.scaleMode)) { restoreQuality(); return; }
+            if (controller.quality?.stage !== stage) {
+                restoreQuality();
+                controller.quality = { stage, original: stage.useRetinalCanvas };
+            }
+            const ratio = Math.round((window.devicePixelRatio || 1) * 1000) / 1000;
+            const width = Math.round(window.innerWidth * ratio);
+            const height = Math.round(window.innerHeight * ratio);
+            const key = [width, height, stage.scaleMode].join('|');
+            const canvas = controller.state?.canvas;
+            if (controller.qualitySignature === key && stage.useRetinalCanvas === true && canvas?.width === width && canvas?.height === height) return;
+            controller.qualitySignature = key;
+            try { stage.useRetinalCanvas = true; stage.setScreenSize(width, height); }
+            catch (_) { controller.qualitySignature = null; }
+        };
         const fit = () => {
             controller.scheduled = false;
+            if (controller.paused) return;
             const canvas = document.querySelector('canvas#layaCanvas');
             if (controller.mode === 'Disabled' || !canvas) { restore(); return; }
-            const state = capture(canvas);
-            if (!state.hasSourceDimensions && canvas.hasAttribute('width') && canvas.hasAttribute('height') && canvas.width > 0 && canvas.height > 0) {
-                state.sourceWidth = canvas.width; state.sourceHeight = canvas.height; state.hasSourceDimensions = true;
+            capture(canvas);
+            syncQuality();
+            const layout = measure(canvas), content = layout.content;
+            controller.fitCount++; controller.viewport = { width: window.innerWidth, height: window.innerHeight };
+            const availableWidth = layout.right - layout.left, availableHeight = layout.bottom - layout.top;
+            if (!(availableWidth > 0 && availableHeight > 0)) {
+                removeOverlay(); controller.contentRect = null; controller.signature = null; return;
             }
-            const containerRect = canvas.parentElement?.getBoundingClientRect();
-            const containerLeft = containerRect?.left || 0, containerTop = containerRect?.top || 0;
-            const availableWidth = Math.min(containerRect?.width || window.innerWidth, Math.max(0, findDockLeft(canvas) - containerLeft));
-            const availableHeight = containerRect?.height || window.innerHeight;
-            const baseScale = Math.min(availableWidth / state.sourceWidth, availableHeight / state.sourceHeight);
+            const baseScale = Math.min(availableWidth / (layout.width * content.width), availableHeight / (layout.height * content.height));
             const factor = baseScale * (controller.mode === 'Manual' ? controller.scale : 1);
-            const width = Math.floor(state.sourceWidth * factor), height = Math.floor(state.sourceHeight * factor);
+            const width = Math.floor(layout.width * factor), height = Math.floor(layout.height * factor);
+            // Offset the whole canvas so its CONTENT, including any nested-layer offset,
+            // is centered. Derive every fit from source geometry, never the last CSS size.
+            const left = layout.left + Math.floor((availableWidth - width * content.width) / 2) - width * content.left;
+            const top = layout.top + Math.floor((availableHeight - height * content.height) / 2) - height * content.top;
+            const offsetParent = canvas.offsetParent?.getBoundingClientRect();
+            const parentLeft = (offsetParent?.left || 0) + (canvas.offsetParent?.clientLeft || 0) - (canvas.offsetParent?.scrollLeft || 0);
+            const parentTop = (offsetParent?.top || 0) + (canvas.offsetParent?.clientTop || 0) - (canvas.offsetParent?.scrollTop || 0);
             const apply = (name, value) => {
                 if (canvas.style.getPropertyValue(name) !== value || canvas.style.getPropertyPriority(name) !== 'important')
                     canvas.style.setProperty(name, value, 'important');
             };
             apply('width', width + 'px'); apply('height', height + 'px');
-            apply('left', Math.max(0, Math.floor((availableWidth - width) / 2)) + 'px');
-            apply('top', Math.max(0, Math.floor((availableHeight - height) / 2)) + 'px');
+            apply('position', 'absolute'); apply('transform', 'none'); apply('transform-origin', '0px 0px');
+            apply('left', (left - parentLeft) + 'px'); apply('top', (top - parentTop) + 'px');
             apply('max-width', 'none'); apply('max-height', 'none');
-            if (controller.mode !== 'Manual') { removeOverlay(); return; }
-            const rect = canvas.getBoundingClientRect(), overlay = createOverlay();
+            apply('clip-path', `inset(${Math.max(0, layout.top - top)}px ${Math.max(0, left + width - layout.right)}px ${Math.max(0, top + height - layout.bottom)}px ${Math.max(0, layout.left - left)}px)`);
+            syncInput(canvas, canvas.getBoundingClientRect());
+            controller.contentRect = projectContent(canvas, content);
+            controller.signature = signature(canvas, layout);
+            if (controller.mode !== 'Manual' || !controller.handlesVisible) { removeOverlay(); return; }
+            const rect = controller.contentRect, overlay = createOverlay();
             // Keep handles inside the visible area, including 100% fit at a WebView edge.
-            const left = Math.max(0, rect.left), top = Math.max(0, rect.top);
-            overlay.style.left = left + 'px'; overlay.style.top = top + 'px';
-            overlay.style.width = Math.max(0, Math.min(rect.left + rect.width, containerLeft + availableWidth, window.innerWidth) - left) + 'px';
-            overlay.style.height = Math.max(0, Math.min(rect.top + rect.height, containerTop + availableHeight, window.innerHeight) - top) + 'px';
-            for (const handle of overlay.children) handle.setAttribute('aria-valuenow', String(Math.round(controller.scale * 100)));
+            const overlayLeft = Math.max(layout.left, rect.left), overlayTop = Math.max(layout.top, rect.top);
+            const overlayStyles = { left: overlayLeft + 'px', top: overlayTop + 'px',
+                width: Math.max(0, Math.min(rect.left + rect.width, layout.right) - overlayLeft) + 'px',
+                height: Math.max(0, Math.min(rect.top + rect.height, layout.bottom) - overlayTop) + 'px' };
+            for (const [name, value] of Object.entries(overlayStyles)) if (overlay.style[name] !== value) overlay.style[name] = value;
+            for (const handle of overlay.children) {
+                const value = String(Math.round(controller.scale * 100));
+                if (handle.getAttribute('aria-valuenow') !== value) handle.setAttribute('aria-valuenow', value);
+            }
         };
         const schedule = () => {
-            if (controller.scheduled) return;
+            if (controller.paused || controller.mode === 'Disabled' || controller.scheduled) return;
             controller.scheduled = true;
-            setTimeout(() => (window.requestAnimationFrame || (cb => setTimeout(cb, 0)))(fit), 100);
+            controller.animation = (window.requestAnimationFrame || (cb => setTimeout(cb, 0)))(() => {
+                controller.animation = null;
+                fit();
+            });
         };
         const render = () => {
-            if (controller.renderScheduled) return;
+            if (controller.paused || controller.renderScheduled) return;
             controller.renderScheduled = true;
             (window.requestAnimationFrame || (cb => setTimeout(cb, 0)))(() => { controller.renderScheduled = false; fit(); });
+        };
+        const updateTimer = () => {
+            if (controller.timer !== null) clearInterval(controller.timer);
+            mutationObserver.disconnect?.(); resizeObserver?.disconnect?.();
+            const enabled = controller.mode !== 'Disabled' && !controller.paused;
+            if (enabled) {
+                mutationObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'width', 'height'] });
+                resizeObserver?.observe(document.documentElement);
+            }
+            controller.timer = !enabled ? null : setInterval(() => {
+                const canvas = document.querySelector('canvas#layaCanvas');
+                if (canvas) syncInput(canvas, canvas.getBoundingClientRect());
+                if (canvas !== controller.state?.canvas || (canvas && signature(canvas, measure(canvas)) !== controller.signature)) schedule();
+            }, 250);
         };
         controller.setMode = mode => {
             finishDrag();
             controller.mode = ['Disabled', 'SmartMatch', 'Manual'].includes(mode) ? mode : 'Disabled';
-            render();
+            controller.dockDirty = true;
+            updateTimer();
+            if (controller.mode === 'Disabled') { cancelScheduled(); restoreQuality(); restore(); } else render();
         };
         controller.setScale = scale => { controller.scale = normalize(Number(scale)); render(); return controller.scale; };
+        controller.setHandlesVisible = visible => {
+            controller.handlesVisible = visible === true;
+            window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE = controller.handlesVisible;
+            if (!controller.handlesVisible) removeOverlay();
+            render();
+        };
+        controller.getDiagnostics = () => ({ mode: controller.mode, scale: controller.scale,
+            handlesVisible: controller.handlesVisible, contentRect: controller.contentRect,
+            dpr: window.devicePixelRatio || 1, engineRetinal: controller.quality?.stage.useRetinalCanvas ?? null,
+            fitCount: controller.fitCount, viewport: controller.viewport,
+            canvasWidth: controller.state?.canvas.width || 0, canvasHeight: controller.state?.canvas.height || 0 });
         controller.refresh = schedule;
         addEventListener('pointermove', event => {
             const drag = controller.drag;
@@ -167,18 +359,41 @@ internal static class GameViewportScript
             // Project onto the original aspect-ratio diagonal; both directions can shrink.
             const dx = (event.clientX - drag.x) * drag.corner.x;
             const dy = (event.clientY - drag.y) * drag.corner.y;
-            const delta = (dx * drag.width + dy * drag.height) / (drag.width * drag.width + drag.height * drag.height);
+            const delta = 2 * (dx * drag.width + dy * drag.height) / (drag.width * drag.width + drag.height * drag.height);
             controller.setScale(drag.scale * (1 + delta));
         }, { capture: true, passive: false });
         addEventListener('pointerup', finishDrag, true);
         addEventListener('pointercancel', finishDrag, true);
         addEventListener('blur', () => finishDrag());
-        addEventListener('resize', schedule, { passive: true });
-        addEventListener('orientationchange', schedule, { passive: true });
-        new MutationObserver(records => {
-            if (!records || records.some(r => r.target !== controller.overlay && !controller.overlay?.contains?.(r.target))) schedule();
-        }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'width', 'height'] });
-        if (window.ResizeObserver) new ResizeObserver(schedule).observe(document.documentElement);
+        const invalidate = () => { controller.dockDirty = true; schedule(); };
+        addEventListener('resize', invalidate, { passive: true });
+        addEventListener('orientationchange', invalidate, { passive: true });
+        addEventListener('focus', invalidate);
+        document.addEventListener?.('visibilitychange', () => { if (!document.hidden) invalidate(); });
+        window.visualViewport?.addEventListener('resize', invalidate, { passive: true });
+        addEventListener('scroll', schedule, { passive: true, capture: true });
+        addEventListener('pagehide', () => {
+            finishDrag();
+            controller.paused = true;
+            updateTimer(); cancelScheduled(); restore();
+            controller.dockNodes = [];
+        });
+        addEventListener('pageshow', () => { controller.paused = false; controller.dockDirty = true; updateTimer(); schedule(); });
+        const cancelScheduled = () => {
+            if (controller.timeout !== null) clearTimeout(controller.timeout);
+            if (controller.animation !== null) (window.cancelAnimationFrame || clearTimeout)(controller.animation);
+            controller.timeout = controller.animation = null; controller.scheduled = controller.renderScheduled = false;
+        };
+        const mutationObserver = new MutationObserver(records => {
+            const editor = window.Laya?.Input?.inputContainer;
+            // Laya updates the focused editor's styles every frame. Those changes
+            // cannot alter canvas/dock geometry and must not restart viewport fitting.
+            if (!records || records.some(r => r.target !== editor && !editor?.contains?.(r.target) &&
+                r.target !== controller.overlay && !controller.overlay?.contains?.(r.target) &&
+                (r.target !== controller.state?.canvas || r.attributeName !== 'style'))) invalidate();
+        });
+        const resizeObserver = window.ResizeObserver ? new ResizeObserver(invalidate) : null;
+        updateTimer();
         schedule();
     });
     """;

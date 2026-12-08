@@ -2,16 +2,12 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Jinnangdai.Core.Models;
 using Jinnangdai.Core.Services;
 using Jinnangdai.Common;
+using Jinnangdai.Common.Models;
 using Jinnangdai.Common.Installation;
 
 namespace Jinnangdai.Shell.Updater;
@@ -31,132 +27,54 @@ public class UpdateCheckResult
 
 public class OverwriteUpdater
 {
-    private static readonly HashSet<string> AllowedUpdateHosts = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "github.com", "objects.githubusercontent.com", "sh-sgs.net"
-    };
-    private static readonly HttpClient Http = new()
-    {
-        Timeout = TimeSpan.FromSeconds(60)
-    };
-
     private readonly GitHubUpdateService _gitHubService;
     private readonly string _installDir;
 
-    public OverwriteUpdater(string? installDir = null)
+    public OverwriteUpdater(string? installDir = null, GitHubUpdateService? gitHubService = null)
     {
-        _installDir = installDir ?? AppDomain.CurrentDomain.BaseDirectory;
-        _gitHubService = new GitHubUpdateService(Http);
+        _installDir = installDir ?? Jinnangdai.Common.Security.RuntimeCachePreparer.InstallationDirectory;
+        _gitHubService = gitHubService ?? new GitHubUpdateService();
     }
 
-    public async Task<UpdateCheckResult> CheckUpdateAsync(string manifestUrl = "https://sh-sgs.net/script/jinnangdai.micro.json")
+    public async Task<UpdateCheckResult> CheckUpdateAsync(
+        ClientUpdateChannel updateChannel = ClientUpdateChannel.Stable,
+        CancellationToken cancellationToken = default)
     {
-        string currentVer = SettingsService.Instance.ClientVersion;
-        var result = new UpdateCheckResult
+        string currentVer = ClientVersionInfo.RawVersion;
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.IsTrial)
+            return new UpdateCheckResult { ReleaseNotes = "A / B 试用版采用独立数据目录，请通过新的试用包更新；当前版本不执行客户端覆盖更新。" };
+
+        // 客户端仅接收官方 GitHub Release，避免旧 CDN 清单混入其他技术栈或更新渠道。
+        var ghRes = await _gitHubService.CheckForUpdatesAsync(currentVer, updateChannel, cancellationToken: cancellationToken);
+        return new UpdateCheckResult
         {
-            CurrentVersion = currentVer,
-            LatestVersion = currentVer
+            HasUpdate = ghRes.HasUpdate,
+            CurrentVersion = ghRes.CurrentVersion,
+            LatestVersion = ghRes.LatestVersion,
+            DownloadUrl = ghRes.DownloadUrl,
+            ReleaseNotes = ghRes.ReleaseNotes,
+            IsInstaller = ghRes.IsInstaller,
+            ErrorMessage = ghRes.ErrorMessage
         };
-
-        // 1. 优先请求已授权的 GitHub 官方 Releases 仓库
-        try
-        {
-            var ghRes = await _gitHubService.CheckForUpdatesAsync(currentVer);
-            if (ghRes.HasUpdate && !string.IsNullOrEmpty(ghRes.DownloadUrl))
-            {
-                result.HasUpdate = true;
-                result.LatestVersion = ghRes.LatestVersion;
-                result.DownloadUrl = ghRes.DownloadUrl;
-                result.ReleaseNotes = ghRes.ReleaseNotes;
-                result.IsInstaller = ghRes.IsInstaller;
-                return result;
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[UpdateCheck] GitHub Releases 检查未命中或连接受阻: {ex.Message}");
-        }
-
-        // 2. 回退检查常规 CDN 清单
-        try
-        {
-            if (!Uri.TryCreate(manifestUrl, UriKind.Absolute, out var manifestUri) || !IsAllowedUpdateUri(manifestUri))
-            {
-                result.ErrorMessage = "更新清单地址不受信任";
-                return result;
-            }
-            string url = manifestUrl.Contains('?') ? $"{manifestUrl}&t={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}" : $"{manifestUrl}?t={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
-            string json = await Http.GetStringAsync(url);
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-
-            if (root.TryGetProperty("shell", out var shellProp))
-            {
-                string latest = shellProp.TryGetProperty("version", out var v) ? v.GetString() ?? "" : "";
-                result.LatestVersion = latest;
-
-                if (shellProp.TryGetProperty("downloadUrl", out var dl))
-                    result.DownloadUrl = dl.GetString() ?? "";
-
-                if (shellProp.TryGetProperty("asar", out var asar) && asar.TryGetProperty("sha256", out var sha))
-                    result.Sha256 = sha.GetString() ?? "";
-
-                if (AppVersion.TryParse(latest, out var candVer) && AppVersion.TryParse(result.CurrentVersion, out var curVer))
-                {
-                    if (curVer.CanUpdateTo(candVer))
-                    {
-                        result.HasUpdate = true;
-                    }
-                }
-                else if (!string.IsNullOrEmpty(latest) && string.Compare(latest, result.CurrentVersion, StringComparison.OrdinalIgnoreCase) > 0)
-                {
-                    result.HasUpdate = true;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            result.ErrorMessage = ex.Message;
-            Debug.WriteLine($"[UpdateCheck] 清单回退检查失败: {ex.Message}");
-        }
-
-        return result;
     }
 
-    public async Task<string> DownloadAndStageUpdateAsync(string downloadUrl, string expectedSha256 = "", IProgress<int>? progress = null)
+    public async Task<string> DownloadAndStageUpdateAsync(string downloadUrl, string expectedSha256 = "", IProgress<int>? progress = null, CancellationToken cancellationToken = default)
     {
-        if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var downloadUri) || !IsAllowedUpdateUri(downloadUri))
-            throw new InvalidDataException("更新下载地址不受信任。");
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.IsTrial)
+            throw new InvalidOperationException("试用版已停用客户端覆盖更新，请下载新的试用包。");
+        if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var downloadUri))
+            throw new InvalidDataException("更新下载地址无效。");
         string stagingDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "jinnangdai-micro", "staging");
         Directory.CreateDirectory(stagingDir);
 
-        bool isExe = downloadUrl.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
-        string packagePath = Path.Combine(stagingDir, isExe ? "Jinnangdai_Setup_Update.exe" : "update_package.bin");
-        string tempPath = packagePath + ".tmp";
+        bool isExe = downloadUri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+        string packagePath = await _gitHubService.DownloadAssetAsync(downloadUrl, stagingDir,
+            isExe ? "Jinnangdai_Setup_Update.exe" : "update_package.zip", progress, cancellationToken);
 
         try
         {
-            using (var response = await Http.GetAsync(downloadUri, HttpCompletionOption.ResponseHeadersRead))
-            {
-                response.EnsureSuccessStatusCode();
-                long totalBytes = response.Content.Headers.ContentLength ?? -1;
-                if (totalBytes > 1024L * 1024 * 1024) throw new InvalidDataException("更新包超过 1 GiB 限制。");
-                using var stream = await response.Content.ReadAsStreamAsync();
-                using var fs = File.Create(tempPath);
-
-                byte[] buffer = new byte[81920];
-                long totalRead = 0;
-                int read;
-                while ((read = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0)
-                {
-                    totalRead += read;
-                    if (totalRead > 1024L * 1024 * 1024) throw new InvalidDataException("更新包超过 1 GiB 限制。");
-                    await fs.WriteAsync(buffer.AsMemory(0, read));
-                    if (totalBytes > 0) progress?.Report((int)((totalRead * 100) / totalBytes));
-                }
-            }
-            File.Move(tempPath, packagePath, true);
-
+            cancellationToken.ThrowIfCancellationRequested();
             if (!string.IsNullOrEmpty(expectedSha256))
             {
                 using var sha = SHA256.Create();
@@ -169,7 +87,7 @@ public class OverwriteUpdater
         }
         catch
         {
-            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            try { File.Delete(packagePath); } catch { }
             throw;
         }
 
@@ -179,24 +97,23 @@ public class OverwriteUpdater
         }
 
         // 若为压缩包，解压到 extracted
+        cancellationToken.ThrowIfCancellationRequested();
         string extractedDir = Path.Combine(stagingDir, "extracted");
         if (Directory.Exists(extractedDir)) Directory.Delete(extractedDir, true);
         Directory.CreateDirectory(extractedDir);
 
         ZipFile.ExtractToDirectory(packagePath, extractedDir, true);
+        cancellationToken.ThrowIfCancellationRequested();
         InstallPayloadPolicy.ValidateDirectory(extractedDir);
+        if (File.Exists(Path.Combine(extractedDir, ReleasePackage.ManifestName))) ReleasePackage.Validate(extractedDir);
 
         return packagePath;
     }
 
-    private static bool IsAllowedUpdateUri(Uri uri)
-    {
-        return uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
-            AllowedUpdateHosts.Any(host => uri.Host.Equals(host, StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith("." + host, StringComparison.OrdinalIgnoreCase));
-    }
-
     public void ApplyOverwriteUpdateAndRestart(string? installerPath = null)
     {
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.IsTrial)
+            throw new InvalidOperationException("试用版已停用客户端覆盖更新。");
         if (!string.IsNullOrEmpty(installerPath) && installerPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(installerPath))
         {
             GitHubUpdateService.LaunchInstallerAndExit(installerPath, silent: false);
@@ -208,7 +125,12 @@ public class OverwriteUpdater
         string cmdPath = Path.Combine(stagingDir, "apply_overwrite.cmd");
         InstallPayloadPolicy.ValidateSeparateDirectories(extractedDir, _installDir);
         InstallPayloadPolicy.ValidateDirectory(extractedDir);
+        if (File.Exists(Path.Combine(extractedDir, ReleasePackage.ManifestName))) ReleasePackage.Validate(extractedDir);
 
+        ReleasePackage.PreflightTarget(_installDir, extractedDir);
+        string legacyUiManifest = Path.Combine(stagingDir, "legacy-ui-manifest.json");
+        string installedManifest = Path.Combine(_installDir, ReleasePackage.ManifestName);
+        if (File.Exists(installedManifest)) File.Copy(installedManifest, legacyUiManifest, true);
         string currentPid = Environment.ProcessId.ToString();
         string currentExe = Path.Combine(_installDir, "Jinnangdai.exe");
 
@@ -230,6 +152,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
+""{Path.Combine(_installDir, "Jinnangdai.Client.exe")}"" --migrate-install-assets --legacy-ui-manifest ""{legacyUiManifest}""
+if errorlevel 1 exit /b 1
+
 echo 启动新版本程序...
 start """" ""{currentExe}""
 exit
@@ -245,6 +170,6 @@ exit
         };
 
         Process.Start(psi);
-        Environment.Exit(0);
+        _ = Jinnangdai.Common.Runtime.ClientShutdown.RequestAsync();
     }
 }

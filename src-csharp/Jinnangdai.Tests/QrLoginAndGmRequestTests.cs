@@ -72,7 +72,7 @@ public class QrLoginAndGmRequestTests
     [Fact]
     public void TestScriptInjector_BootstrapContainsGmXmlHttpRequestWithCookieAndRedirect()
     {
-        var injector = new ScriptInjector(AppDomain.CurrentDomain.BaseDirectory);
+        var injector = new ScriptInjector(AppDomain.CurrentDomain.BaseDirectory, null, null, true);
         string bootstrap = injector.BuildBootstrapScript(1, "login-entry", Array.Empty<PluginMeta>(), "bilibili");
         Assert.Contains("cookie: details.cookie", bootstrap);
         Assert.Contains("redirect: details.redirect", bootstrap);

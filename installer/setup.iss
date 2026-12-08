@@ -1,14 +1,23 @@
-; 锦囊妙计 - 三国杀桌面微端
+﻿; 锦囊妙计 - 三国杀桌面微端
 ; Inno Setup 7 现代化版本迭代覆盖安装脚本
 
 #define MyAppName "锦囊妙计"
 #ifndef MyAppVersion
-  #error Pass MyAppVersion from csharp-client-version.txt when compiling this installer.
+  #error Pass MyAppVersion from version.props using build-csharp.ps1 when compiling this installer.
 #endif
 #define MyAppPublisher "Clarrycy"
 #define MyAppURL "https://github.com/Clarrycy/jinnangmiaoji"
 #define MyAppExeName "Jinnangdai.exe"
 #define MyAppId "{{D37F624C-8C1B-4E7B-9A2E-9D72A3C9861A}"
+#ifndef MyAppPayloadDir
+  #define MyAppPayloadDir "..\dist-win-x64"
+#endif
+#ifndef MyAppBuildDir
+  #define MyAppBuildDir "obj"
+#endif
+#ifndef MyAppCertificateFile
+  #define MyAppCertificateFile "..\installer_output\Jinnangdai_RootCA.cer"
+#endif
 
 [Setup]
 AppId={#MyAppId}
@@ -23,6 +32,8 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 ; 64位现代架构
 ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed=x64compatible
+SetupLogging=yes
 ; 核心要求 1：用户必须可自主选择安装目录（界面明确呈现路径选择页）
 DisableDirPage=no
 DirExistsWarning=yes
@@ -51,25 +62,30 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
+; Native AOT helper runs even when .NET and WebView2 are both absent.
+Source: "{#MyAppBuildDir}\Jinnangdai.SetupHost.exe"; Flags: dontcopy
+Source: "{#MyAppBuildDir}\prerequisites.ini"; Flags: dontcopy
+Source: "{#MyAppBuildDir}\install-maintenance.json"; Flags: dontcopy
+Source: "{#MyAppPayloadDir}\runtimes\win-x64\native\WebView2Loader.dll"; DestName: "SetupWebView2Loader.dll"; Flags: dontcopy
 ; 复制主发布目录全部文件；严格剔除工程调试文件 (*.pdb, *.ilk, *.cs, *.csproj, *.sln, *.log) 与散乱原始语言子文件夹
-Source: "..\dist-win-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.ilk,*.exp,*.lib,*.map,*.log,*.cs,*.csx,*.csproj,*.sln,*.slnx,*.props,*.targets,*.user.js,*.js,*.js.map,*.ts,*.tsx,*.jsx,*.mjs,*.py,*.ps1,*.bat,*.cmd,*.yml,*.yaml,Installer.exe,*.dev,AGENTS.md,README.md,CONTRIBUTING.md,.editorconfig,Directory.Build.props,Directory.Build.targets,global.json,nuget.config,package.json,tsconfig.json,src\*,test\*,tests\*,obj\*,bin\*,.git\*,.vs\*,af-ZA,am-ET,ar-SA,as-IN,az-Latn-AZ,bg-BG,bn-IN,bs-Latn-BA,ca-ES,ca-Es-VALENCIA,cs-CZ,cy-GB,da-DK,de-DE,el-GR,en-GB,en-us,es-ES,es-MX,et-EE,eu-ES,fa-IR,fi-FI,fil-PH,fr-CA,fr-FR,ga-IE,gd-gb,gl-ES,gu-IN,he-IL,hi-IN,hr-HR,hu-HU,hy-AM,id-ID,is-IS,it-IT,ja-JP,ka-GE,kk-KZ,km-KH,kn-IN,ko-KR,kok-IN,lb-LU,lo-LA,lt-LT,lv-LV,mi-NZ,mk-MK,ml-IN,mr-IN,ms-MY,mt-MT,nb-NO,ne-NP,nl-NL,nn-NO,or-IN,pa-IN,pl-PL,pt-BR,pt-PT,quz-PE,ro-RO,ru-RU,sk-SK,sl-SI,sq-AL,sr-Cyrl-BA,sr-Cyrl-RS,sr-Latn-RS,sv-SE,ta-IN,te-IN,th-TH,tr-TR,tt-RU,ug-CN,uk-UA,ur-PK,uz-Latn-UZ,vi-VN,zh-CN,zh-TW"
+#include MyAppBuildDir + "\release-files.iss"
 ; 数字签名证书（临时解压至 {tmp} 用于注册到用户证书管理器，安装后自动清除）
-Source: "..\installer_output\Jinnangdai_RootCA.cer"; DestDir: "{tmp}"; Flags: ignoreversion deleteafterinstall
+Source: "{#MyAppCertificateFile}"; DestDir: "{tmp}"; Flags: ignoreversion deleteafterinstall
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-; 合规导入微端签名数字证书至当前用户受信任发布者证书存储（免管理员提权，杜绝 SmartScreen 报毒与安全拦截）
-Filename: "certutil.exe"; Parameters: "-user -addstore ""TrustedPublisher"" ""{tmp}\Jinnangdai_RootCA.cer"""; Flags: runhidden; StatusMsg: "正在配置当前用户安全数字证书..."
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent; Check: CanLaunchClient
 
 [UninstallRun]
 ; 卸载时从用户证书存储中合规清理发布者证书
-Filename: "certutil.exe"; Parameters: "-user -delstore ""TrustedPublisher"" ""Jinnangdai Secure Client"""; Flags: runhidden
+Filename: "certutil.exe"; Parameters: "-user -delstore ""TrustedPublisher"" ""Jinnangdai Secure Client"""; Flags: runhidden; RunOnceId: "Jinnangdai.RemoveTrustedPublisher"
 
 [Code]
+#include MyAppBuildDir + "\release-policy.iss"
+#include "prerequisites.iss"
 var
   InstalledVersionStr: String;
   IsUpgradeInstall: Boolean;
@@ -189,12 +205,46 @@ begin
   end;
 end;
 
-// 在准备安装前检测并强制终止正在运行的旧版本进程，确保覆盖升级无文件占用冲突
+// All prerequisites and maintenance are bounded; never run the WinUI client here.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  ResultCode: Integer;
+  BlockedFile: String;
 begin
   Result := '';
-  Exec('taskkill.exe', '/F /IM Jinnangdai.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec('taskkill.exe', '/F /IM Jinnangdai.Client.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  BlockedFile := FindEngineeringFile(ExpandConstant('{app}'));
+  if BlockedFile <> '' then
+  begin
+    Result := '目标目录包含工程文件、用户数据或链接，请选择干净目录：' + BlockedFile;
+    Exit;
+  end;
+  if not EnsurePrerequisites then
+  begin
+    NeedsRestart := DependencyRestartRequired;
+    Result := LastDependencyError;
+    Exit;
+  end;
+  if not RunHost('check-target ' + QuoteArg(ExpandConstant('{app}')), False) then
+  begin
+    Result := LastDependencyError;
+    Exit;
+  end;
+  if StrToIntDef(ReportValue('processCount'), 0) > 0 then
+  begin
+    if WizardSilent or (SuppressibleMsgBox('该安装目录的客户端正在运行。请先保存游戏进度。' + #13#10 +
+        '是否关闭这些客户端并继续安装？其他安装目录的客户端不会被关闭。', mbConfirmation, MB_YESNO, IDNO) <> IDYES) then
+    begin
+      Result := '客户端正在运行，请关闭该安装目录的客户端后重试。';
+      Exit;
+    end;
+    if not RunHost('close-target ' + QuoteArg(ExpandConstant('{app}')), False) then
+    begin
+      Result := LastDependencyError;
+      Exit;
+    end;
+  end;
+  WizardForm.StatusLabel.Caption := '正在整理旧资源并保留回退备份...';
+  if not RunHost('retire ' + QuoteArg(ExpandConstant('{app}')) + ' ' +
+      QuoteArg(ExpandConstant('{tmp}\install-maintenance.json')) + ' ' +
+      QuoteArg(OriginalLocalRoot + '\retired-assets'), False) then
+    Result := LastDependencyError;
 end;

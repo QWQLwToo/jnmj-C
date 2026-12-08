@@ -6,7 +6,7 @@ namespace Jinnangdai.Common;
 
 /// <summary>
 /// The client version is stamped into each assembly from the repository-root
-/// csharp-client-version.txt file during MSBuild evaluation.
+/// version.props file during MSBuild evaluation.
 /// </summary>
 public static class ClientVersionInfo
 {

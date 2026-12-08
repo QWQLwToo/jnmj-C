@@ -1,0 +1,22 @@
+锦囊妙计 C# 客户端 — 第三方组件说明
+
+本项目许可证见随包 LICENSE.txt。第三方组件的著作权、许可与商标归其各自权利人所有。
+
+Microsoft Windows App SDK / WinUI 3 1.6.250108002
+https://github.com/microsoft/WindowsAppSDK
+https://github.com/microsoft/microsoft-ui-xaml
+Microsoft WebView2 SDK 1.0.3537.50
+https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3537.50
+Microsoft .NET 8 / Windows SDK projections / CsWinRT
+https://github.com/dotnet/runtime
+https://github.com/microsoft/CsWinRT
+应用包包含所需的 Windows App SDK 运行文件；.NET 8 与 WebView2 浏览器运行时按启动提示单独安装。
+
+锦囊袋运行组件 1.7.3
+来源：https://sh-sgs.net/script/jinnangdai.version.json
+三国杀打小抄一将成名 1.20.0 — 原作者：哈哈
+来源：https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.user.js
+用户脚本的原始元数据与声明保存在内嵌资源中。
+
+渠道登录模块中保留了原有密码学、二维码与官方 SDK 兼容代码及其声明。
+渠道品牌、登录页面与游戏内容的权利归相应权利人；本客户端并非游戏或渠道运营方。

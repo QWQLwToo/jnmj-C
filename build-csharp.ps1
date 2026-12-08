@@ -13,109 +13,104 @@ $buildFailure = $null
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-$versionFile = Join-Path $PSScriptRoot "csharp-client-version.txt"
-if (-not (Test-Path -LiteralPath $versionFile -PathType Leaf)) {
-    throw "C# 微端版本文件缺失：$versionFile"
+. (Join-Path $PSScriptRoot 'scripts\csharp-build-diagnostics.ps1')
+Assert-ReleaseDirectoryUnlocked -Directory (Join-Path $PSScriptRoot 'dist-win-x64')
+$strictBuildArguments = @('-warnAsError', '-p:TreatWarningsAsErrors=true')
+$isccExe = "F:\Inno Setup 7\ISCC.exe"
+if (-not (Test-Path -LiteralPath $isccExe -PathType Leaf)) {
+    throw "Inno Setup 7 not found at $isccExe. A complete release requires the installer compiler."
 }
-$clientVersion = [IO.File]::ReadAllText($versionFile).Trim()
-if ($clientVersion -notmatch '^\d+\.\d+\.\d+(Beta|Dev)?\d*$') {
-    throw "C# 微端版本格式无效：'$clientVersion'。请使用 x.y.z、x.y.zBeta、x.y.zBetaN、x.y.zDev 或 x.y.zDevN。"
-}
+. (Join-Path $PSScriptRoot 'scripts\client-version.ps1')
+$clientVersion = (Get-CSharpClientVersion).Raw
 
 Write-Host "==> [1/6] Building solution (MSBuild x64)..." -ForegroundColor Cyan
+$componentLock = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'csharp-components.lock.json') -Raw | ConvertFrom-Json
+if ($componentLock.schema -ne 1 -or $componentLock.components.Count -ne 2) { throw 'Invalid component release lock.' }
+foreach ($component in $componentLock.components) {
+    $payloadPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $component.file))
+    $payloadRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'src-csharp\Jinnangdai.Resources\Payload')) + [IO.Path]::DirectorySeparatorChar
+    if (-not $payloadPath.StartsWith($payloadRoot, [StringComparison]::OrdinalIgnoreCase)) { throw 'Component lock path escaped payload directory.' }
+    if ((Get-Item -LiteralPath $payloadPath).Length -ne $component.bytes -or
+        (Get-FileHash -LiteralPath $payloadPath -Algorithm SHA256).Hash -ne $component.sha256) {
+        throw "Component release lock mismatch: $($component.component). Re-verify upstream components before packaging."
+    }
+}
 $msBuildExe = "F:\VisualStudio\Enterprise\MSBuild\Current\Bin\amd64\MSBuild.exe"
 if (-not (Test-Path $msBuildExe)) {
     $msBuildExe = "msbuild"
 }
 
-& $msBuildExe "src-csharp\Jinnangdai.sln" -p:Configuration=$Configuration -p:Platform=x64 -restore -verbosity:minimal
+& $msBuildExe "src-csharp\Jinnangdai.sln" -p:Configuration=$Configuration -p:Platform=x64 -restore -verbosity:minimal @strictBuildArguments
 if ($LASTEXITCODE -ne 0) {
     throw "Build failed!"
 }
 
+Write-Host "    -> Building the standalone WebView2 verification host (not included in release files)..." -ForegroundColor Gray
+dotnet build "src-csharp\Jinnangdai.WebViewSmoke\Jinnangdai.WebViewSmoke.csproj" -c $Configuration -p:Platform=x64 --verbosity minimal @strictBuildArguments
+if ($LASTEXITCODE -ne 0) { throw "WebView2 verification host build failed!" }
+
 Write-Host "==> [2/6] Running unit tests..." -ForegroundColor Cyan
-dotnet test "src-csharp\Jinnangdai.Tests\Jinnangdai.Tests.csproj" -c $Configuration -p:Platform=x64 --no-build --verbosity minimal
+dotnet test "src-csharp\Jinnangdai.Tests\Jinnangdai.Tests.csproj" -c $Configuration -p:Platform=x64 --no-build --verbosity minimal @strictBuildArguments
 if ($LASTEXITCODE -ne 0) {
     throw "Tests failed!"
 }
+& (Join-Path $PSScriptRoot 'scripts\test-installer-prerequisites.ps1')
+& (Join-Path $PSScriptRoot 'scripts\test-client-version.ps1')
 
 Write-Host "==> [3/6] Publishing the dependency-checking native launcher..." -ForegroundColor Cyan
 $launcherPublishDir = Join-Path $PSScriptRoot "src-csharp\Jinnangdai.Launcher\bin\$Configuration\net8.0-windows10.0.19041.0\win-x64\publish"
-dotnet publish "src-csharp\Jinnangdai.Launcher\Jinnangdai.Launcher.csproj" -c $Configuration -r win-x64 -p:Platform=x64 --self-contained true -p:PublishAot=true -p:PublishDir="$launcherPublishDir\"
+dotnet publish "src-csharp\Jinnangdai.Launcher\Jinnangdai.Launcher.csproj" -c $Configuration -r win-x64 -p:Platform=x64 --self-contained true -p:PublishAot=true -p:PublishDir="$launcherPublishDir\" @strictBuildArguments
 if ($LASTEXITCODE -ne 0) { throw "Native launcher publish failed! Install the Visual C++ x64 build tools and retry." }
 
-Write-Host "==> [4/6] Encrypting core DLL to Jinnangdai.Core.bin..." -ForegroundColor Cyan
-$coreDll = "src-csharp\Jinnangdai.Core\bin\x64\$Configuration\net8.0-windows10.0.19041.0\Jinnangdai.Core.dll"
-$coreBin = "src-csharp\Jinnangdai.Shell\bin\x64\$Configuration\net8.0-windows10.0.19041.0\Jinnangdai.Core.bin"
-$packagerExe = "src-csharp\Jinnangdai.Packager\bin\x64\$Configuration\net8.0-windows10.0.19041.0\Jinnangdai.Packager.exe"
+Write-Host "    -> Publishing the runtime-independent installer maintenance host..." -ForegroundColor Gray
+$setupHostPublishDir = Join-Path $PSScriptRoot "artifacts\setup-host\$Configuration"
+dotnet publish "src-csharp\Jinnangdai.SetupHost\Jinnangdai.SetupHost.csproj" -c $Configuration -r win-x64 -p:Platform=x64 --self-contained true -p:PublishAot=true -p:PublishDir="$setupHostPublishDir\" @strictBuildArguments
+if ($LASTEXITCODE -ne 0) { throw "Native installer maintenance host publish failed!" }
+New-Item -ItemType Directory -Path (Join-Path $PSScriptRoot 'installer\obj') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $setupHostPublishDir 'Jinnangdai.SetupHost.exe') -Destination (Join-Path $PSScriptRoot 'installer\obj\Jinnangdai.SetupHost.exe') -Force
 
-& $packagerExe $coreDll $coreBin
-if ($LASTEXITCODE -ne 0) {
-    throw "Encryption failed!"
+Write-Host "==> [4/6] Publishing only SDK runtime items to a clean staging directory..." -ForegroundColor Cyan
+$stagingBase = Join-Path $PSScriptRoot "artifacts\release-staging"
+$stagingDir = Join-Path $stagingBase ([Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $stagingDir -Force | Out-Null
+& $msBuildExe "src-csharp\Jinnangdai.Shell\Jinnangdai.Shell.csproj" -t:Publish -p:Configuration=$Configuration -p:Platform=x64 -p:PublishDir="$stagingDir\" -p:DebugType=None -p:DebugSymbols=false -verbosity:minimal @strictBuildArguments
+if ($LASTEXITCODE -ne 0) { throw "Runtime publish failed!" }
+if (-not (Test-Path -LiteralPath (Join-Path $stagingDir 'Jinnangdai.Assets.dll') -PathType Leaf)) { throw 'Static assets DLL missing from runtime publish.' }
+$packagerExe = Join-Path $PSScriptRoot "src-csharp\Jinnangdai.Packager\bin\x64\$Configuration\net8.0-windows10.0.19041.0\Jinnangdai.Packager.exe"
+Copy-Item (Join-Path $launcherPublishDir "Jinnangdai.exe") (Join-Path $stagingDir "Jinnangdai.exe") -Force
+# WinUI's unpackaged Publish target omits these generated runtime resources.
+$shellOutput = Join-Path $PSScriptRoot "src-csharp\Jinnangdai.Shell\bin\x64\$Configuration\net8.0-windows10.0.19041.0"
+foreach ($relative in @("App.xbf", "Views\MainWindow.xbf", "Views\SettingsWindow.xbf", "Views\BrowserPopupSurface.xbf", "Jinnangdai.Client.pri")) {
+    $source = Join-Path $shellOutput $relative
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing WinUI runtime resource: $relative" }
+    $destination = Join-Path $stagingDir $relative
+    New-Item -ItemType Directory -Path (Split-Path $destination) -Force | Out-Null
+    Copy-Item -LiteralPath $source -Destination $destination -Force
 }
-
-Write-Host "==> [5/6] Organizing distribution folder (dist-win-x64)..." -ForegroundColor Cyan
-$distDir = "dist-win-x64"
-if (-not (Test-Path $distDir)) {
-    New-Item -ItemType Directory -Path $distDir -Force | Out-Null
+# This SDK template is only used by MapControl, which this client does not use.
+$unusedMapTemplate = Join-Path $stagingDir "Microsoft.UI.Xaml\Assets\map.html"
+if (Test-Path -LiteralPath $unusedMapTemplate) { Remove-Item -LiteralPath $unusedMapTemplate -Force }
+# These files are compiled into encrypted resource entries instead of being distributed separately.
+foreach ($file in @("Jinnangdai.Core.dll", "Jinnangdai.Core.bin", "payload.dat")) {
+    $candidate = Join-Path $stagingDir $file
+    if (Test-Path -LiteralPath $candidate) { Remove-Item -LiteralPath $candidate -Force }
 }
-
-$shellBinDir = "src-csharp\Jinnangdai.Shell\bin\x64\$Configuration\net8.0-windows10.0.19041.0"
-Copy-Item "$shellBinDir\*" $distDir -Recurse -Force
-Remove-Item (Join-Path $distDir "Jinnangdai.exe") -Force -ErrorAction SilentlyContinue
-Copy-Item (Join-Path $shellBinDir "Jinnangdai.Client.exe") (Join-Path $distDir "Jinnangdai.Client.exe") -Force
-Copy-Item (Join-Path $launcherPublishDir "Jinnangdai.exe") (Join-Path $distDir "Jinnangdai.exe") -Force
-
-Copy-Item $coreBin (Join-Path $distDir "Jinnangdai.Core.bin") -Force
-Copy-Item "src-csharp\Jinnangdai.Shell\icon.ico" (Join-Path $distDir "icon.ico") -Force
-
-Write-Host "    -> Packaging and encrypting sensitive payload scripts into payload.dat..." -ForegroundColor Gray
-& $packagerExe --pack-payload "jinnangdai\payload" (Join-Path $distDir "payload.dat")
-if ($LASTEXITCODE -ne 0) {
-    throw "Packaging payload failed!"
-}
-
-# Purge plaintext payload folder completely
-Remove-Item (Join-Path $distDir "payload") -Recurse -Force -ErrorAction SilentlyContinue
-
-Write-Host "    -> Packaging and encrypting language packs into languages.dat..." -ForegroundColor Gray
-& $packagerExe --pack-languages "$distDir" (Join-Path $distDir "languages.dat")
-if ($LASTEXITCODE -ne 0) {
-    throw "Packaging language packs failed!"
-}
-
-Write-Host "    -> Stripping engineering and development files..." -ForegroundColor Gray
-Get-ChildItem -Path $distDir -Include *.pdb,*.ilk,*.exp,*.lib,*.map,*.log,*.cs,*.csproj,*.sln,Installer.exe,*.user.js,*.js.map -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
-Get-ChildItem -Path $distDir -Filter *.deps.json | Where-Object { $_.Name -ne "Jinnangdai.Client.deps.json" } | Remove-Item -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "Jinnangdai.Core.dll") -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "Jinnangdai.dll") -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "Jinnangdai.deps.json") -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "Jinnangdai.runtimeconfig.json") -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "Jinnangdai.pri") -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "Jinnangdai.Shell.*") -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "Installer.exe") -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "installer_publish") -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "startup.log") -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $distDir "crash.log") -Force -ErrorAction SilentlyContinue
-
-Write-Host "    -> Verifying release folder contains no engineering files..." -ForegroundColor Gray
-$distRoot = (Resolve-Path -LiteralPath $distDir).Path
-$engineeringExtensions = @(".pdb", ".ilk", ".exp", ".lib", ".map", ".log", ".cs", ".csx", ".csproj", ".sln", ".slnx", ".props", ".targets", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".py", ".ps1", ".bat", ".cmd", ".yml", ".yaml")
-$engineeringNames = @(".editorconfig", "Directory.Build.props", "Directory.Build.targets", "global.json", "nuget.config", "package.json", "tsconfig.json", "AGENTS.md", "README.md", "CONTRIBUTING.md")
-$engineeringDirectories = @("src", "test", "tests", "obj", "bin", ".git", ".vs")
-$engineeringFiles = Get-ChildItem -LiteralPath $distRoot -Recurse -File | Where-Object {
-    $relativePath = $_.FullName.Substring($distRoot.Length).TrimStart([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
-    $hasEngineeringDirectory = $false
-    foreach ($segment in ($relativePath -split "[\\/]")) {
-        if ($engineeringDirectories -contains $segment) { $hasEngineeringDirectory = $true; break }
-    }
-    ($engineeringExtensions -contains $_.Extension.ToLowerInvariant()) -or
-        ($engineeringNames -contains $_.Name) -or $hasEngineeringDirectory
-}
-if ($engineeringFiles) {
-    $engineeringFiles | ForEach-Object { Write-Host "       blocked: $($_.FullName)" -ForegroundColor Red }
-    throw "Release folder contains engineering files; portable and installer packaging stopped."
-}
+# Keep native MUI resources in the SDK layout: startup must also work from read-only Program Files.
+$nativeArchive = $stagingDir + ".resources.bin"
+& $packagerExe --pack-native-resources $stagingDir $nativeArchive
+if ($LASTEXITCODE -ne 0) { throw "Native resource encryption failed!" }
+& $msBuildExe "src-csharp\Jinnangdai.Resources\Jinnangdai.Resources.csproj" -t:Build -p:Configuration=$Configuration -p:Platform=x64 -p:BuildProjectReferences=false -p:NativeResourceArchivePath="$nativeArchive" -verbosity:minimal @strictBuildArguments
+if ($LASTEXITCODE -ne 0) { throw "Resource assembly build failed!" }
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "src-csharp\Jinnangdai.Resources\bin\x64\$Configuration\net8.0-windows10.0.19041.0\Jinnangdai.Resources.dll") -Destination (Join-Path $stagingDir "Jinnangdai.Resources.dll") -Force
+# Only these compiled resources were packed above; no extension-based target cleanup.
+Get-ChildItem -LiteralPath $stagingDir -Recurse -File | Where-Object { $_.Extension -in @('.pri', '.xbf', '.winmd', '.mui') } | Remove-Item -Force
+Remove-Item -LiteralPath $nativeArchive -Force
+Write-Host "==> [5/6] Validating clean runtime distribution..." -ForegroundColor Cyan
+$distDir = Join-Path $PSScriptRoot "dist-win-x64"
+if ([IO.Path]::GetFullPath($distDir) -ne (Join-Path ([IO.Path]::GetFullPath($PSScriptRoot)) "dist-win-x64")) { throw "Unexpected distribution directory" }
+Assert-ReleaseDirectoryUnlocked -Directory $distDir
+if (Test-Path -LiteralPath $distDir) { Remove-Item -LiteralPath $distDir -Recurse -Force }
+Move-Item -LiteralPath $stagingDir -Destination $distDir
 
 Write-Host "    -> Applying Authenticode Digital Signature to executable binaries..." -ForegroundColor Gray
 $certName = "CN=Jinnangdai Secure Client"
@@ -125,11 +120,12 @@ if (-not $cert) {
     $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $certName -CertStoreLocation "Cert:\CurrentUser\My" -NotAfter (Get-Date).AddYears(5)
 }
 if ($cert) {
-    Set-AuthenticodeSignature -FilePath (Join-Path $distDir "Jinnangdai.exe") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction SilentlyContinue | Out-Null
-    Set-AuthenticodeSignature -FilePath (Join-Path $distDir "Jinnangdai.Client.exe") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction SilentlyContinue | Out-Null
+    Set-AuthenticodeSignature -FilePath (Join-Path $distDir "Jinnangdai.exe") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
+    Set-AuthenticodeSignature -FilePath (Join-Path $distDir "Jinnangdai.Client.exe") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
+    Set-AuthenticodeSignature -FilePath (Join-Path $PSScriptRoot 'installer\obj\Jinnangdai.SetupHost.exe') -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
     $installerOutDir = "installer_output"
     if (-not (Test-Path $installerOutDir)) { New-Item -ItemType Directory -Path $installerOutDir -Force | Out-Null }
-    Export-Certificate -Cert $cert -FilePath (Join-Path $installerOutDir "Jinnangdai_RootCA.cer") -Force -ErrorAction SilentlyContinue | Out-Null
+    Export-Certificate -Cert $cert -FilePath (Join-Path $installerOutDir "Jinnangdai_RootCA.cer") -Force -ErrorAction Stop | Out-Null
 }
 
 Write-Host "==> [6/6] Compiling Inno Setup 7 Installer & Portable Archive..." -ForegroundColor Cyan
@@ -138,54 +134,47 @@ if (-not (Test-Path $installerOutDir)) {
     New-Item -ItemType Directory -Path $installerOutDir -Force | Out-Null
 }
 
+Set-AuthenticodeSignature -FilePath (Join-Path $distDir "Jinnangdai.Resources.dll") -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
+& $packagerExe --write-manifest $distDir
+if ($LASTEXITCODE -ne 0) { throw "Release manifest validation failed!" }
+
 # Generate green portable edition
 Write-Host "    -> Packing green portable edition (Jinnangdai_Portable_v$clientVersion.zip)..." -ForegroundColor Gray
 $portableZip = Join-Path $installerOutDir "Jinnangdai_Portable_v$clientVersion.zip"
 if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
 Compress-Archive -Path "$distDir\*" -DestinationPath $portableZip -CompressionLevel Optimal
 
-Write-Host "    -> Verifying portable archive contains no engineering files..." -ForegroundColor Gray
+Write-Host "    -> Verifying portable archive against the shared release manifest..." -ForegroundColor Gray
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $portableZip).Path)
-try {
-    $blockedZipEntries = @($zip.Entries | Where-Object {
-        if ([string]::IsNullOrWhiteSpace($_.Name)) { return $false }
-        $segments = $_.FullName -split "[\\/]"
-        $extension = [IO.Path]::GetExtension($_.Name).ToLowerInvariant()
-        ($engineeringExtensions -contains $extension) -or
-            ($engineeringNames -contains $_.Name) -or
-            ($segments | Where-Object { $engineeringDirectories -contains $_ }).Count -gt 0
-    })
-    if ($blockedZipEntries.Count -gt 0) {
-        $blockedZipEntries | ForEach-Object { Write-Host "       blocked zip entry: $($_.FullName)" -ForegroundColor Red }
-        throw "Portable archive contains engineering files; installer packaging stopped."
-    }
-}
-finally { $zip.Dispose() }
+$zipCheckDir = Join-Path $stagingBase ([Guid]::NewGuid().ToString("N"))
+[IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $portableZip).Path, $zipCheckDir)
+& $packagerExe --validate-release $zipCheckDir
+if ($LASTEXITCODE -ne 0) { throw "Portable release verification failed!" }
+# The path is a generated child of the dedicated staging base.
+if (-not ([IO.Path]::GetFullPath($zipCheckDir).StartsWith([IO.Path]::GetFullPath($stagingBase) + [IO.Path]::DirectorySeparatorChar))) { throw "Unexpected verification path" }
+Remove-Item -LiteralPath $zipCheckDir -Recurse -Force
+& $packagerExe --installer-include $distDir (Join-Path $PSScriptRoot "installer\obj\release-files.iss")
+if ($LASTEXITCODE -ne 0) { throw "Installer file list generation failed!" }
+& (Join-Path $PSScriptRoot 'scripts\prepare-installer-prerequisites.ps1') -RuntimeConfig (Join-Path $distDir 'Jinnangdai.Client.runtimeconfig.json') -Output (Join-Path $PSScriptRoot 'installer\obj\prerequisites.ini')
+& (Join-Path $PSScriptRoot 'scripts\test-installer-host.ps1') -Helper (Join-Path $PSScriptRoot 'installer\obj\Jinnangdai.SetupHost.exe') -PayloadDirectory $distDir
 
-# Compile Inno Setup 7
-$isccExe = "F:\Inno Setup 7\ISCC.exe"
-if (Test-Path $isccExe) {
-    Write-Host "    -> Compiling Inno Setup 7 script..." -ForegroundColor Gray
-    & $isccExe "--define=MyAppVersion=$clientVersion" "installer\setup.iss"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Inno Setup compilation failed!"
-    }
-
-    $setupExe = Join-Path $installerOutDir "Jinnangdai_Setup_v$clientVersion.exe"
-    if ((Test-Path $setupExe) -and $cert) {
-        Write-Host "    -> Signing installer executable..." -ForegroundColor Gray
-        Set-AuthenticodeSignature -FilePath $setupExe -Certificate $cert -HashAlgorithm SHA256 -ErrorAction SilentlyContinue | Out-Null
-    }
-} else {
-    Write-Warning "Inno Setup 7 not found at $isccExe. Skipping installer compilation."
+# Compile Inno Setup 7, including warnings that otherwise return exit code zero.
+Write-Host "    -> Compiling Inno Setup 7 script..." -ForegroundColor Gray
+Invoke-InnoSetupChecked -Compiler $isccExe -Script (Join-Path $PSScriptRoot 'installer\setup.iss') -CompilerArguments @("--define=MyAppVersion=$clientVersion")
+$setupExe = Join-Path $installerOutDir "Jinnangdai_Setup_v$clientVersion.exe"
+if (-not (Test-Path -LiteralPath $setupExe -PathType Leaf)) { throw "Installer output missing: $setupExe" }
+if ($cert) {
+    Write-Host "    -> Signing installer executable..." -ForegroundColor Gray
+    Set-AuthenticodeSignature -FilePath $setupExe -Certificate $cert -HashAlgorithm SHA256 -ErrorAction Stop | Out-Null
 }
+
+# The English primary names are also recognized by previously shipped clients.
 
 Write-Host "==> All Tasks Succeeded!" -ForegroundColor Green
 Write-Host "    [Main Program] dist-win-x64\Jinnangdai.exe (Digitally Signed, Window Icon, Equal Tabs, Dual-Window)" -ForegroundColor Yellow
-Write-Host "    [Encrypted Core] dist-win-x64\Jinnangdai.Core.bin (Unconventional Multi-Stage Encryption)" -ForegroundColor Yellow
-Write-Host "    [Encrypted Locales] dist-win-x64\languages.dat (Language folders merged into 1 encrypted file)" -ForegroundColor Yellow
-Write-Host "    [Encrypted Payload] dist-win-x64\payload.dat (JS source purged from disk, memory-only load)" -ForegroundColor Yellow
+Write-Host "    [Encrypted Resources] dist-win-x64\Jinnangdai.Resources.dll (Core assembly and scripts, memory-only decryption)" -ForegroundColor Yellow
+Write-Host "    [Encrypted UI/Locales] Native resources and all language folders embedded in Jinnangdai.Resources.dll" -ForegroundColor Yellow
+Write-Host "    [Release Manifest] dist-win-x64\release-manifest.json (runtime allowlist and SHA-256)" -ForegroundColor Yellow
 Write-Host "    [Pure Clean Dir] dist-win-x64 (native launcher, runtime-only client files, zero debug files or raw js)" -ForegroundColor Yellow
 Write-Host "    [Green Portable] installer_output\Jinnangdai_Portable_v$clientVersion.zip (No installation required)" -ForegroundColor Yellow
 Write-Host "    [Signed Installer] installer_output\Jinnangdai_Setup_v$clientVersion.exe (Digitally Signed, Inno Setup 7)" -ForegroundColor Yellow

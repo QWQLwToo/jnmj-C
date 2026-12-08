@@ -13,7 +13,7 @@ public class ResilienceAndStartupTests
     public void TestStageBasedScriptDecouplingEliminatesStartupLag()
     {
         string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-        var injector = new ScriptInjector(baseDir);
+        var injector = new ScriptInjector(baseDir, null, null, true);
 
         // 1. 测试首屏引导脚本 (用于登录页与初始 WebView2 创建)
         string bootstrapScript = injector.BuildBootstrapScript(1, "guanfu");

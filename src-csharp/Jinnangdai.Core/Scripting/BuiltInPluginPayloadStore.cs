@@ -14,15 +14,24 @@ internal sealed class BuiltInPluginPayloadStore
 {
     private static readonly object Gate = new();
     private readonly string _directory;
+    private string? _fingerprint;
+    private BuiltInPluginPayload? _snapshot;
+    private string Fingerprint()
+    {
+        try { return string.Join("|", Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories).Order().Select(path => { var f = new FileInfo(path); return $"{path}:{f.Length}:{f.LastWriteTimeUtc.Ticks}"; })); }
+        catch { return "missing"; }
+    }
 
     public BuiltInPluginPayloadStore(string? directory = null) => _directory = directory ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "jinnangdai-micro", "builtin-plugins");
+        Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, "builtin-plugins");
 
     public BuiltInPluginPayload? LoadNewest(string component)
     {
         if (!IsSupportedComponent(component)) return null;
         lock (Gate)
         {
+            string fingerprint = Fingerprint();
+            if (_fingerprint == fingerprint) return _snapshot;
             BuiltInPluginPayload? selected = null;
             foreach (string pointer in new[] { "current.json", "last-known-good.json" })
             {
@@ -54,6 +63,8 @@ internal sealed class BuiltInPluginPayloadStore
                 }
                 catch { /* Invalid staged data falls back to the other pointer or bundled payload. */ }
             }
+            _snapshot = selected;
+            _fingerprint = fingerprint;
             return selected;
         }
     }
@@ -70,14 +81,18 @@ internal sealed class BuiltInPluginPayloadStore
 
         lock (Gate)
         {
+            var validPrevious = LoadNewest(component);
+            if (validPrevious != null && RuntimePayloadStore.IsNewer(validPrevious.Version, version)) return;
             string folder = Path.Combine(_directory, component);
             Directory.CreateDirectory(folder);
             string fileName = $"{version}-{hash}.user.js";
             string payloadPath = Path.Combine(folder, fileName);
             if (!File.Exists(payloadPath)) AtomicWriteBytes(payloadPath, bytes);
 
-            var previous = ReadPointer(folder, "current.json");
+            var previous = validPrevious == null ? null : new PayloadManifest(1, component, validPrevious.Version, validPrevious.Source,
+                Encoding.UTF8.GetByteCount(validPrevious.Code), validPrevious.Sha256, $"{validPrevious.Version}-{validPrevious.Sha256}.user.js");
             if (previous != null) AtomicWriteText(Path.Combine(folder, "last-known-good.json"), JsonSerializer.Serialize(previous, JsonOptions));
+            _fingerprint = null;
             var manifest = new PayloadManifest(1, component, version, source, bytes.Length, hash, fileName);
             AtomicWriteText(Path.Combine(folder, "current.json"), JsonSerializer.Serialize(manifest, JsonOptions));
 

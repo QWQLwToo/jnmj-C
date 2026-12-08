@@ -13,10 +13,12 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <StartupObject>Jinnangdai.Shell.Program</StartupObject>
-    <DefineConstants>DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Jinnangdai.Assets/Jinnangdai.Assets.csproj" />
+    <ProjectReference Include="../Jinnangdai.Resources/Jinnangdai.Resources.csproj" />
     <ProjectReference Include="..\Jinnangdai.Common\Jinnangdai.Common.csproj" />
     <ProjectReference Include="..\Jinnangdai.Core\Jinnangdai.Core.csproj" />
   </ItemGroup>

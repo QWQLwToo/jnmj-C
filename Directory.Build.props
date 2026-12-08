@@ -7,9 +7,13 @@
     <PlatformTarget>x64</PlatformTarget>
     <MSBuildExtensionsPath Condition="'$(MSBuildExtensionsPath)' == ''">F:\VisualStudio\Enterprise\MSBuild</MSBuildExtensionsPath>
 
-    <CSharpClientVersionFile>$(MSBuildThisFileDirectory)csharp-client-version.txt</CSharpClientVersionFile>
-    <CSharpClientVersion Condition="Exists('$(CSharpClientVersionFile)')">$([System.IO.File]::ReadAllText('$(CSharpClientVersionFile)').Trim())</CSharpClientVersion>
-    <CSharpClientVersionValid>$([System.Text.RegularExpressions.Regex]::IsMatch('$(CSharpClientVersion)', '(?i)^\d+\.\d+\.\d+(Beta|Dev)?\d*$'))</CSharpClientVersionValid>
+    <CSharpClientVersionFile Condition="'$(CSharpClientVersionFile)' == ''">$(MSBuildThisFileDirectory)version.props</CSharpClientVersionFile>
+  </PropertyGroup>
+
+  <Import Project="$(CSharpClientVersionFile)" Condition="Exists('$(CSharpClientVersionFile)')" />
+
+  <PropertyGroup>
+    <CSharpClientVersionValid>$([System.Text.RegularExpressions.Regex]::IsMatch('$(CSharpClientVersion)', '(?i)^[0-9]+\.[0-9]+\.[0-9]+((Beta|Dev)[0-9]*)?$'))</CSharpClientVersionValid>
     <CSharpClientVersionNumeric>$([System.Text.RegularExpressions.Regex]::Replace('$(CSharpClientVersion)', '(?i)(Beta|Dev)\d*$', ''))</CSharpClientVersionNumeric>
     <CSharpClientVersionSemVer>$([System.Text.RegularExpressions.Regex]::Replace('$(CSharpClientVersion)', '(?i)(Beta|Dev)(\d*)$', '-$1$2'))</CSharpClientVersionSemVer>
 
@@ -26,6 +30,6 @@
 
   <Target Name="ValidateCSharpClientVersion" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(CSharpClientVersionFile)')" Text="C# 微端版本文件缺失：$(CSharpClientVersionFile)" />
-    <Error Condition="'$(CSharpClientVersionValid)' != 'True'" Text="C# 微端版本格式无效：$(CSharpClientVersion)。请使用单行 x.y.z、x.y.zBeta、x.y.zBetaN、x.y.zDev 或 x.y.zDevN 格式。" />
+    <Error Condition="'$(CSharpClientVersionValid)' != 'True'" Text="C# 微端版本格式无效：$(CSharpClientVersion)。请在 version.props 中设置 x.y.z、x.y.zBeta、x.y.zBetaN、x.y.zDev 或 x.y.zDevN。" />
   </Target>
 </Project>

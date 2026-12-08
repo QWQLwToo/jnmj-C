@@ -8,23 +8,24 @@ namespace Jinnangdai.Common.Installation;
 // 安装和覆盖更新共用：在复制之前拒绝工程文件与用户数据，不删除已有文件。
 internal static class InstallPayloadPolicy
 {
-    private static readonly HashSet<string> ForbiddenDirectories = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> ForbiddenDirectories = new(StringComparer.OrdinalIgnoreCase)
     {
         ".git", ".vs", ".vscode", ".idea", "src", "src-csharp", "node_modules", "test",
         "obj", "bin", "tests", "TestResults", ".heroui-docs", ".jinnangdai_vault",
         "jinnangdai-micro", "UserData", "WebView2", "EBWebView"
     };
-    private static readonly HashSet<string> ForbiddenExtensions = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> ForbiddenExtensions = new(StringComparer.OrdinalIgnoreCase)
     { ".pdb", ".ilk", ".exp", ".lib", ".map", ".log", ".cs", ".csx", ".xaml", ".csproj", ".vbproj", ".fsproj", ".sln", ".slnx", ".props", ".targets", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".py", ".ps1", ".bat", ".cmd", ".yml", ".yaml", ".user", ".suo" };
-    private static readonly HashSet<string> ForbiddenNames = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> ForbiddenNames = new(StringComparer.OrdinalIgnoreCase)
     { "AGENTS.md", "README.md", "CONTRIBUTING.md", ".editorconfig", "Directory.Build.props", "Directory.Build.targets", "global.json", "nuget.config", "package.json", "tsconfig.json", "credentials.json", "settings.json", "plugin-index.json" };
 
-    internal static bool IsForbidden(string relativePath)
+    internal static bool IsForbidden(string relativePath, bool isDirectory = false)
     {
         var parts = relativePath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (Path.IsPathRooted(relativePath) || parts.Any(p => p is "." or ".." || ForbiddenDirectories.Contains(p))) return true;
+        if (parts.FirstOrDefault()?.Equals("UI", StringComparison.OrdinalIgnoreCase) == true) return true;
         string name = parts.LastOrDefault() ?? "";
-        return (ForbiddenExtensions.Contains(Path.GetExtension(name)) &&
+        return (!isDirectory && ForbiddenExtensions.Contains(Path.GetExtension(name)) &&
                 !name.Equals("crash.log", StringComparison.OrdinalIgnoreCase)) || ForbiddenNames.Contains(name) ||
             name.StartsWith("vault_credentials.db", StringComparison.OrdinalIgnoreCase);
     }
@@ -43,7 +44,7 @@ internal static class InstallPayloadPolicy
             {
                 string relative = Path.GetRelativePath(root, path);
                 var attributes = File.GetAttributes(path);
-                if ((attributes & FileAttributes.ReparsePoint) != 0 || IsForbidden(relative))
+                if ((attributes & FileAttributes.ReparsePoint) != 0 || IsForbidden(relative, (attributes & FileAttributes.Directory) != 0))
                     throw new InvalidDataException("安装包包含工程文件、用户数据或不安全链接，已停止安装：" + relative);
                 if ((attributes & FileAttributes.Directory) != 0) pending.Push(path);
             }

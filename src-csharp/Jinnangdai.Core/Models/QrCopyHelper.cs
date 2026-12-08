@@ -61,13 +61,17 @@ public static class QrCopyHelper
         ["HUAWEI_SCOPE_CONFIRMATION_REQUIRED"] = "需在官方应用中确认",
         ["STEAM_AGREEMENT_REQUIRED"] = "需在官方应用中确认",
         ["XIAOMI_ACCOUNT_BINDING_REQUIRED"] = "需在官方应用中确认",
-        ["VIVO_ACCOUNT_SELECTION_REQUIRED"] = "暂不支持多个游戏账号",
+        ["VIVO_ACCOUNT_SELECTION_REQUIRED"] = "请使用 vivo 网页登录选择游戏账号",
         ["OPPO_GAME_ACCOUNT_SELECTION_REQUIRED"] = "暂不支持多个游戏账号",
         ["VIVO_ACCOUNT_UNAVAILABLE"] = "账号已冻结或受限",
         ["BILI_ACCOUNT_RESTRICTED"] = "账号已冻结或受限",
         ["ACCOUNT_MISMATCH"] = "扫码账号与原账号不同",
         ["QR_ENCODING_FAILED"] = "二维码显示失败",
         ["BRIDGE_TIMEOUT"] = "扫码组件连接超时",
+        ["LOGIN_CANCEL_TIMEOUT"] = "旧登录请求未结束，请重新打开此标签页",
+        ["WX_QR_CAPABILITY_UNAVAILABLE"] = "微信授权页暂不可用，请重试并检查网络",
+        ["WX_QR_IMAGE_INVALID"] = "微信二维码加载失败，请重新获取",
+        ["VIVO_CIPHER_INVALID"] = "vivo 登录接口响应异常，请重试或使用网页登录",
         ["NETWORK_ERROR"] = "网络连接失败"
     };
 

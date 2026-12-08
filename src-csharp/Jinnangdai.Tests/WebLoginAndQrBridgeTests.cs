@@ -120,7 +120,7 @@ public class WebLoginAndQrBridgeTests
     [Fact]
     public void TestScriptInjector_ContainsQrPipelineAndBridgeReady()
     {
-        var injector = new ScriptInjector(AppDomain.CurrentDomain.BaseDirectory);
+        var injector = new ScriptInjector(AppDomain.CurrentDomain.BaseDirectory, null, null, true);
         string script = injector.BuildBootstrapScript(1, "guanfu", Array.Empty<PluginMeta>(), "qq");
 
         Assert.Contains("__JND_LAST_QR_DATA_URL", script);

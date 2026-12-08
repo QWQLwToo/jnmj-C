@@ -6,7 +6,9 @@ namespace Jinnangdai.Shell.Helpers;
 // Win32 对话框与设置 HWND 绑定，避免 WinRT Picker 在提升权限/非打包窗口中失效。
 internal static class ScriptFilePicker
 {
-    internal static string? Pick(IntPtr owner)
+    internal static string? Pick(IntPtr owner) => Pick(owner, "锦囊妙计 · 选择 JavaScript 插件", "JavaScript 脚本 (*.js)", "*.js", "js");
+    internal static string? PickBackground(IntPtr owner) => Pick(owner, "锦囊妙计 · 选择牌局背景", "图片或视频（视频不超过 300 MB）", "*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif;*.mp4;*.webm", "");
+    private static string? Pick(IntPtr owner, string title, string filterName, string pattern, string extension)
     {
         if (owner == IntPtr.Zero) throw new InvalidOperationException("设置窗口尚未就绪，请重新打开后重试。");
         var dialog = (IFileDialog)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"))!)!;
@@ -14,9 +16,9 @@ internal static class ScriptFilePicker
         try
         {
             dialog.SetOptions(0x40 | 0x1000 | 0x800 | 0x8 | 0x02000000);
-            dialog.SetFileTypes(1, new[] { new FilterSpec { Name = "JavaScript 脚本 (*.js)", Pattern = "*.js" } });
-            dialog.SetTitle("锦囊妙计 · 选择 JavaScript 插件");
-            dialog.SetDefaultExtension("js");
+            dialog.SetFileTypes(1, new[] { new FilterSpec { Name = filterName, Pattern = pattern } });
+            dialog.SetTitle(title);
+            if (extension.Length > 0) dialog.SetDefaultExtension(extension);
             int result = dialog.Show(owner);
             if (result == unchecked((int)0x800704C7)) return null;
             Marshal.ThrowExceptionForHR(result);

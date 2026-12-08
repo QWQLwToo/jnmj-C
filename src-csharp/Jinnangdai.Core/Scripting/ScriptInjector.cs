@@ -6,6 +6,7 @@ using System.Text.Json;
 using Jinnangdai.Common;
 using Jinnangdai.Common.Models;
 using Jinnangdai.Core.Entries;
+using Jinnangdai.Core.Caching;
 using Jinnangdai.Core.Navigation;
 using Jinnangdai.Core.Services;
 
@@ -17,19 +18,73 @@ public class ScriptInjector
     private readonly string _unifiedLoginCode;
     private readonly string _daxiaochaoCode;
     private readonly RuntimePayloadStore _runtimeStore;
+    private readonly object _selectionGate = new();
+    private readonly ScriptBundleCache _bundles = new();
+    private string? _bundleGeneration;
+    private JsonElement? _preparedRecord;
+    private string? _cachedRuntimeCode;
+    private string? _preparedSource;
+    private string? _preparedCode;
+    private string PrepareRuntime(string source)
+    {
+        lock (_selectionGate)
+        {
+            if (ReferenceEquals(source, _preparedSource)) return _preparedCode!;
+            _preparedSource = source;
+            return _preparedCode = RuntimeCompatibilityPolicy.Prepare(source);
+        }
+    }
     private readonly BuiltInPluginPayloadStore _builtInPluginStore;
-    private readonly string _runtimeVersion = "1.7.1";
-    private string _daxiaochaoVersion = "1.19.5";
+    private readonly string _runtimeVersion = "1.7.3";
+    private string _daxiaochaoVersion = "1.21.0";
+    private ComponentSnapshot? _lastSnapshot;
+    public string BundledRuntimeVersion => _runtimeVersion;
+    public string BundledDaxiaochaoVersion => _daxiaochaoVersion;
+    public sealed record ComponentSnapshot(string RuntimeCode, string RuntimeVersion, string RuntimeSource, string RuntimeHash,
+        string DaxiaochaoCode, string DaxiaochaoVersion, string DaxiaochaoSource, string DaxiaochaoHash, string RuntimeExecutionHash);
+
+    public ComponentSnapshot CaptureComponents()
+    {
+        var runtime = SelectRuntime();
+        var small = SelectDaxiaochao();
+        lock (_selectionGate)
+        {
+            if (_lastSnapshot is { } previous && ReferenceEquals(runtime.Code, previous.RuntimeCode) && ReferenceEquals(small.Code, previous.DaxiaochaoCode)) return previous;
+            static string Hash(string code) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(code))).ToLowerInvariant();
+            return _lastSnapshot = new(runtime.Code, runtime.Version, runtime.Version == _runtimeVersion ? "bundled" : "cache", runtime.Hash,
+                small.Code, small.Version, small.Version == _daxiaochaoVersion ? "bundled" : "cache", Hash(small.Code), Hash(runtime.Code));
+        }
+    }
 
     internal JsonElement? ReadRuntimeCache() => _runtimeStore.Load();
-    internal void CommitRuntimeCache(JsonElement record) => _runtimeStore.Commit(record);
+    internal void CommitRuntimeCache(JsonElement record)
+    {
+        _runtimeStore.Commit(record);
+        InvalidateBundles();
+    }
 
-    private (string Code, string Version) SelectRuntime()
+    internal void InvalidateBundles()
+    {
+        lock (_selectionGate) { _bundles.Clear(); _bundleGeneration = null; }
+    }
+
+    private string? _bundledRuntimeHash;
+    private (string Code, string Version, string Hash) SelectRuntime()
     {
         var cached = _runtimeStore.Load();
         if (cached is { } record && RuntimePayloadStore.IsNewer(record.GetProperty("version").GetString()!, _runtimeVersion))
-            return (record.GetProperty("code").GetString()!, record.GetProperty("version").GetString()!);
-        return (_runtimeCode, _runtimeVersion);
+        {
+            lock (_selectionGate)
+            {
+                if (_preparedRecord == null || !_preparedRecord.Value.Equals(record))
+                {
+                    _preparedRecord = record;
+                    _cachedRuntimeCode = record.GetProperty("code").GetString()!;
+                }
+                return (PrepareRuntime(_cachedRuntimeCode!), record.GetProperty("version").GetString()!, record.GetProperty("sha256").GetString()!);
+            }
+        }
+        return (PrepareRuntime(_runtimeCode), _runtimeVersion, _bundledRuntimeHash ??= Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(_runtimeCode))).ToLowerInvariant());
     }
 
     private (string Code, string Version) SelectDaxiaochao()
@@ -40,12 +95,25 @@ public class ScriptInjector
         return (_daxiaochaoCode, _daxiaochaoVersion);
     }
 
-    public ScriptInjector(string baseDirectory) : this(baseDirectory, null, null) { }
+    public ScriptInjector(string baseDirectory) : this(baseDirectory, null, null, false) { }
 
-    internal ScriptInjector(string baseDirectory, string? runtimeCacheDirectory, string? builtInPluginDirectory)
+    internal ScriptInjector(string baseDirectory, string? runtimeCacheDirectory, string? builtInPluginDirectory, bool allowDevelopmentPayload = true)
     {
         _runtimeStore = new RuntimePayloadStore(runtimeCacheDirectory);
         _builtInPluginStore = new BuiltInPluginPayloadStore(builtInPluginDirectory);
+        if (File.Exists(Path.Combine(baseDirectory, "Jinnangdai.Resources.dll")))
+        {
+            var payloadMap = Jinnangdai.Common.Security.PayloadArchiveHelper.DecryptAndLoadPayload(
+                Jinnangdai.Common.Security.ResourceAssemblyLoader.ReadEncrypted(baseDirectory, "Payload"));
+            _runtimeCode = payloadMap.GetValueOrDefault("jinnangdai.runtime.js", "");
+            _unifiedLoginCode = payloadMap.GetValueOrDefault("unified-login.user.js", "");
+            _daxiaochaoCode = payloadMap.GetValueOrDefault("daxiaochao.user.js", "");
+            if (string.IsNullOrEmpty(_runtimeCode) || string.IsNullOrEmpty(_unifiedLoginCode) || string.IsNullOrEmpty(_daxiaochaoCode))
+                throw new InvalidDataException("资源组件缺少必需脚本，请修复安装。");
+        }
+        else
+        {
+            if (!allowDevelopmentPayload) throw new InvalidDataException("资源组件 Jinnangdai.Resources.dll 缺失，请修复安装。");
         // 1. 智能多级向上穿透探测 payload.dat（适配生产打包、开发调试与各级单元测试目录）
         string? datPath = null;
         bool hasLocalSourcePayload = !string.IsNullOrWhiteSpace(baseDirectory) &&
@@ -90,7 +158,7 @@ public class ScriptInjector
                 : baseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             for (int i = 0; i < 15 && !string.IsNullOrEmpty(probeDir); i++)
             {
-                string candidate = Path.Combine(probeDir, "jinnangdai", "payload");
+                string candidate = Path.Combine(probeDir, "src-csharp", "Jinnangdai.Resources", "Payload");
                 if (Directory.Exists(candidate)) { payloadDir = candidate; break; }
                 candidate = Path.Combine(probeDir, "payload");
                 if (Directory.Exists(candidate)) { payloadDir = candidate; break; }
@@ -103,10 +171,15 @@ public class ScriptInjector
             _runtimeCode = File.Exists(runtimePath) ? File.ReadAllText(runtimePath) : "";
 
             string unifiedLoginPath = payloadDir != null ? Path.Combine(payloadDir, "unified-login.user.js") : "";
-            _unifiedLoginCode = File.Exists(unifiedLoginPath) ? File.ReadAllText(unifiedLoginPath) : "";
+            string? bridgeModules = payloadDir == null ? null : Path.Combine(Directory.GetParent(payloadDir)!.FullName, "LoginBridge");
+            _unifiedLoginCode = bridgeModules != null && File.Exists(Path.Combine(bridgeModules, "bundle.json"))
+                ? Jinnangdai.Common.Runtime.LoginBridgeBundle.Assemble(bridgeModules)
+                : File.Exists(unifiedLoginPath) ? File.ReadAllText(unifiedLoginPath) : "";
 
             string daxiaochaoPath = payloadDir != null ? Path.Combine(payloadDir, "daxiaochao.user.js") : "";
             _daxiaochaoCode = File.Exists(daxiaochaoPath) ? File.ReadAllText(daxiaochaoPath) : "";
+        }
+
         }
 
         // 解析并注册核心组件初始基准版本
@@ -116,7 +189,6 @@ public class ScriptInjector
             if (matchDxc.Success)
             {
                 _daxiaochaoVersion = matchDxc.Groups[1].Value.Trim();
-                SettingsService.Instance.UpdateComponentVersion("daxiaochao", _daxiaochaoVersion);
             }
         }
 
@@ -126,7 +198,6 @@ public class ScriptInjector
             if (matchJnd.Success)
             {
                 _runtimeVersion = matchJnd.Groups[1].Value.Trim();
-                SettingsService.Instance.UpdateComponentVersion("jinnangdai", matchJnd.Groups[1].Value.Trim());
             }
         }
     }
@@ -142,8 +213,9 @@ public class ScriptInjector
     {
         var sb = new StringBuilder();
         sb.AppendLine(GameAdBlockPolicy.BuildDocumentScript());
+        sb.AppendLine(CredentialFormBridge.Build(currentEntryId, slot));
         string hostChannel = EntriesManager.GetEntryById(currentEntryId)?.HostChannel ?? currentEntryId;
-        var runtime = SelectRuntime();
+        var runtime = (Version: _runtimeVersion, Source: "bundled");
 
         // 获取当前槽位的同步本地存储初始快照
         var initialStore = CoreApp.Current?.GmStorage.GetAll(slot, "unified-login") ?? new Dictionary<string, object?>();
@@ -238,7 +310,7 @@ public class ScriptInjector
     }
 
     // 2. 注入锦囊袋运行时 Bootstrap 契约桥接
-    let lastUpdateState = { phase: 'idle', currentVersion: " + JsonSerializer.Serialize(runtime.Version) + @" };
+    let lastUpdateState = { phase: 'idle', currentVersion: window.__JND_COMPONENT_SNAPSHOT?.runtimeVersion || " + JsonSerializer.Serialize(runtime.Version) + @" };
     let automaticUpdatesEnabled = " + JsonSerializer.Serialize(SettingsService.Instance.Current.AutoUpdateBuiltInPlugins) + @";
     let manualUpdateRequest = false;
     const stateListeners = new Set();
@@ -271,7 +343,8 @@ public class ScriptInjector
                 catch (error) { reject(error); }
             },
             onerror: error => reject(new Error(error.error || '更新网络请求失败')),
-            onabort: () => reject(new Error('更新请求超时或已取消'))
+            onabort: () => reject(new Error('更新请求已取消')),
+            ontimeout: () => reject(new Error('更新请求超时'))
         }));
     }
     function getUpdateClient() {
@@ -280,7 +353,7 @@ public class ScriptInjector
         if (!core?.createUpdateClient) throw new Error('锦囊袋尚未就绪，请稍后重试');
         updateClient = core.createUpdateClient({
             metadataUrl: 'https://sh-sgs.net/script/jinnangdai.version.json', channel: 'stable',
-            currentVersion: " + JsonSerializer.Serialize(runtime.Version) + @",
+            currentVersion: window.__JND_COMPONENT_SNAPSHOT?.runtimeVersion || " + JsonSerializer.Serialize(runtime.Version) + @",
             adapter: {
                 fetchMetadata: url => fetchUpdate(url, false),
                 fetchRuntime: url => fetchUpdate(url, true),
@@ -303,8 +376,8 @@ public class ScriptInjector
     window.__JND_BOOTSTRAP = {
         kind: 'webview2',
         metadataUrl: 'https://sh-sgs.net/script/jinnangdai.version.json',
-        currentRuntimeVersion: " + JsonSerializer.Serialize(runtime.Version) + @",
-        currentRuntimeSource: 'cache',
+        get currentRuntimeVersion() { return window.__JND_COMPONENT_SNAPSHOT?.runtimeVersion || " + JsonSerializer.Serialize(runtime.Version) + @"; },
+        get currentRuntimeSource() { return window.__JND_COMPONENT_SNAPSHOT?.runtimeSource || 'bundled'; },
         getUpdateState: function() { return lastUpdateState; },
         subscribeUpdateState: function(cb) {
             if (typeof cb !== 'function') return function() {};
@@ -318,7 +391,7 @@ public class ScriptInjector
     };
 
     // 3. 注入 Greasemonkey / Tampermonkey 完整垫片
-    const gmStore = " + initialStoreJson + @";
+    const gmStore = location.origin === 'https://web.sanguosha.com' ? " + initialStoreJson + @" : {};
     const gmCallbacks = new Map();
     let gmReqId = 1;
     const gmDocumentId = crypto.randomUUID();
@@ -351,6 +424,8 @@ public class ScriptInjector
                 cb.onerror(res);
             } else if (res.kind === 'abort' && typeof cb.onabort === 'function') {
                 cb.onabort(res);
+            } else if (res.kind === 'timeout' && typeof cb.ontimeout === 'function') {
+                cb.ontimeout(res);
             }
             } finally { gmCallbacks.delete(msg.reqId); }
         } else if (msg.type === 'jnd-login-start') {
@@ -358,9 +433,9 @@ public class ScriptInjector
             activeLoginRequestId = Number(msg.requestId) || 0;
             activeLoginRequestProvider = String(msg.provider || '');
             if (typeof window.__JND_START_LOGIN_REQUEST === 'function') {
-                window.__JND_START_LOGIN_REQUEST({ provider: activeLoginRequestProvider, requestId: activeLoginRequestId });
+                window.__JND_START_LOGIN_REQUEST({ provider: activeLoginRequestProvider, requestId: activeLoginRequestId, resume: msg.resume === true });
             } else {
-                window.__JND_PENDING_LOGIN_REQUEST = { provider: activeLoginRequestProvider, requestId: activeLoginRequestId };
+                window.__JND_PENDING_LOGIN_REQUEST = { provider: activeLoginRequestProvider, requestId: activeLoginRequestId, resume: msg.resume === true };
                 window.__JND_PENDING_LOGIN_PROVIDER = activeLoginRequestProvider;
             }
         } else if (msg.type === 'jnd-login-cancel') {
@@ -432,21 +507,6 @@ public class ScriptInjector
             }
         } else if (msg.type === 'jnd-landing-game-started') {
             window.__JND_STOP_LANDING_FIT?.();
-        } else if (msg.type === 'credential-fill') {
-            try {
-                const userInp = document.querySelector('input[type=""text""], input[name*=""user""], input[name*=""account""]');
-                const passInp = document.querySelector('input[type=""password""]');
-                if (userInp && msg.account) {
-                    userInp.value = msg.account;
-                    userInp.dispatchEvent(new Event('input', { bubbles: true }));
-                    userInp.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-                if (passInp && msg.password) {
-                    passInp.value = msg.password;
-                    passInp.dispatchEvent(new Event('input', { bubbles: true }));
-                    passInp.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            } catch (_) {}
         }
     });
 
@@ -469,6 +529,7 @@ public class ScriptInjector
                 redirect: details.redirect,
                 anonymous: Boolean(details.anonymous),
                 cookie: details.cookie,
+                cookieScope: details.cookieScope,
                 responseType: details.responseType || 'text'
             }
         });
@@ -617,70 +678,9 @@ public class ScriptInjector
             setTimeout(fit, 500); setTimeout(fit, 2000);
         }
 
-        // 监听登录态与昵称变化
-        function checkLandingState() {
-            const logoutBtn = document.getElementById('logoutBtn');
-            const nickElem = document.getElementById('nickName');
-            const loggedIn = Boolean(logoutBtn);
-            const nickname = loggedIn ? String(nickElem ? nickElem.textContent : '').trim() : '';
-            if (loggedIn && nickname) {
-                try {
-                    window.chrome.webview.postMessage({
-                        type: 'landing-state',
-                        slot: " + slot + @",
-                        loggedIn: true,
-                        nickname: nickname
-                    });
-                } catch (_) {}
-            }
-        }
-        setInterval(checkLandingState, 1000);
 
-        // 监听表单登录提交与智能密码捕获
-        function captureCredentials() {
-            try {
-                const userInp = document.querySelector('input[type=""text""]:not([readonly]), input[name*=""user""], input[name*=""account""]');
-                const passInp = document.querySelector('input[type=""password""]');
-                if (userInp && passInp && userInp.value && userInp.value.trim() && passInp.value) {
-                    window.chrome.webview.postMessage({
-                        type: 'credential-submit',
-                        slot: " + slot + @",
-                        account: userInp.value.trim(),
-                        password: passInp.value
-                    });
-                }
-            } catch (_) {}
-        }
 
-        document.addEventListener('submit', captureCredentials, true);
 
-        document.addEventListener('click', function(e) {
-            const btn = e.target instanceof Element ? e.target.closest('button, input[type=""submit""], input[type=""button""], a, [role=""button""]') : null;
-            if (!btn) return;
-            const text = (btn.textContent || btn.value || btn.id || btn.className || '').toLowerCase();
-            if (text.includes('登') || text.includes('log') || text.includes('sign') || text.includes('login') || btn.id.includes('login')) {
-                captureCredentials();
-            }
-        }, true);
-
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                const active = document.activeElement;
-                if (active && active.tagName === 'INPUT') {
-                    captureCredentials();
-                }
-            }
-        }, true);
-
-        // 页面就绪后向 C# 查询是否已有保存的凭据，用于自动填入
-        setTimeout(function() {
-            try {
-                window.chrome.webview.postMessage({
-                    type: 'credential-query',
-                    slot: " + slot + @"
-                });
-            } catch (_) {}
-        }, 600);
 ");
 
         // 注入统一登录器脚本
@@ -746,7 +746,8 @@ public class ScriptInjector
                         const ownRevision = revision;
                         accepting = false;
                         try { bridge.cancel(); } catch (_) {}
-                        while (bridge.get && bridge.get().busy && ownRevision === revision) {
+                        const deadline = Date.now() + 2500;
+                        while (bridge.get && bridge.get().busy && ownRevision === revision && Date.now() < deadline) {
                             await new Promise(resolve => setTimeout(resolve, 100));
                         }
                         if (ownRevision !== revision) continue;
@@ -755,8 +756,13 @@ public class ScriptInjector
                         activeLoginRequestId = request.requestId;
                         activeLoginRequestProvider = request.provider;
                         accepting = true;
+                        window.__JND_LAST_QR_DATA_URL = '';
+                        if (bridge.get?.().busy) {
+                            postState({ provider: request.provider, stage: 'error', error: { code: 'LOGIN_CANCEL_TIMEOUT', message: '旧登录请求未能结束，请重试或重新打开此标签页。' } });
+                            continue;
+                        }
                         try {
-                            const started = bridge.start(request.provider);
+                            const started = request.resume && typeof bridge.resume === 'function' ? bridge.resume(request.provider) : bridge.start(request.provider);
                             if (started && typeof started.catch === 'function') {
                                 started.catch(error => {
                                     if (currentRequest !== request) return;
@@ -813,14 +819,14 @@ public class ScriptInjector
 
                 if (typeof bridge.subscribe === 'function') {
                     try {
-                        bridge.subscribe(function(state) {
+                        unsubscribe = bridge.subscribe(function(state) {
                             postState(state);
                         });
                     } catch (_) {}
                 }
 
                 if (typeof bridge.get === 'function') {
-                    setInterval(function() {
+                    stateTimer = setInterval(function() {
                         try {
                             const s = bridge.get();
                             if (s) {
@@ -844,6 +850,13 @@ public class ScriptInjector
                 return true;
             }
 
+            let unsubscribe = null, stateTimer = null;
+            addEventListener('pagehide', () => {
+                revision++; pendingRequest = null; accepting = false;
+                clearInterval(timer); clearInterval(stateTimer);
+                try { if (typeof unsubscribe === 'function') unsubscribe(); bridgeCancel(); } catch (_) {}
+            }, { once: true });
+            function bridgeCancel() { window.__JND_UNIFIED_LOGIN?.cancel?.(); }
             let tries = 0;
             const timer = setInterval(() => {
                 tries++;
@@ -858,17 +871,11 @@ public class ScriptInjector
         sb.AppendLine(@"
     }
 
-    // 7. 针对游戏主文档的执行流：首屏极速轻量化，建立空数组契约并向宿主通知按需挂载
-    if (isGameDocument()) {
-        window.SGSMODULE = window.SGSMODULE || [];
-        try {
-            window.chrome.webview.postMessage({
-                type: 'request-game-enhancements',
-                slot: " + slot + @"
-            });
-        } catch (_) {}
-    }
-})();");
+" );
+        sb.AppendLine(LandingIdentityBridge.Build(currentEntryId, slot));
+        sb.AppendLine(RuntimeFrameCoordinatorScript.Install);
+        sb.AppendLine(GameDocumentScript.Request);
+        sb.AppendLine("})();");
 
         return sb.ToString();
     }
@@ -878,14 +885,32 @@ public class ScriptInjector
     /// 仅在真正导航至游戏主文档时通过 ExecuteScriptAsync 单次注入顶级 Frame，
     /// 彻底消除 7.36MB 巨型脚本在首屏及所有嵌套 iframe 中被反复全量编译导致的严重卡顿。
     /// </summary>
-    public string BuildGameEnhancementsScript(int slot, string currentEntryId, IEnumerable<PluginMeta> activePlugins, GameViewportMode viewportMode = GameViewportMode.Disabled, double viewportScale = 1.0)
+    public string BuildGameEnhancementsScript(int slot, string currentEntryId, IEnumerable<PluginMeta> activePlugins, GameViewportMode viewportMode = GameViewportMode.Disabled, double viewportScale = 1.0, ComponentSnapshot? snapshot = null)
+    {
+        snapshot ??= CaptureComponents();
+        string generation = snapshot.RuntimeExecutionHash + ":" + snapshot.DaxiaochaoHash;
+        lock (_selectionGate)
+        {
+            if (_bundleGeneration != generation) { _bundles.Clear(); _bundleGeneration = generation; }
+        }
+        bool enableSmall = !SettingsService.Instance.Current.DisabledPlugins.Contains("daxiaochao");
+        string key = JsonSerializer.Serialize(new { generation, snapshot.RuntimeVersion, snapshot.RuntimeSource, snapshot.RuntimeHash,
+            snapshot.DaxiaochaoVersion, snapshot.DaxiaochaoSource, currentEntryId, viewportMode, scale = GameViewportFit.NormalizeScale(viewportScale), enableSmall,
+            plugins = activePlugins.Select(p => p.Id + ":" + p.Version + ":" + p.UpdatedAt + ":" + p.Enabled).Order().ToArray() });
+        return _bundles.GetOrAdd(key, () => BuildGameEnhancementBundle(currentEntryId, viewportMode, viewportScale, snapshot, enableSmall));
+    }
+
+    private string BuildGameEnhancementBundle(string currentEntryId, GameViewportMode viewportMode, double viewportScale, ComponentSnapshot snapshot, bool enableDaxiaochao)
     {
         var sb = new StringBuilder();
         sb.AppendLine(GameAdBlockPolicy.BuildDocumentScript());
         string hostChannel = EntriesManager.GetEntryById(currentEntryId)?.HostChannel ?? currentEntryId;
-        var runtime = SelectRuntime();
-        var daxiaochao = SelectDaxiaochao();
-        bool enableDaxiaochao = !SettingsService.Instance.Current.DisabledPlugins.Contains("daxiaochao");
+        var runtime = (Code: snapshot.RuntimeCode, Version: snapshot.RuntimeVersion);
+        var daxiaochao = (Code: snapshot.DaxiaochaoCode, Version: snapshot.DaxiaochaoVersion);
+        sb.AppendLine("window.__JND_COMPONENT_SNAPSHOT = " + JsonSerializer.Serialize(new {
+            runtimeVersion = snapshot.RuntimeVersion, runtimeSource = snapshot.RuntimeSource, runtimeHash = snapshot.RuntimeHash, runtimeExecutionHash = snapshot.RuntimeExecutionHash,
+            daxiaochaoVersion = snapshot.DaxiaochaoVersion, daxiaochaoSource = snapshot.DaxiaochaoSource, daxiaochaoHash = snapshot.DaxiaochaoHash
+        }) + ";");
 
         sb.AppendLine(@"
 (function() {
@@ -896,14 +921,23 @@ public class ScriptInjector
     let __jndEnhancementOk = true;
     const errors = [];
     const components = window.__JND_INJECTED_COMPONENTS ||= {};
+    function reportComponent(id, result) {
+        if (!window.__JND_REPORT_TOKEN) return;
+        try {
+            window.chrome?.webview?.postMessage({ type: 'jnd-component-operation', documentToken: window.__JND_REPORT_TOKEN,
+                source: id === 'runtime' ? 'jinnangdai' : id, action: 'initialize', result });
+        } catch (_) {}
+    }
     function runComponent(id, execute) {
         if (components[id]) return;
         try {
             execute();
             components[id] = true;
+            reportComponent(id, 'success');
         } catch (error) {
             __jndEnhancementOk = false;
             errors.push(id + ': ' + String(error?.message || error));
+            reportComponent(id, 'failure');
             console.error('[JND-MICRO] ' + id, error);
         }
     }
@@ -927,7 +961,7 @@ public class ScriptInjector
         window.__JND_RUNTIME_STARTED = true;
         window.__JND_RUNTIME_OWNER = {
             channel: " + JsonSerializer.Serialize(hostChannel) + @",
-            source: 'cache',
+            source: window.__JND_COMPONENT_SNAPSHOT.runtimeSource,
             version: " + JsonSerializer.Serialize(runtime.Version) + @",
             startedAt: Date.now()
         };
@@ -943,43 +977,28 @@ public class ScriptInjector
         }
         else sb.AppendLine("runComponent('runtime', function() { throw new Error('锦囊袋组件缺失'); });");
 
-        // 注入第三方自定义插件 (通过 match 正则匹配)
-        foreach (var plugin in activePlugins)
-        {
-            if (string.IsNullOrEmpty(plugin.Code)) continue;
-            string matchJson = JsonSerializer.Serialize(plugin.Match);
-            sb.AppendLine($@"
-    (function() {{
-        const patterns = {matchJson};
-        let matched = false;
-        for (const p of patterns) {{
-            const reg = new RegExp('^' + p.replace(/[.+?^${{}}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i');
-            if (reg.test(location.href)) {{ matched = true; break; }}
-        }}
-        if (matched) {{
-            try {{
-                runComponent({JsonSerializer.Serialize("plugin:" + plugin.Id)}, function() {{
-                    {plugin.Code}
-                }});
-            }} catch (err) {{
-                console.error('[JND-PLUGIN] 插件运行失败: ', err);
-            }}
-        }}
-    }})();
-");
-        }
+        sb.AppendLine(MarketplaceBridgeScript.Install);
+        sb.AppendLine(BackgroundBridgeScript.Install);
+        sb.AppendLine(LobbyBackgroundBridgeScript.Install);
+        sb.AppendLine(GameDiagnosticsScript.Install);
+        sb.AppendLine(ComponentOperationBridge.Install);
 
         // 昵称与身份状态监听桥接
         sb.AppendLine("    const __jndViewportMode = " + JsonSerializer.Serialize(Enum.IsDefined(viewportMode) ? viewportMode.ToString() : "Disabled") + ";");
         sb.AppendLine("    const __jndViewportScale = " + JsonSerializer.Serialize(GameViewportFit.NormalizeScale(viewportScale)) + ";");
+        sb.AppendLine(BuildGameViewportHandlesScript(SettingsService.Instance.Current.GameViewportHandlesVisible));
         sb.AppendLine(GameViewportScript.Install);
+        sb.AppendLine(GameInputAlignmentScript.Install);
         sb.AppendLine(@"
     (function installIdentityBridge() {
         if (window.__JND_IDENTITY_BRIDGE_INSTALLED) return;
         window.__JND_IDENTITY_BRIDGE_INSTALLED = true;
         let last = null;
+        let stopped = false, subscribed = false, poll = null;
+        const releases = [];
         const push = snapshot => {
-            const v = snapshot?.domains?.identity?.value || snapshot?.identity?.value || (snapshot && 'selfNickname' in snapshot ? snapshot : null);
+            if (stopped) return;
+            const v = snapshot?.domains?.identity?.value || snapshot?.identity?.value || snapshot?.value || (snapshot && 'selfNickname' in snapshot ? snapshot : null);
             if (!v) return;
             const nickname = String(v.selfNickname || ''), userId = String(v.selfUserId || '');
             const key = `${userId}:${nickname}`;
@@ -988,7 +1007,8 @@ public class ScriptInjector
             try {
                 window.chrome.webview.postMessage({
                     type: 'account-identity',
-                    slot: " + slot + @",
+                    documentToken: window.__JND_REPORT_TOKEN,
+                    slot: window.__JND_HOST?.slot || 0,
                     nickname: nickname,
                     userId: userId
                 });
@@ -996,18 +1016,43 @@ public class ScriptInjector
         };
         let tries = 0;
         const timer = setInterval(() => {
+            if (stopped) return;
             tries += 1;
             const G = window.__JND;
-            if (G && (typeof G.onPlayerState === 'function' || typeof G.onAccountStatus === 'function')) {
+            if (G && (typeof G.getAccountStatus === 'function' || typeof G.getPlayerState === 'function' ||
+                typeof G.onPlayerState === 'function' || typeof G.onAccountStatus === 'function')) {
                 clearInterval(timer);
-                try {
-                    push(G.getAccountStatus?.());
-                    push(G.getPlayerState?.());
-                    if (typeof G.onAccountStatus === 'function') G.onAccountStatus(status => push(status));
-                    if (typeof G.onPlayerState === 'function') G.onPlayerState(snapshot => push(snapshot));
-                } catch (_) {}
+                if (subscribed) return;
+                subscribed = true;
+                const read = () => {
+                    if (stopped) return;
+                    try { push(G.getAccountStatus?.()); } catch (_) {}
+                    try { push(G.getPlayerState?.()); } catch (_) {}
+                };
+                for (const name of ['onAccountStatus', 'onPlayerState']) {
+                    try {
+                        if (typeof G[name] !== 'function') continue;
+                        const release = G[name](push);
+                        if (typeof release === 'function') releases.push(release);
+                        else if (typeof release?.unsubscribe === 'function') releases.push(() => release.unsubscribe());
+                        else if (typeof release?.dispose === 'function') releases.push(() => release.dispose());
+                    } catch (_) {}
+                }
+                read();
+                // Some runtime versions expose getters without notifications.
+                // A small fallback also recovers from a transient getter error.
+                poll = setInterval(read, 5000);
             } else if (tries > 240) clearInterval(timer);
         }, 500);
+        const stop = event => {
+            if (event?.persisted) return;
+            stopped = true;
+            clearInterval(timer);
+            if (poll !== null) clearInterval(poll);
+            for (const release of releases.splice(0)) { try { release(); } catch (_) {} }
+            removeEventListener('pagehide', stop);
+        };
+        addEventListener('pagehide', stop);
     })();
 
     // 实时上报打小抄与锦囊袋激活的运行版本，支持重载后即时同步
@@ -1047,7 +1092,7 @@ public class ScriptInjector
     }
 
     /// <summary>生成无需重载页面即可切换游戏画布适配状态的脚本。</summary>
-    public string BuildGameViewportModeScript(GameViewportMode mode, double viewportScale = 1.0)
+    public string BuildGameViewportModeScript(GameViewportMode mode, double viewportScale = 1.0, bool? handlesVisible = null)
     {
         string value = JsonSerializer.Serialize(Enum.IsDefined(mode) ? mode.ToString() : "Disabled");
         string scale = JsonSerializer.Serialize(GameViewportFit.NormalizeScale(viewportScale));
@@ -1057,6 +1102,7 @@ public class ScriptInjector
     const controller = window.__JND_GAME_VIEWPORT_FIT_CONTROLLER;
     if (controller && typeof controller.setMode === 'function') {{
         controller.setMode(mode);
+        controller.setHandlesVisible?.({JsonSerializer.Serialize(handlesVisible ?? SettingsService.Instance.Current.GameViewportHandlesVisible)});
         if (typeof controller.setScale === 'function') controller.setScale(scale);
     }} else {{
         window.__JND_GAME_VIEWPORT_FIT_PENDING_MODE = mode;
@@ -1065,6 +1111,10 @@ public class ScriptInjector
     return mode;
 }})();";
     }
+
+    public string BuildGameViewportHandlesScript(bool visible) =>
+        "(function(){const visible=" + JsonSerializer.Serialize(visible) +
+        ";window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE=visible;window.__JND_GAME_VIEWPORT_FIT_CONTROLLER?.setHandlesVisible?.(visible);})();";
 
     public string BuildGameViewportFitScaleScript(double viewportScale)
     {

@@ -1,69 +1,57 @@
-# 锦囊妙计 — 三国杀一将成名桌面客户端
+# 锦囊妙计 C# 客户端
 
-![License](https://img.shields.io/github/license/Clarrycy/jinnangmiaoji) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)
+Windows 10 及以上的 WinUI 3 多标签客户端。每个标签使用独立 WebView2 配置，支持官服、WeGame、Steam、哔哩哔哩、vivo、小米、华为、荣耀、OPPO 等渠道登录，账号恢复和插件状态保存在本机。
 
-一个窗口里开多个账号，每个标签一个隔离容器；官服和各渠道的入口、WeGame／Steam／哔哩哔哩等扫码登录都在标签上选；记住密码，重启恢复，后台更新。
+## 构建
 
-![锦囊妙计：标签上的服名菜单，入口与扫码方式都在这里选](docs/main-window.jpg)
+全局版本只在根目录 `version.props` 的 `CSharpClientVersion` 中维护，当前为 `1.0.4`。程序集版本、客户端显示、更新检测、安装器版本和 ZIP／安装包名称均由此生成；旧 `csharp-client-version.txt` 已迁移，不再作为版本源。支持 `x.y.z`、`x.y.zBeta[N]`、`x.y.zDev[N]`，正式包使用不带后缀的版本。两个构建入口都会检查 MSBuild 与脚本的版本解析一致。
 
-## 快速开始
+需要 Visual Studio 2022（含 C++ x64 工具）、.NET 8 SDK、Windows App SDK、WebView2 Runtime 和 Inno Setup 7。界面构建还需要 Node.js 20.19+ 或 22.12+、npm，以及有效的 HeroUI Pro 授权。先通过 HeroUI Pro 官方 CLI 配置本机授权；不要把授权信息写入源码。MSBuild 会在缺少依赖时执行 `npm ci` 和 Pro 组件安装，并在界面源码变化时重新打包。严格构建与测试：
 
-玩家：到 Releases 下载安装包（整理中）。
-
-开发者（5 分钟）：
-
-1. 安装依赖
-   ```bash
-   git clone https://github.com/Clarrycy/jinnangmiaoji.git && cd jinnangmiaoji && npm install
-   ```
-2. 编译并运行
-   ```bash
-   node scripts/build-ts.js && npx electron jinnangdai
-   ```
-3. 跑测试
-   ```bash
-   for t in tests/*.test.js; do node "$t"; done
-   ```
-
-## 安装
-
-- 系统：Windows 10 及以上，macOS 11 及以上（Apple 芯片）
-- 从源码运行需要 Node.js 18 及以上
-- 打包：`JND_MICRO_SEEDLESS=1 node scripts/build-portable.js jinnangdai`；macOS 加 `JND_MICRO_MAC=1` 出 DMG；Windows 安装包 `node scripts/build-setup.js jinnangdai <输出目录>`（需要 makensis）
-
-## 使用
-
-| 要做的事 | 操作 |
-|---|---|
-| 再开一个账号 | 标签条右侧 `+`，或 Ctrl+T |
-| 换入口／扫码登录 | 点标签上的服名 |
-| 找回关掉的账号 | 标签条左侧 ▾ 的「最近关闭」 |
-| 管理保存的账号 | 右上角 ≡ → 账号，或登录页账号框下拉里的「管理账号」 |
-| 检查更新 | 右上角 ≡ → 更新 |
-
-## 示例
-
-用独立的数据目录跑一个干净实例，不碰正式账号簿：
-
-```bash
-JND_MICRO_PROFILE=dev npx electron jinnangdai
+```powershell
+.\build-csharp.ps1 -Configuration Release -NoPause
 ```
 
-打开调试端口，用 CDP 驱动验证：
+默认生成采用 B 版界面的 v1.0.4 正式免安装包，不覆盖 `dist-win-x64` 或现有安装：
 
-```bash
-npx electron jinnangdai --remote-debugging-port=9333
+```powershell
+.\scripts\build-v104-trials.ps1
+```
+
+输出在 `release-output\v104\`，支持用 `-OutputRoot` 指定新的构建目录。正式包没有试用标记，沿用正式数据目录。需要追溯 A/B 对比时可显式传入 `-ReleaseKind Trial -TrialFlavors A,B`；试用包使用独立数据目录并停用覆盖更新。
+
+发布文件优先使用英文名：安装包 `Jinnangdai_Setup_v<版本>.exe`，免安装包 `Jinnangdai_Portable_v<版本>.zip`。更新器在同类附件中优先选择英文名，并兼容历史中文文件名。
+
+已有隔离正式包时，可用 `scripts/build-csharp-installer.ps1 -PackageDirectory <解压后的正式包目录> -OutputRoot <新的安装包输出目录>` 编译英文安装包。该入口检查发布清单并生成独立的安装器输入，无需覆盖 `dist-win-x64`；复用已有签名证书，不创建证书。
+
+用户侧变化见 [v1.0.4 更新说明](winui-docs/RELEASE_v1.0.4.md)，验证范围见 [验证报告](winui-docs/VALIDATION_v1.0.4.md)。
+
+## 测试
+
+```powershell
+dotnet test src-csharp\Jinnangdai.Tests\Jinnangdai.Tests.csproj -c Release -p:Platform=x64
+dotnet build src-csharp\Jinnangdai.WebViewSmoke\Jinnangdai.WebViewSmoke.csproj -c Release -p:Platform=x64
+```
+
+WebView2 渠道矩阵（只生成二维码和加载网页登录页，不执行真实账号登录）：
+
+```powershell
+src-csharp\Jinnangdai.WebViewSmoke\bin\x64\Release\net8.0-windows10.0.19041.0\Jinnangdai.WebViewSmoke.exe . --web-logins
 ```
 
 ## 目录
 
-- `src/core/` 主进程与页面桥接（TypeScript）；`core/` 是编译产物，由 `scripts/build-ts.js` 生成
-- `src/core/chrome/` 标签栏、菜单、对话框引擎，与 `design/shell-harness.html` 共用同一份
-- `scripts/` 编译与打包；`tests/` 单元测试
+- `src-csharp/` C# 客户端、登录桥、资源、测试和 WebView2 验证宿主。
+- `src-ui/` 实际的 React 19、HeroUI v3 和 HeroUI Pro 界面。顶部 Dock 使用 Pro Navbar，设置窗口按需创建并在关闭时释放；界面资源离线随程序发布，不连接远程页面。
+- `src-csharp/Jinnangdai.Assets/` 不加密的静态资源 DLL，直接内嵌加载 Logo 原始 PNG；随主程序引用自动构建、发布并进入安装／更新清单。
+- `winui-docs/` 版本说明、验证报告和第三方组件说明。
+- `src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/` 需要随源码保留的引擎与媒体测试输入。
+- `tools/ValidationArchive/` 从历史产物中迁出的独有验证源码。
+- `release-output/` 构建、截图、日志和正式包校验结果，不参与源码管理。
 
-## 贡献
+旧 Electron 源码已移出项目并保存在 `E:\Desktop\jinnangmiaoji\v104-electron-retired-20261206`，用于回溯，不参与构建。
 
-issue 与 PR 欢迎。界面改动先在 `design/shell-harness.html` 里看效果再落到客户端里。
+界面可单独使用 `cd src-ui; npm run build` 检查类型和打包。交互依赖本机 WinUI 消息桥；普通浏览器预览不包含凭据和窗口操作。界面修改请使用真实 WinUI/WebView2 验证宿主检查窄窗、主题切换、多标签和窗口控制。改造范围及验证结果见 [HeroUI 改造验证记录](winui-docs/HEROUI_REFACTOR_VALIDATION.md)。
 
 ## 许可证
 

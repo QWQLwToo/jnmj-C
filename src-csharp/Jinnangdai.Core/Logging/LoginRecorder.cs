@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Jinnangdai.Common.Diagnostics;
 
 namespace Jinnangdai.Core.Logging;
 
@@ -64,6 +65,10 @@ public static class LoginRecorder
 
     public static void Record(string reqId, string method, string url, int status, IEnumerable<string>? reqHeaders = null, IEnumerable<string>? resHeaders = null, string? error = null)
     {
+        // Host and outcome only: request/response bodies, credentials and URL paths never enter the runtime terminal.
+        string host = Uri.TryCreate(url, UriKind.Absolute, out var target) ? target.Host : "invalid-host";
+        DiagnosticLog.Write("login-bridge", $"请求结束 · {method} · host={host}; status={status}" + (error == null ? "" : "; result=" + error),
+            level: error != null || status == 0 || status >= 400 ? DiagnosticLevel.Warning : DiagnosticLevel.Success);
         var item = new LoginEvidenceItem(
             DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             reqId,

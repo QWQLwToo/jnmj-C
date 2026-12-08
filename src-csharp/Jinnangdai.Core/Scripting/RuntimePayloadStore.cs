@@ -13,8 +13,15 @@ internal sealed class RuntimePayloadStore
 {
     private static readonly object Gate = new();
     private readonly string _directory;
+    private string? _fingerprint;
+    private JsonElement? _snapshot;
+    private string Fingerprint()
+    {
+        try { return string.Join("|", Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories).Order().Select(path => { var f = new FileInfo(path); return $"{path}:{f.Length}:{f.LastWriteTimeUtc.Ticks}"; })); }
+        catch { return "missing"; }
+    }
     public RuntimePayloadStore(string? directory = null) => _directory = directory ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "jinnangdai-micro", "runtime-cache");
+        Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, "runtime-cache");
 
     internal static bool IsNewer(string candidate, string current)
     {
@@ -29,7 +36,14 @@ internal sealed class RuntimePayloadStore
         if (a.Groups[4].Value == b.Groups[4].Value) return false;
         if (a.Groups[4].Value.Length == 0) return true;
         if (b.Groups[4].Value.Length == 0) return false;
-        return StringComparer.Ordinal.Compare(a.Groups[4].Value, b.Groups[4].Value) > 0;
+        var left = a.Groups[4].Value.Split('.'); var right = b.Groups[4].Value.Split('.');
+        for (int i = 0; i < Math.Min(left.Length, right.Length); i++)
+        {
+            bool numericLeft = ulong.TryParse(left[i], out ulong x), numericRight = ulong.TryParse(right[i], out ulong y);
+            int comparison = numericLeft && numericRight ? x.CompareTo(y) : numericLeft != numericRight ? (numericLeft ? -1 : 1) : StringComparer.Ordinal.Compare(left[i], right[i]);
+            if (comparison != 0) return comparison > 0;
+        }
+        return left.Length > right.Length;
     }
 
     private static bool Verify(JsonElement record)
@@ -53,6 +67,8 @@ internal sealed class RuntimePayloadStore
     {
         lock (Gate)
         {
+            string fingerprint = Fingerprint();
+            if (_fingerprint == fingerprint) return _snapshot;
             JsonElement? selected = null;
             foreach (string name in new[] { "current.json", "last-known-good.json" })
             {
@@ -67,6 +83,8 @@ internal sealed class RuntimePayloadStore
                 }
                 catch { /* An invalid cache falls back to the other record or bundled seed. */ }
             }
+            _snapshot = selected;
+            _fingerprint = fingerprint;
             return selected;
         }
     }
@@ -78,8 +96,10 @@ internal sealed class RuntimePayloadStore
         {
             Directory.CreateDirectory(_directory);
             var previous = Load();
+            if (previous != null && IsNewer(previous.Value.GetProperty("version").GetString()!, record.GetProperty("version").GetString()!)) return;
             if (previous != null) AtomicWrite("last-known-good.json", previous.Value.GetRawText());
             AtomicWrite("current.json", record.GetRawText());
+            _fingerprint = null;
         }
     }
 

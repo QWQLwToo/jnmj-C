@@ -9,9 +9,13 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Threading;
 using Jinnangdai.Common.Models;
 
 namespace Jinnangdai.Core.Plugins;
+
+public sealed record PluginSummary(string Id, string Name, string Version, string Source,
+    string Note, string RunAt, string UpdateUrl, long UpdatedAt, bool Enabled);
 
 public class PluginStore
 {
@@ -19,14 +23,18 @@ public class PluginStore
     private readonly string _indexPath;
     private readonly HttpClient _http;
     private readonly object _lock = new();
+    private readonly System.Threading.SemaphoreSlim _installGate = new(1, 1);
     private List<PluginMeta> _plugins = new();
+    public string? LastReadError { get; private set; }
+    private bool _unreadable;
 
-    public PluginStore(string? storeDir = null)
+    public PluginStore(string? storeDir = null) : this(storeDir, null) { }
+    internal PluginStore(string? storeDir, HttpClient? client)
     {
         if (string.IsNullOrEmpty(storeDir))
         {
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            _storeDir = Path.Combine(appData, "jinnangdai-micro", "plugins");
+            _storeDir = Path.Combine(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, "plugins");
         }
         else
         {
@@ -35,7 +43,7 @@ public class PluginStore
 
         Directory.CreateDirectory(_storeDir);
         _indexPath = Path.Combine(_storeDir, "index.json");
-        _http = new HttpClient(new SocketsHttpHandler
+        _http = client ?? new HttpClient(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             ConnectTimeout = TimeSpan.FromSeconds(10)
@@ -72,6 +80,16 @@ public class PluginStore
         meta.Connect = connects;
 
         meta.Gm = Regex.IsMatch(header, @"^\/\/\s*@grant\s+(?!none\b)\S+", RegexOptions.Multiline);
+        string[] Values(string key) => Regex.Matches(header, @"^//\s*@" + key + @"\s+(.+?)\s*$", RegexOptions.Multiline).Select(m => m.Groups[1].Value.Trim()).ToArray();
+        meta.Note = Values("description").FirstOrDefault() ?? "";
+        meta.Grants = Values("grant").Where(v => v != "none").ToList();
+        meta.Exclude = Values("(?:exclude|exclude-match)").ToList();
+        meta.Requires = Values("require").ToList();
+        meta.Resources = Values("resource").Select(v => v.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries)).Where(v => v.Length == 2).ToDictionary(v => v[0], v => v[1]);
+        meta.RunAt = Values("run-at").FirstOrDefault() ?? "document-idle";
+        if (meta.RunAt is not ("document-start" or "document-end" or "document-idle")) throw new FormatException("不支持的 @run-at：" + meta.RunAt);
+        meta.NoFrames = Regex.IsMatch(header, @"^//\s*@noframes\b", RegexOptions.Multiline);
+        meta.DownloadUrl = Values("downloadURL").FirstOrDefault() ?? "";
         meta.Code = code;
 
         return meta;
@@ -87,6 +105,18 @@ public class PluginStore
 
         foreach (var pattern in patterns)
         {
+            if (pattern == "<all_urls>" && uri?.Scheme is "http" or "https") return true;
+            if (pattern.StartsWith('/') && pattern.EndsWith('/') && pattern.Length > 2)
+            {
+                try { if (Regex.IsMatch(url, pattern[1..^1], RegexOptions.None, TimeSpan.FromMilliseconds(100))) return true; }
+                catch (ArgumentException) { } catch (RegexMatchTimeoutException) { }
+                continue;
+            }
+            if (uri != null && pattern.Contains("://*.", StringComparison.Ordinal))
+            {
+                string basePattern = pattern.Replace("://*.", "://", StringComparison.Ordinal);
+                if (MatchesUrl(new[] { basePattern }, url)) return true;
+            }
             string regexPattern = "^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$";
             try
             {
@@ -112,26 +142,29 @@ public class PluginStore
     {
         lock (_lock)
         {
-            return _plugins.Select(p => new PluginMeta
-            {
-                Id = p.Id,
-                Name = p.Name,
-                Version = p.Version,
-                Source = p.Source,
-                UpdateUrl = p.UpdateUrl,
-                UpdatedAt = p.UpdatedAt,
-                Enabled = p.Enabled,
-                Builtin = p.Builtin,
-                Note = p.Note,
-                Gm = p.Gm,
-                Match = new List<string>(p.Match),
-                Connect = new List<string>(p.Connect)
-            }).ToList();
+            return _plugins.Select(p => JsonSerializer.Deserialize<PluginMeta>(JsonSerializer.Serialize(p))!).ToList();
         }
     }
 
-    public async Task<(bool updated, PluginMeta meta, string fromVersion)> InstallAsync(string source)
+    // Settings refreshes must not serialize and clone multi-megabyte code and
+    // resource strings merely to display a name, version and enabled state.
+    public PluginSummary[] ListSummaries()
     {
+        lock (_lock) return _plugins.Select(p => new PluginSummary(p.Id, p.Name, p.Version, p.Source,
+            p.Note, p.RunAt, p.UpdateUrl, p.UpdatedAt, p.Enabled)).ToArray();
+    }
+
+    public async Task<(bool updated, PluginMeta meta, string fromVersion)> InstallAsync(string source, string? preserveId = null, CancellationToken cancellationToken = default)
+    {
+        await _installGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try { return await InstallCoreAsync(source, preserveId, cancellationToken: cancellationToken); }
+        finally { _installGate.Release(); }
+    }
+
+    private async Task<(bool updated, PluginMeta meta, string fromVersion)> InstallCoreAsync(string source, string? preserveId = null, string? expectedVersion = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        EnsureWritable();
         if (string.IsNullOrWhiteSpace(source)) throw new ArgumentException("请提供 HTTPS 链接或本地 .js 文件。", nameof(source));
         bool fromUrl = Uri.TryCreate(source, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps);
         string code;
@@ -139,7 +172,7 @@ public class PluginStore
         {
             if (u!.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(u.UserInfo) || u.Port != 443)
                 throw new ArgumentException("插件必须使用标准端口的 HTTPS 地址。", nameof(source));
-            code = await FetchRemoteScriptAsync(u);
+            code = await FetchRemoteScriptAsync(u, cancellationToken);
         }
         else
         {
@@ -148,7 +181,7 @@ public class PluginStore
             if (!File.Exists(source)) throw new FileNotFoundException("找不到插件文件", source);
             var info = new FileInfo(source);
             if (info.Length is <= 0 or > 16 * 1024 * 1024) throw new InvalidDataException("插件文件为空或超过 16 MB。");
-            code = await File.ReadAllTextAsync(source, new UTF8Encoding(false, true));
+            code = await File.ReadAllTextAsync(source, new UTF8Encoding(false, true), cancellationToken);
         }
 
         if (string.IsNullOrWhiteSpace(code) || code.Length > 16 * 1024 * 1024)
@@ -178,11 +211,23 @@ public class PluginStore
             {
                 Name = Path.GetFileNameWithoutExtension(filename), Version = "1.0.0", Code = code,
                 // 自定义脚本只从已识别游戏页的增强脚本入口注入。普通 JS 不授予 GM 权限。
-                Match = new List<string> { "*" }, Gm = false, Connect = new List<string>(),
+                Match = new List<string>(), Gm = false, Connect = new List<string>(),
                 Note = "普通 JavaScript（仅游戏页，无额外 GM 权限）"
             };
         }
-        string id = SlugOf(source);
+        if (expectedVersion != null && parsed.Version != expectedVersion) throw new InvalidDataException("更新描述与下载脚本版本不一致，已保留原版本。");
+        var dependencies = new StringBuilder();
+        if (parsed.Requires.Count > 16 || parsed.Resources.Count > 16) throw new FormatException("插件依赖或资源过多。");
+        foreach (string required in parsed.Requires) dependencies.AppendLine(await FetchRemoteScriptAsync(new Uri(required, UriKind.Absolute), cancellationToken));
+        parsed.DependencyCode = dependencies.ToString();
+        foreach (var resource in parsed.Resources)
+        {
+            byte[] bytes = await FetchRemoteBytesAsync(new Uri(resource.Value, UriKind.Absolute), cancellationToken);
+            parsed.ResourceData[resource.Key] = Convert.ToBase64String(bytes);
+        }
+        if (parsed.DependencyCode.Length + parsed.ResourceData.Values.Sum(v => v.Length) > 24 * 1024 * 1024) throw new FormatException("插件依赖总大小超过限制。");
+        string id = preserveId ?? SlugOf(source);
+        if (!Regex.IsMatch(id, @"^[a-zA-Z0-9_-]+$")) throw new FormatException("插件 ID 无效。");
         parsed.Id = id;
         if (string.IsNullOrEmpty(parsed.Name)) parsed.Name = id;
         parsed.Source = fromUrl ? source : "文件";
@@ -195,9 +240,17 @@ public class PluginStore
         string fromVersion;
         lock (_lock)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var existing = _plugins.FirstOrDefault(p => p.Id == id);
             isUpdate = existing != null;
             fromVersion = existing?.Version ?? string.Empty;
+            parsed.Enabled = existing?.Enabled ?? true;
+            if (preserveId != null && existing != null)
+            {
+                parsed.Source = existing.Source;
+                if (string.IsNullOrEmpty(parsed.UpdateUrl) || parsed.UpdateUrl == source) parsed.UpdateUrl = existing.UpdateUrl;
+                if (string.IsNullOrEmpty(parsed.DownloadUrl)) parsed.DownloadUrl = existing.DownloadUrl;
+            }
             var updatedPlugins = _plugins.Where(p => p.Id != id).ToList();
             updatedPlugins.Add(parsed);
             string token = Guid.NewGuid().ToString("N");
@@ -218,6 +271,7 @@ public class PluginStore
                 }
                 File.Move(temporaryScript, scriptPath);
                 installed = true;
+                if (File.Exists(_indexPath)) File.Copy(_indexPath, _indexPath + ".bak", true);
                 File.Move(temporaryIndex, _indexPath, true);
                 _plugins = updatedPlugins;
                 if (backedUp) { try { File.Delete(backupScript); } catch { } }
@@ -238,42 +292,44 @@ public class PluginStore
         return (isUpdate, parsed, fromVersion);
     }
 
-    private async Task<string> FetchRemoteScriptAsync(Uri uri, int redirects = 0)
+    private async Task<string> FetchRemoteScriptAsync(Uri uri, CancellationToken cancellationToken = default) => new UTF8Encoding(false, true).GetString(await FetchRemoteBytesAsync(uri, cancellationToken));
+
+    private async Task<byte[]> FetchRemoteBytesAsync(Uri uri, CancellationToken cancellationToken = default, int redirects = 0)
     {
         if (redirects > 4 || uri.Scheme != Uri.UriSchemeHttps || uri.Port != 443 || !string.IsNullOrEmpty(uri.UserInfo))
             throw new InvalidDataException("插件下载重定向地址不安全。");
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if ((int)response.StatusCode is >= 300 and < 400)
         {
             if (response.Headers.Location == null) throw new HttpRequestException("插件服务器返回了无效重定向。");
-            return await FetchRemoteScriptAsync(new Uri(uri, response.Headers.Location), redirects + 1);
+            return await FetchRemoteBytesAsync(new Uri(uri, response.Headers.Location), cancellationToken, redirects + 1);
         }
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength is long length && (length <= 0 || length > 16 * 1024 * 1024))
             throw new InvalidDataException("插件文件为空或超过 16 MB。");
-        await using var stream = await response.Content.ReadAsStreamAsync();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var buffer = new MemoryStream();
         byte[] chunk = new byte[64 * 1024];
         int read;
-        while ((read = await stream.ReadAsync(chunk.AsMemory())) > 0)
+        while ((read = await stream.ReadAsync(chunk.AsMemory(), cancellationToken)) > 0)
         {
             if (buffer.Length + read > 16 * 1024 * 1024) throw new InvalidDataException("插件文件超过 16 MB。");
-            await buffer.WriteAsync(chunk.AsMemory(0, read));
+            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
         }
-        return new UTF8Encoding(false, true).GetString(buffer.GetBuffer(), 0, checked((int)buffer.Length));
+        return buffer.ToArray();
     }
 
     public void SetEnabled(string id, bool enabled)
     {
         lock (_lock)
         {
-            var p = _plugins.FirstOrDefault(x => x.Id == id);
-            if (p != null)
-            {
-                p.Enabled = enabled;
-                Save();
-            }
+            EnsureWritable();
+            var plugin = _plugins.FirstOrDefault(p => p.Id == id);
+            if (plugin == null) return;
+            bool previous = plugin.Enabled;
+            plugin.Enabled = enabled;
+            try { Save(); } catch { plugin.Enabled = previous; throw; }
         }
     }
 
@@ -281,20 +337,31 @@ public class PluginStore
     {
         lock (_lock)
         {
-            int idx = _plugins.FindIndex(x => x.Id == id);
-            if (idx >= 0)
-            {
-                _plugins.RemoveAt(idx);
-                string file = Path.Combine(_storeDir, $"{id}.user.js");
-                if (File.Exists(file))
-                {
-                    try { File.Delete(file); } catch { /* ignored */ }
-                }
-                Save();
-                return true;
-            }
-            return false;
+            EnsureWritable();
+            var previous = _plugins;
+            _plugins = previous.Where(p => p.Id != id).ToList();
+            if (previous.Count == _plugins.Count) return false;
+            try { Save(); } catch { _plugins = previous; throw; }
+            try { File.Delete(Path.Combine(_storeDir, id + ".user.js")); } catch { }
+            return true;
         }
+    }
+
+    public async Task<(bool updated, PluginMeta meta, string fromVersion)> UpdateAsync(string id, CancellationToken cancellationToken = default)
+    {
+        await _installGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+        var plugin = List().Single(p => p.Id == id);
+        if (string.IsNullOrEmpty(plugin.UpdateUrl)) throw new InvalidOperationException("此插件没有更新地址，请重新导入。");
+        string code = await FetchRemoteScriptAsync(new Uri(plugin.UpdateUrl), cancellationToken);
+        var metadata = ParseHeader(code);
+        if (!Scripting.RuntimePayloadStore.IsNewer(metadata.Version, plugin.Version)) return (false, plugin, plugin.Version);
+        string download = !string.IsNullOrEmpty(metadata.DownloadUrl) ? metadata.DownloadUrl : !string.IsNullOrEmpty(plugin.DownloadUrl) ? plugin.DownloadUrl : plugin.Source;
+        if (!download.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) download = plugin.UpdateUrl;
+        return await InstallCoreAsync(download, id, metadata.Version, cancellationToken);
+        }
+        finally { _installGate.Release(); }
     }
 
     public Dictionary<string, PluginMeta> GetStartupRecords()
@@ -302,7 +369,7 @@ public class PluginStore
         lock (_lock)
         {
             var dict = new Dictionary<string, PluginMeta>();
-            foreach (var p in _plugins.Where(x => x.Enabled))
+            foreach (var p in List().Where(x => x.Enabled))
             {
                 string file = Path.Combine(_storeDir, $"{p.Id}.user.js");
                 if (File.Exists(file))
@@ -310,9 +377,18 @@ public class PluginStore
                     try
                     {
                         p.Code = File.ReadAllText(file);
+                        // Older indexes predate userscript timing/grant support. Rebuild declarations
+                        // from the authoritative installed script, retaining prepared resource bytes.
+                        var declarations = ParseHeader(p.Code);
+                        bool userScript = p.Code.Contains("// ==UserScript==", StringComparison.Ordinal);
+                        p.Match = userScript ? declarations.Match : new();
+                        p.Exclude = declarations.Exclude; p.RunAt = declarations.RunAt;
+                        p.NoFrames = declarations.NoFrames; p.Grants = declarations.Grants;
+                        p.Connect = declarations.Connect; p.Requires = declarations.Requires;
+                        p.Resources = declarations.Resources;
                         dict[p.Id] = p;
                     }
-                    catch { /* ignored */ }
+                    catch (Exception ex) { p.Note = "读取失败：" + ex.GetType().Name; dict[p.Id] = p; }
                 }
             }
             return dict;
@@ -323,20 +399,27 @@ public class PluginStore
     {
         lock (_lock)
         {
-            if (File.Exists(_indexPath))
+            foreach (string path in new[] { _indexPath, _indexPath + ".bak" })
             {
+                if (!File.Exists(path)) continue;
                 try
                 {
-                    string json = File.ReadAllText(_indexPath);
+                    string json = File.ReadAllText(path);
                     _plugins = JsonSerializer.Deserialize<List<PluginMeta>>(json) ?? new();
+                    if (_plugins.Count > 1000 || _plugins.Any(p => !Regex.IsMatch(p.Id, @"^[a-zA-Z0-9_-]+$"))) throw new InvalidDataException("插件索引无效");
+                    if (path != _indexPath) LastReadError = "自定义插件清单已从备份恢复";
+                    return;
                 }
-                catch { _plugins = new(); }
+                catch { LastReadError = "自定义插件清单无法读取，请保留用户数据并修复。"; }
             }
-            else
-            {
-                _plugins = new();
-            }
+            _plugins = new();
+            _unreadable = LastReadError != null;
         }
+    }
+
+    private void EnsureWritable()
+    {
+        if (_unreadable) throw new InvalidDataException(LastReadError);
     }
 
     private void Save()
@@ -346,8 +429,9 @@ public class PluginStore
             string json = JsonSerializer.Serialize(_plugins, new JsonSerializerOptions { WriteIndented = true });
             string tmp = $"{_indexPath}.tmp";
             File.WriteAllText(tmp, json);
+            if (File.Exists(_indexPath)) File.Copy(_indexPath, _indexPath + ".bak", true);
             File.Move(tmp, _indexPath, true);
         }
-        catch { /* ignored */ }
+        catch { throw; }
     }
 }

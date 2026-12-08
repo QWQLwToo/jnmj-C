@@ -1,5 +1,10 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+#if JND_NATIVE_LAUNCHER
+using Jinnangdai.Launcher.Runtime;
+#else
+using Jinnangdai.Common.Runtime;
+#endif
 
 namespace Jinnangdai.Launcher;
 
@@ -68,15 +73,23 @@ internal static class RuntimeDiscovery
     }
 
     internal static bool HasWebView2(string appDirectory)
+        => ProbeWebView2(appDirectory, WebViewRuntimeSelection.ResolvePackagedFolder(appDirectory)).Version != null;
+
+    internal static (string? Version, string? Folder) ProbeWebView2(string appDirectory, string? folder)
     {
         nint library = 0, version = 0;
         try
         {
             library = NativeLibrary.Load(Path.Combine(appDirectory, "runtimes", "win-x64", "native", "WebView2Loader.dll"));
             var getVersion = Marshal.GetDelegateForFunctionPointer<GetBrowserVersion>(NativeLibrary.GetExport(library, "GetAvailableCoreWebView2BrowserVersionString"));
-            return getVersion(null, out version) >= 0 && version != 0 && !string.IsNullOrWhiteSpace(Marshal.PtrToStringUni(version));
+            int code = getVersion(folder, out version);
+            if (code == unchecked((int)0x80070002)) return (null, folder);
+            if (code < 0) Marshal.ThrowExceptionForHR(code);
+            string? text = version == 0 ? null : Marshal.PtrToStringUni(version);
+            return (string.IsNullOrWhiteSpace(text) ? null : text, folder);
         }
-        catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException) { return false; }
+        catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
+        { throw new InvalidDataException("WebView2 加载组件缺失或架构不匹配，请修复安装。", ex); }
         finally
         {
             if (version != 0) Marshal.FreeCoTaskMem(version);

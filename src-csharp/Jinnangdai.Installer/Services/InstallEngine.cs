@@ -29,17 +29,17 @@ public static class InstallEngine
 
     public static void CloseRunningProcesses()
     {
-        foreach (var name in new[] { "Jinnangdai", "Jinnangdai.Client", "Jinnangdai.Shell" })
+        foreach (var name in new[] { "Jinnangdai.Client", "Jinnangdai.Shell" })
         {
             var processes = Process.GetProcessesByName(name);
             foreach (var p in processes)
             {
-                try
+                using (p)
                 {
-                    p.Kill();
-                    p.WaitForExit(3000);
+                    if (p.SessionId != Process.GetCurrentProcess().SessionId) continue;
+                    p.CloseMainWindow();
+                    if (!p.WaitForExit(15000)) throw new IOException("客户端尚未关闭，请先关闭所有游戏窗口后重试安装或卸载。");
                 }
-                catch { /* ignored */ }
             }
         }
     }
@@ -50,6 +50,8 @@ public static class InstallEngine
         targetDir = Path.GetFullPath(targetDir);
         InstallPayloadPolicy.ValidateSeparateDirectories(sourceDir, targetDir);
         InstallPayloadPolicy.ValidateDirectory(sourceDir);
+        ReleasePackage.PreflightTarget(targetDir, sourceDir);
+        if (File.Exists(Path.Combine(sourceDir, ReleasePackage.ManifestName))) ReleasePackage.Validate(sourceDir);
         onProgress?.Invoke(10, "正在检查运行中的程序...");
         CloseRunningProcesses();
 
@@ -58,6 +60,8 @@ public static class InstallEngine
 
         onProgress?.Invoke(50, "正在安装核心程序与加密二进制文件...");
 
+        InstallerMaintenance.RetireLegacyUiAssets(targetDir, Path.Combine(targetDir, ReleasePackage.ManifestName),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "jinnangdai-micro", "retired-assets"));
         // 复制 Shell 与依赖
         var copyFailures = new List<string>();
         CopyDirectoryFiles(sourceDir, targetDir, copyFailures);
@@ -67,6 +71,8 @@ public static class InstallEngine
         }
         // 覆盖旧目录时也验证最终内容，绝不把历史残留的工程文件留在安装目录里。
         InstallPayloadPolicy.ValidateDirectory(targetDir);
+
+        ReleasePackage.RetireLegacyAssets(targetDir);
 
         string exePath = Path.Combine(targetDir, "Jinnangdai.exe");
         if (!File.Exists(exePath))
@@ -186,11 +192,11 @@ oLink.Save";
         // 移除注册表
         try { Registry.CurrentUser.DeleteSubKeyTree(RegistryKeyName); } catch { /* ignored */ }
 
-        // 派生独立命令删除目录（注意：不删除 %AppData%\jinnangdai-micro 账号数据）
+        // Remove only unchanged product files from a validated manifest. Unknown
+        // files and modified binaries remain available for the user to inspect.
         if (!string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
         {
-            string cmd = $"/c timeout /t 1 /nobreak >nul & rd /s /q \"{installPath}\"";
-            Process.Start(new ProcessStartInfo("cmd.exe", cmd) { CreateNoWindow = true, UseShellExecute = false });
+            OwnedFileUninstaller.RemoveOwnedFiles(installPath);
         }
     }
 }

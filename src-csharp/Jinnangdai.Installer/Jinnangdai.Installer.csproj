@@ -6,7 +6,7 @@
     <RootNamespace>Jinnangdai.Installer</RootNamespace>
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
-    <ApplicationIcon>..\..\jinnangdai\build\icon.ico</ApplicationIcon>
+    <ApplicationIcon>..\Jinnangdai.Shell\icon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

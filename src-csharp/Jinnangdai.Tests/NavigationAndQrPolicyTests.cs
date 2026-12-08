@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 using System.Net;
 using System.Net.Http;
@@ -40,7 +40,7 @@ public class NavigationAndQrPolicyTests
         try
         {
             File.WriteAllText(Path.Combine(payloadDir, "jinnangdai.runtime.js"), "window.__JND_UPDATE_CORE = {};");
-            var injector = new ScriptInjector(dir);
+            var injector = new ScriptInjector(dir, null, null, true);
             string bootstrap = injector.BuildBootstrapScript(4, "4399");
             string enhancement = injector.BuildGameEnhancementsScript(4, "4399", Array.Empty<Jinnangdai.Common.Models.PluginMeta>());
 
@@ -170,18 +170,18 @@ public class NavigationAndQrPolicyTests
     }
 
     [Fact]
-    public void GmStorageDiskFailureKeepsSessionAndCanRetryPersistence()
+    public void GmStorageDiskFailureRejectsUncommittedValueAndCanRetryPersistence()
     {
         string path = Path.Combine(Path.GetTempPath(), "jnd-store-blocked-" + Guid.NewGuid().ToString("N"));
         File.WriteAllText(path, "blocked");
         try
         {
             var store = new GmStorageHost(path);
-            store.SetValue(1, "login", "key", "value");
-            Assert.Equal("value", store.GetValue(1, "login", "key", null));
+            Assert.Throws<IOException>(() => store.SetValue(1, "login", "key", "value"));
+            Assert.Null(store.GetValue(1, "login", "key", null));
             Assert.NotNull(store.LastPersistenceError);
             File.Delete(path);
-            store.SetValue(1, "login", "retry", true);
+            store.SetValue(1, "login", "key", "value");
             Assert.Null(store.LastPersistenceError);
             Assert.Equal("value", new GmStorageHost(path).GetValue(1, "login", "key", null)?.ToString());
         }
@@ -294,7 +294,9 @@ public class NavigationAndQrPolicyTests
             Referrer = request.Headers.Referrer;
             var content = new ByteArrayContent(new byte[] { 1, 2, 3 });
             content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+            response.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { Public = true, MaxAge = TimeSpan.FromMinutes(5) };
+            return Task.FromResult(response);
         }
     }
 }

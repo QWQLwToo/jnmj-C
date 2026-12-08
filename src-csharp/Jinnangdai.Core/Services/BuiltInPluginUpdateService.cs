@@ -11,12 +11,20 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Jinnangdai.Core.Plugins;
+using Jinnangdai.Common.Diagnostics;
 using Jinnangdai.Core.Scripting;
 
 namespace Jinnangdai.Core.Services;
 
 public sealed class BuiltInPluginUpdateService
 {
+    internal sealed record RunningComponentSnapshot(
+        string PageId,
+        int Slot,
+        string Scope,
+        IReadOnlyDictionary<string, string> Versions,
+        DateTimeOffset LastSeen);
+
     private static readonly Uri RuntimeMetadataUri = new("https://sh-sgs.net/script/jinnangdai.version.json");
     private static readonly Uri DaxiaochaoMetadataUri = new("https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.meta.js");
     private readonly HttpClient _client;
@@ -24,12 +32,29 @@ public sealed class BuiltInPluginUpdateService
     private readonly BuiltInPluginPayloadStore _pluginStore;
     private readonly SemaphoreSlim _checkGate = new(1, 1);
     private readonly object _stateLock = new();
+    private string BundledVersion(string component) => component == "jinnangdai"
+        ? CoreApp.Current?.Injector.BundledRuntimeVersion ?? "1.7.3" : CoreApp.Current?.Injector.BundledDaxiaochaoVersion ?? "1.21.0";
+    private string AvailableVersion(string component)
+    {
+        string bundled = BundledVersion(component);
+        string? cached = component == "jinnangdai" ? _runtimeStore.Load()?.GetProperty("version").GetString() : _pluginStore.LoadNewest("daxiaochao")?.Version;
+        return cached != null && RuntimePayloadStore.IsNewer(cached, bundled) ? cached : bundled;
+    }
     private sealed record ComponentState(string Phase = "idle", string? Version = null, string? Error = null);
     private readonly Dictionary<string, ComponentState> _components = new()
     { ["jinnangdai"] = new(), ["daxiaochao"] = new() };
-    private readonly Dictionary<string, Dictionary<string, string>> _documents = new(StringComparer.Ordinal);
+    private sealed class DocumentState
+    {
+        internal string PageId { get; init; } = "";
+        internal int Slot { get; init; }
+        internal string Scope { get; init; } = "主页面";
+        internal Dictionary<string, string> Versions { get; } = new(StringComparer.OrdinalIgnoreCase);
+        internal DateTimeOffset LastSeen { get; set; } = DateTimeOffset.UtcNow;
+    }
+    private readonly Dictionary<string, DocumentState> _documents = new(StringComparer.Ordinal);
 
     public event Action? StateChanged;
+    internal event Action? PayloadStaged;
     public string Status
     {
         get { lock (_stateLock) return FormatStatus("jinnangdai", "锦囊袋") + "\n" + FormatStatus("daxiaochao", "小抄"); }
@@ -38,13 +63,64 @@ public sealed class BuiltInPluginUpdateService
     internal string[] GetRunningVersions(string component)
     {
         lock (_stateLock)
-            return _documents.Values.Where(x => x.ContainsKey(component)).Select(x => x[component]).Distinct().ToArray();
+            return _documents.Values.Where(x => x.Versions.ContainsKey(component)).Select(x => x.Versions[component]).Distinct().ToArray();
+    }
+
+    internal RunningComponentSnapshot[] GetRunningSnapshots()
+    {
+        lock (_stateLock)
+        {
+            return _documents.Values
+                .Select(x => new RunningComponentSnapshot(x.PageId, x.Slot, x.Scope,
+                    new Dictionary<string, string>(x.Versions, StringComparer.OrdinalIgnoreCase), x.LastSeen))
+                .ToArray();
+        }
+    }
+
+    internal string DescribeRunningVersions(string clientVersion, string? pageId)
+    {
+        var snapshots = GetRunningSnapshots();
+        var current = snapshots.Where(x => pageId != null && x.PageId == pageId).ToArray();
+        string Component(IEnumerable<RunningComponentSnapshot> documents, string id, string label, bool includeSlots)
+        {
+            var versions = documents.Where(x => x.Versions.ContainsKey(id))
+                .GroupBy(x => x.Versions[id], StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(group => includeSlots
+                    ? $"{group.Key}（{string.Join("、", group.Select(x => x.Slot).Distinct().OrderBy(x => x).Select(slot => slot > 0 ? slot.ToString() : "页面"))}）"
+                    : group.Key).ToArray();
+            return label + "：" + (versions.Length == 0 ? "尚未收到运行版本回报" : string.Join(" / ", versions));
+        }
+        string currentText = pageId == null ? "当前标签：未选择游戏标签"
+            : current.Length == 0 ? "当前标签：尚未进入游戏或未收到版本回报"
+            : "当前标签：" + (current.All(x => x.Versions.Count == 0) ? "初始化中" : "") + "\n" +
+                Component(current, "daxiaochao", "小抄", false) + "\n" + Component(current, "jinnangdai", "锦囊袋", false);
+        int online = snapshots.Where(document => document.Versions.Count > 0 && document.Slot > 0).Select(document => document.Slot).Distinct().Count();
+        string onlineText = snapshots.Length == 0 ? "全部在线卡槽：暂无版本回报"
+            : $"全部在线卡槽（{online}）：\n" + Component(snapshots, "daxiaochao", "小抄", true) + "\n" + Component(snapshots, "jinnangdai", "锦囊袋", true);
+        return $"客户端：{clientVersion}\n\n{currentText}\n\n{onlineText}\n\n组件下载更新后，需要重载页面才会应用。";
     }
 
     // Tokens belong to a single host-verified tab/document generation, never a download.
     internal void RegisterDocument(string token)
     {
-        lock (_stateLock) _documents.TryAdd(token, new(StringComparer.Ordinal));
+        RegisterDocument(token, "", 0, "主页面");
+    }
+
+    internal void RegisterDocument(string token, string pageId, int slot, string scope)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return;
+        lock (_stateLock)
+        {
+            _documents[token] = new DocumentState
+            {
+                PageId = pageId ?? "",
+                Slot = slot,
+                Scope = string.IsNullOrWhiteSpace(scope) ? "主页面" : scope,
+                LastSeen = DateTimeOffset.UtcNow
+            };
+        }
+        StateChanged?.Invoke();
     }
 
     internal void ForgetDocument(string token)
@@ -59,10 +135,11 @@ public sealed class BuiltInPluginUpdateService
         bool changed;
         lock (_stateLock)
         {
-            if (!_components.ContainsKey(component) || !_documents.TryGetValue(token, out var versions) ||
+            if (!_components.ContainsKey(component) || !_documents.TryGetValue(token, out var document) ||
                 !Regex.IsMatch(version, @"^v?\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$", RegexOptions.IgnoreCase)) return false;
-            changed = !versions.TryGetValue(component, out var previous) || previous != version;
-            versions[component] = version;
+            changed = !document.Versions.TryGetValue(component, out var previous) || previous != version;
+            document.Versions[component] = version;
+            document.LastSeen = DateTimeOffset.UtcNow;
         }
         if (changed) StateChanged?.Invoke();
         return true;
@@ -71,8 +148,11 @@ public sealed class BuiltInPluginUpdateService
     private string FormatStatus(string component, string label)
     {
         var state = _components[component];
-        string[] running = _documents.Values.Where(x => x.ContainsKey(component)).Select(x => x[component]).ToArray();
-        string actual = running.Length == 0 ? "尚未收到当前页面运行版本" : "正在运行 " + string.Join(" / ", running.Distinct());
+        string[] running = _documents.Values.Where(x => x.Versions.ContainsKey(component)).Select(x => x.Versions[component]).ToArray();
+        string actual = $"内置 {BundledVersion(component)}，本地可用 {AvailableVersion(component)}；" +
+            (running.Length == 0 ? "尚未收到当前页面运行版本" : "正在运行 " + string.Join(" / ", running.Distinct()));
+        string available = AvailableVersion(component);
+        if (running.Any(v => RuntimePayloadStore.IsNewer(available, v))) actual += "；本地更新待重载（当前牌局继续运行）";
         if (state.Phase == "checking") return $"{label}：{actual}；正在检查更新";
         if (state.Phase == "error") return $"{label}：{actual}；检查失败：{state.Error}";
         if (state.Phase == "cancelled") return $"{label}：{actual}；检查已取消，可重试";
@@ -97,6 +177,24 @@ public sealed class BuiltInPluginUpdateService
             var previous = _components[component];
             _components[component] = new(phase, version ?? previous.Version, error);
         }
+        DiagnosticLog.Write("component-update", $"{component} · {phase}" + (version == null ? "" : " · " + version) + (error == null ? "" : " · " + error),
+            level: phase == "error" ? DiagnosticLevel.Error : phase == "cancelled" ? DiagnosticLevel.Warning : phase is "staged" or "latest" ? DiagnosticLevel.Success : DiagnosticLevel.Info);
+        DiagnosticLog.RecordOperation(component == "daxiaochao" ? OperationSource.Daxiaochao : OperationSource.Jinnangdai,
+            "update." + phase, phase switch
+            {
+                "staged" or "latest" => OperationResult.Success,
+                "cancelled" => OperationResult.Cancelled,
+                "error" => OperationResult.Failure,
+                _ => OperationResult.Accepted
+            }, phase switch
+            {
+                "checking" => "检查组件更新",
+                "staged" => "组件更新已准备",
+                "latest" => "组件已是最新版本",
+                "cancelled" => "组件更新已取消",
+                "error" => "组件更新失败",
+                _ => "组件更新状态已改变"
+            });
         StateChanged?.Invoke();
     }
 
@@ -162,14 +260,12 @@ public sealed class BuiltInPluginUpdateService
         if (expectedBytes is <= 0 or > 24 * 1024 * 1024 || !Regex.IsMatch(sha256, "^[0-9a-fA-F]{64}$") ||
             !Uri.TryCreate(urlText, UriKind.Absolute, out var payloadUri) || !IsRuntimeUrl(payloadUri))
             throw new InvalidDataException("更新清单中的来源、长度或哈希信息无效");
-        if (!RuntimePayloadStore.IsNewer(version, SettingsService.Instance.RunningJinnangdaiVersion))
-        { SetComponent("jinnangdai", "latest", version); return; }
-        var cached = _runtimeStore.Load();
-        if (cached is { } record && RuntimePayloadStore.IsNewer(record.GetProperty("version").GetString()!, SettingsService.Instance.RunningJinnangdaiVersion) &&
-            !RuntimePayloadStore.IsNewer(version, record.GetProperty("version").GetString()!))
-        { SetComponent("jinnangdai", "staged", record.GetProperty("version").GetString()); return; }
+        if (!RuntimePayloadStore.IsNewer(version, AvailableVersion("jinnangdai")))
+        { SetComponent("jinnangdai", "latest", AvailableVersion("jinnangdai")); return; }
 
+        DiagnosticLog.Write("component-update", "锦囊袋 · 开始下载 " + version);
         byte[] bytes = await FetchAsync(payloadUri, 24 * 1024 * 1024, IsRuntimeUrl, cancellationToken).ConfigureAwait(false);
+        DiagnosticLog.Write("component-update", "锦囊袋 · 下载完成，正在校验长度、哈希与版本");
         if (bytes.LongLength != expectedBytes || !Convert.ToHexString(SHA256.HashData(bytes)).Equals(sha256, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("锦囊袋下载的长度或 SHA-256 校验失败");
         string code = DecodeUtf8(bytes);
@@ -180,6 +276,7 @@ public sealed class BuiltInPluginUpdateService
             schema = 1, version, code, bytes = bytes.Length, sha256 = sha256.ToLowerInvariant()
         }));
         _runtimeStore.Commit(update.RootElement);
+        PayloadStaged?.Invoke();
         SetComponent("jinnangdai", "staged", version);
     }
 
@@ -194,22 +291,21 @@ public sealed class BuiltInPluginUpdateService
             throw new InvalidDataException("小抄更新清单地址不匹配");
         if (metadata.Name == null || !metadata.Name.Contains("小抄", StringComparison.Ordinal))
             throw new InvalidDataException("小抄更新清单名称不匹配");
-        if (!RuntimePayloadStore.IsNewer(version, SettingsService.Instance.RunningDaxiaochaoVersion))
-        { SetComponent("daxiaochao", "latest", version); return; }
+        if (!RuntimePayloadStore.IsNewer(version, AvailableVersion("daxiaochao")))
+        { SetComponent("daxiaochao", "latest", AvailableVersion("daxiaochao")); return; }
         if (!Uri.TryCreate(download, UriKind.Absolute, out var payloadUri) || !IsDaxiaochaoUrl(payloadUri))
             throw new InvalidDataException("小抄下载来源不受信任");
-        var cached = _pluginStore.LoadNewest("daxiaochao");
-        if (cached != null && RuntimePayloadStore.IsNewer(cached.Version, SettingsService.Instance.RunningDaxiaochaoVersion) &&
-            !RuntimePayloadStore.IsNewer(version, cached.Version))
-        { SetComponent("daxiaochao", "staged", cached.Version); return; }
 
+        DiagnosticLog.Write("component-update", "小抄 · 开始下载 " + version);
         byte[] bytes = await FetchAsync(payloadUri, 24 * 1024 * 1024, IsDaxiaochaoUrl, cancellationToken).ConfigureAwait(false);
+        DiagnosticLog.Write("component-update", "小抄 · 下载完成，正在校验内容与版本");
         string code = DecodeUtf8(bytes);
         var payloadMeta = PluginStore.ParseHeader(code);
         if (!string.Equals(payloadMeta.Version, version, StringComparison.Ordinal) || payloadMeta.Name == null ||
             !payloadMeta.Name.Contains("小抄", StringComparison.Ordinal))
             throw new InvalidDataException("小抄脚本与更新清单版本或名称不匹配");
         _pluginStore.Commit("daxiaochao", version, payloadUri.AbsoluteUri, bytes);
+        PayloadStaged?.Invoke();
         SetComponent("daxiaochao", "staged", version);
     }
 

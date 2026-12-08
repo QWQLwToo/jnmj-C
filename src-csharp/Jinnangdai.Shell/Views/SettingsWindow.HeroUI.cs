@@ -1,0 +1,370 @@
+using System.Text.Json;
+using Jinnangdai.Common.Diagnostics;
+using Jinnangdai.Core;
+using Jinnangdai.Core.Entries;
+using Jinnangdai.Core.Plugins;
+using Jinnangdai.Shell.Helpers;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Jinnangdai.Shell.Views;
+
+public sealed partial class SettingsWindow
+{
+    private HeroWebSurface? _heroSettings;
+    private WindowDockController? _settingsDock;
+    private SettingsWebProjection? _heroProjection, _heroDialogProjection;
+    private DispatcherTimer? _heroRefreshTimer, _heroOutputTimer;
+    private TaskCompletionSource<ContentDialogResult>? _heroDialogResult;
+    private ContentDialog? _heroDialog;
+    private readonly Queue<(string Text, bool Error)> _heroPendingToasts = new();
+    private bool _heroReady, _heroTerminalInline, _heroTerminalOpen;
+    private Windows.Graphics.RectInt32? _heroPreparedBounds;
+    private DispatcherTimer? _heroPrepareExpiry;
+    private bool _keepPrepared;
+    internal bool StartupSurfacesPainted => _heroSettings?.FirstPaint.IsCompletedSuccessfully == true &&
+        _heroTerminalSurface?.FirstPaint.IsCompletedSuccessfully == true;
+    internal Task WaitForHeroPaintAsync() => _heroSettings!.FirstPaint;
+    internal void PrepareHeroOpen(bool startup = false)
+    {
+        if (_closed || _heroPreparedBounds != null || AppWindow.IsVisible) return;
+        _keepPrepared |= startup;
+        _heroPreparedBounds = new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+        AppWindow.IsShownInSwitchers = false;
+        AppWindow.Move(new(-20000, -20000)); AppWindow.Show(false);
+        if (!_keepPrepared)
+        {
+            _heroPrepareExpiry ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+            _heroPrepareExpiry.Tick -= OnHeroPrepareExpired;
+            _heroPrepareExpiry.Tick += OnHeroPrepareExpired; _heroPrepareExpiry.Start();
+        }
+    }
+    private void OnHeroPrepareExpired(object? sender, object args) { if (_heroPreparedBounds != null) Close(); }
+    internal void ShowHeroSettings()
+    {
+        _heroPrepareExpiry?.Stop();
+        if (_heroPreparedBounds is { } bounds)
+        {
+            _heroPreparedBounds = null;
+            // Re-show after restoring the window so WinUI also refreshes the
+            // offscreen WebView composition and its pointer input bounds.
+            AppWindow.Hide();
+            AppWindow.MoveAndResize(bounds); AppWindow.IsShownInSwitchers = true;
+        }
+        Activate();
+    }
+    private long _heroOutputCursor;
+    private HeroWebSurface? _heroTerminalSurface;
+    private bool _heroTerminalReady, _heroTerminalPaused, _heroTerminalErrors, _heroTerminalFollow = true;
+    private string _heroTerminalQuery = "";
+    private string _heroTerminalSource = "";
+    private sealed record HeroOutputLine(long id, string time, string level, string category, string text,
+        string? source, string? action, string? result, int? slot);
+    private readonly List<HeroOutputLine> _heroTerminalHistory = new();
+    private object HeroTerminalView() => new { query = _heroTerminalQuery, source = _heroTerminalSource, paused = _heroTerminalPaused, errors = _heroTerminalErrors, follow = _heroTerminalFollow };
+    private readonly Dictionary<string, (string Entry, string Account)> _heroAccounts = new();
+    private void InitializeHeroSettings()
+    {
+        foreach (var child in SettingsRoot.Children.OfType<FrameworkElement>()) child.Visibility = Visibility.Collapsed;
+        _saveStatusTimer?.Stop();
+        _statusTerminal?.Dispose(); _statusTerminal = null;
+        _heroSettings = new HeroWebSurface("settings");
+        _settingsDock = new(this, HideOrCloseHeroSettings, QueueHeroRefresh);
+        _settingsDock.Enable(true);
+        _heroSettings.Message += HandleHeroSettingsMessage;
+        _heroSettings.Failed += error =>
+        {
+            if (_closed) return;
+            _settingsDock?.Enable(false);
+            _heroSettings.Visibility = Visibility.Collapsed;
+            var panel = new StackPanel { Spacing = 16, Margin = new Thickness(32), VerticalAlignment = VerticalAlignment.Center };
+            panel.Children.Add(new TextBlock { Text = error, TextWrapping = TextWrapping.Wrap });
+            var retry = new Button { Content = "重新打开设置" };
+            retry.Click += (_, _) => { var window = new SettingsWindow(); window.Activate(); Close(); };
+            panel.Children.Add(retry); SettingsRoot.Children.Add(panel);
+        };
+        SettingsRoot.Children.Add(_heroSettings);
+        _heroProjection = new(QueueHeroRefresh);
+        _heroRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        _heroRefreshTimer.Tick += (_, _) => { _heroRefreshTimer.Stop(); PublishHeroSettings(); };
+        _heroOutputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        _heroOutputTimer.Tick += (_, _) => PublishHeroOutput();
+        AppWindow.Changed += OnHeroWindowChanged;
+        AppWindow.Closing += OnHeroSettingsClosing;
+    }
+    private void OnHeroSettingsClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
+    {
+        if (!_keepPrepared) return;
+        args.Cancel = true;
+        HideOrCloseHeroSettings();
+    }
+    private void HideOrCloseHeroSettings()
+    {
+        if (!_keepPrepared) { Close(); return; }
+        _heroDialogResult?.TrySetResult(ContentDialogResult.None);
+        AppWindow.Hide();
+        UpdateHeroTerminalPlacement();
+    }
+    internal void CloseFromOwner()
+    {
+        _keepPrepared = false;
+        Close();
+    }
+    private void OnHeroWindowChanged(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowChangedEventArgs args)
+    { if (_heroTerminalOpen) UpdateHeroTerminalPlacement(); }
+    private void QueueHeroRefresh()
+    {
+        if (_closed || !_heroReady || _heroRefreshTimer == null) return;
+        DispatcherQueue.TryEnqueue(() => { if (!_closed) _heroRefreshTimer.Start(); });
+    }
+    private async void HandleHeroSettingsMessage(JsonElement message)
+    {
+        if (_closed || !message.TryGetProperty("action", out var actionValue) || actionValue.ValueKind != JsonValueKind.String) return;
+        string action = actionValue.GetString()!;
+        string Text(string key) => message.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+        try
+        {
+            switch (action)
+            {
+                case "ready":
+                    _heroReady = true; _settingsDock?.Enable(true); PublishHeroSettings();
+                    while (_heroPendingToasts.TryDequeue(out var toast)) _heroSettings?.Post(new { type = "toast", text = toast.Text, error = toast.Error });
+                    return;
+                case "navigate":
+                    string section = Text("section");
+                    if (!new[] { "General", "Appearance", "Accounts", "Experimental", "Plugins", "Performance", "Permissions", "Updates", "Experiments" }.Contains(section) || _heroDialog != null) return;
+                    NavigateToSection(section); break;
+                case "control":
+                    if (!message.TryGetProperty("value", out var value) || (_heroDialogProjection ?? _heroProjection)?.Apply(Text("id"), value) != true) return;
+                    break;
+                case "dialog":
+                    _heroDialogResult?.TrySetResult(Text("result") switch { "primary" => ContentDialogResult.Primary, "secondary" => ContentDialogResult.Secondary, _ => ContentDialogResult.None }); break;
+                case "account.login":
+                    if (_heroAccounts.TryGetValue(Text("id"), out var selected)) RequestOpenAccountInNewTab?.Invoke(selected.Entry, selected.Account);
+                    break;
+                case "account.remove":
+                    if (_heroAccounts.TryGetValue(Text("id"), out var remove))
+                    {
+                        var confirm = Details("删除保存的凭据", "移除本机保存的这份登录凭据？已打开的游戏继续运行。"); confirm.PrimaryButtonText = "删除"; confirm.CloseButtonText = "取消";
+                        if (await ShowSettingsDialogAsync(confirm) == ContentDialogResult.Primary) _credentials.Remove(remove.Entry, remove.Account);
+                        else { DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Cancelled, "取消删除凭据"); return; }
+                    }
+                    else return;
+                    break;
+                case "plugin.toggle":
+                    if (message.TryGetProperty("enabled", out var enabled) && enabled.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    {
+                        string id = Text("id");
+                        if (id == ShellMarketplacePlugin.Id)
+                        { if (!ShellMarketplacePlugin.SetEnabled(_settings, enabled.GetBoolean())) ShowToast("插件市场仅可在 Dev 客户端使用。", true); }
+                        else if (_plugins.ListSummaries().Any(p => p.Id == id)) MutatePlugin(() => _plugins.SetEnabled(id, enabled.GetBoolean()));
+                    }
+                    break;
+                case "plugin.manage": if (_plugins.ListSummaries().Any(p => p.Id == Text("id"))) await ManageCustomAsync(Text("id")); break;
+                case "plugin.install":
+                    var file = ScriptFilePicker.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this));
+                    if (file == null) { DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Cancelled, "取消选择插件"); return; }
+                    await InstallCustomAsync(file); break;
+                case "plugin.install-url":
+                    if (Uri.TryCreate(Text("url"), UriKind.Absolute, out var uri) && uri.Scheme == "https") await InstallCustomAsync(uri.AbsoluteUri);
+                    else
+                    {
+                        ShowToast("请输入有效的 HTTPS 脚本链接。", true);
+                        DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Failure, "插件链接格式无效");
+                        return;
+                    }
+                    break;
+                case "plugin.apply": await ApplyPluginsAsync(); break;
+                case "settings.retry": _settings.Save(); _credentials.RetryPending(); break;
+                case "terminal.toggle":
+                    _heroTerminalOpen = !_heroTerminalOpen;
+                    UpdateHeroTerminalPlacement(); PublishHeroOutput(true); break;
+                case "terminal.clear":
+                    DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Success, "清空终端视图");
+                    _heroOutputCursor = DiagnosticLog.OutputSequence;
+                    _heroTerminalHistory.Clear(); PublishHeroOutput(true); break;
+                case "terminal.view":
+                    if (message.TryGetProperty("query", out var query) && query.ValueKind == JsonValueKind.String) _heroTerminalQuery = (query.GetString() ?? "")[..Math.Min(query.GetString()?.Length ?? 0, 256)];
+                    string source = Text("source");
+                    if (message.TryGetProperty("source", out _) && source is "" or "Client" or "Daxiaochao" or "Jinnangdai") _heroTerminalSource = source;
+                    if (message.TryGetProperty("paused", out var paused) && paused.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalPaused = paused.GetBoolean();
+                    if (message.TryGetProperty("errors", out var errors) && errors.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalErrors = errors.GetBoolean();
+                    if (message.TryGetProperty("follow", out var follow) && follow.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalFollow = follow.GetBoolean();
+                    if (!message.TryGetProperty("query", out _))
+                        DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Success, "更改终端显示选项");
+                    UpdateHeroTerminalPlacement(); PublishHeroTerminalState(); break;
+                case "terminal.export": ShowToast("日志已导出到：" + DiagnosticLog.Export()); break;
+                case "viewport.mode":
+                    if (message.TryGetProperty("value", out var mode) && mode.TryGetInt32(out int modeNumber) && modeNumber is >= 0 and <= 2)
+                        _settings.SetExperimentalGameViewportMode((Jinnangdai.Common.Models.GameViewportMode)modeNumber);
+                    break;
+                case "viewport.scale":
+                    if (message.TryGetProperty("value", out var percent) && percent.TryGetDouble(out var scale) && double.IsFinite(scale))
+                        _settings.SetExperimentalGameViewportScale(Math.Clamp(scale, 25, 150) / 100);
+                    break;
+                case "viewport.handles":
+                    if (message.TryGetProperty("value", out var handles) && handles.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                        _settings.SetGameViewportHandlesVisible(handles.GetBoolean());
+                    break;
+                default: if (_settingsDock?.Handle(action, message) != true) return; break;
+            }
+            string? description = action switch
+            {
+                "navigate" => "切换设置分类", "control" => "操作设置控件", "dialog" => "回应设置弹窗",
+                "account.login" => "从凭据箱发起登录", "account.remove" => "删除已保存凭据",
+                "plugin.toggle" => "切换插件启用状态", "plugin.manage" => "管理插件",
+                "plugin.install" or "plugin.install-url" => "安装插件", "plugin.apply" => "应用插件设置",
+                "settings.retry" => "重试保存", "viewport.mode" or "viewport.scale" or "viewport.handles" => "调整游戏显示设置",
+                "terminal.toggle" => _heroTerminalOpen ? "打开运行终端" : "收起运行终端",
+                "terminal.export" => "导出终端日志", _ => null
+            };
+            if (description != null) DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Accepted, description);
+            PublishHeroSettings();
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.RecordOperation(OperationSource.Client, "settings.error", OperationResult.Failure, "设置操作未完成");
+            ShowToast("操作未完成：" + ex.Message, true);
+        }
+    }
+    private void PublishHeroSettings()
+    {
+        if (_closed || !_heroReady || _heroSettings == null) return;
+        PublishHeroTerminalState();
+        var accounts = new List<object>();
+        if (_currentSection == "Accounts")
+        {
+            _heroAccounts.Clear();
+            foreach (var (entryId, summaries) in _credentials.ListAllSummaries(verifiedOnly: true))
+            foreach (var account in summaries)
+            {
+                string id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(entryId + "\0" + account.Account)));
+                _heroAccounts[id] = (entryId, account.Account);
+                accounts.Add(new { id, nick = string.IsNullOrWhiteSpace(account.Nick) ? "未获取昵称" : account.Nick,
+                    channel = EntriesManager.GetChipLabel(entryId, account.Provider.Length == 0 ? null : account.Provider), lastUsedAt = account.LastUsedAt,
+                    kind = string.IsNullOrEmpty(account.Provider) ? "password" : "authorization" });
+            }
+        }
+        _heroSettings.Post(new { type = "state", section = _currentSection, version = _settings.ClientVersion,
+            dockEnabled = _settingsDock?.Enabled == true, windowMaximized = _settingsDock?.Maximized == true, windowActive = _settingsDock?.Active != false,
+            theme = _settings.Current.UiThemeMode, animations = _settings.Current.UiAnimationsEnabled,
+            nodes = _heroProjection?.Read(ContentPanel, n => !ReferenceEquals(n, _accountsEmpty) && !ReferenceEquals(n, _customEmpty)) ?? [], accounts,
+            plugins = _currentSection == "Plugins" ? _plugins.ListSummaries().Select(p => new { id = p.Id, name = p.Name, version = p.Version,
+                enabled = p.Enabled, source = p.Source, status = RuntimeState(p.Id, p.Enabled, p.Version) }).ToArray() : [],
+            marketAvailable = ShellMarketplacePlugin.IsAvailable(_settings.ClientVersion), marketEnabled = ShellMarketplacePlugin.IsEnabled(_settings),
+            status = _credentials.LastPersistenceError ?? _settings.LastPersistenceError ?? (_settings.HasPendingSave ? "正在保存…" : _settings.Persistence.Phase == "defaults" ? "当前使用默认设置" : "所有更改已保存到本机"),
+            persistencePhase = _settings.Persistence.Phase, savedAt = _settings.Persistence.SavedAt?.ToString("O"),
+            viewport = _currentSection == "Experimental" ? new { mode = (int)_settings.Current.GameViewportMode,
+                percent = _settings.Current.ExperimentalGameViewportScale * 100, handles = _settings.Current.GameViewportHandlesVisible } : null,
+            terminalView = HeroTerminalView(),
+            terminal = !_heroTerminalOpen ? "closed" : _heroTerminalInline ? "inline" : "docked",
+            pages = PluginWorkspace.Current.Pages.Select(p => new { id = p.Id, title = p.Title }).ToArray(),
+            dialog = _heroDialog == null ? null : new { title = _heroDialog.Title?.ToString() ?? "", nodes = _heroDialog.Content is FrameworkElement content ? new[] { _heroDialogProjection?.Read(content) }.OfType<SettingsWebProjection.Node>().ToArray() : [],
+                primary = _heroDialog.PrimaryButtonText, secondary = _heroDialog.SecondaryButtonText, close = _heroDialog.CloseButtonText } });
+    }
+    private Task<ContentDialogResult> ShowHeroDialogAsync(ContentDialog dialog)
+    {
+        if (_heroDialogResult != null) return Task.FromResult(ContentDialogResult.None);
+        _heroDialog = dialog; _heroDialogProjection = new(QueueHeroRefresh);
+        _heroDialogResult = new(TaskCreationOptions.RunContinuationsAsynchronously); PublishHeroSettings();
+        return CompleteHeroDialogAsync(_heroDialogResult.Task);
+    }
+    private async Task<ContentDialogResult> CompleteHeroDialogAsync(Task<ContentDialogResult> task)
+    {
+        try { return await task; }
+        finally { _heroDialog = null; _heroDialogResult = null; _heroDialogProjection?.Dispose(); _heroDialogProjection = null; QueueHeroRefresh(); }
+    }
+    private void UpdateHeroTerminalPlacement()
+    {
+        if (_closed) return;
+        bool oldInline = _heroTerminalInline;
+        var display = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
+        var work = display?.WorkArea;
+        double scale = Math.Max(1, GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0);
+        _heroTerminalInline = _heroTerminalOpen && (work == null || Jinnangdai.Common.Presentation.TerminalDockPlacement.Below(
+            SettingsTerminalDock.VisibleBounds(this), new(work.Value.X, work.Value.Y, work.Value.Width, work.Value.Height), scale) == null);
+        if (_heroTerminalOpen && !_heroTerminalInline)
+        {
+            EnsureHeroTerminal();
+            _statusDock?.SetExpanded(true);
+        }
+        else _statusDock?.SetExpanded(false);
+        bool visible = AppWindow.IsVisible && AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized };
+        if (_heroTerminalOpen && visible) _heroOutputTimer?.Start(); else _heroOutputTimer?.Stop();
+        if (oldInline != _heroTerminalInline) { QueueHeroRefresh(); PublishHeroOutput(true); }
+        else PublishHeroOutput();
+    }
+    internal Task PrepareHeroTerminalAsync()
+    {
+        EnsureHeroTerminal();
+        return _statusDock!.PrepareAsync(_heroTerminalSurface!.FirstPaint);
+    }
+    private void EnsureHeroTerminal()
+    {
+        if (_heroTerminalSurface != null) return;
+        var surface = _heroTerminalSurface = new HeroWebSurface("terminal");
+        surface.Message += HandleHeroTerminalMessage;
+        surface.Failed += error =>
+        {
+            ShowToast(error, true);
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_closed || !ReferenceEquals(_heroTerminalSurface, surface)) return;
+                _heroTerminalOpen = _heroTerminalReady = false;
+                _statusDock?.Dispose(); _statusDock = null; _heroTerminalSurface = null;
+                QueueHeroRefresh();
+            });
+        };
+        _statusDock = new SettingsTerminalDock(this, surface, insufficient =>
+        {
+            if (!insufficient) _heroTerminalOpen = false;
+            UpdateHeroTerminalPlacement();
+            QueueHeroRefresh();
+        });
+    }
+    private void HandleHeroTerminalMessage(JsonElement message)
+    {
+        if (_closed || !message.TryGetProperty("action", out var action)) return;
+        if (action.GetString() == "ready") { _heroTerminalReady = true; PublishHeroTerminalState(); PublishHeroOutput(true); }
+        else HandleHeroSettingsMessage(message);
+    }
+    private void PublishHeroTerminalState()
+    {
+        if (!_heroTerminalReady) return;
+        _heroTerminalSurface?.Post(new { type = "state", theme = _settings.Current.UiThemeMode, animations = _settings.Current.UiAnimationsEnabled,
+            terminalView = HeroTerminalView() });
+    }
+    private void PublishHeroOutput(bool reset = false)
+    {
+        if (!_heroReady || !_heroTerminalOpen) return;
+        var surface = _heroTerminalInline ? _heroSettings : _heroTerminalReady ? _heroTerminalSurface : null;
+        if (surface == null) return;
+        HeroOutputLine[] added = [];
+        if (!_heroTerminalPaused)
+        {
+            var batch = DiagnosticLog.ReadOutput(_heroOutputCursor); _heroOutputCursor = batch.Cursor;
+            added = batch.Entries.Select(e => new HeroOutputLine(e.Sequence, e.Time.ToString("HH:mm:ss.fff"), e.LevelLabel,
+                RuntimeLogPresentation.Group(e.Category), RuntimeLogPresentation.Message(e, false), e.Operation?.Source.ToString(),
+                e.Operation?.Action, e.Operation?.Result.ToString(), e.Operation?.DisplaySlot)).ToArray();
+            if (batch.Dropped > 0)
+                added = [new(_heroOutputCursor - batch.Entries.Length, DateTime.Now.ToString("HH:mm:ss.fff"), "WARN", "终端",
+                    $"有 {batch.Dropped} 条较早记录已滚出实时缓冲区，可导出诊断查看。", null, null, null, null), ..added];
+            _heroTerminalHistory.AddRange(added);
+            if (_heroTerminalHistory.Count > 400) _heroTerminalHistory.RemoveRange(0, _heroTerminalHistory.Count - 400);
+        }
+        surface.Post(new { type = "operation-counts", counts = DiagnosticLog.OperationCounts });
+        if (reset || added.Length > 0) surface.Post(new { type = "output", reset, lines = reset ? _heroTerminalHistory.ToArray() : added });
+    }
+    private void CloseHeroSettings()
+    {
+        if (_heroPrepareExpiry != null) { _heroPrepareExpiry.Stop(); _heroPrepareExpiry.Tick -= OnHeroPrepareExpired; _heroPrepareExpiry = null; }
+        AppWindow.Changed -= OnHeroWindowChanged;
+        AppWindow.Closing -= OnHeroSettingsClosing;
+        _heroRefreshTimer?.Stop(); _heroOutputTimer?.Stop(); _heroDialogResult?.TrySetResult(ContentDialogResult.None);
+        _heroProjection?.Dispose(); _heroDialogProjection?.Dispose(); _heroAccounts.Clear();
+        _heroTerminalHistory.Clear();
+        _heroTerminalSurface?.Dispose(); _heroTerminalSurface = null;
+        _settingsDock?.Dispose(); _settingsDock = null;
+        _heroSettings?.Dispose(); _heroSettings = null;
+    }
+}

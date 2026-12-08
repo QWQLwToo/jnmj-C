@@ -27,7 +27,7 @@ public class EncryptionHelperTests
     {
         string original = "Zephyr 26.0.21 - 一将成名三国杀微端";
         string encryptedBase64 = EncryptionHelper.EncryptString(original);
-        Assert.False(encryptedBase64.Contains("Zephyr"));
+        Assert.DoesNotContain("Zephyr", encryptedBase64, StringComparison.Ordinal);
 
         string decrypted = EncryptionHelper.DecryptString(encryptedBase64);
         Assert.Equal(original, decrypted);

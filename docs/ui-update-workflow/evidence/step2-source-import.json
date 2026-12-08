@@ -1,0 +1,2761 @@
+{
+  "capturedAt": "2026-12-08T02:50:02.418Z",
+  "source": "E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev",
+  "target": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b",
+  "sourceHead": "93388c9b9b4641bd1c0a23cc746a2444f25ce697",
+  "records": [
+    {
+      "path": ".editorconfig",
+      "before": null,
+      "after": "31fcd9a0c402d3e81c529766414c802f2fab22310a6448a3d22778a723240d52",
+      "action": "copy"
+    },
+    {
+      "path": "AGENTS.md",
+      "before": null,
+      "after": "90b1d855283d0ffebfcc934f00442366333c892deea32ed92eec78cadca6bda2",
+      "action": "copy"
+    },
+    {
+      "path": "csharp-components.lock.json",
+      "before": null,
+      "after": "09e7d25efd097388742aa712d4db2079c4a0ae48085f19930118b930dfe6128c",
+      "action": "copy"
+    },
+    {
+      "path": "installer/prerequisites.iss",
+      "before": null,
+      "after": "a41ae37884033b82de1e577e04e33a4aa6d5c3cfd3cea93430794eac267342fe",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/analyze-frame-stability.py",
+      "before": null,
+      "after": "37a88333f813d93c1cf02abd9785a2ecc598734a5d0af1cee332eb9c3fbbd4af",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/build-csharp-installer.ps1",
+      "before": null,
+      "after": "b1fc9bb221c48b4e5dc3996afaed372a717c1d81204ffff287f71b29e78546bd",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/build-v104-trials.ps1",
+      "before": null,
+      "after": "4e9e68ac87a069589b8dc7f4f999c806e658d9802cba62eacce8df874ca9e803",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/client-version.ps1",
+      "before": null,
+      "after": "1cbe510d4379ce2b048f24c28c293c4ec089609fbab5862310cd7460017fb580",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/complete-v104-soak.ps1",
+      "before": null,
+      "after": "7c59cfd181bc1674ee75be212c3d23a55de22fc11219a8057c681cbc3474804b",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/csharp-build-diagnostics.ps1",
+      "before": null,
+      "after": "f2425978d0ae8452cc38f31a6eb2e2c784fd88ea7a01b99dbecb2a6c63190a8b",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/prepare-installer-prerequisites.ps1",
+      "before": null,
+      "after": "c68450bac518a8b0757f84fb3532dbe5b9c506f24980a954acc4b8b2946b1dc1",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/render-frame-repair-report.py",
+      "before": null,
+      "after": "905aa6d08928ec6e254484027816ffeabb84408d9deb35dcb1ce5a3cc52dd933",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/render-native-stability-report.py",
+      "before": null,
+      "after": "897f0ee3612443c8feec0c77b7b6708afa2b5c3876acf24f076bd2e09886acdf",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/summarize-native-stability.ps1",
+      "before": null,
+      "after": "882f2e4f60228a12e3703b362ffd7debe1e5c1ae3bd85c21b426a8b72087920d",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/sync-csharp-components.py",
+      "before": null,
+      "after": "7278e8744131ba081964e221966721eff690f582b64c5b7669de7baca53ba391",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-client-version.ps1",
+      "before": null,
+      "after": "efeefa242569e417d2de6e4cf97b8af6b71bb5812436e005cbd48e53e2dd9d65",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-csharp-build-diagnostics.ps1",
+      "before": null,
+      "after": "1df925fab5a907b78e7ec6f68234969c775ff21b9b78c030453fd6a05bcff51c",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-heroui-native.ps1",
+      "before": null,
+      "after": "d84a7e8fa0dd20677e4a00487a7a16fada977b88332524e68a4a79bcee2611ef",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-hidden-channel-bridges.ps1",
+      "before": null,
+      "after": "26c6d3395dfc2f4c90b3e14ab798883324773efcaaf4f081b9d3e92dac9002ec",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-installer-host.ps1",
+      "before": null,
+      "after": "b18bf20babfd0761f7b64f09042d3d32574ee8fbf1cb61d4f070d2a0be56bfc4",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-installer-prerequisites.ps1",
+      "before": null,
+      "after": "1731b5b60ac77eb9e64af95e9328711614798d753b56d87c3a98875e84f9a128",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-native-browser.ps1",
+      "before": null,
+      "after": "5d664d7807122fa2c46afb443ea30a7fa8bfedcd52316868bda5e225d2c64bbb",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-release-startup.ps1",
+      "before": null,
+      "after": "62da0d3ab8dafe9aab96437f71d683cea161540b741701fe6c1614bb3b9d2229",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/test-v104-trials.ps1",
+      "before": null,
+      "after": "6d0457cc105db3415d8b3ed7f712416fe76dc62d5664c04505da2bb2b7215449",
+      "action": "copy"
+    },
+    {
+      "path": "scripts/validate-csharp-release.ps1",
+      "before": null,
+      "after": "2aefb6d34d0effd0228fdb9055b0aed5f5249d2a290cc8dbc0039967dd3961ca",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Assets/Images/LoadingLogo.png",
+      "before": null,
+      "after": "116c2bad4805aa4f43af41d782b9c42b7e609b0c3e027de8c723fe76f75431c7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Assets/Jinnangdai.Assets.csproj",
+      "before": null,
+      "after": "ba93bdd479a9bae1d834afc1db38ec22629742b8ac8c78fea7496ebdb4a8e680",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Assets/StaticAssets.cs",
+      "before": null,
+      "after": "8be7149431af22454694acfb173700e270d3885d9d820db0287295deaf1a1ab9",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Diagnostics/NativeCrashSignature.cs",
+      "before": null,
+      "after": "55e05d22f935d015e70755c93931c5b2aa0560a0dd0fabb143605293af82b6f9",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Diagnostics/PerformanceSampler.cs",
+      "before": null,
+      "after": "7cbfb655d71766df5102eed70da69bb5408bfe63861cab22fef532f04207faa2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeConsoleWriter.cs",
+      "before": null,
+      "after": "f0b5945f90598e06036f27ca345340063fefa201fa306d1d997987e7e20d4de9",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeLogPresentation.cs",
+      "before": null,
+      "after": "439191b70bb9c498ac054cfad32f10e58bf61012292f70ddae45f50109b554e4",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeOutputBuffer.cs",
+      "before": null,
+      "after": "4a83e5b456131550cc3928f3d75ede4cf3e9816c1c179aec08f86e1c071ff557",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Diagnostics/StatusJournal.cs",
+      "before": null,
+      "after": "d29bd9ea9405c1c868ca26eee5054ae80bbf10c5a64ec97098ca7f7015ec0b27",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Installation/InstallerMaintenance.cs",
+      "before": null,
+      "after": "33763f61e8ff39ebff6eeeaf281a6cded90edad364998f758da1a28498054d39",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Installation/OwnedFileUninstaller.cs",
+      "before": null,
+      "after": "fbedd26c4436ac01c17f6fdb614e855181acbcdc92f5391311613775ab453933",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Models/BattleBackgroundSettings.cs",
+      "before": null,
+      "after": "85ac7a79a362850b94b4bb898563942e72f671167e929364f5014f14126f0cad",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Models/LobbyBackgroundSettings.cs",
+      "before": null,
+      "after": "2ecc8e562e585b7fdcbada1ef217e253a8e31f5cc61b68e306eb1af0e60f71e1",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Presentation/HeroThemeTokens.cs",
+      "before": null,
+      "after": "13eafaf440af14950cbf6a993e7734f928d2c67f56c11de7c895f4babbab5f02",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Presentation/SettingsToastQueue.cs",
+      "before": null,
+      "after": "c3b6a8d0b28ed29532e91357ad4d512cac3378290f391e1aba13b48ae8c6af2f",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Presentation/TerminalDockPlacement.cs",
+      "before": null,
+      "after": "9c10ba7a5f077eb562764445a9a7843b2b095de9a18b28f94d2fb560d0baf6bf",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Runtime/ClientLaunchContext.cs",
+      "before": null,
+      "after": "29931e49f6589da0a036b41dd7906f1ff87677950a84aa72d4235ec4066da3ea",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Runtime/ClientRunState.cs",
+      "before": null,
+      "after": "483061684b0ffcb604988c73294189e982deb8087b2969c6d5dcb1b4c3e4b4ad",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Runtime/ClientShutdown.cs",
+      "before": null,
+      "after": "cd47d3078ac43cab1addfbf3719735053a49d6201a02704172842b2a952accb6",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Runtime/LoginBridgeBundle.cs",
+      "before": null,
+      "after": "b109d58d42ae0c45290d90a210d5957a14179399bf75d20ac30926d183d9fb2b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Runtime/TrialDataPolicy.cs",
+      "before": null,
+      "after": "23f6dc7976bc22a8cca4c4c196c6c9e14043b22a69beed5dd9b850f5d1b1f9da",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Runtime/WebViewRuntimeSelection.cs",
+      "before": null,
+      "after": "446d0f7fdf3d534ec239d9fe130e32b934f8d94c63f9cc7927f3c6fe77cd1601",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Security/UiResourceArchive.cs",
+      "before": null,
+      "after": "c01c24b619c0d5cf5bc29c770a9c6a2c6c2bdd4c6a42ff68c2746f959c137047",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Storage/DurableJsonFile.cs",
+      "before": null,
+      "after": "8d05c9a245f00221a4a2ce6650e71694545a62909efe9146535cb37ab46f8031",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Caching/BackgroundMediaAccess.cs",
+      "before": null,
+      "after": "0c79212f1355bdae1ba7dc24ab03eb2f34d5166ed31ad72f6d1fafb14c05a6d0",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Caching/BackgroundMediaPublisher.cs",
+      "before": null,
+      "after": "9cc5b3259670880c901c44d10d557dec97bed1acc17ed62d3c08539a24b376d5",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Caching/BackgroundMediaResponse.cs",
+      "before": null,
+      "after": "990b5353e0a8ba82838ecf93fa45ac3ad5cc849283c6be5423d061edb8d1a6a3",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Caching/BackgroundMediaStore.cs",
+      "before": null,
+      "after": "b6deafc05908288f7eca27c146a605ef9a3af0ee70877e44b06102089b91d602",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Caching/BrowserRequestFilters.cs",
+      "before": null,
+      "after": "ad8b10820f35e76391ce767598f7f867a02296f7d0098a884a8f37a09e37bb95",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Caching/ResponseStreamRegistry.cs",
+      "before": null,
+      "after": "ff3d96d6b3722716b8a0a34e2c156db6c2836d3998f000b1c9ff835639dbbf5a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Caching/ScriptBundleCache.cs",
+      "before": null,
+      "after": "ec970496f9964c74dc51aa2f257ae7b3cbb9dc922e1195345de05dd0ffb6488a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Plugins/MarketplaceInstallStore.cs",
+      "before": null,
+      "after": "71804bf143d5d5654a19a6a7b0ba7e00281e43d404c0e54620210a8e7380b60f",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Plugins/PluginWorkspace.cs",
+      "before": null,
+      "after": "fac03256361bfc6a44a6b3e926bb98f2f5961119f03f4f1cc7db7515aafc0129",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Plugins/ShellMarketplacePlugin.cs",
+      "before": null,
+      "after": "f6a5083c9477accba6a9d51222cdd700efcdc767bb6bc40505782a74d48d843f",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/AuthenticationCleanupPolicy.cs",
+      "before": null,
+      "after": "16d06d272c26c1f416ca89904676679d3611bc7e47ab2753c51ca15363c9736e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/BackgroundBridgeScript.cs",
+      "before": null,
+      "after": "5364e155b632157cbb04540e5ddc004c43d9c4844c8051003508e4ba6071a9f6",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/BackgroundRuntimePatches.json",
+      "before": null,
+      "after": "a61e8eacfc6a9399ac4299f89e51193bfef1d2d288dc1493a28e381e6586ff8e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/BattleBackground.js",
+      "before": null,
+      "after": "92fddb11b3359f2e0fbdcfadb79a52752dfad139df86df3420d9999957e49187",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/ComponentOperationBridge.cs",
+      "before": null,
+      "after": "77cb327e906712cc52b9c98d221a23cf353b3badd4ebbbe7d6cd08c4bc5230b8",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/CredentialFormBridge.cs",
+      "before": null,
+      "after": "f2c0282d4e672db69fd523ddb5317c9494e1ef14946c5c4961078b0e795893fa",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/CustomPluginCompatibilityPolicy.cs",
+      "before": null,
+      "after": "cdb5eba48b018fbde2740d02614fc6be57e1dad51f4c6f87321c14ea170544a4",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/CustomPluginScript.cs",
+      "before": null,
+      "after": "4b6ab43d47cdae97cf1895c226ed82ab3693b512a28bc21b052fe22ac3683d09",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/GameDiagnosticsScript.cs",
+      "before": null,
+      "after": "4dde356eb4a4d8216e213a888fca90314e2110a5c0580f83ceebb5a1311aef92",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/GameDocumentScript.cs",
+      "before": null,
+      "after": "87ed1d1fb32aa04c6b8ef24b6cd78f23394f975920278cd012735c5484364027",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/GameInputAlignmentScript.cs",
+      "before": null,
+      "after": "7ac7fdf368833cea4ac9191653faf529f1b8c1bb25919d2481a78f81b0b580fd",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/LandingIdentityBridge.cs",
+      "before": null,
+      "after": "09c626aa5594f543b33ba7e3c8553929634367fc108648b305d608e70c2035c7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/LobbyBackground.js",
+      "before": null,
+      "after": "827fff3edd39dded0886b3ca8d2a35d69e1152655b7c90090bf1a8aa0c84bc96",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/LobbyBackgroundBridgeScript.cs",
+      "before": null,
+      "after": "2ef9b314b3c803d31e01a45b48f790a35f6952a33f033a7a799d44f1d246c722",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/MarketplaceBridgeScript.cs",
+      "before": null,
+      "after": "02c853394822582fa8515e150b66f4bbc3b7f15609d28d7181dc7fc3880c6852",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/RuntimeFrameCoordinatorScript.cs",
+      "before": null,
+      "after": "a6162996b1ee4e0d4c6f1e3cdea9cdbe81ff8a50fe21b16d42013b3d1358ea02",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Security/CredentialLoginCandidate.cs",
+      "before": null,
+      "after": "070159c8d8955ff3ea6fa42b162fd3bc52129ed9d929ba8ee8f89414068795f4",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Security/CredentialOriginPolicy.cs",
+      "before": null,
+      "after": "12370ea8111d04481fa1d96d9b5225c76b16ecd62694246701834c89db5f9b11",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/AuthorizationAttempt.cs",
+      "before": null,
+      "after": "45470cba45f6d9be0b23ca3995cb3544e933d11835a76423f0fef182a2aa5d21",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/BrowserProfilePolicy.cs",
+      "before": null,
+      "after": "6e26e5011200908fc7459dac3c15ed416626b9c813f1c4ac023dc7f8da47d4dc",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/FrameLifetimeContext.cs",
+      "before": null,
+      "after": "04e20504c521507d142a409991ee0021e5793c237f032a17f0d0cd633e92ca37",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/SettingsPersistenceState.cs",
+      "before": null,
+      "after": "7ac1332c3942736e0715cb44cc7f7eb925830b860caf96b31b24a7b11549bb53",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/ViewLifetimeContext.cs",
+      "before": null,
+      "after": "69ea4f363150795cdd27f1c011c0e81d4836306715193d31d841af343f149eaf",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Installer/InstallerUiSmoke.cs",
+      "before": null,
+      "after": "abf9077c26f503bc02c740c2d6307a6043481fe691c8fd6f692dc5843c3581a4",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/README.md",
+      "before": null,
+      "after": "c49b533e1335855e60d32739b6189a8f00ad5280928f773285994e88df937e12",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/bundle.json",
+      "before": null,
+      "after": "540eb11d0bbb249065d14d0f6ef75df1fe8273088f9d2ada47b3e0c9c870293f",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/bilibili.js",
+      "before": null,
+      "after": "62c3b373114b3a48621c406cd7ef957a6f21064632e54fc87128858767186417",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/honor.js",
+      "before": null,
+      "after": "95bba7413c6d47340d134f75060fc3d52978d77f8d9c44c210b847f64aa0f193",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/huawei.js",
+      "before": null,
+      "after": "95fedb6f6054e94a5f7d24e57da578b77f5aa3d2321f6cd01083c8fe77c1333c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/oppo.js",
+      "before": null,
+      "after": "aac90e294470548856a37b1c226977d941fbb12c28c8e75e1ca14e364516d796",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/steam.js",
+      "before": null,
+      "after": "dd51f52037bd26eb4694e09ad7e20e47c66aedcebfa27712074d84d7dab3be46",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/vivo.js",
+      "before": null,
+      "after": "c46d4cf99e27b57052614fab82e9e7eda99a9282b451c20c8ebe7710d50375d9",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/wegame-qq.js",
+      "before": null,
+      "after": "c4364b90a23a0a1fcef35b64b36c0d93138f1b1f3f8ac77aec82c5a5532ae182",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/wegame-wechat.js",
+      "before": null,
+      "after": "b2f877a3b7aa022e94f3dbcf07ead2d5a4b5b67b14237ed5d651158901ea3254",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/xiaomi-endpoints.js",
+      "before": null,
+      "after": "b9a4830a7b4ccba5bec712962c8c76153241c7e3ac01de97e3364b26494dca43",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/channels/xiaomi.js",
+      "before": null,
+      "after": "92bb6a537c4225aa684a8d21b89af7c89f2a294a2bc4da70963a4019b555475e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/shared/00-bootstrap.js",
+      "before": null,
+      "after": "19496a0fbe9d8da870e617ebe7b362fb86c3a91c43ed9b084d6d1161b68415a0",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/shared/10-crypto-oauth.js",
+      "before": null,
+      "after": "b9d20e95eeae8f9bd648c9eb2a19c0aca3e5c180f3012160f0527092b5f1f209",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/shared/20-isolated-transport.js",
+      "before": null,
+      "after": "0bf0a13e464003c3caeefc872b943426bd57d0f8dcca4f51b421c91ce823d92f",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/shared/30-binary.js",
+      "before": null,
+      "after": "a377734c4762a146c33fdf2462e7742ff435befbfb275d6c4bece173b2640edb",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LoginBridge/shared/99-orchestrator.js",
+      "before": null,
+      "after": "a56a9dac928180d0920199e4d16b3abd76b6df671873082b900991ccdcb0d652",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.SetupHost/Jinnangdai.SetupHost.csproj",
+      "before": null,
+      "after": "e705630757c441e309fe4837991d6dd788cb1b90ba280df9b70da27dcce4607c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.SetupHost/Program.cs",
+      "before": null,
+      "after": "51ca7ccef5248b87af5e7c96a4b82bd1cf91aad5f852bd178f26a8f82493a551",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.SetupHost/SetupOperations.cs",
+      "before": null,
+      "after": "4a77928ebbf936c72103ee73142343c43461c94f77d048c5794adaf69242e22d",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/AppThemeService.cs",
+      "before": null,
+      "after": "3b49bdab2bfa9efa887e26a84d3a2ab58d3522fc6c22901e6f4a4f4bb5f85a6c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/BackgroundMediaProbe.cs",
+      "before": null,
+      "after": "1cc496a473a6576c5e2527f3fb17c7d25deb197dab7ff8fb47aa58b093d60785",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/BrowserPopupManager.cs",
+      "before": null,
+      "after": "28f175d8564cb08ed7048fc32b8be58a3fd1b4f23ed280678f14a99edcc31414",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/ClientRestart.cs",
+      "before": null,
+      "after": "e7426ffd6748c26648a80b09905d9695b25cbcc0a50d9daaaaa7374925416b27",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/EventSubscriptions.cs",
+      "before": null,
+      "after": "eb8fb7305c6010183ed44084bbb9e550dd5044c5d3e4f98712dd29baccc77d29",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/HeroNativeSmoke.cs",
+      "before": null,
+      "after": "622baa672af568db3f11efc8511696278b44e118dc382938c97e3cda633c7a70",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs",
+      "before": null,
+      "after": "78cbae1dbc60e58e31929d4adf344117b36e3e1e68fb0b6e570487ff58bf1c89",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs",
+      "before": null,
+      "after": "c89370e5942989227474989cbc55bd4f65cfa5226b576f4417c599b9858ad7ab",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/HeroTheme.cs",
+      "before": null,
+      "after": "7e959847ea55172b9e770d3045923f60f0217db369277863323ec83ef24f6b9b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/HeroWebSurface.cs",
+      "before": null,
+      "after": "7354e44ff214312b263b05379553a4c92a4bd03a6679fcab833ad0b6f30f047f",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/NativeBrowserSmoke.cs",
+      "before": null,
+      "after": "460706e5a0b2a8d9109b181f431497733bbb03a3d23fdd6e61a4a1e34f4dec4a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/PrimaryInstanceCoordinator.cs",
+      "before": null,
+      "after": "4bea06273ef608283d22e7e6ebfee72c7b99f33775ba16c08fa8d0a13b60186b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/ReleaseStartupFixture.cs",
+      "before": null,
+      "after": "4b7e1c99a38d5aad5d147ca11d3e413dd7978cfefc6bacaff047d1b874cc21d3",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/SettingsSmoke.cs",
+      "before": null,
+      "after": "0bf4bb2773958bd0d95c3742cee934666109a3fc46494ed30b1ca5892cfd06f2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/StartupCoordinator.cs",
+      "before": null,
+      "after": "77c99e4e0b30fbed16a2596cfd2bc23b02eee722aa3b36293de3e908e9227d72",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/WebViewEnvironmentManager.cs",
+      "before": null,
+      "after": "5629391eda61daac53e03589071061115ddceac511e14b4f2939cc7a97b5c495",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs",
+      "before": null,
+      "after": "27e53bdaf68fa3ad5c925b3867ef06b76dd5559a53621ec4e26daff7db4965c6",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/AccountCardPanel.cs",
+      "before": null,
+      "after": "f01503746fe94ba137a9bc7240b4e338ea101b5cd824db3609c32a3310f54777",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/BackgroundMediaLayout.cs",
+      "before": null,
+      "after": "bbcc810a2d2ccdc712c0ef690ddf54676132d6a30a562880e6f5321794ef9a0e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/BrowserPopupSurface.xaml",
+      "before": null,
+      "after": "cea6f6bda07ffd9145fdb69ea4407ffd72ee3a89f5dbaa1d61c26e07a8af7459",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/BrowserPopupSurface.xaml.cs",
+      "before": null,
+      "after": "c5d529911184866e0d971efa5bd0453a7e5aaf485570c08dca998a6d13ee318c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.Background.cs",
+      "before": null,
+      "after": "ac6f9524a40fd50404d2f65673ecde06db40d8531b4ce6312b2d80f3a910de92",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.BrowserLifecycle.cs",
+      "before": null,
+      "after": "89240bcaeb42e970d8cd1cda5157e1e5f9a79bbf5334a93435d7b9634179b84a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.Diagnostics.cs",
+      "before": null,
+      "after": "948d93a74cd8dfbd53e421175b514ee6a3adfca6b5b79afb8309602f0e8ab68b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroSmoke.cs",
+      "before": null,
+      "after": "0a398c61fdcdc406fb390c491e16f892ada35becae19cbccf98a81074b54c597",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroStates.cs",
+      "before": null,
+      "after": "ef777e152e8ac6bd0f1278a6837243d3b6d62ff20ab017fafa0c93b1f86ad6ca",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroUI.cs",
+      "before": null,
+      "after": "7e5d20c50dafdfe83efd8fdd71172eaeeb43476de42f4338444c92ad9b033bb0",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.Plugins.cs",
+      "before": null,
+      "after": "ef877307aa663f2ddaec23291e91d67ee2ac3ef3034c909e42d72a37b28bcf37",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.Smoke.cs",
+      "before": null,
+      "after": "55c50e795c590dbd1d8f94e10a4de4f660bb43246169a8e044cd8ae94369c32a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.Trial.cs",
+      "before": null,
+      "after": "c13f15f084d8c5fcda602c1ecc15614192b08e09aef51fade0bcf11e31e148ec",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/RecoveryWindow.cs",
+      "before": null,
+      "after": "e87a0527db1215c82220d098e29ac1dba3f85621259d91f40e617403a1f9e74c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsNotifications.cs",
+      "before": null,
+      "after": "961165606cbc79d7e129ad5ff20c895d88e9e3af7b8463bb2a74fffec923cfae",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsTerminalDock.cs",
+      "before": null,
+      "after": "8a96a295ab01f905e292ee73a09cbfd5dee21519d1bd2a478654b77a22ab379c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsTerminalPanel.cs",
+      "before": null,
+      "after": "6a835dc73140e2dc51a0349c18e5137e1d05cbb41c012a0229ee231f00922229",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWebProjection.cs",
+      "before": null,
+      "after": "3af9d784677885bafb5c461ec27966dc6c3f884c48e09b8c91001c9a79a7a673",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Appearance.cs",
+      "before": null,
+      "after": "e170687034d56a3462a206ec72ef9a4f2fdd945bc9d4c555d55667ad680faf48",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Experiments.cs",
+      "before": null,
+      "after": "824181e25bdaed9d0cf140aaada65fcd28a99a346651a88ed447d4cd9ab877af",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs",
+      "before": null,
+      "after": "3048fc9db899b1735b78e72828f5f4a1c69611375c0f58cc74e1a1625e362189",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.LobbyBackground.cs",
+      "before": null,
+      "after": "e55dcad0aed4f98aad3539773beb271ad27463b85b5ceaf8c9eee422af2d5574",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Plugins.cs",
+      "before": null,
+      "after": "b3bc0e17aff2d4a9949e0273d503a960e4ccfa4c795c770b7a306e1034f6838f",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Search.cs",
+      "before": null,
+      "after": "77399f4913e0f0ebe24d5e0ae8226c73913a887a704ba19c1c670e851068d73c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Status.cs",
+      "before": null,
+      "after": "3850d59808a1a28d62d56107b8811ccffa92119d857da7d1ffd335ce762d4c61",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/StartupSplash.cs",
+      "before": null,
+      "after": "c66128789c11a07cba5b92139f1feb387e2a9811c03e9e16ad3e7bd90f508273",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/VirtualSettingsList.cs",
+      "before": null,
+      "after": "a32a9b06752199f73af6230c375a249d9bf034a778fd00585fbc2ebde8e04c3a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/BackgroundChoiceAndToastTests.cs",
+      "before": null,
+      "after": "59622dfa24d0ca5da5bc7b9366949826fa3035dcdc3b2d1e4b4dba8339c2e1e3",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/BackgroundMediaPublisherTests.cs",
+      "before": null,
+      "after": "eb2a02ec71fa5fc84153c9f1b0d48e5a01472fe7a0a365f60af7cd5b44d974ea",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/BattleBackgroundLifecycleTests.cs",
+      "before": null,
+      "after": "a7480163cfb325d03878b2798e5bd6b8ce40521650f14f428c6add9e07c21dda",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/BattleBackgroundTests.cs",
+      "before": null,
+      "after": "f8fb48d8bdfae5d4fd77ec54e4e8c8fcf5e5497d90d250c2add4a3e48eec9f37",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/BrowserLifecycleRegressionTests.cs",
+      "before": null,
+      "after": "5c35d9783144944ebb03b7c37fe9cb1a185fa591886b84143bb23fe99b22ad95",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/CrashSignatureTests.cs",
+      "before": null,
+      "after": "d244c91c89b4dcc0fecdb08d7ae1a99d190a5edca32c5348daf9128c0192ad54",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/CredentialVerificationTests.cs",
+      "before": null,
+      "after": "b08eddc38f00c3e64125007104fac862be144eeb3d8036aa1f1c832b25e1784e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/Fixtures/background-runtime.cjs",
+      "before": null,
+      "after": "1570c807d31cab29a9db160c29c119524503ecebbe78fb16298742cb752640b4",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/Fixtures/battle-background.cjs",
+      "before": null,
+      "after": "def071ea0bc8b58ad165a2670f73dd1ed67132981c2406b95452f99c7befd920",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/Fixtures/lobby-background.cjs",
+      "before": null,
+      "after": "f129df440d68e6c81de8220a915b8483018ee3a115a701795adc3bb009f9b9f7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/Fixtures/unified-login.cjs",
+      "before": null,
+      "after": "bff0478591e220e1ceb88cd5228bb39b7558c7c25625997e2d5f5c9e0409bf31",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/FrameLifetimeTests.cs",
+      "before": null,
+      "after": "96fbd2f53ddf9c0e15a8f9cde8a92fba846fa8698dde22bc1f1396ab42b66dbb",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/GameInputAlignmentTests.cs",
+      "before": null,
+      "after": "161cda1778e43085566346afbde46dda60a8f34fcdcff18c2bf3653b0fc0ff7c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/HeroPerformanceAndProfileTests.cs",
+      "before": null,
+      "after": "c03eb29e0c9ee40f3350ee01711ed41d4451970f59270f67b3f5a83baa695413",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/HeroRefactorTests.cs",
+      "before": null,
+      "after": "d73a54f9fe953eb5da7f8d6dcd1ef20289d149d9d4560b9c1f2269971104ec50",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/InstallerStabilityTests.cs",
+      "before": null,
+      "after": "9e3a10554ffb53320704b9838173983d233564a61f5be522b3989aae2cfb89ca",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/LogicAuditRepairTests.cs",
+      "before": null,
+      "after": "f798984fa79a0e973716431e30eb441516407bc077cde32e604cbe43c60ccecf",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/LoginProtocolTests.cs",
+      "before": null,
+      "after": "781bd636c59874ece7551119e849dee9b608c4857bbc7794f2427cf06d6963b9",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/RuntimeCachePathTests.cs",
+      "before": null,
+      "after": "ee96c74d6f53b3156d80433dd539e499513373303f0e114b7ef0322c1be6f209",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/RuntimeFrameCoordinatorTests.cs",
+      "before": null,
+      "after": "b35dc3acc16cf8e9c72a11b5974e9097401eab8998992dcc85e7f5094ccc6801",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/RuntimeOutputTests.cs",
+      "before": null,
+      "after": "79234d794a9d4a561f2e6363947c525e8121bb3a741d92743d60b07670223724",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/SettingsDataRegressionTests.cs",
+      "before": null,
+      "after": "a215bcc5f75e668ae044d7f3aca207bdce351218ea3bc35f3e397d41a7843e83",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/SettingsThemeContractTests.cs",
+      "before": null,
+      "after": "3a75eaf1147f044c81e0507c74f78f6d58987107ec71587d3b8da7c29563369b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/StaticAssetsTests.cs",
+      "before": null,
+      "after": "2a3c9c11a1ffdc11009559cabf36cb61097eb018226bec95556c0f7b93aeb910",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/TemporaryAssetStreamTests.cs",
+      "before": null,
+      "after": "414869dfb4c21eee3def1b0d8d93526f551eba943b7cec950740f16a28ff4057",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/TerminalDockAndLogTests.cs",
+      "before": null,
+      "after": "67084bff4d5b238bb0da19c5f86ced2d5cbd2c8b1842af6a4296a5104b14cbf9",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/TestEnvironment.cs",
+      "before": null,
+      "after": "9f71b2476cfab6f59b0407b1f55d37aefb5fb8dc90f7d30ba0e810ba9f6640a3",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/UiUnificationSecurityTests.cs",
+      "before": null,
+      "after": "7613a31e6d6d5629e29abbd86cf76f5cdbb0fe8dcef01406e6c80222db5892a2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/V103ExpansionTests.cs",
+      "before": null,
+      "after": "9317bdd206563f632497dd81ac0affb80d2bac76e5d820cb6b51ea5300a9812b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/V103MarketBridgeTests.cs",
+      "before": null,
+      "after": "45affed652c8049a23a2299bc24dbccf45e5154f285950a41d6f27764dae2f22",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/V103PersistenceTests.cs",
+      "before": null,
+      "after": "45c47c5597f4094b2300e226b08fec61173829ae0acfd80915f0096300bddc7c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/V104AppendTests.cs",
+      "before": null,
+      "after": "a848ee567585a862bf26bfa8df109a13ec38bf053d317a9d1ad025c9dc00dec7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/V104Tests.cs",
+      "before": null,
+      "after": "b52da3c7a93487c211df35158c291732437dfe391f5c6ca0abb2658b4012c6f5",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/BackgroundMediaSmoke.cs",
+      "before": null,
+      "after": "7782200af2d35ca05bf8e7e332d8f4eaecb055f699e1a5fa2e86884a7ed0612a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/BridgeSoak.cs",
+      "before": null,
+      "after": "4e46eb7356740c80be7b6984dadd1732e5637562eb112255bd4998898ec0c144",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/ChannelSmokeScenario.cs",
+      "before": null,
+      "after": "d6f8946dfa2f783b515bc0a5a7016ca151b4307416de2312d37b3f17dd30fd85",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/ComponentPersistenceSmoke.cs",
+      "before": null,
+      "after": "d958e3b200e49938a2a9205df368af3449f9432923f536f918e7711f2d8b6b8b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/CustomPluginSmoke.cs",
+      "before": null,
+      "after": "c2bb6024afd91a3528956b4ae447dc37dfe206b3dc04ca2c53e7409ae90ed4b2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/README.md",
+      "before": null,
+      "after": "1275f07e285c2ba768872fca7ac3b51721d54c49697d26ca401a1f2305979547",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/engine-game-images.js",
+      "before": null,
+      "after": "f2d69d5fd7230c968a72509e42700a756470b685a1d90626a82254b4369c9ef7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/engine-laya.core.min.js",
+      "before": null,
+      "after": "164da74c50974af2f3e27fac4811b95df76038018360e6268b5e2694426beab5",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/engine-laya.ui.min.js",
+      "before": null,
+      "after": "32a2036c31b141678f08e0f37c243f1df53261046bf9dc630ba4f49635c6bc67",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/engine-scene.js",
+      "before": null,
+      "after": "aaf99d1c6dcf886d31b89d5b8d692c12a4234c305cd700967d3eb9188696e703",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/media-integration.html",
+      "before": null,
+      "after": "847de108c7904e7592e08be44b3a58bb38b9acc80d810f52a4bf7d20a66b931a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/media-reproduction.html",
+      "before": null,
+      "after": "a876d2a0ee552dea486084c00d567b399bad0acd742e024e10fc47e0923fd56e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/HiddenComponentSmoke.cs",
+      "before": null,
+      "after": "a3b7a3238c35875ff501b89631f139bffeb8dd7f43e69fbee37bdd85590e11ce",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/HiddenSmokeData.cs",
+      "before": null,
+      "after": "74fbc8673be2a40589eb3337de41b94e6e924f27824ebc37f050d0688870e188",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/InputAlignmentSmoke.cs",
+      "before": null,
+      "after": "da06b519ed69e0c3e5b8cc733e0322adc59fde2a7b007e9d23ddfb167f7dc56a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/LobbyBackgroundSmoke.cs",
+      "before": null,
+      "after": "360e901958eabc15d9172e002f5aaeab174092a9c549b7c53119a885b67551d6",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/index.html",
+      "before": null,
+      "after": "676961546dba0430fa9943b990f5a5da1e1a0dee72158b31525ac64414c12113",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/package-lock.json",
+      "before": null,
+      "after": "819f0aee5496b5d121e5050320f0acd64910ea031453e5cb121432ad76c4bc07",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/package.json",
+      "before": null,
+      "after": "48078e739b1bc343f7e9b049465550aef4bacc1122d76935f19c568e0576995e",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/IconButton.tsx",
+      "before": null,
+      "after": "e7f35f8cb6ffdc3e11e3c46a7b0aba57cd1b3ce13e8c0ed0f7d6ff97b378f06d",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/MainPanel.tsx",
+      "before": null,
+      "after": "6bf47513a36e5ffe7c7304bc985bc09f50eab4d2f4eebe1b32b7de24dff7df60",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/NodeView.tsx",
+      "before": null,
+      "after": "487bac088ad5d92a4dad54b7d2ae5b5ee860cf8fb0972fb116bca7913f10d3fe",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/Notifications.tsx",
+      "before": null,
+      "after": "4dcafe0062229d3ec03392c6cbb6421d0c980d8afc96af0224bc17c596c9f281",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/Overlay.tsx",
+      "before": null,
+      "after": "1f05e93b83fa104e312dba3c5191602393ce28f9239eeb2336205c0cfd0a06ed",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/Settings.tsx",
+      "before": null,
+      "after": "5c563b1d39789b817a23a0c2f5f8cc32cb26e5bd4a4ba3532128e32787d9e6a1",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/Tabs.tsx",
+      "before": null,
+      "after": "fe94bd1e237399efb3fb4b5a160a6be684d0cdaa23a87bcaa6bcb97b14ab64e9",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/Terminal.tsx",
+      "before": null,
+      "after": "54eaa883ad048a7b212f6f6e8a2ecba155c00c5ca7de7f3e369740e678346120",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/ViewportSettings.tsx",
+      "before": null,
+      "after": "6576768bfd193c5103ca49900b0ce827dd80d71ca2f0ec8b7f3ebc3c2594fcbf",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/WindowDock.tsx",
+      "before": null,
+      "after": "95b5f87e0a0ea390de0adf04f5f62ea0f0214ed66d69509f3acff3df0335320c",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/bridge.ts",
+      "before": null,
+      "after": "178c5a1c86d2287205b344524e4b43449a2f382c4ef02fb4b2727768468657ab",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/main.tsx",
+      "before": null,
+      "after": "af681028b021e5ad0ff73489a4045285a38bd20408156d9bbf95b2838b0b7ec9",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/src/style.css",
+      "before": null,
+      "after": "61bfd03f4b33ceca4977331c0222dd2f58812b5ef13c90cd44cfcfb1d586effc",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/tsconfig.json",
+      "before": null,
+      "after": "c7a8217ed6f9e82fe77a2baefb806c03062db2dec1722742dafb76ac3631b47e",
+      "action": "copy"
+    },
+    {
+      "path": "src-ui/vite.config.ts",
+      "before": null,
+      "after": "607214997e721793cc2cacbe81f6e40bfb24947fe2b52bde9d2737271734aa73",
+      "action": "copy"
+    },
+    {
+      "path": "tools/StartupSupervisor/Program.cs",
+      "before": null,
+      "after": "98d17979662799cbe47c4cb246ec4f81ddb17e5bb2649843587a5f1256bd1390",
+      "action": "copy"
+    },
+    {
+      "path": "tools/StartupSupervisor/StartupSupervisor.csproj",
+      "before": null,
+      "after": "5644b38b1ed10671587648755cde964e9f6579f2c0d228f9d3a8e6a6f020dfe4",
+      "action": "copy"
+    },
+    {
+      "path": "tools/UiResponsivenessMonitor/Program.cs",
+      "before": null,
+      "after": "6b20bf25a3f9a5b41399435a4cec89db6fae0e4e1ccd06608f677d07dde40a31",
+      "action": "copy"
+    },
+    {
+      "path": "tools/UiResponsivenessMonitor/UiResponsivenessMonitor.csproj",
+      "before": null,
+      "after": "5644b38b1ed10671587648755cde964e9f6579f2c0d228f9d3a8e6a6f020dfe4",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/LogicAudit/LogicAudit.csproj",
+      "before": null,
+      "after": "a04b8aca28e955075469008687c6779c4592963dc6b0bbafb8e1c9c78f4385dd",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/LogicAudit/Program.cs",
+      "before": null,
+      "after": "0b79c719290a48bbdfe8d8537a27e04064ccd2e4b57120520aac6187af96d675",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/README.md",
+      "before": null,
+      "after": "f4dca3d0e3a4b75d372c65a16ecac07f63dcdc630deade5e71db78e85b58f4bb",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/ReleaseAudit/Program.cs",
+      "before": null,
+      "after": "4115cb4061ab4873c8d2f965c8911a01b0c6b5a66e37690ed703315e7c9d0a64",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/ReleaseAudit/ReleaseAudit.csproj",
+      "before": null,
+      "after": "292fd4359299904aea35119bf2e956fe1c79a52f96118333a8a17a5a40afba22",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/installer-repair-20261129/verify-official-download.ps1",
+      "before": null,
+      "after": "d5d8c381cb6f59437312b231b1919ae003a5211e578a3da10db8a2fedf207de2",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/installer-repair-20261129/write-evidence.ps1",
+      "before": null,
+      "after": "c70f8f00b026afba0c5ca51e4ecaea911e4228041147c5ba7d75048625400234",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/settings-fix-20261128/write-evidence.py",
+      "before": null,
+      "after": "5d328a631dbc9a75da864474037d940393d6ecfac93456d576b12b09fffdbe34",
+      "action": "copy"
+    },
+    {
+      "path": "tools/ValidationArchive/verify-v102-upgrade.ps1",
+      "before": null,
+      "after": "189ee60db0b8bb80fed4004b0905ac66f85d3f5b4c8b35bccfc665ade4726dc3",
+      "action": "copy"
+    },
+    {
+      "path": "version.props",
+      "before": null,
+      "after": "3c06d74d6b0a17fe191a0eaea022cdea00dcc52c48b81effb6ab59dd95c13baa",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/CHANGELOG_AUDIT_v1.0.3.md",
+      "before": null,
+      "after": "3bf36e04fa005450632a6ccf84aaf2e9da7281421e9d661c52f537e7137829cf",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/FEATURE_IDEAS_v1.0.3.md",
+      "before": null,
+      "after": "d859746ea94a2392967bef605291a78b6e1be61f7cb43db950a1b9a135d8fefc",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/HEROUI_COVERAGE_AUDIT.md",
+      "before": null,
+      "after": "c61191127ef12fc4a32559cbcc399b8a29ec28689509a2bd7e6457a8ecc51481",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/HEROUI_REFACTOR_VALIDATION.md",
+      "before": null,
+      "after": "0da8704bc869343152010c9451d806d09cc843478738175838f098af22ed708c",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/RELEASE_v1.0.0Beta.md",
+      "before": null,
+      "after": "49cb0c8670fcd0f13c3555bc5ea8f9404d28eb64c935bbc8f1352fcfe6bc2c1b",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/RELEASE_v1.0.1.md",
+      "before": null,
+      "after": "83b456daa3733dbe47058b9cd63a7d99ae9de32bf52595e668907f54aa30f76c",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/RELEASE_v1.0.2.md",
+      "before": null,
+      "after": "2e7224a2f473e4561ee5bc1a0720cea75177338b8acfd21965563837f1870f5b",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/RELEASE_v1.0.3.md",
+      "before": null,
+      "after": "82349d715662bd500d6a61f5d4c68e3fa2d00dd1188dea4926ba74dfb857fe15",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/RELEASE_v1.0.4.md",
+      "before": null,
+      "after": "f307aca5405a102fb98156fda7f40ed16c4d8453dd209dc7481d64f8abbff484",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/ThirdPartyNotices.txt",
+      "before": null,
+      "after": "43243bbf7c488084bda500a6ddfce797a814b11eb1ea0bdecb2ba9926f65b7ea",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/UPDATE_MECHANISM.md",
+      "before": null,
+      "after": "f3244bfb3494e708db27bfc7d3e5e7dd4725402a9ce27cda2f014881cfbf7bca",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/VALIDATION_v1.0.3.md",
+      "before": null,
+      "after": "ac66e62b7a12aa5b118caeb6ebdc64386a4193622a58b78ecd2db71860031408",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/VALIDATION_v1.0.4.md",
+      "before": null,
+      "after": "0c039a74feeac1d5cdf30007958c097d582eb43488517832673c6977c6969ba7",
+      "action": "copy"
+    },
+    {
+      "path": "winui-docs/更新说明_v1.0.4.md",
+      "before": null,
+      "after": "f307aca5405a102fb98156fda7f40ed16c4d8453dd209dc7481d64f8abbff484",
+      "action": "copy"
+    },
+    {
+      "path": ".gitignore",
+      "before": "75148f86de7893676f9d5ffd8a786ec001de78f05f25a68f384fd8bbb31b9624",
+      "after": "e97cf133e0958b233f98f124f02269ac34bf106d3c4998ec56b83a220c4e1f5f",
+      "action": "copy"
+    },
+    {
+      "path": "Directory.Build.props",
+      "before": "bd5f344b4707670e64949b594ab92bb55abeafa084b9f4c5321a7832b864d181",
+      "after": "78da412465f19bae440135a5567ccd98d2775171e6f66ddd27f313b786e5fba0",
+      "action": "copy"
+    },
+    {
+      "path": "README.md",
+      "before": "ee0d0952b3637580d2a8c8288ccbabc17b29aa3f012ee1e0a7baa05b274913ac",
+      "after": "25c00aa5a6ea2b8200671844a16c020f3524f4555ae23d48c236507e3409b264",
+      "action": "copy"
+    },
+    {
+      "path": "build-csharp.ps1",
+      "before": "4b9952a0743dd1b2af804b149a6664f0e09848540953db4b6b9aa40a1407ae50",
+      "after": "53a50fc673a9b9537eb07fe0842bf0a0e6a4f8a991182bbd5f3dc581177d9821",
+      "action": "copy"
+    },
+    {
+      "path": "core/browser-update-host.js",
+      "before": "73e39766cdb71809e8e26a4edd6386747d70389df90cd61183a4e0e869d93b3c",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/chrome/brand-icons.js",
+      "before": "718210d3c6b27ff4100b03b5a3191df8de2f3ae7ad109b9980ff9750221ec746",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/chrome/css.js",
+      "before": "7820cc3bc23eb97c7b1ed49c9cfe82c687347a23c8204508b3879e669ce3173b",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/chrome/engine.js",
+      "before": "07f018f66d01f3d6200876c6435fca77bcb882be2c484eeb2213341505f9f495",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/chrome/icons.js",
+      "before": "a86a3707b834df181174c60d543fca7b14d44c7f8e4e9d73a77b4523f724f95a",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/chrome/qr-copy.js",
+      "before": "6dbe61a5af7896b77a52459afecc6e714635e3426bae0fe4a796ce95ebbaca6d",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/chrome/tab-spec.js",
+      "before": "4bdc7e208c9c81699d5a785590595e48261e5b30d8e3efba255a33ed3852fa42",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/component-update-host.js",
+      "before": "9859391c8745c896de6ff7c66aaa0e1ce15ddf5a97ad4b3b875189fd312e2204",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/components.js",
+      "before": "c402673304f272bf63a62f10e1506d71d358962f2f12ab58b802d2179a303828",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/credential-store.js",
+      "before": "90da448cc5a4f50e6f632b2a9a454d68bfce01d4e1680baa3b68ca5babeaf29f",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/entries.js",
+      "before": "2c3c8f71fb8be6acd028eacd4f1c76314e8cb23ad581016ffe50544cf5f5a861",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/game-shell.js",
+      "before": "33c0a3f54c1c46e270fd4f53d9fe87648b83185da2fb353d3b560f9f11a05de5",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/gm-cookie-jar.js",
+      "before": "7defda109943b07787aa02cfff9a2fea7ac8f50c2af69e36704f82976b2a6d25",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/gm-request-host.js",
+      "before": "4d4904a6b1fe623efb5e43b7196aa4dd6d5150edb76368b83306c8797e90edd3",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/gm-shim.js",
+      "before": "4a02fafc7d9c914c43d2962aacfda37f3032209d5f3d5ef3314e79e85d1f0033",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/icon-256.png",
+      "before": "a3a53186c495ddf60718b6b1689aa375cdd66ed11dcdf6c3ba91b3ec8e4b8795",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/injector-preload.js",
+      "before": "d9caf7609da72c21558506a510568937f498a77af191f5a80f0f8edc405bb94b",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/landing-pack.js",
+      "before": "3e0a5c60774b2c55549f901aaf66ed2fb27f85bd436cfe4fd6fe27d64ade99b0",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/login-recorder.js",
+      "before": "8b522eab5fcb247c9320281e413bbab5377c8cd0d5f1db7b8ec011d613a136c7",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/main-app.js",
+      "before": "a30c4b7409e4b07859fd1a6aaaf144e22a9494e882947b27f9f8e9df2809ab4c",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/main-injector.js",
+      "before": "c253e8c35ac96ab38e0a84f9851de55dbf81c27c0bee62dde982bb45952845b9",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/node-update-host.js",
+      "before": "16e485cbacfbbbcb8be2d53c55eb10afed6c1af53f0da8753b8ffd1a0a2c4d00",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/overlay-preload.js",
+      "before": "7919f5c5fe1755a6e7837d2d09fa02014751f0a7621cae44f8d56aadc392d838",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/overlay-style.js",
+      "before": "47c59b02719707b37a88df3dedac3f83796c0dfc4e763254bcf4e32f6917bcff",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/plugin-store.js",
+      "before": "8eda2c15fbac8cce932d4aca5b236047cf1274d7bc08db94940bd0fd1cac91b7",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/popup-window.js",
+      "before": "7c7a71c23de359b5e6b3b210d9a84c6542dd3683eca67895147664ca8ed75380",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/recorder-preload.js",
+      "before": "40659b5e90f837734853f79a9e3da7b35ee98613a953721a270d66ba5a4fc739",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/shell-preload.js",
+      "before": "32ae880afe85fadb9557e663e83b1b02d30eb9bae075e9a39620bad091840f29",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/shell-update-host.js",
+      "before": "5945649cc2d7bf443e50f5eb041546666584fe07d574de2a8c10aaa99e65358e",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/steam-direct-agent.js",
+      "before": "a42b361101cacd59da49360601ba7c90a4dd1edb563bcd9a34da84859dd85f17",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "core/update-core.js",
+      "before": "6eff0a24306b9b3b9ba16b20eafcd25e8b506a34cd0c76a5ea76e38639364123",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "csharp-client-version.txt",
+      "before": "f34306bb50e2d2ec59c788b9013c5ac682ef7f7f69345a3e957e38c0b6ba2fdd",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/build-overlay-harness.js",
+      "before": "004134d34c34be013e57f2dbed9f50e3e6a1eb37776185e1f93ab4cfbf06e423",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/build-shell-harness.js",
+      "before": "52fac30e802da18257f02fe1848b15bee4654efa5def288c91d5bbadfb1e0714",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/build-tab-spec.js",
+      "before": "e1f2a15f130ea9459667f85c482474018368bddf00b5a7ea89a95f72f30f911b",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/overlay-harness.html",
+      "before": "8e23071397fe65a6b87251e5efa2e3fd81669fe3142e22b53f951c9988a0a79a",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/reference/README.md",
+      "before": "f8a0cfc2c0cf5154368f540cd8aad6b8534e434ae9e9100a33301fb4c865484c",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/reference/chrome-password-manager-2x.png",
+      "before": "6abfcbdf90e124cdcca9d864ed019522e53e40d06e3fc9131cdfbc7990b2b367",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/reference/chrome-tabstrip-2x.jpg",
+      "before": "50892178be86f91ce3be7aa7688c885744ead5020829eba7f956c05a36855a49",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/reference/chrome-toolbar-2x.jpg",
+      "before": "b4d635b28c36750e0c8a89eb3d4aeaedba04c3d4661c94fa3e48c8e93ee1b977",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/reference/harness-tabstrip-3x.png",
+      "before": "8b11d94843c39b859172ba6a43e0d814e8f905d1461ce33b7fdaf8faea8f8daa",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/shell-harness.entry.ts",
+      "before": "deb41fde85e23a2adf20c27081e9b263a7ecbe7937f608dfed3e2f8e961d6097",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/shell-harness.html",
+      "before": "6d26b49d871a87d97e1a654ccd28a08814127e517f20ffa182a7da411b0b1d6b",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/shell-ui-mockup.html",
+      "before": "96f178cb9c91fe17ca64da261d336e60a39e33892849f2b0d2e88fbf5fa9ac65",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/tab-spec.html",
+      "before": "0ee98a5c325195e3ebe7faeff10df232112db9decc596b5033c9bce68d9e9e95",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/tab-spec.json",
+      "before": "3cad54734b9fd5b695e391501a671dd09a5f920e7a45e4b7448c586e35e6e671",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "design/user-terms.draft.md",
+      "before": "50c1e20251a994b70dedbd7c5c1cde7638c9b385c17cf79addaf37866564e2a5",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "installer/setup.iss",
+      "before": "f30362305e60133061165345f5b5fa611a1c2d7149c4b828ef55e039378f6f43",
+      "after": "77aac7eaba9f259dbba5de96cb3ec0ad0e5166dfcb2b20b52cce2641ad01bf66",
+      "action": "copy"
+    },
+    {
+      "path": "jinnangdai/build/icon.ico",
+      "before": "51c3658783871e0e69f7da3be8274ed063214970135c35cfcc774aedb6f0d994",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "jinnangdai/channel.js",
+      "before": "3880b38666c6938bd9eb4ecaae2155fa7711845bc1b39f461c0fb69a5c394d0c",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "jinnangdai/main.js",
+      "before": "ac334157dec55d8112f56a26cbfa49f17b53ce78aa1c0650734d87ab3a52cfda",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "jinnangdai/package.json",
+      "before": "a8cbe8ed2759ed9fa91e63fa4df95df2efe61d6d6ab072bd10067468f29cf192",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "jinnangdai/payload/unified-login.user.js",
+      "before": "5a595975bf2aff9f81c70c4e0511b9ee696e763ed3d4007e68fd9d62a6dbeb6d",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "jinnangdai/preload.js",
+      "before": "aea3bbfaa4db319396c72d5f813fb0ee484f2997d6bb64a4ae367b9c67db3986",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "package.json",
+      "before": "8b4dc4980e21942c65da9c1389479f04d1dffd3ef0b24ec1c22f5b520cf679ee",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "run.bat",
+      "before": "c1b11bcdb5131c32fbd96ea41d9b3925e79a9d1470309f1ea105549cece1af5f",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "run.ps1",
+      "before": "afb59b629db4fe32ace55fcb2d7eb05ae5c197e7d1619b539f4647340601fe20",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "scripts/build-portable.js",
+      "before": "31c048db6fa7797e8d3a1e539b2eb91c9e0b874be2258bb959400b2c3ea3eb9d",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "scripts/build-setup.js",
+      "before": "37f3d101df18b1b248667a81cf9b9d9af4cba7be7a5a4d4fa5bbeb2b0f1958de",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "scripts/build-ts.js",
+      "before": "fbf852cffdbe98c938a9a8fb87310fe7f0d6eb6e9d965e19ff463e9798b169a7",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "scripts/dmg-background.py",
+      "before": "895b3b3379f6156ce9a0fc7d4067788a800cd6476ec6dcbc13b715f93c98a33b",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "scripts/fetch-landing-seed.js",
+      "before": "8088e0c2b6e5cb1c2bd554119fd976ad7f8b2da22c7db09afb5e21afb7a8b351",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/ClientVersionInfo.cs",
+      "before": "7ed6bf86aadd965b39fb8e0256301fa94a73aa9430cba010a5aaff5cee20f3b7",
+      "after": "e3e30ed4f00191cffaaf4869f2371c448d0366ec404db109fdd2533290c5796a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Diagnostics/DiagnosticLog.cs",
+      "before": null,
+      "after": "4f5f5f78d0a282d7c9309b20bd6181b3b29d4362157a818274bb24e2d235a80c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Installation/InstallPayloadPolicy.cs",
+      "before": "dcd8d00122836d6c743d0e54cc59d6eb4d49a3000fcbd1c1638d8a8ab26952c0",
+      "after": "6821f509e4ce9c223874a8e67520df2716ea254d567ae301095f2cce0c266ca7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Installation/ReleasePackage.cs",
+      "before": null,
+      "after": "fb00f3ebb9ff6341a9e52c93400826c81f1447236a85f607a88924f93562e8dc",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Interfaces/ICoreApp.cs",
+      "before": "170429d29f9a56ee8076078e9d64b8dc3ab6be0273f2af3511fd48aac254ff81",
+      "after": "d6cd0969c9e1ca78502333c9cbec3a4928d72a63b1cc2c9fe575c92db3deccf5",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Jinnangdai.Common.csproj",
+      "before": "3baffd212a650e2e445116359d6ff123f1174f9436e11ae0213ffd7b2e57cb89",
+      "after": "b43174f473178a0712ec8fc60d21b49e9cc6c36220b021c2ee6e4bded8815875",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Models/AccountRecord.cs",
+      "before": "c5aeb6c75638b61de75b03466e0246c44a8cfcc654d66ef2494d0dbb2f773757",
+      "after": "4101e9edfc22b0cbef6e4f66ee4eea3d2f0e56ed6d2493c1b999b91b77a375d7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Models/ChannelEntry.cs",
+      "before": "38fd7e3b799da02e9fd335b696f4da5c9dcac45d194a6717969ecf2f147391d2",
+      "after": "ccb86825e5e5eb4c7fad146577ed76df351e732e802ec0db1f4d68cb997280db",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Models/ClosedTabRecord.cs",
+      "before": "01007c6ba593a746e1c8ee6005e073b7e015f36b68e8eaae2b72beb4f19bd773",
+      "after": "707f8e4b56ceecd7b83addf3a7fa4fc1fe25e572a8c7216463840001d6ce6a68",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Models/PluginMeta.cs",
+      "before": "3751c94e9d489ff0d8e93ab578625bfaea8f01b1029b622d60c17eb044dd4f36",
+      "after": "43f276a2cd7a0d63385897bd37c7844d1b11e65b93d7d95d2f8cc537a09c6bf9",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Models/ProviderEntry.cs",
+      "before": "def66cd2a08029ff35f41e3b12c715f431e9d27734d8dfc95312a6ddacefedb9",
+      "after": "33bb2952501e91e0a42338fb311950d838899249cd71489dc611060a7832e18a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Models/ShellSettings.cs",
+      "before": "3308e2ef47e7f5f84607dbb5f08951f67a443dbeb18979ad7cf74d7eda9f7b28",
+      "after": "3414334a77884a064ce75cda21858f9fcd354582dd3a9715ec88ed002294fa81",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Properties/AssemblyInfo.cs",
+      "before": "15b953f4735a169e12b559f14c35deb2081ee09eb6eeb640e49e3c2e6a193605",
+      "after": "0964c44632929d1ddc3a14652e830d1fc2853b35f9c221b5d9614b9c8ee8627d",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Security/EncryptionHelper.cs",
+      "before": "7713cf247c7c0ac9f114dbfbe189fb3a23f72d3f090623d86c43788ff645993b",
+      "after": "dc6effa147481e08c875fd71f9c724129de4d996168f167e335ceed34dfe15e8",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Security/LocaleArchiveHelper.cs",
+      "before": "43e57bc64877d2e5d1a3fcc7bb8892d35cf697b0a7be3c960fc8ea6cc7c522c8",
+      "after": "5a66ac1770d5833a60edf2f33a929c12a054b530dfb1668f788e7468fac20eef",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Security/PayloadArchiveHelper.cs",
+      "before": "c4f74ca33ce5ea6c04cf706e57683d7c0d165c701495bb587eb3acd3c63dceb6",
+      "after": "834c9425bd7055efe265a5ddfb7835c7c208e3d0fbed51b636507bf2bc58ff9b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Security/ResourceAssemblyLoader.cs",
+      "before": null,
+      "after": "b6fefbb55ae0da3744b2ab9b727d0e88ec858c46654a1fa25a33d90f54863358",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Security/RuntimeCachePreparer.cs",
+      "before": null,
+      "after": "e939fb132851c8e43d29252a74ac6b514cc8c371b0b6a25d89143ce0726dec74",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Security/RuntimeResourceArchive.cs",
+      "before": null,
+      "after": "8ac77be5ae19e91e73d07c445c7b340cb97d21aa76ecaad9476351701284e3ab",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Caching/SharedAssetCache.cs",
+      "before": "1eb64a6c387a1dfff3e459f971b2c83cd99a97d165e85029a97c102ac654e736",
+      "after": "3046d6bb8fa20511eba1d513194728cea51ee9860b5da1cd40f51c11c34af563",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/CoreApp.cs",
+      "before": "8a868eca0e8cf53aafeed65784bcf734eb1efd596e894073c0c830758af6830f",
+      "after": "931a5e94fac71cc186851f8dae64cb506851402ea4ff5eb498e900a9cbac4fd8",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Entries/EntriesManager.cs",
+      "before": "a5968573dd4152797f7e10f517ab843444bd5e43c4a40f26f92d26c20cd531c8",
+      "after": "7e80e34d35556f48024b728faa21a1919e752d6e5618db5b8902b609a8f6f31c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Entries/WebLoginOAuthHelper.cs",
+      "before": "642513e5006b71afdaa02477b230e1ba3fe820860cba2c7cf7e44472f6f44bba",
+      "after": "98d46286fa064d69e024faff2247ffe80f62a18c383a9c75215f5bf6169c82c8",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Jinnangdai.Core.csproj",
+      "before": "a37786fa03ba3a798316386b42c1841fdac6069be0386b961e67ba042b3a6e27",
+      "after": "e33c46842a0833f8e3c8f3832e14c40d65b77a49670efc9c6f11ce554d5601f6",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/LaunchOptions.cs",
+      "before": "3028e8acb1c7aed2490a4ea2869514cd48091220eca0d95219a78d37c9a6e930",
+      "after": "2094365e77f352d92e800c86e040db396c01ff7103f613a37c427cbb12f9aac2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Logging/LoginRecorder.cs",
+      "before": "0210832fffcbdcc5654526bf92ae8100dfb880252a32dcbd1b4cdb380affaa47",
+      "after": "42aebc83c0dae4a0ce4fe3fbdd6a427a04ab4c74ce9cab6a85c633697411c8ff",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Models/AppVersion.cs",
+      "before": "329a7afef23a6742c9dd2cc7ab60f4fdee3709c1fc21bc51218353985ef1eacb",
+      "after": "8f0b15103274888e63b8edae1c4081cd1d6ad4720f836860e3f7a186e0277f65",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Models/QrCopyHelper.cs",
+      "before": "66350b6e7b0e491084be1f4ad288b88a87bf9b8ef3a0738fed25697a2a0371d1",
+      "after": "794553e9f48ed68ba5fe3c68d76813adaa0fa0fd218475b9949f1c2f5af9f665",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Models/QrPayloadDecoder.cs",
+      "before": "ee5a0cc4cf76900d8876cc012e1dc6426ab512f5241ba4f3aafdf8bde3cbe38e",
+      "after": "9a5be57f8047c57fdf80ca166a79bfa699b0c1a8687284171f4dd5a44a1808b7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Navigation/NavigationPolicy.cs",
+      "before": "dbfd243ade287395547971bfe9b9122fe0ff5fc7a68c8f1c3bf3c98c5110af4b",
+      "after": "e2395152036031ec7ae84a6f181c6ac19f09fed695a85ed25cbec702e84b5d11",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Plugins/PluginStore.cs",
+      "before": "656296ae260a1c4da0e99d3385899b85a1b0db1040ba4993bc9fcf4e6661a08d",
+      "after": "357fda676f2f083271761745a461c27522ab1137cc4647b3afd3c62d5f953273",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Properties/AssemblyInfo.cs",
+      "before": "14011fe9b84c3a2cc2410f21de0f493aab08f46c787eab6c3799db9c1574c30a",
+      "after": "ec2f6faab84f45dd3d5e7f2df6c68abcf40f87343887a63a2909db8ef8470c51",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/BuiltInPluginPayloadStore.cs",
+      "before": "ee7dc635b41cb1849bfd0126bd224763419b439c6c32434331e73f18da3f723d",
+      "after": "b821d8abd5ad7cee787c8dd1a7a5f34f57e49217a69511e9db114c91b3c970b4",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/GameViewportFit.cs",
+      "before": "dc14310b8127b1b10c8482d1a1a86a81ac740d2b60434c201e9e59117fb63c7c",
+      "after": "1a61d4a93f39bb7ce95bc233165bf64e4b2539d62c8e6359f398fbc0cdab5024",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/GameViewportScript.cs",
+      "before": "4375695c4121b50a05cf5119c68a13f4c27e138a7f76551e6d6c1ccbf58d2c8d",
+      "after": "960274effaa693b82edb5c088da9632ecf8f977abf1a98380bd09538a76ffe9e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/GmRequestHost.cs",
+      "before": "51a247961ca77262fdf7c76a0de3d6babcb9f4a898cc87e7bf19bd269d54dfce",
+      "after": "ef6c6248bfb1ace7b00bd6a601e33fde480eb276cd9b3884bb6fce6df4421ebf",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/GmStorageHost.cs",
+      "before": "cf7c4d6209c355be63203f6be6171519c000a7bb1e435cbadce4d24ed9d1025f",
+      "after": "2e60d1b5caf8da186ffeb50c712da3092154ea376bb1520a0aa8f7f81934cf5d",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/LoginStatePolicy.cs",
+      "before": "2faf27e36dfbd890f41e7ab702607c196b2c82b68261a3254e30f13b3615e8fb",
+      "after": "1744b16feeecbc4ac073c661b3a884c1dff74c5549a1a2cf7b4b9111977ae70d",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/RuntimeCompatibilityPolicy.cs",
+      "before": null,
+      "after": "1f5b1dfa0adc18f7daf32867993c7eeb26281160f8194f86127099b790075e24",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/RuntimePayloadStore.cs",
+      "before": "400daf20a6008d86b6a4cfca99f6c6e219fb343ae3392463ba672e40724bfe58",
+      "after": "7b6b601e057731a23d81ed35c7ffdd4bc0f8e3e831c6516ae0e3a469faa1ca94",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Scripting/ScriptInjector.cs",
+      "before": "7da08c34bab6338bdcc37b14d464a0eab422b746a21779cd2df161549087f31a",
+      "after": "735e7a802e9ae9c842883aa6c358657bd5720c8384afa12ab2b02df5d01eb962",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Security/CredentialStore.cs",
+      "before": "e0f7712c3664740efb73856cef20a28d9a60b38bc3c0b1b1d07f8f5bffd9a774",
+      "after": "55cae0b0476f1ab54fe885f15ec63dfa1175b9d8501c5293b47a6a8ed60ed404",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/BuiltInPluginUpdateService.cs",
+      "before": "234cbd6da9e916daa85daf6e54d2281e7615a1b604ccfd0abb895071af4c0f5d",
+      "after": "2a255c3528644c7aad8dec8314c81b8a7459a6a301ecd547f3509e479af8d1d1",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/GitHubUpdateService.cs",
+      "before": "5af53dc2c38fb1747d1a47208a44800f6ac0486028add514e44065c33384353a",
+      "after": "540664fc454ea4ea2ef3b4f208b06112dcd4456a7764417b50305c0a5b729bd5",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/SettingsService.cs",
+      "before": "27138701915e1cd1b98edf76cb000494b864f68cac8ab09eddba460b5a7cb7f9",
+      "after": "5822359b66b07935613980ab94d10f57283a575ff957f06a76b93f380d57ff3c",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/TabRecoveryPolicy.cs",
+      "before": null,
+      "after": "a7116f63d046df9ca530f4d964045219d6e33b927c9e61ea26111cd52fdd46d7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/TabWorkScheduler.cs",
+      "before": null,
+      "after": "a770914ba8a2d6703ba6e1955ff462b229f450ea1485db50c38dfe750c6b8b5f",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Installer/App.xaml",
+      "before": "04eb2bc3b4a47ee71faa5e3943a590f1400238327c59720faa8bfcbd6fbb41ce",
+      "after": "e10ec8557135900ef43e7a9a1d9f9a314189ad01608020d6f047347cf6dd54e2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Installer/App.xaml.cs",
+      "before": "39fa5eb95da133f81b3a54550698161024c36e4dc96d52ea9f0904fc3eea2099",
+      "after": "8889aaa6fc4c9ba7ae03f6e8380d632c11f4aa70dbab9970229e6f4b277fddb2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Installer/Jinnangdai.Installer.csproj",
+      "before": "6197d5ca895edda413340594a7a2cdf60aac0a1c79dc8cf635133753cad5137b",
+      "after": "b8f47b903b022553ade9186e143f74e633892fa5221629a6f83859e0ede01638",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Installer/MainWindow.xaml",
+      "before": "952df1986e126c747e14df161f8d6dc8a5f4f6ec10a43272333d8096dfa0bb12",
+      "after": "5541020418908db2c354d441c47245da855e0568d9e2cff8bf226926da6204f2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Installer/MainWindow.xaml.cs",
+      "before": "679c50e4e101b4c6a9c2967c9ccca362ef835fdeb663b4bcd7d6419dfddd9318",
+      "after": "2011e06a7c4893964bd83480acaccafcdf130925492d5b5d207d56f7d23dae90",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Installer/Services/InstallEngine.cs",
+      "before": "34f6fa483e6f26cea8024711b08f1d4f5ac7c362a8d1278d1642256eaf3031eb",
+      "after": "fbaeef8d03beed11a9742de343a06361bb67a2d74183c1a8d742164abe878c14",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Installer/Services/InteractiveUserLauncher.cs",
+      "before": "c29f47c99b67b0d3a9d4bc90fb29a66376bd405c766d4e9155c376eefa670d14",
+      "after": "cf4052fefcf5fb6b6980e19c70c3a9608441ee3ae7afdda2e50da32129ced109",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Launcher/Jinnangdai.Launcher.csproj",
+      "before": "27e302d1b248633cbd763813dee2f21bb00fa4197b6becdfbcdb23e866c6df1c",
+      "after": "4183ec7d832bff5740c66e2f5704da06dc3428b2090e5f20693bd7698d5c5059",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Launcher/LauncherPolicy.cs",
+      "before": "cbcd2800382063933abc5f400dac9f6bdb114a0a0cf0ba7eb110d2d783ab8509",
+      "after": "aa36edb8d266054dad6044f6ae005d7b3439fc3bcd60b550869f4aee7697a199",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Launcher/NativeDialog.cs",
+      "before": "1fc7eac1659e74ea496e73c4fbb4803a581911ff0edfb2e40f4b4d2ff9f2aedb",
+      "after": "93917446bac24bdbac83c38ba1d71ea648efa120f91fa705cbca43950d5d77c2",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Launcher/Program.cs",
+      "before": "ebaaba9527a4a682ad4de5bc560512b3fd7c33169bfe10cf0bc6f6c33700898d",
+      "after": "970bf70a7234550ccf343ef5fa2c1029408651964a4521085f2315b2bae88baf",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Launcher/RuntimeDiscovery.cs",
+      "before": "1343e1988736f98a96dc5619d91cdeefc125c1dc45d234309a5e20d3db5fce88",
+      "after": "07fb5585fa7f9d8c945dd825263957495c5f7541c1684a5c394b61b882ac3ae1",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Launcher/app.manifest",
+      "before": "8689db4a9b1de08867c544e4157d2fcbf54b5cbeb80a1fcb1c3291df4100070b",
+      "after": "98836d65b3b0ccab98c439e7a4acb61b86db313a034677ef981885e65673ecc3",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Packager/Jinnangdai.Packager.csproj",
+      "before": "ceed6c124cf1e817dbb4561e24d91734675bc1e9f6ff8980665ba0c65bdffd16",
+      "after": "872a3665f5eb68be6d5534726259984cc037cb91f61e1478d741a156745e2ec1",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Packager/Program.cs",
+      "before": "721f3ef8b0b074b8b0f91d3f81c36e8781b96910be1f562ad548a08f3b9b5cd6",
+      "after": "ab0d806fb1f64a1ffc0625beaad192b2b301671fec4965329d859d7268b05e73",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/Jinnangdai.Resources.csproj",
+      "before": null,
+      "after": "8ea25f47a385f7561f42965767fe778fb99bce6c71ce458e1834348ed1f67c77",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/LegacyOfficialFiles.json",
+      "before": null,
+      "after": "de87dc0718df301460a468b20541a1a9c30dda3d1f696b3bce4c7194e4a516b7",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/ResourceMarker.cs",
+      "before": null,
+      "after": "e5faabde3a7b7712ba7d3f135aab5c3051943bec5800461293f7e95b23a3a207",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/App.xaml",
+      "before": "682614d62ea48c632fbdf7c17fe09bf26d9d2054ee3b6b8bb65f39bb62fab0e1",
+      "after": "e40b3a02519dac016573622d10ebf2b68c0efc2a178087c4c9520492be82932b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/App.xaml.cs",
+      "before": "2de2b3dd0a5186b05f1bbcb8463621dc3e6e1f7a7c3dd3eb505311729bea60a9",
+      "after": "6df777af8b9c813a3226c16c0979342091bb2cb81ddbbb05916b4ef9c3d517cc",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/BrandIconHelper.cs",
+      "before": "076002f6724858a0a825019c714382ca975aa8a7d3d3089395e4bc6567629095",
+      "after": "45da678ab7dfe19466191f2711fda03de5f626a3daa224d5b8f471a713e1c47e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/ResourceHelper.cs",
+      "before": "b9eb76f67b9f74c6d302e2bbfa64cfda94bec062bfc4dc18f0ba21e11e2209b1",
+      "after": "d1ca04e0e45b289c1c9a36804d8c3ab22dc3892b73bfd9ec44919edd06dc999b",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/ScriptFilePicker.cs",
+      "before": "e99b6dea9689e4ed3d2d2a51f7e057c47d91d8b54d8dec0a3b55800101c6fe32",
+      "after": "05d09ad9cc8bc71fb9a3a71ca7ebf1d5650d6921a1b05b4f20992a2a306ad9ea",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Jinnangdai.Shell.csproj",
+      "before": "3c0b0eed84a87a13a59999710fdab0257d577fd989ca9f54819c17bd64fe4bfc",
+      "after": "0fda956046b4d02ed76ae1797a9e33baea3f4f44d69a959cb36dc04cae0f6f9a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Program.cs",
+      "before": "e8ac7cd20db367c3eb50fa630c492a984d421a94324f6051dae7a4f9458c1490",
+      "after": "66ab59214b47cde0e311b1281702d0496234705fc1296440d2f1febbd9aea41e",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Updater/OverwriteUpdater.cs",
+      "before": "2a332714761db6f2461da2a8868f8ba18daecbe72db561048f85563c50231de8",
+      "after": "366be05220ccb72db8e61db121a23d8954fafa64746b5a69574689315f3c4bef",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml",
+      "before": "a7e682f723f12516ba238514326a87d023963cc8363c7dc67a376a6f00f16b81",
+      "after": "54ce994faf34a011a4446794cab1e603d98afaada72c22f651890d331859d107",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml.cs",
+      "before": "064969420c5c7c4c8ef6660d9a386a9f92701b97d1eeea566075d851df00c60a",
+      "after": "e95a1e12db8489faeb4dbce26705f5a6bb4c51aabdb78becd66bd970756ad7aa",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsActionPanel.cs",
+      "before": null,
+      "after": "fb5f3eb264ec8d65e434df4db26b3b29843e9027338f77d7ce598dad2647539a",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsRow.cs",
+      "before": null,
+      "after": "96b5dfa8784f337f7c0276c7aa0aa2e6ae015e694f07e31bc227292541426afb",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml",
+      "before": "a35bb46d0ee1b5ecd466cef91a9ca80cc0f4113feaa7945994009aa240e71366",
+      "after": "745055643f22f2944d6925d70e427f30c8d8da6ccafddb6fb5066ab2d8e825bb",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs",
+      "before": "efec108c94d0bc9ec2950dcb82bf4402aa716984cbf870589eeff10b69238ad8",
+      "after": "76836c73b6b92b84e266573ba8c03115a3ae552281450f55abc06dd9f5d34859",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/app.manifest",
+      "before": "542c0406c951d28d648478fc1715ead69cdc0cd08e8cd59e1fd2e273d131ade4",
+      "after": "b78cfeacc4263b42f7d2de38c040c7f7f618bcde63f3c8e9f554a9359fd2c466",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/AppVersionAndGitHubUpdateTests.cs",
+      "before": "d2af8483c9acecf09f5a7db334c2222dc9cf8f2e2851d3678749d23f92bbeb32",
+      "after": "c095fa69711397de905c9c8d9d634b7b2c5b56c9631540653c4dc11dff478530",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/EncryptionHelperTests.cs",
+      "before": "c54ccdc1c365dafcb84833e018e9490a19982f55e9c9d037250511aa66d8b5cd",
+      "after": "373d34158fc4e9b406d3130ba18f527875c2fb4c55b5a6ad4f202507c4f01af3",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/InjectionLifecycleTests.cs",
+      "before": "d02636b635d2447454bacebfa1317689da2ef4313ef533d4939bcbccb7ffcaec",
+      "after": "4586df413dd7ca77a9de84e4a09999677bf9b692801bad3c1cfec006a2a5a5d8",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj",
+      "before": "aa200f817180519a52f705b93055db9b7006578fafde986eace6a17e11988e4f",
+      "after": "11bb62ba52ab5f46252bf4e882b926e4709cf2345278060494d76e1f213c2712",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/NavigationAndQrPolicyTests.cs",
+      "before": "9afab620e7267f26ac5d0f6fe4a12a2ae6f6badc54071375378dcc822125b6b2",
+      "after": "7d5d11edb410fc2a3e3ca84f81d6acebed652c7bfd4181c8c508183f8182b913",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/QrLoginAndGmRequestTests.cs",
+      "before": "4e2920c89fedaaec5e124e86909647b8f19e26da9f236ae1d42bf5c5a49188c4",
+      "after": "d163746f5473e34ace2e9dd02684efde06c815edbefa78548f7efac2bf9812cb",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/ResilienceAndStartupTests.cs",
+      "before": "279c84a99863ba41a25ebb9c6c177cc80c13e4395b222dc2969c030079c9a593",
+      "after": "5c2619cceedfe9e59e74ff5c751a6f92564e89b3ba29f1f00082b74f56b98c02",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/SettingsServiceTests.cs",
+      "before": "fe6aa8bb643a8340b71e7f70a7fe9700f942dd0f952ae5b6d5e01c07dc6ef7b6",
+      "after": "fe96b06e46b375b4104f2b3f665cf2fbf3f56397d97c0263b01b734a5b81e1b3",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/UpstreamSyncAndEnhancementTests.cs",
+      "before": "245e654491a2638ea5515e8dfe5c598ab6e6dc2007be74c00383df72bf13f024",
+      "after": "fdef917abd4b90ed183853012ba700ea27292c543d26c922a89fa48208dae484",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/V102ResilienceTests.cs",
+      "before": null,
+      "after": "84deb956af33bfd0cab35c862e4ca0deb093527446aaa4bf1d7a9ad46dba7529",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/WebLoginAndQrBridgeTests.cs",
+      "before": "f756a1ff3ab127ef83c38b48b66ee202b3200814acf9ea0886004f16f17a4698",
+      "after": "764bf37541bc4f0d1e148568abfee87bc96809d56aa8aae6dee7bb0d182610a5",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Jinnangdai.WebViewSmoke.csproj",
+      "before": "686b45430b54c7fc56ce30ff34726152df87224101811a2b08318bd325167db9",
+      "after": "8af69b592fd83bfe5cd82580bca0b1ce6be62c68649aa96f8b78476af8bac7ed",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/MultiTabSmoke.cs",
+      "before": null,
+      "after": "b6d2b323d5ef2dca3adc713d7cbd0fc5e7ffbda0bac9c4ec8df7eb7d1fc9e725",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.WebViewSmoke/Program.cs",
+      "before": "f6e264a3b671ebf399909876e6a2d2a7a1c6117d733fa670727cfee794c61224",
+      "after": "6a6ed7621a8c8b4f30231185deaf53980978cc1e8c8a216047c9b31b109ab680",
+      "action": "copy"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.sln",
+      "before": "014cd5aa41b0d7e1a03ff05d7b97fb419d602801d3297978604e3e0f62214ef3",
+      "after": "c10633e3b07cc2b44a6aa7e15b1f8c1e5938440c6597d59f4a326e2de551b795",
+      "action": "copy"
+    },
+    {
+      "path": "src/core/browser-update-host.ts",
+      "before": "74ef2339c730f68cc97c4838e1d46defeadb1f76db721587085afb9c4afb0529",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/chrome/brand-icons.ts",
+      "before": "6739a33903724f4d49793e2cb9bbdebc90dee9041a6d6b5e317e88580cf24140",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/chrome/css.ts",
+      "before": "3919a610487c743ea2df6aba0ea4d0d397fb9bf12c45ed2c1c69ac4f56938831",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/chrome/engine.ts",
+      "before": "db6fef7b4b3a48ed327c8c8bd821649c91897240adb91d1b541db36341cc097d",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/chrome/icons.ts",
+      "before": "42ebc8d7810babd3bdfd69e2de1c249efbe5cdd4c86a324b9320d7d8c09aad5f",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/chrome/qr-copy.ts",
+      "before": "3875c000fb595d671218014b534227126424544a6f7205ed075857dab3da0487",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/chrome/tab-spec.ts",
+      "before": "a5f1ef8ece53a89b2f3222739235d7f14679fa6601fe2b60a50fb927d1b6b315",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/component-update-host.ts",
+      "before": "92ac54da1083f306d87d1b478526a7ed1c810a08903a01c2df78ca0195408bb0",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/components.ts",
+      "before": "504218d77bf8194bb719b6c50b614f7550c97991450a2971e7fc550c96a6396a",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/credential-store.ts",
+      "before": "f7843b87b31c41b52c2620b2e61702348306b96cd6def7a1704281883575e466",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/entries.ts",
+      "before": "9c2bcfd78ad37fe6fdbffb2f2eca258dee6229b55bb4c57e328d1ba4eb574cef",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/game-shell.ts",
+      "before": "b27dc473f4e8e6df813d44a1af390ada297847b1661a778db7a954af8bf09cb1",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/globals.d.ts",
+      "before": "2ddb37fb83acd0b6f9733b0f35c22ca4a86d4d853e6d41b60bd31a70cbb0f2a3",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/gm-cookie-jar.ts",
+      "before": "71583823bd9523cbb4a8488b1785bc713e3575081acc6c6daeb491164fd42c59",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/gm-request-host.ts",
+      "before": "98df8676b40625317f1c7858b96b912f1ab43517d5d1331f2a216b340405d053",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/gm-shim.ts",
+      "before": "66711ae2d7326f195c29c75de3d7fbb7d2eaf305d6a4a451423e9237bd194579",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/injector-preload.ts",
+      "before": "c0b697760554973e6f21739eb1dbd8430cb5d1f57eeebc055d5246ec1945b13f",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/landing-pack.ts",
+      "before": "ac060475fade7f92603a323503a2ad773fb80092b4aa46ce5100087910081d0e",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/login-recorder.ts",
+      "before": "b531927572cbadd6b545caad6e8e5ad8a717635f67d2af4a4fe744768cfb2343",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/main-app.ts",
+      "before": "608e688de2d8ea9ae010bba3ce1b4ca786546fd44d8f27216d96eb64afb4629d",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/main-injector.ts",
+      "before": "3030dc2be9cb30da2718953f6e5a56278b54705a2271b72a4aa425b5dfb7e565",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/node-update-host.ts",
+      "before": "9cb420dda67bacb707cc0dd738dcde866989b6acbbc6fff98f074ffcf87b6593",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/overlay-preload.ts",
+      "before": "eb7f2311f20d1344783e622510a75f3b537204faed306d4b8f84164da13023b2",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/overlay-style.ts",
+      "before": "676b01db30dd3a7ff0ef7cb7ca4eee5d52f81a193f27e072266ed1a647786028",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/plugin-store.ts",
+      "before": "3ac6bf2571d21680c5f4e6f936bfbcef712084492404abc5fd86294be26c0b1e",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/popup-window.ts",
+      "before": "ff74eeaf444d78831553c573966bd0dcdea6d4ec2a4ae6587ae5a7f04c79edea",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/recorder-preload.ts",
+      "before": "13d4beb1456c53bb21b44a2c11f6f35c6019a4f74256e2612198e19cb210fe08",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/shell-preload.ts",
+      "before": "1f784b40fac8b472b2fdd21932af97147d03cd82972cbe720c5ad1d821b9f2e8",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/shell-update-host.ts",
+      "before": "163f9801900d0c82e4cd07f70ec38019678aefdd2e99c06de1e78ac13c6c7fe1",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/steam-direct-agent.ts",
+      "before": "cf095b0036d0022b412eeb6bd6be03ee06c8f448c6a6440e9d5138c278a7a6f2",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/core/update-core.ts",
+      "before": "ed645aef595ffac44977fee098e26e06c60466b865c1cb3e43ea0d36ce2f2800",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/jinnangdai/channel.ts",
+      "before": "b48274686192e3ce677b858db4d0b9c01b767795a5b16eeb4c9de6ec09ebe2e0",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/jinnangdai/main.ts",
+      "before": "d71df3d1bbd69d7afcbae771f4ff3dbee36a50cb7615872059c298c9959ab0d2",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "src/jinnangdai/preload.ts",
+      "before": "8e7d353753188ac5b79658ef6ab2c45cb3017cec0047ee7adcaa0e3e246e4e69",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/gm_cookie_contract.test.js",
+      "before": "9cbf39bfb33052ee6c6367db54c10f465532b3283ae54819330935e51ac5b137",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/gm_request_cookie_jar.test.js",
+      "before": "82c9e50576db512e4b34e82f8a3bce97cd27ffb92cd486dc0040002e52376dec",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/gm_request_host.test.js",
+      "before": "a45c79376b772f00e203ab66909aef9908d8e88227cc22840786ef5f7bfbdb58",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/gm_shim.test.js",
+      "before": "7a508b25d3d8837952754046f4a8e2fd65f7b4c8f687ebecdfd42b9a552e3037",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/micro_component_host.test.js",
+      "before": "acf5befc8f8efa61894b7e12ae6b67b5aacbca02b457fd3dd1dc873f42fe49f9",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/micro_entries.test.js",
+      "before": "30756b794c9e9f2f40f39a7f7a9270a935815d48d8b1673febf4af0728cca69b",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/micro_landing_pack.test.js",
+      "before": "4bead920c506e3c6338262a092fbeb6ed5d19e7f3ffccd5080054587ded641f9",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/micro_login_recorder.test.js",
+      "before": "7e42a45f9feaf488e2f73c7b1d9dbcec2ce623a93d1b63e040ace8ad79aec36d",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/micro_plugin_store.test.js",
+      "before": "1ebc0479565c18068517751b6ffdadc16a5d3a7a0f3d19ac9776aed5f53b14e9",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/micro_ts_build.test.js",
+      "before": "cefd4c86d1fde5f50ba9ca1d104e1ec6d3f34dffa2c2431fe999664f313a11ed",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/micro_window_focus.test.js",
+      "before": "f782edab6fe74a457e0f1a6d237186a81200d803dbf8dfccb3235ae967435a5a",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/steam_direct_agent.test.js",
+      "before": "84de780c360b031aa67852b6dadd73590ffc346ae24ccd86ce54414807fbc7e6",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tests/unified_login_payload.test.js",
+      "before": "585fede51203742701ebdf62c61dde256a26ac3f5217093f9d453927a1f59d3d",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "tsconfig.json",
+      "before": "37da5d3c09c2fb0b8a145e7eb0be61bfbe4d714171dd2bb433d6500f2d6b7126",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "wegame/build-tools/windows-metadata-contract.cjs",
+      "before": "38abd246badf2af860233b3a2e4331ab6ec6663a55b2a4da3e33c8fa1a9b6e68",
+      "after": null,
+      "action": "remove retired tracked file"
+    },
+    {
+      "path": "wegame/lib/windows-icon-contract.js",
+      "before": "486b9710c5e06883205012bfd88064333ca0c8ad9d9ec0b8b5e0bd325a32baa3",
+      "after": null,
+      "action": "remove retired tracked file"
+    }
+  ],
+  "skipped": [
+    "src-csharp/Jinnangdai.Resources/Payload/daxiaochao.user.js",
+    "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
+    "src-csharp/Jinnangdai.Resources/Payload/unified-login.user.js",
+    "src-csharp/Jinnangdai.Tests/TestResults/goal-ui-final.trx",
+    "src-csharp/Jinnangdai.Tests/TestResults/goal-ui-paused-final.trx",
+    "src-csharp/Jinnangdai.Tests/TestResults/goal-ui-stage2.trx",
+    "src-csharp/Jinnangdai.Tests/TestResults/popup-native-fix.trx",
+    "src-csharp/Jinnangdai.Tests/TestResults/ui-unification-final-2.trx",
+    "src-csharp/Jinnangdai.Tests/TestResults/ui-unification-final.trx",
+    "src-csharp/Jinnangdai.Tests/TestResults/ui-unification.trx",
+    "winui-docs/screenshots/heroui/channels-menu.png",
+    "winui-docs/screenshots/heroui/channels-qr.png",
+    "winui-docs/screenshots/heroui/desktop-channels-dark.png",
+    "winui-docs/screenshots/heroui/desktop-channels-light.png",
+    "winui-docs/screenshots/heroui/desktop-notifications-dark.png",
+    "winui-docs/screenshots/heroui/desktop-notifications-light.png",
+    "winui-docs/screenshots/heroui/dock-narrow.png",
+    "winui-docs/screenshots/heroui/dock-notifications.png",
+    "winui-docs/screenshots/heroui/dock-tooltip.png",
+    "winui-docs/screenshots/heroui/goal-main-qr-small.png",
+    "winui-docs/screenshots/heroui/goal-main-web-small.png",
+    "winui-docs/screenshots/heroui/marketplace-dev.png",
+    "winui-docs/screenshots/heroui/settings-accounts.png",
+    "winui-docs/screenshots/heroui/settings-dark.png",
+    "winui-docs/screenshots/heroui/settings-general.png",
+    "winui-docs/screenshots/heroui/settings-plugins.png",
+    "winui-docs/screenshots/heroui/settings-terminal.png",
+    "winui-docs/screenshots/heroui/settings-toast.png",
+    "winui-docs/screenshots/heroui/settings-viewport.png",
+    "winui-docs/screenshots/heroui/tabs-menu.png",
+    "winui-docs/screenshots/heroui/window-dock.png"
+  ],
+  "backup": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-import-backup",
+  "sourceFingerprint": "c82b0e3a91d29c2350a7afa3bd478e8658ac078c6a1cbebf0bf16e548bfe504a"
+}

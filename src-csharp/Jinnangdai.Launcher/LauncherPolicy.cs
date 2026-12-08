@@ -2,6 +2,8 @@ namespace Jinnangdai.Launcher;
 
 public enum DependencyKind { DotNet8X64, WebView2 }
 public enum DependencyAction { Close, Download }
+public sealed class ClientExitException(int exitCode) : Exception($"客户端异常退出（0x{exitCode:X8}）。下次启动将保留兼容策略，请导出诊断协助排查。")
+{ public int ExitCode { get; } = exitCode; }
 public sealed record DependencyPrompt(string Component, string Message, string DownloadUrl)
 {
     public const string DownloadButton = "下载对应的依赖环境";
@@ -51,6 +53,11 @@ public static class LauncherPolicy
             }
             environment.StartClient(args);
             return 0;
+        }
+        catch (ClientExitException ex)
+        {
+            environment.ShowError(ex.Message);
+            return ex.ExitCode;
         }
         catch (Exception ex)
         {

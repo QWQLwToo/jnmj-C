@@ -8,6 +8,36 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--pack-ui")
+        {
+            try { UiResourceArchive.Pack(args[1], args[2]); return 0; }
+            catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+        }
+        if (args.Length == 3 && args[0] == "--assemble-login")
+        {
+            try { Jinnangdai.Common.Runtime.LoginBridgeBundle.Write(args[1], args[2]); return 0; }
+            catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+        }
+        if (args.Length == 3 && args[0] == "--pack-native-resources")
+        {
+            try { RuntimeResourceArchive.Pack(args[1], args[2], removeSource: true); return 0; }
+            catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+        }
+        if (args.Length >= 2 && args[0] is "--write-manifest" or "--validate-release" or "--installer-include")
+        {
+            try
+            {
+                if (args[0] == "--write-manifest")
+                {
+                    RuntimeResourceArchive.ReadFromAssembly(Path.Combine(args[1], "Jinnangdai.Resources.dll"));
+                    Jinnangdai.Common.Installation.ReleasePackage.WriteManifest(args[1]);
+                }
+                else if (args[0] == "--installer-include") Jinnangdai.Common.Installation.ReleasePackage.WriteInstallerInclude(args[1], args[2]);
+                else Jinnangdai.Common.Installation.ReleasePackage.Validate(args[1]);
+                return 0;
+            }
+            catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+        }
         Console.WriteLine("========================================");
         Console.WriteLine(" 锦囊妙计 核心资源非常规加密打包工具 ");
         Console.WriteLine("========================================");

@@ -1,10 +1,14 @@
 using Jinnangdai.Shell.Helpers;
 using System;
+using Jinnangdai.Common.Diagnostics;
+using Jinnangdai.Common.Presentation;
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Threading;
 using Jinnangdai.Common.Models;
 
 using Jinnangdai.Core;
@@ -23,10 +27,14 @@ namespace Jinnangdai.Shell.Views;
 public sealed partial class SettingsWindow : Window
 {
     private readonly SettingsService _settings = SettingsService.Instance;
-    private readonly CredentialStore _credentials = CoreApp.Current?.Credentials ?? new();
-    private readonly PluginStore _plugins = CoreApp.Current?.Plugins ?? new();
+    private readonly CredentialStore _credentials;
+    private readonly PluginStore _plugins;
+    private readonly MarketplaceInstallStore _marketplace;
     private readonly OverwriteUpdater _updater = new();
-    private string _currentSection = "Channel";
+    private string _currentSection = "General";
+    private TextBlock? _runningVersions;
+    private string? _runtimePageId;
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
     private readonly BuiltInPluginUpdateService? _builtInUpdates = CoreApp.Current?.BuiltInPluginUpdates;
     private TextBlock? _builtInUpdateStatusText;
     private TextBlock? _viewportScaleText;
@@ -38,13 +46,60 @@ public sealed partial class SettingsWindow : Window
     private string? _renderedSection;
     private bool _isRenderingSection;
     private bool _installInProgress;
+    private bool _closed;
+    private bool _suppressPermissionEvents;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly Dictionary<string, StackPanel> _sections = new();
+    private readonly Dictionary<string, double> _scrollPositions = new();
+    private SettingsNotifications _notifications = null!;
+    private ContentDialog? _activeDialog;
+    private VirtualSettingsList? _accountsList;
+    private TextBlock? _accountsEmpty;
+    private InfoBar? _accountsWarning;
+    private Button? _retryAccountSave;
+    private bool _credentialsRefreshQueued;
+    private NavigationView NavView = null!;
+    private ScrollViewer SettingsScroll = null!;
+    private StackPanel ContentPanel = null!;
 
-    public event Action<string, bool>? RequestSwitchActiveTabChannel;
-    public event Action<string, string>? RequestOpenAccountInNewTab;
-
-    public SettingsWindow()
+    private void InitializeSettingsShell()
     {
+        ContentPanel = new StackPanel { Spacing = 20, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Stretch };
+        SettingsScroll = new ScrollViewer { Padding = new Thickness(24), HorizontalScrollMode = ScrollMode.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = ContentPanel };
+        NavView = new NavigationView { IsBackButtonVisible = NavigationViewBackButtonVisible.Collapsed, IsSettingsVisible = false,
+            PaneDisplayMode = NavigationViewPaneDisplayMode.Auto, CompactModeThresholdWidth = 720, ExpandedModeThresholdWidth = 1040, OpenPaneLength = 200, Content = SettingsScroll };
+        foreach (var (label, tag, symbol) in new[] { ("常规与启动", "General", Symbol.Setting), ("界面与主题", "Appearance", Symbol.Highlight),
+            ("账号与登录", "Accounts", Symbol.People), ("游戏显示", "Experimental", Symbol.View), ("脚本与插件", "Plugins", Symbol.Library),
+            ("性能与诊断", "Performance", Symbol.Repair), ("隐私与权限", "Permissions", Symbol.Permissions), ("更新与关于", "Updates", Symbol.Download) })
+            NavView.MenuItems.Add(new NavigationViewItem { Content = label, Tag = tag, Icon = new SymbolIcon(symbol) });
+        NavView.SelectionChanged += NavView_SelectionChanged;
+        var experimentIcon = (PathIcon)Microsoft.UI.Xaml.Markup.XamlReader.Load("<PathIcon xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Data='M8,2 L16,2 M10,2 L10,9 L4,19 Q3,22 6,22 L18,22 Q21,22 20,19 L14,9 L14,2 M7,16 L17,16' />");
+        NavView.FooterMenuItems.Add(new NavigationViewItem { Content = "实验性功能", Tag = "Experiments", Icon = experimentIcon });
+        SettingsRoot.Children.Add(NavView);
+        InitializeDesignSettings();
+        _notifications = new SettingsNotifications();
+        SettingsRoot.Children.Add(_notifications);
+        Canvas.SetZIndex(_notifications, 10);
+        SettingsRoot.SizeChanged += (_, _) => RefreshNotificationLayout();
+        if (_settingsFooter != null) _settingsFooter.SizeChanged += (_, _) => RefreshNotificationLayout();
+    }
+
+    private void RefreshNotificationLayout() => _notifications?.Resize(SettingsRoot.ActualWidth, SettingsRoot.ActualHeight,
+        _settingsFooter == null ? 0 : _settingsFooter.ActualHeight + _settingsFooter.Margin.Top + _settingsFooter.Margin.Bottom);
+
+    public event Action<string, string>? RequestOpenAccountInNewTab;
+    public event Action<string, bool>? RequestSwitchActiveTabChannel;
+
+    public SettingsWindow() : this(null, null, null) { }
+    internal SettingsWindow(CredentialStore? credentials, PluginStore? plugins, MarketplaceInstallStore? marketplace)
+    {
+        _credentials = credentials ?? CoreApp.Current?.Credentials ?? new();
+        _plugins = plugins ?? CoreApp.Current?.Plugins ?? new();
+        _marketplace = marketplace ?? CoreApp.Current?.Marketplace ?? new();
         this.InitializeComponent();
+        InitializeSettingsShell();
+        AppThemeService.Register(this);
         try
         {
             var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(
@@ -55,8 +110,9 @@ public sealed partial class SettingsWindow : Window
             if (displayArea != null)
             {
                 var workArea = displayArea.WorkArea;
-                int width = Math.Min(workArea.Width, Math.Clamp((int)(workArea.Width * 0.58), 880, 1280));
-                int height = Math.Min(workArea.Height, Math.Clamp((int)(workArea.Height * 0.70), 620, 920));
+                double scale = Math.Max(1, GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0);
+                int width = Math.Min((int)(workArea.Width * .85), (int)(880 * scale));
+                int height = Math.Min((int)(workArea.Height * .85), (int)(640 * scale));
                 int posX = workArea.X + (workArea.Width - width) / 2;
                 int posY = workArea.Y + (workArea.Height - height) / 2;
 
@@ -64,7 +120,7 @@ public sealed partial class SettingsWindow : Window
             }
             else
             {
-                this.AppWindow?.Resize(new Windows.Graphics.SizeInt32(960, 680));
+                this.AppWindow?.Resize(new Windows.Graphics.SizeInt32(880, 640));
             }
 
             string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico");
@@ -76,31 +132,60 @@ public sealed partial class SettingsWindow : Window
         catch { /* ignored */ }
 
         _settings.PluginsStateChanged += OnExternalStateChanged;
+        _settings.SettingsChanged += OnSettingsChanged;
+        _settings.PersistenceChanged += OnPersistenceChanged;
+        _marketplace.Changed += OnExternalStateChanged;
+        _credentials.Changed += OnCredentialsChanged;
+        _backgrounds.StateChanged += OnBackgroundStateChanged;
+        PluginWorkspace.Current.Changed += OnWorkspaceChanged;
         _settings.ExperimentalGameViewportModeChanged += OnExperimentalGameViewportModeChanged;
         _settings.ExperimentalGameViewportScaleChanged += OnExperimentalGameViewportScaleChanged;
         if (_builtInUpdates != null) _builtInUpdates.StateChanged += OnBuiltInUpdateStateChanged;
         this.Closed += (_, _) =>
         {
+            _closed = true;
+            CloseHeroSettings();
+            _saveStatusTimer?.Stop();
+            CloseStatusTerminal();
+            CloseBackgroundSettings();
+            _activeDialog?.Hide();
+            _lifetime.Cancel();
+            _notifications.Dispose();
+            _sections.Clear();
+            _settingRefreshers.Clear();
             _settings.PluginsStateChanged -= OnExternalStateChanged;
+            _settings.SettingsChanged -= OnSettingsChanged;
+            _settings.PersistenceChanged -= OnPersistenceChanged;
+            _marketplace.Changed -= OnExternalStateChanged;
+            _credentials.Changed -= OnCredentialsChanged;
+            PluginWorkspace.Current.Changed -= OnWorkspaceChanged;
             _settings.ExperimentalGameViewportModeChanged -= OnExperimentalGameViewportModeChanged;
             _settings.ExperimentalGameViewportScaleChanged -= OnExperimentalGameViewportScaleChanged;
             if (_builtInUpdates != null) _builtInUpdates.StateChanged -= OnBuiltInUpdateStateChanged;
+            _lifetime.Dispose();
         };
 
-        NavView.SelectedItem = NavView.MenuItems[0];
+        SettingsScroll.SizeChanged += (_, e) =>
+        {
+            var padding = new Thickness(e.NewSize.Width < 648 ? 12 : 24);
+            if (SettingsScroll.Padding != padding) SettingsScroll.Padding = padding;
+        };
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell) NavigateToSection(_settings.Current.LastSettingsSection);
+        if (NavView.SelectedItem == null) NavView.SelectedItem = NavView.MenuItems[0];
+        InitializeHeroSettings();
     }
 
     private void OnExternalStateChanged()
     {
+        QueueHeroRefresh();
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (_currentSection == "About")
+            if (_closed) return;
+            RefreshRunningVersions();
+            if (_currentSection == "Experiments") RefreshBattleBackground();
+            if (_currentSection == "Plugins")
             {
-                RenderSection("About", force: true);
-            }
-            else if (_currentSection == "Plugins")
-            {
-                RenderSection("Plugins", force: true);
+                RefreshPluginCards();
             }
             else if (_currentSection == "Updates" && _builtInUpdateStatusText != null)
             {
@@ -109,11 +194,31 @@ public sealed partial class SettingsWindow : Window
         });
     }
 
+    private void OnCredentialsChanged()
+    {
+        QueueHeroRefresh();
+        if (_closed || _credentialsRefreshQueued) return;
+        _credentialsRefreshQueued = true;
+        if (!DispatcherQueue.TryEnqueue(() =>
+        {
+            _credentialsRefreshQueued = false;
+            if (_closed) return;
+            if (_currentSection == "Accounts") RefreshAccountsList();
+            if (_currentSection == "Updates") RefreshRunningVersions();
+        })) _credentialsRefreshQueued = false;
+    }
+
+    internal void SetRuntimePageContext(string? pageId)
+    {
+        _runtimePageId = string.IsNullOrWhiteSpace(pageId) ? null : pageId;
+        if (_currentSection == "Updates") RefreshRunningVersions();
+    }
+
     private void OnExperimentalGameViewportScaleChanged(double scale)
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            SyncViewportScale(scale);
+            if (!_closed) SyncViewportScale(scale);
         });
     }
 
@@ -121,8 +226,14 @@ public sealed partial class SettingsWindow : Window
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (_viewportModeCombo != null) _viewportModeCombo.SelectedIndex = (int)mode;
-            if (_viewportManualPanel != null) _viewportManualPanel.Visibility = mode == GameViewportMode.Manual ? Visibility.Visible : Visibility.Collapsed;
+            if (_closed) return;
+            _syncingSettings = true;
+            try
+            {
+                if (_viewportModeCombo != null) _viewportModeCombo.SelectedIndex = (int)mode;
+                if (_viewportManualPanel != null) _viewportManualPanel.Visibility = mode == GameViewportMode.Manual ? Visibility.Visible : Visibility.Collapsed;
+            }
+            finally { _syncingSettings = false; }
         });
     }
 
@@ -143,15 +254,18 @@ public sealed partial class SettingsWindow : Window
     {
         DispatcherQueue.TryEnqueue(() =>
         {
+            if (_closed) return;
             if (_currentSection == "Updates" && _builtInUpdateStatusText != null)
                 _builtInUpdateStatusText.Text = _builtInUpdates?.Status ?? "更新服务未初始化";
-            else if (_currentSection == "About") RenderSection("About", force: true);
+            RefreshRunningVersions();
+            if (_currentSection == "Plugins") RefreshPluginCards();
         });
     }
 
     public void NavigateToSection(string section)
     {
-        foreach (var item in NavView.MenuItems)
+        section = section switch { "Channel" => Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell ? "Accounts" : "General", "About" => "Updates", _ => section };
+        foreach (var item in NavView.MenuItems.Concat(NavView.FooterMenuItems))
         {
             if (item is NavigationViewItem navItem && navItem.Tag as string == section)
             {
@@ -164,6 +278,9 @@ public sealed partial class SettingsWindow : Window
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        // The hidden backing NavigationView can replay selection after layout.
+        // HeroUI navigation renders explicitly through NavigateToSection.
+        if (_heroSettings != null) return;
         if (args.SelectedItem is NavigationViewItem item && item.Tag is string tag)
         {
             RenderSection(tag);
@@ -172,11 +289,36 @@ public sealed partial class SettingsWindow : Window
 
     private void RenderSection(string section, bool force = false)
     {
+        if (_closed) return;
         if (_isRenderingSection) return;
         if (!force && _renderedSection == section && ContentPanel.Children.Count > 0) return;
-        _isRenderingSection = true;
+        if (_heroSettings != null)
+        {
+            _heroProjection?.Dispose(); _heroProjection = new(QueueHeroRefresh);
+            _sections.Clear(); _settingRefreshers.Clear(); _searchCards.Clear();
+        }
+        _scrollPositions[_currentSection] = SettingsScroll.VerticalOffset;
         _currentSection = section;
-        ContentPanel.Children.Clear();
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell && _settings.Current.LastSettingsSection != section)
+            _settings.Update(s => s.LastSettingsSection = section);
+        if (!force && _sections.TryGetValue(section, out var cached))
+        {
+            ContentPanel = cached;
+            SettingsScroll.Content = cached;
+            _renderedSection = section;
+            if (section == "Plugins") RefreshPluginCards();
+            if (section == "Accounts") RefreshAccountsList();
+            if (section == "Updates") RefreshRunningVersions();
+            if (section == "Experiments") RefreshBattleBackground();
+            DispatcherQueue.TryEnqueue(() => { if (!_closed && _currentSection == section) SettingsScroll.ChangeView(null, _scrollPositions.GetValueOrDefault(section), null, true); });
+            return;
+        }
+        _isRenderingSection = true;
+        _settingRefreshers.Remove(section);
+        ContentPanel = new StackPanel { Spacing = 20, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Stretch };
+        _sections[section] = ContentPanel;
+        SettingsScroll.Content = ContentPanel;
+        SettingsScroll.ChangeView(null, 0, null, true);
 
         try
         {
@@ -187,21 +329,33 @@ public sealed partial class SettingsWindow : Window
                     break;
                 case "General":
                     RenderGeneralSection();
+                    if (!Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell) RenderChannelSection();
                     break;
                 case "Accounts":
                     RenderAccountsSection();
+                    if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell) RenderChannelSection();
+                    break;
+                case "Appearance":
+                    RenderAppearanceSection();
                     break;
                 case "Plugins":
                     RenderPluginsSection();
                     break;
                 case "Updates":
                     RenderUpdatesSection();
+                    RenderVersionSummary();
+                    break;
+                case "Performance":
+                    RenderPerformanceSection();
                     break;
                 case "Permissions":
                     RenderPermissionsSection();
                     break;
                 case "Experimental":
                     RenderExperimentalSection();
+                    break;
+                case "Experiments":
+                    RenderExperimentsSection();
                     break;
                 case "About":
                     RenderAboutSection();
@@ -216,7 +370,7 @@ public sealed partial class SettingsWindow : Window
                 IsOpen = true,
                 Severity = InfoBarSeverity.Error,
                 Title = "设置板块加载受保护",
-                Message = $"当前板块 [{section}] 渲染遇到未预期异常：{ex.Message}。\n系统托底保险机制已自动隔离此故障，主程序与正在运行的游戏标签完全不受任何影响。",
+                Message = $"当前板块 [{section}] 加载失败：{ex.Message}。请重新打开设置；如仍有问题，可导出诊断信息。",
                 Margin = new Thickness(0, 0, 0, 12)
             };
             var btnRetry = new Button
@@ -233,24 +387,23 @@ public sealed partial class SettingsWindow : Window
 
             try
             {
-                string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "jinnangdai-micro", "logs");
-                Directory.CreateDirectory(logDir);
-                string crashLog = Path.Combine(logDir, "crash.log");
-                File.AppendAllText(crashLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [SettingsWindow Section Protected: {section}] {ex}\n\n");
+                DiagnosticLog.Write("settings-section", ex.ToString());
             }
             catch { }
         }
         finally
         {
-            AdaptContent(ContentPanel);
+            PrepareContent(ContentPanel);
+            AppThemeService.Refresh(this);
             _renderedSection = section;
             _isRenderingSection = false;
+            QueueHeroRefresh();
         }
     }
 
     private void RenderChannelSection()
     {
-        ContentPanel.Children.Add(CreateHeader("渠道服与新标签页设置", "设置新开标签页的默认渠道服与登录方式；修改后立即生效。"));
+        ContentPanel.Children.Add(CreateHeader("渠道与登录入口", "设置新开标签页的默认渠道服与登录方式；修改后立即生效。"));
 
         // 1. 默认新标签页渠道服
         var cardEntry = CreateCard("新标签页默认渠道服", "点击标签条「+」添加新标签时，默认打开的游戏渠道入口。");
@@ -263,12 +416,13 @@ public sealed partial class SettingsWindow : Window
         comboEntry.SelectedIndex = EntriesManager.Entries.ToList().IndexOf(curEntry);
         comboEntry.SelectionChanged += (_, _) =>
         {
-            if (comboEntry.SelectedItem is ComboBoxItem selected && selected.Tag is string id)
+            if (!_syncingSettings && comboEntry.SelectedItem is ComboBoxItem selected && selected.Tag is string id)
             {
                 _settings.SetDefaultEntry(id);
                 ShowToast("已更改新标签页默认渠道服，立即生效！");
             }
         };
+        ObserveSetting(() => comboEntry.SelectedItem = comboEntry.Items.Cast<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == _settings.Current.LastEntry));
         cardEntry.Children.Add(comboEntry);
         ContentPanel.Children.Add(cardEntry);
 
@@ -293,18 +447,19 @@ public sealed partial class SettingsWindow : Window
         comboProvider.SelectedIndex = pIndex;
         comboProvider.SelectionChanged += (_, _) =>
         {
-            if (comboProvider.SelectedItem is ComboBoxItem selected && selected.Tag is string pid)
+            if (!_syncingSettings && comboProvider.SelectedItem is ComboBoxItem selected && selected.Tag is string pid)
             {
                 _settings.SetPreferredProvider(string.IsNullOrEmpty(pid) ? null : pid);
                 ShowToast("已更新默认扫码方式！");
             }
         };
+        ObserveSetting(() => comboProvider.SelectedItem = comboProvider.Items.Cast<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == (_settings.Current.PreferredProvider ?? "")));
         cardProvider.Children.Add(comboProvider);
         ContentPanel.Children.Add(cardProvider);
 
         // 3. 当前活跃标签快速换服
         var cardSwitch = CreateCard("当前标签快速换服", "将主窗口当前激活的游戏标签快速切换至指定渠道服。");
-        var panelSwitch = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right };
+        var panelSwitch = new SettingsActionPanel { Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right };
         var comboSwitch = new ComboBox { Width = 140 };
         foreach (var entry in EntriesManager.Entries)
         {
@@ -319,13 +474,11 @@ public sealed partial class SettingsWindow : Window
         {
             if (comboSwitch.SelectedItem is ComboBoxItem selected && selected.Tag is string targetId)
             {
-                _settings.TriggerSwitchActiveTab(targetId, chkLogout.IsChecked ?? true);
                 RequestSwitchActiveTabChannel?.Invoke(targetId, chkLogout.IsChecked ?? true);
-                ShowToast($"已切换当前标签至 {selected.Content}！");
+                ShowToast($"已提交切换至 {selected.Content} 的请求。");
             }
         }
 
-        comboSwitch.SelectionChanged += (_, _) => DoSwitch();
         btnSwitch.Click += (_, _) => DoSwitch();
 
         panelSwitch.Children.Add(comboSwitch);
@@ -338,18 +491,25 @@ public sealed partial class SettingsWindow : Window
     private void RenderGeneralSection()
     {
         ContentPanel.Children.Add(CreateHeader("启动与标签页设置", "个性化客户端启动行为与多标签操作。"));
+        var appearance = CreateCard("界面与主题", "HeroUI 暖灰金色主题，支持跟随系统、浅色或深色，立即生效。");
+        var appearanceLink = new Button { Content = "打开外观设置" };
+        appearanceLink.Click += (_, _) => NavigateToSection("Appearance");
+        appearance.Children.Add(appearanceLink);
+        ContentPanel.Children.Add(appearance);
 
         // 恢复上次打开账号
         var cardRestore = CreateCard("恢复上次打开的账号", "打开客户端时，自动恢复上次关闭前正在游玩的账号标签。");
         var swRestore = new ToggleSwitch { IsOn = _settings.Current.Restore, HorizontalAlignment = HorizontalAlignment.Right };
-        swRestore.Toggled += (_, _) => _settings.Update(s => s.Restore = swRestore.IsOn);
+        swRestore.Toggled += (_, _) => { if (!_syncingSettings) _settings.Update(s => s.Restore = swRestore.IsOn); };
+        ObserveSetting(() => swRestore.IsOn = _settings.Current.Restore);
         cardRestore.Children.Add(swRestore);
         ContentPanel.Children.Add(cardRestore);
 
         // 关闭窗口前确认
         var cardConfirm = CreateCard("关闭窗口前确认", "开有多个账号标签时，关闭客户端主窗口前弹出确认提示。");
         var swConfirm = new ToggleSwitch { IsOn = _settings.Current.ConfirmClose, HorizontalAlignment = HorizontalAlignment.Right };
-        swConfirm.Toggled += (_, _) => _settings.Update(s => s.ConfirmClose = swConfirm.IsOn);
+        swConfirm.Toggled += (_, _) => { if (!_syncingSettings) _settings.Update(s => s.ConfirmClose = swConfirm.IsOn); };
+        ObserveSetting(() => swConfirm.IsOn = _settings.Current.ConfirmClose);
         cardConfirm.Children.Add(swConfirm);
         ContentPanel.Children.Add(cardConfirm);
 
@@ -358,9 +518,11 @@ public sealed partial class SettingsWindow : Window
         var swMute = new ToggleSwitch { IsOn = _settings.Current.MuteNew, HorizontalAlignment = HorizontalAlignment.Right };
         swMute.Toggled += (_, _) =>
         {
+            if (_syncingSettings) return;
             _settings.SetMuteNew(swMute.IsOn);
             ShowToast(swMute.IsOn ? "新标签页默认静音已开启！" : "新标签页默认静音已关闭！");
         };
+        ObserveSetting(() => swMute.IsOn = _settings.Current.MuteNew);
         cardMute.Children.Add(swMute);
         ContentPanel.Children.Add(cardMute);
     }
@@ -370,15 +532,16 @@ public sealed partial class SettingsWindow : Window
         ContentPanel.Children.Add(CreateHeader("账号管理", "管理本机 DPAPI 安全存储的账号密码（数据受 Windows 系统加密保护）。"));
 
         // 账号管理器开关
-        var cardMgr = CreateCard("启用账号管理器", "登录游戏后询问是否记住密码；已记住的账号可在登录页一键选用。");
+        var cardMgr = CreateCard("自动保存登录凭据", "自动同步账号与渠道授权到本机加密凭据箱，可通过昵称卡片直接登录。");
         var swMgr = new ToggleSwitch { IsOn = _settings.Current.Manager, HorizontalAlignment = HorizontalAlignment.Right };
-        swMgr.Toggled += (_, _) => _settings.Update(s => s.Manager = swMgr.IsOn);
+        swMgr.Toggled += (_, _) => { if (!_syncingSettings) _settings.Update(s => s.Manager = swMgr.IsOn); };
+        ObserveSetting(() => swMgr.IsOn = _settings.Current.Manager);
         cardMgr.Children.Add(swMgr);
         ContentPanel.Children.Add(cardMgr);
 
         // 退出所有账号操作
         var cardActions = CreateCard("批量操作", "退出当前所有运行中的账号，或清除本机保存的全部账号信息。");
-        var panelActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right };
+        var panelActions = new SettingsActionPanel { Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right };
 
         var btnLogoutAll = new Button { Content = "退出所有账号" };
         btnLogoutAll.Click += (_, _) =>
@@ -387,11 +550,11 @@ public sealed partial class SettingsWindow : Window
             ShowToast("已向所有标签页发送退出登录指令！");
         };
 
-        var btnClearAll = new Button { Content = "清空已存账号", Foreground = new SolidColorBrush(Colors.Red) };
+        var btnClearAll = new Button { Content = "清空已存账号", Style = HeroTheme.Style("HeroDangerButton") };
         btnClearAll.Click += (_, _) =>
         {
             bool saved = _credentials.TryClear();
-            RenderSection("Accounts", force: true);
+            RefreshAccountsList();
             ShowToast(saved ? "已清空本机保存的所有账号！" : _credentials.LastPersistenceError ?? "清空失败，请重试。", !saved);
         };
 
@@ -400,281 +563,99 @@ public sealed partial class SettingsWindow : Window
         cardActions.Children.Add(panelActions);
         ContentPanel.Children.Add(cardActions);
 
-        // 已保存账号列表
-        var accountsList = new StackPanel { Spacing = 8 };
-        bool hasAny = false;
-
-        foreach (var entry in EntriesManager.Entries)
+        _accountsList = new VirtualSettingsList("已保存账号");
+        _accountsEmpty = new TextBlock
         {
-            var items = _credentials.List(entry.Id);
-            if (!items.Any()) continue;
-            hasAny = true;
-
-            var groupTitle = new TextBlock
-            {
-                Text = entry.Label,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Margin = new Thickness(0, 8, 0, 4)
-            };
-            accountsList.Children.Add(groupTitle);
-
-            foreach (var item in items)
-            {
-                var row = new Grid
-                {
-                    Background = new SolidColorBrush(Colors.White),
-                    Padding = new Thickness(16, 12, 16, 12),
-                    CornerRadius = new CornerRadius(8),
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 225, 225, 227))
-                };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-                var infoPanel = new StackPanel { Spacing = 4 };
-                infoPanel.Children.Add(new TextBlock
-                {
-                    Text = string.IsNullOrEmpty(item.Nick) ? item.Account : $"{item.Nick} ({item.Account})",
-                    FontWeight = Microsoft.UI.Text.FontWeights.Medium
-                });
-
-                var timeStr = item.LastUsedAt > 0
-                    ? DateTimeOffset.FromUnixTimeMilliseconds(item.LastUsedAt).LocalDateTime.ToString("yyyy-MM-dd HH:mm")
-                    : "从未登录";
-                infoPanel.Children.Add(new TextBlock
-                {
-                    Text = $"最后登录：{timeStr}",
-                    FontSize = 12,
-                    Foreground = new SolidColorBrush(Colors.Gray)
-                });
-                Grid.SetColumn(infoPanel, 0);
-                row.Children.Add(infoPanel);
-
-                var opsPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                var btnOpen = new Button { Content = "新标签打开" };
-                btnOpen.Click += (_, _) =>
-                {
-                    RequestOpenAccountInNewTab?.Invoke(entry.Id, item.Account);
-                    ShowToast($"已在主窗口新标签中打开 {item.Account}！");
-                };
-
-                var btnDelete = new Button { Content = "删除", Foreground = new SolidColorBrush(Colors.Red) };
-                btnDelete.Click += (_, _) =>
-                {
-                    bool saved = _credentials.Remove(entry.Id, item.Account);
-                    RenderSection("Accounts", force: true);
-                    ShowToast(saved ? $"已删除账号 {item.Account}" : _credentials.LastPersistenceError ?? "删除失败，请重试。", !saved);
-                };
-
-                opsPanel.Children.Add(btnOpen);
-                opsPanel.Children.Add(btnDelete);
-                Grid.SetColumn(opsPanel, 1);
-                row.Children.Add(opsPanel);
-
-                accountsList.Children.Add(row);
-            }
-        }
-
-        if (!hasAny)
+            Text = "暂无已保存的账号，登录游戏时将自动提示保存。",
+            Foreground = HeroTheme.Brush("HeroTextSecondary"), TextWrapping = TextWrapping.Wrap
+        };
+        ContentPanel.Children.Add(_accountsList);
+        ContentPanel.Children.Add(_accountsEmpty);
+        _accountsWarning = new InfoBar { Severity = InfoBarSeverity.Warning, IsClosable = false, Visibility = Visibility.Collapsed };
+        _retryAccountSave = new Button { Content = "重试保存账号变更", Visibility = Visibility.Collapsed };
+        _retryAccountSave.Click += (_, _) =>
         {
-            accountsList.Children.Add(new TextBlock
-            {
-                Text = "暂无已保存的账号，登录游戏时将自动提示保存。",
-                Foreground = new SolidColorBrush(Colors.Gray),
-                Margin = new Thickness(0, 8, 0, 8)
-            });
-        }
-
-        ContentPanel.Children.Add(accountsList);
-        string? accountWarning = _credentials.LastPersistenceError ?? _credentials.LastReadError ?? _credentials.RecoveryNotice;
-        if (accountWarning != null)
-        {
-            var warning = new InfoBar { IsOpen = true, Severity = InfoBarSeverity.Warning, Message = accountWarning };
-            ContentPanel.Children.Insert(1, warning);
-        }
-        if (_credentials.HasPendingChanges)
-        {
-            var retry = new Button { Content = "重试保存账号变更" };
-            retry.Click += (_, _) =>
-            {
-                bool saved = _credentials.RetryPending();
-                RenderSection("Accounts", force: true);
-                ShowToast(saved ? "账号变更已写入磁盘。" : _credentials.LastPersistenceError ?? "保存失败。", !saved);
-            };
-            ContentPanel.Children.Insert(1, retry);
-        }
+            bool saved = _credentials.RetryPending();
+            RefreshAccountsList();
+            ShowToast(saved ? "账号变更已写入磁盘。" : _credentials.LastPersistenceError ?? "保存失败。", !saved);
+        };
+        ContentPanel.Children.Insert(1, _accountsWarning);
+        ContentPanel.Children.Insert(2, _retryAccountSave);
+        RefreshAccountsList();
     }
 
-    private void RenderPluginsSection()
+    private void RefreshAccountsList()
     {
-        ContentPanel.Children.Add(CreateHeader("脚本与插件管理", "管理游戏内运行的随包与自定义 user.js 插件。"));
-
-        // 内置小抄状态
-        var cardXc = CreateCard("打小抄一将成名 (内置组件)", "随包内置游戏对局辅助工具，在进入游戏时自动生效。");
-        var swXc = new ToggleSwitch { IsOn = !_settings.Current.DisabledPlugins.Contains("daxiaochao"), HorizontalAlignment = HorizontalAlignment.Right };
-        swXc.Toggled += (_, _) =>
+        if (_closed || _accountsList == null) return;
+        var descriptors = new List<SettingsListItem>();
+        var summaries = _credentials.ListAllSummaries(verifiedOnly: true);
+        foreach (var entry in EntriesManager.Entries)
+        foreach (var item in summaries.GetValueOrDefault(entry.Id) ?? Array.Empty<CredentialStore.AccountSummary>())
         {
-            _settings.Update(s =>
+            descriptors.Add(new(entry.Id + ":" + item.Account, item.ToString(), () =>
             {
-                if (swXc.IsOn) s.DisabledPlugins.Remove("daxiaochao");
-                else if (!s.DisabledPlugins.Contains("daxiaochao")) s.DisabledPlugins.Add("daxiaochao");
-            });
-            _settings.TriggerPluginsStateChanged();
-            ShowToast(swXc.IsOn ? "小抄插件已启用！" : "小抄插件已停用！");
-        };
-        cardXc.Children.Add(swXc);
-        ContentPanel.Children.Add(cardXc);
-
-        // 手动安装插件
-        var cardInstall = CreateCard("安装插件", "从本地 .js 文件或 HTTPS 链接导入脚本。普通 JS 仅在已识别游戏页运行，不授予额外 GM 权限。");
-        var panelInstall = new Grid { ColumnSpacing = 8, RowSpacing = 8, HorizontalAlignment = HorizontalAlignment.Stretch };
-        panelInstall.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        panelInstall.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var txtUrl = new TextBox { PlaceholderText = "粘贴 HTTPS 脚本链接...", MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var btnInstallUrl = new Button { Content = "从链接安装" };
-        var btnInstallLocal = new Button { Content = "选择本地文件..." };
-
-        async Task InstallScriptAsync(string source)
-        {
-            try
-            {
-                var existing = _plugins.List().FirstOrDefault(p => p.Id == PluginStore.SlugOf(source));
-                if (existing != null)
+                var card = CreateCard(string.IsNullOrWhiteSpace(item.Nick) ? "未获取昵称" : item.Nick, $"账号：{item.Account} · {entry.Label}");
+                string time = item.LastUsedAt > 0 && item.LastUsedAt <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()
+                    ? DateTimeOffset.FromUnixTimeMilliseconds(item.LastUsedAt).ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "暂无记录";
+                card.Children.Add(new TextBlock { Text = "最近使用：" + time, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+                var actions = new SettingsActionPanel();
+                var open = new Button { Content = "新标签打开", Style = HeroTheme.Style("HeroSecondaryButton") };
+                open.Click += (_, _) => RequestOpenAccountInNewTab?.Invoke(entry.Id, item.Account);
+                var remove = new Button { Content = "删除", Style = HeroTheme.Style("HeroDangerButton") };
+                remove.Click += (_, _) =>
                 {
-                    var confirm = new ContentDialog
-                    {
-                        XamlRoot = Content.XamlRoot, Title = "锦囊妙计 · 替换插件",
-                        Content = $"已存在同名插件「{existing.Name}」。确定替换？安装失败将保留原插件。",
-                        PrimaryButtonText = "替换", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close
-                    };
-                    if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
-                }
-                var res = await _plugins.InstallAsync(source);
-                _settings.TriggerPluginsStateChanged();
-                RenderSection("Plugins", force: true);
-                ShowToast($"已成功安装插件：{res.meta.Name} v{res.meta.Version}！");
-            }
-            catch (Exception ex)
-            {
-                ShowToast($"安装失败：{ex.Message}", true);
-            }
+                    bool saved = _credentials.Remove(entry.Id, item.Account);
+                    RefreshAccountsList();
+                    ShowToast(saved ? "账号已删除" : _credentials.LastPersistenceError ?? "删除失败", !saved);
+                };
+                actions.Children.Add(open); actions.Children.Add(remove); card.Children.Add(actions);
+                PrepareContent(card);
+                return card;
+            }));
         }
-
-        btnInstallUrl.Click += async (_, _) =>
+        _accountsList.Reconcile(descriptors);
+        _accountsList.Visibility = descriptors.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_accountsEmpty != null) _accountsEmpty.Visibility = descriptors.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_accountsWarning != null)
         {
-            if (_installInProgress) return;
-            string url = txtUrl.Text.Trim();
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-            { ShowToast("请输入有效的 HTTPS 脚本链接。", true); return; }
-            _installInProgress = true;
-            btnInstallLocal.IsEnabled = btnInstallUrl.IsEnabled = false;
-            try { await InstallScriptAsync(url); }
-            finally { _installInProgress = false; btnInstallLocal.IsEnabled = btnInstallUrl.IsEnabled = true; }
-        };
-        btnInstallLocal.Click += async (_, _) =>
-        {
-            if (_installInProgress) return;
-            _installInProgress = true;
-            btnInstallLocal.IsEnabled = btnInstallUrl.IsEnabled = false;
-            try
-            {
-                if (!DispatcherQueue.HasThreadAccess) throw new InvalidOperationException("请在设置窗口中重新选择文件。");
-                string? file = ScriptFilePicker.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this));
-                if (file != null) await InstallScriptAsync(file);
-            }
-            catch (Exception ex) { ShowToast("无法选择本地脚本：" + ex.Message, true); }
-            finally { _installInProgress = false; btnInstallLocal.IsEnabled = btnInstallUrl.IsEnabled = true; }
-        };
-
-        panelInstall.Children.Add(txtUrl);
-        var installActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        installActions.Children.Add(btnInstallUrl);
-        installActions.Children.Add(btnInstallLocal);
-        Grid.SetColumn(installActions, 1);
-        panelInstall.Children.Add(installActions);
-        MakeResponsive(panelInstall, txtUrl, installActions);
-        cardInstall.Children.Add(panelInstall);
-        ContentPanel.Children.Add(cardInstall);
-
-        // 已安装第三方插件列表
-        var list = _plugins.List();
-        if (list.Any())
-        {
-            var pList = new StackPanel { Spacing = 8 };
-            foreach (var p in list)
-            {
-                var row = new Grid
-                {
-                    Background = new SolidColorBrush(Colors.White),
-                    Padding = new Thickness(16, 12, 16, 12),
-                    CornerRadius = new CornerRadius(8),
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 225, 225, 227))
-                };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-                var info = new StackPanel { Spacing = 4 };
-                info.Children.Add(new TextBlock { Text = $"{p.Name}  v{p.Version}", FontWeight = Microsoft.UI.Text.FontWeights.Medium });
-                info.Children.Add(new TextBlock { Text = $"来源：{p.Source}", FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray) });
-                Grid.SetColumn(info, 0);
-                row.Children.Add(info);
-
-                var acts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-                var sw = new ToggleSwitch { IsOn = p.Enabled };
-                sw.Toggled += (_, _) =>
-                {
-                    _plugins.SetEnabled(p.Id, sw.IsOn);
-                    _settings.TriggerPluginsStateChanged();
-                    ShowToast(sw.IsOn ? $"已启用 {p.Name}" : $"已停用 {p.Name}");
-                };
-
-                var btnDel = new Button { Content = "卸载", Foreground = new SolidColorBrush(Colors.Red) };
-                btnDel.Click += (_, _) =>
-                {
-                    _plugins.Remove(p.Id);
-                    _settings.TriggerPluginsStateChanged();
-                    RenderSection("Plugins", force: true);
-                    ShowToast($"已卸载插件 {p.Name}");
-                };
-
-                acts.Children.Add(sw);
-                acts.Children.Add(btnDel);
-                Grid.SetColumn(acts, 1);
-                row.Children.Add(acts);
-
-                pList.Children.Add(row);
-            }
-            ContentPanel.Children.Add(pList);
+            string? warning = _credentials.LastPersistenceError ?? _credentials.LastReadError ?? _credentials.RecoveryNotice;
+            _accountsWarning.Message = warning ?? "";
+            _accountsWarning.IsOpen = warning != null;
+            _accountsWarning.Visibility = warning == null ? Visibility.Collapsed : Visibility.Visible;
         }
+        if (_retryAccountSave != null) _retryAccountSave.Visibility = _credentials.HasPendingChanges ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RenderUpdatesSection()
     {
-        ContentPanel.Children.Add(CreateHeader("软件与覆盖更新", "保持微端客户端与游戏组件处于最新状态，支持一键无感覆盖更新。"));
+        ContentPanel.Children.Add(CreateHeader("更新与关于", "客户端与插件更新独立管理，下载完成后由你决定何时应用。"));
 
         var cardBuiltIns = CreateCard("内置插件自动更新", "锦囊袋与小抄在后台检查并暂存更新；不会自动重载游戏，更新在下次启动或手动重载后应用。下载会校验来源、长度与哈希。");
-        var updateSettingRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Stretch, Spacing = 12 };
+        var updateSettingRow = new SettingsActionPanel { HorizontalAlignment = HorizontalAlignment.Stretch, Spacing = 12 };
         updateSettingRow.Children.Add(new TextBlock { Text = "自动更新内置插件", VerticalAlignment = VerticalAlignment.Center });
         var autoUpdate = new ToggleSwitch { IsOn = _settings.Current.AutoUpdateBuiltInPlugins, HorizontalAlignment = HorizontalAlignment.Right };
         autoUpdate.Toggled += (_, _) =>
         {
+            if (_syncingSettings) return;
             _settings.SetAutoUpdateBuiltInPlugins(autoUpdate.IsOn);
         };
+        ObserveSetting(() => autoUpdate.IsOn = _settings.Current.AutoUpdateBuiltInPlugins);
         updateSettingRow.Children.Add(autoUpdate);
         cardBuiltIns.Children.Add(updateSettingRow);
-        var pluginUpdateActions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, Spacing = 8 };
+        var pluginUpdateActions = new SettingsActionPanel { HorizontalAlignment = HorizontalAlignment.Left, Spacing = 8 };
         var btnCheckBuiltIns = new Button { Content = "立即检查插件更新" };
         btnCheckBuiltIns.Click += async (_, _) =>
         {
+            if (_closed) return;
             btnCheckBuiltIns.IsEnabled = false;
             try
             {
                 if (_builtInUpdates == null) throw new InvalidOperationException("更新服务尚未初始化");
-                await _builtInUpdates.CheckAndDownloadAsync(manual: true);
+                await _builtInUpdates.CheckAndDownloadAsync(manual: true, _lifetime.Token);
             }
-            catch (Exception ex) { if (_builtInUpdateStatusText != null) _builtInUpdateStatusText.Text = "检查失败：" + ex.Message; }
-            finally { btnCheckBuiltIns.IsEnabled = true; }
+            catch (OperationCanceledException) when (_closed) { }
+            catch (Exception ex) { if (!_closed && _builtInUpdateStatusText != null) _builtInUpdateStatusText.Text = "检查失败：" + ex.Message; }
+            finally { if (!_closed) btnCheckBuiltIns.IsEnabled = true; }
         };
         pluginUpdateActions.Children.Add(btnCheckBuiltIns);
         cardBuiltIns.Children.Add(pluginUpdateActions);
@@ -682,68 +663,143 @@ public sealed partial class SettingsWindow : Window
         {
             Text = _builtInUpdates?.Status ?? "更新服务未初始化",
             Margin = new Thickness(0, 4, 0, 0),
-            Foreground = new SolidColorBrush(Colors.Gray),
+            Foreground = HeroTheme.Brush("HeroTextSecondary"),
             TextWrapping = TextWrapping.Wrap
         };
         cardBuiltIns.Children.Add(_builtInUpdateStatusText);
         ContentPanel.Children.Add(cardBuiltIns);
 
-        var cardVer = CreateCard("版本信息", $"综合微端版本：{_settings.ClientVersion}");
+        ContentPanel.Children.Add(CreateClientUpdateCard());
+    }
+
+    private StackPanel CreateClientUpdateCard()
+    {
+        var cardVer = CreateCard("客户端更新", $"综合微端版本：{_settings.ClientVersion}");
+        var channelRow = new SettingsActionPanel { Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        channelRow.Children.Add(new TextBlock { Text = "更新渠道", VerticalAlignment = VerticalAlignment.Center });
+        var comboChannel = new ComboBox { Width = 170 };
+        comboChannel.Items.Add(new ComboBoxItem { Content = "稳定版" });
+        comboChannel.Items.Add(new ComboBoxItem { Content = "Beta 体验版" });
+        comboChannel.Items.Add(new ComboBoxItem { Content = "Dev 开发版" });
+        comboChannel.SelectedIndex = (int)_settings.Current.UpdateChannel;
+        var statusText = new TextBlock
+        {
+            Text = "尚未检查所选渠道的更新。",
+            Margin = new Thickness(0, 8, 0, 0),
+            Foreground = HeroTheme.Brush("HeroTextSecondary"),
+            TextWrapping = TextWrapping.Wrap
+        };
+        var btnApply = new Button
+        {
+            Content = "下载并覆盖更新",
+            Style = ResourceHelper.TryGetStyle("AccentButtonStyle") ?? ResourceHelper.TryGetStyle("HeroPrimaryButton"),
+            Visibility = Visibility.Collapsed
+        };
+        UpdateCheckResult? pendingUpdate = null;
+        comboChannel.SelectionChanged += (_, _) =>
+        {
+            if (_syncingSettings || _closed || comboChannel.SelectedIndex < 0) return;
+            _settings.SetClientUpdateChannel((ClientUpdateChannel)comboChannel.SelectedIndex);
+            pendingUpdate = null;
+            btnApply.Visibility = Visibility.Collapsed;
+            statusText.Text = _settings.LastPersistenceError == null
+                ? "更新渠道已保存，请重新检查更新。切换渠道不会自动降级。"
+                : "渠道已在当前会话切换，保存失败：" + _settings.LastPersistenceError;
+        };
+        ObserveSetting(() =>
+        {
+            if (comboChannel.SelectedIndex == (int)_settings.Current.UpdateChannel) return;
+            comboChannel.SelectedIndex = (int)_settings.Current.UpdateChannel;
+            pendingUpdate = null;
+            btnApply.Visibility = Visibility.Collapsed;
+            statusText.Text = "更新渠道已变更，请重新检查更新。";
+        });
+        channelRow.Children.Add(comboChannel);
+        cardVer.Children.Add(channelRow);
+        cardVer.Children.Add(new TextBlock
+        {
+            Text = "稳定版默认使用 vX.Y.Z；Beta 和 Dev 分别使用 vX.Y.ZBeta、vX.Y.ZDev。",
+            FontSize = 12,
+            Foreground = HeroTheme.Brush("HeroTextSecondary"),
+            TextWrapping = TextWrapping.Wrap
+        });
         var btnCheck = new Button { Content = "检查更新", HorizontalAlignment = HorizontalAlignment.Right };
-        var statusText = new TextBlock { Text = "", Margin = new Thickness(0, 8, 0, 0), Foreground = new SolidColorBrush(Colors.Gray) };
 
         btnCheck.Click += async (_, _) =>
         {
+            if (_closed) return;
+            var requestedChannel = _settings.Current.UpdateChannel;
             btnCheck.IsEnabled = false;
-            statusText.Text = "正在连接更新服务器检查版本...";
-            UpdateCheckResult res;
-            try { res = await _updater.CheckUpdateAsync(); }
+            comboChannel.IsEnabled = false;
+            btnApply.Visibility = Visibility.Collapsed;
+            pendingUpdate = null;
+            statusText.Text = "正在连接 GitHub 检查所选渠道的更新...";
+            try
+            {
+                var res = await _updater.CheckUpdateAsync(updateChannel: requestedChannel, cancellationToken: _lifetime.Token);
+                if (_closed || requestedChannel != _settings.Current.UpdateChannel) return;
+                if (!string.IsNullOrWhiteSpace(res.ErrorMessage))
+                {
+                    statusText.Text = "检查更新失败：" + res.ErrorMessage;
+                }
+                else if (res.HasUpdate)
+                {
+                    pendingUpdate = res;
+                    statusText.Text = $"发现新版本：{res.LatestVersion}。点击下方按钮下载并覆盖更新。";
+                    btnApply.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    statusText.Text = "所选渠道暂无比当前客户端更高的可用版本。";
+                }
+            }
+            catch (OperationCanceledException) when (_closed) { }
             catch (Exception ex)
             {
-                statusText.Text = "检查更新失败：" + ex.Message;
-                btnCheck.IsEnabled = true;
-                return;
+                if (!_closed) statusText.Text = "检查更新失败：" + ex.Message;
             }
-            btnCheck.IsEnabled = true;
+            finally
+            {
+                if (!_closed) btnCheck.IsEnabled = comboChannel.IsEnabled = true;
+            }
+        };
 
-            if (res.HasUpdate)
+        btnApply.Click += async (_, _) =>
+        {
+            if (_closed) return;
+            var res = pendingUpdate;
+            if (res == null) return;
+            btnApply.IsEnabled = btnCheck.IsEnabled = comboChannel.IsEnabled = false;
+            statusText.Text = "正在下载更新包...";
+            try
             {
-                statusText.Text = $"发现新版本：{res.LatestVersion}！点击下方按钮即可一键覆盖更新。";
-                var btnApply = new Button
-                {
-                    Content = "一键下载并覆盖更新",
-                    Style = ResourceHelper.TryGetStyle("AccentButtonStyle") ?? ResourceHelper.TryGetStyle("HeroPrimaryButton"),
-                    Margin = new Thickness(0, 8, 0, 0)
-                };
-                btnApply.Click += async (_, _) =>
-                {
-                    btnApply.IsEnabled = false;
-                    statusText.Text = "正在下载更新包并校验 SHA-256...";
-                    try
-                    {
-                        string localPkg = await _updater.DownloadAndStageUpdateAsync(res.DownloadUrl, res.Sha256);
-                        statusText.Text = res.IsInstaller ? "安装包下载完成，正在启动覆盖升级..." : "更新包校验通过，即将重启完成覆盖更新！";
-                        await Task.Delay(800);
-                        _updater.ApplyOverwriteUpdateAndRestart(res.IsInstaller ? localPkg : null);
-                    }
-                    catch (Exception ex)
-                    {
-                        statusText.Text = $"更新失败：{ex.Message}";
-                        btnApply.IsEnabled = true;
-                    }
-                };
-                ContentPanel.Children.Add(btnApply);
+                var progress = new Progress<int>(percent => { if (!_closed) statusText.Text = $"正在下载更新包：{percent}%"; });
+                string localPkg = await _updater.DownloadAndStageUpdateAsync(res.DownloadUrl, res.Sha256, progress, _lifetime.Token);
+                if (_closed || !ReferenceEquals(res, pendingUpdate)) return;
+                statusText.Text = res.IsInstaller ? "安装包下载完成，正在启动覆盖升级..." : "更新包已就绪，即将重启完成更新...";
+                _updater.ApplyOverwriteUpdateAndRestart(res.IsInstaller ? localPkg : null);
             }
-            else
+            catch (OperationCanceledException) when (_closed) { }
+            catch (Exception ex)
             {
-                statusText.Text = "已是最新版本，无需更新。";
-                if (!string.IsNullOrWhiteSpace(res.ErrorMessage)) statusText.Text = "检查更新失败：" + res.ErrorMessage;
+                if (!_closed) statusText.Text = "更新失败：" + ex.Message;
+            }
+            finally
+            {
+                if (!_closed) btnApply.IsEnabled = btnCheck.IsEnabled = comboChannel.IsEnabled = true;
             }
         };
 
         cardVer.Children.Add(btnCheck);
         cardVer.Children.Add(statusText);
-        ContentPanel.Children.Add(cardVer);
+        cardVer.Children.Add(btnApply);
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.IsTrial)
+        {
+            statusText.Text = "A/B 试用包使用独立数据，客户端覆盖更新已停用。请保留两版，验收后再选择正式版本。";
+            btnCheck.IsEnabled = false;
+            comboChannel.IsEnabled = false;
+        }
+        return cardVer;
     }
 
     private void RenderPermissionsSection()
@@ -753,11 +809,11 @@ public sealed partial class SettingsWindow : Window
         // 安全提示卡片
         var tipCard = new Grid
         {
-            Background = new SolidColorBrush(ColorHelper.FromArgb(255, 238, 242, 255)),
+            Background = HeroTheme.Brush("HeroPrimaryBackground"),
             Padding = new Thickness(16, 12, 16, 12),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(HeroThemeTokens.CardRadius),
             BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 199, 210, 254)),
+            BorderBrush = HeroTheme.Brush("HeroBorder"),
             Margin = new Thickness(0, 0, 0, 4)
         };
         tipCard.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -767,7 +823,7 @@ public sealed partial class SettingsWindow : Window
         {
             Glyph = "\uEA18",
             FontSize = 20,
-            Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 79, 70, 229)),
+            Foreground = HeroTheme.Brush("HeroPrimary"),
             Margin = new Thickness(0, 0, 12, 0),
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -777,7 +833,7 @@ public sealed partial class SettingsWindow : Window
         {
             Text = "微端静默安全沙箱已生效：所有未授权的摄像头、麦克风、地理定位、后台系统通知与剪贴板访问均会被自动静默拦截并丢弃，彻底杜绝网页恶意偷录与广告弹窗骚扰。",
             FontSize = 13,
-            Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 67, 56, 202)),
+            Foreground = HeroTheme.Brush("HeroTextPrimary"),
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -822,6 +878,7 @@ public sealed partial class SettingsWindow : Window
         // 绑定切换事件
         void SavePermissions()
         {
+            if (_suppressPermissionEvents || _syncingSettings || _closed) return;
             _settings.UpdatePermissions(swCam.IsOn, swMic.IsOn, swGeo.IsOn, swNotif.IsOn, swClip.IsOn);
             ShowToast("权限设置已更新，主程序各标签页即时生效！");
         }
@@ -831,6 +888,14 @@ public sealed partial class SettingsWindow : Window
         swGeo.Toggled += (_, _) => SavePermissions();
         swNotif.Toggled += (_, _) => SavePermissions();
         swClip.Toggled += (_, _) => SavePermissions();
+        ObserveSetting(() =>
+        {
+            swCam.IsOn = _settings.Current.PermCamera;
+            swMic.IsOn = _settings.Current.PermMicrophone;
+            swGeo.IsOn = _settings.Current.PermGeolocation;
+            swNotif.IsOn = _settings.Current.PermNotifications;
+            swClip.IsOn = _settings.Current.PermClipboard;
+        });
 
         // 一键重置全部阻止
         var cardReset = CreateCard("权限重置与安全加固", "一键关闭所有设备与系统权限，包括剪贴板读取。");
@@ -842,229 +907,81 @@ public sealed partial class SettingsWindow : Window
         };
         btnReset.Click += (_, _) =>
         {
-            swCam.IsOn = false;
-            swMic.IsOn = false;
-            swGeo.IsOn = false;
-            swNotif.IsOn = false;
-            swClip.IsOn = false;
+            _suppressPermissionEvents = true;
+            try
+            {
+                swCam.IsOn = swMic.IsOn = swGeo.IsOn = swNotif.IsOn = swClip.IsOn = false;
+            }
+            finally { _suppressPermissionEvents = false; }
             SavePermissions();
         };
         cardReset.Children.Add(btnReset);
         ContentPanel.Children.Add(cardReset);
     }
 
-    private void RenderAboutSection()
+    private void RenderPerformanceSection()
     {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(CreateHeader("关于 锦囊妙计", "三国杀一将成名微端客户端"));
-
-        // 1. 综合微端版本
-        var cardVer = new StackPanel
+        ContentPanel.Children.Add(CreateHeader("性能与兼容", "降低多开加载压力，保持后台账号在线。"));
+        void AddSwitch(string title, string description, Func<ShellSettings, bool> read, Action<bool> save)
         {
-            Background = new SolidColorBrush(Colors.White),
-            Padding = new Thickness(20, 16, 20, 16),
-            CornerRadius = new CornerRadius(8),
-            BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 225, 225, 227)),
-            Spacing = 10
-        };
-
-        var verHeader = new Grid();
-        verHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        verHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var titleStack = new StackPanel { Spacing = 2 };
-        titleStack.Children.Add(new TextBlock { Text = "综合微端版本", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        titleStack.Children.Add(new TextBlock { Text = "微端客户端整体发布版本号与当前运行状态", FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray) });
-        Grid.SetColumn(titleStack, 0);
-
-        var badgeVer = new Border
+            var card = CreateCard(title, description);
+            var toggle = new ToggleSwitch { IsOn = read(_settings.Current), OnContent = "已开启", OffContent = "已关闭" };
+            toggle.Toggled += (_, _) => { if (_syncingSettings || _closed) return; save(toggle.IsOn); ShowToast(_settings.LastPersistenceError ?? "设置已保存", _settings.LastPersistenceError != null); };
+            ObserveSetting(() => toggle.IsOn = read(_settings.Current));
+            card.Children.Add(toggle);
+            ContentPanel.Children.Add(card);
+        }
+        AddSwitch("硬件加速（GPU 渲染）", "默认开启。修改后重启客户端生效；出现驱动兼容问题时可关闭。", s => s.HardwareAccelerationEnabled, _settings.SetHardwareAcceleration);
+        if (CoreApp.Current != null)
+            ContentPanel.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational,
+                Title = "本次启动配置", Message = CoreApp.Current.HardwareAccelerationEnabled ? "硬件加速已请求开启；修改开关后需要重启。" : "硬件加速已关闭；修改开关后需要重启。" });
+        AddSwitch("错峰加载标签页", "默认开启。依次初始化新标签并编译大型脚本，当前标签优先；关闭后允许并行加载。", s => s.StaggeredTabLoadingEnabled, _settings.SetStaggeredTabLoading);
+        AddSwitch("后台内存优化", "默认开启。后台停留 5 秒后申请降低内存占用，切回立即恢复；不冻结、休眠或卸载游戏。", s => s.BackgroundMemoryOptimizationEnabled, _settings.SetBackgroundMemoryOptimization);
+        var diagnostics = CreateCard("故障诊断", "日志保存在用户目录，按大小轮转，导出时过滤敏感信息；不会自动上传。");
+        if (DiagnosticLog.PreviousFailure != null)
+            diagnostics.Children.Add(new TextBlock { Text = "检测到上一次运行存在未处理故障，可导出诊断协助排查。", TextWrapping = TextWrapping.Wrap });
+        var export = new Button { Content = "导出诊断报告" };
+        export.Click += (_, _) =>
         {
-            Background = new SolidColorBrush(ColorHelper.FromArgb(255, 237, 246, 255)),
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(12, 4, 12, 4),
-            BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 185, 219, 255)),
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        badgeVer.Child = new TextBlock
-        {
-            Text = _settings.ClientVersion,
-            FontWeight = Microsoft.UI.Text.FontWeights.Bold,
-            FontSize = 14,
-            Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 13, 110, 253))
-        };
-        Grid.SetColumn(badgeVer, 1);
-
-        verHeader.Children.Add(titleStack);
-        verHeader.Children.Add(badgeVer);
-        cardVer.Children.Add(verHeader);
-
-        cardVer.Children.Add(new TextBlock
-        {
-            Text = "● 当前客户端处于稳定运行状态，各服务组件已就绪。",
-            FontSize = 13,
-            Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 46, 125, 50))
-        });
-        ContentPanel.Children.Add(cardVer);
-
-        // 2. 预留：微端更新渠道
-        var cardChannel = new StackPanel
-        {
-            Background = new SolidColorBrush(Colors.White),
-            Padding = new Thickness(20, 16, 20, 16),
-            CornerRadius = new CornerRadius(8),
-            BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 225, 225, 227)),
-            Spacing = 12
-        };
-
-        var chHeader = new StackPanel { Spacing = 2 };
-        chHeader.Children.Add(new TextBlock { Text = "微端更新渠道 (预留)", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        chHeader.Children.Add(new TextBlock { Text = "管理微端客户端发布渠道与更新检测，后续可切换接收不同通道推送。", FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray) });
-        cardChannel.Children.Add(chHeader);
-
-        var chContent = new Grid();
-        chContent.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        chContent.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var chInfo = new StackPanel { Spacing = 4 };
-        chInfo.Children.Add(new TextBlock { Text = $"当前微端客户端版本：{_settings.ClientVersion}", FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.Medium });
-        var statusUpdate = new TextBlock { Text = "更新内容状态：已是最新版本，暂无可用更新", FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray) };
-        chInfo.Children.Add(statusUpdate);
-        Grid.SetColumn(chInfo, 0);
-
-        var chControls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
-        var comboChannel = new ComboBox { Width = 150 };
-        comboChannel.Items.Add(new ComboBoxItem { Content = "正式发布渠道", IsSelected = true });
-        comboChannel.Items.Add(new ComboBoxItem { Content = "体验预览渠道" });
-        comboChannel.Items.Add(new ComboBoxItem { Content = "内部测试渠道" });
-        comboChannel.SelectionChanged += (_, _) =>
-        {
-            if (comboChannel.SelectedItem is ComboBoxItem cItem)
+            try
             {
-                ShowToast($"已切换为 {cItem.Content}（预留渠道将在下个阶段正式启用）");
+                string path = DiagnosticLog.Export();
+                Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true });
+                ShowToast("诊断报告已导出到用户目录。");
             }
+            catch (Exception ex) { ShowToast("导出失败：" + ex.Message, true); }
         };
+        diagnostics.Children.Add(export);
+        ContentPanel.Children.Add(diagnostics);
+    }
 
-        var btnCheckChannel = new Button { Content = "检查更新" };
-        btnCheckChannel.Click += async (_, _) =>
-        {
-            btnCheckChannel.IsEnabled = false;
-            statusUpdate.Text = "正在连接微端更新节点检测版本...";
-            await Task.Delay(400);
-            btnCheckChannel.IsEnabled = true;
-            statusUpdate.Text = $"当前微端客户端版本 ({_settings.ClientVersion}) 为最新版本，暂无更新内容。";
-            ShowToast("检查完成：已是最新微端版本！");
-        };
+    private void RenderAboutSection() { RenderUpdatesSection(); RenderVersionSummary(); }
 
-        chControls.Children.Add(comboChannel);
-        chControls.Children.Add(btnCheckChannel);
-        Grid.SetColumn(chControls, 1);
+    private void RefreshRunningVersions()
+    {
+        if (_closed) return;
+        if (_runningVersions == null) return;
+        _runningVersions.Text = _builtInUpdates?.DescribeRunningVersions(_settings.ClientVersion, _runtimePageId)
+            ?? $"客户端：{_settings.ClientVersion}\n组件运行状态服务尚未初始化";
+    }
 
-        chContent.Children.Add(chInfo);
-        chContent.Children.Add(chControls);
-        cardChannel.Children.Add(chContent);
-        ContentPanel.Children.Add(cardChannel);
-
-        // 3. 核心内置组件运行版本（打小抄 + 锦囊袋运行时）
-        var cardCore = new StackPanel
-        {
-            Background = new SolidColorBrush(Colors.White),
-            Padding = new Thickness(20, 16, 20, 16),
-            CornerRadius = new CornerRadius(8),
-            BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 225, 225, 227)),
-            Spacing = 12
-        };
-
-        var coreTitle = new StackPanel { Spacing = 2 };
-        coreTitle.Children.Add(new TextBlock { Text = "核心组件运行版本", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        coreTitle.Children.Add(new TextBlock { Text = "优先显示当前实际运行版本，页面或脚本重载更新后自动同步最新信息。", FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray) });
-        cardCore.Children.Add(coreTitle);
-
-        Grid RuntimeRow(string name, string component)
-        {
-            string[] versions = _builtInUpdates?.GetRunningVersions(component) ?? Array.Empty<string>();
-            return CreateComponentVersionRow(name, versions.Length == 0 ? "未回报" : string.Join(" / ", versions.Select(v => "v" + v.TrimStart('v', 'V'))),
-                versions.Length == 0 ? "尚未收到当前游戏页面的运行回报" : versions.Length > 1 ? "多个页面正在运行不同版本，请主动重载旧页面以应用更新" : "当前游戏页面实际运行版本");
-        }
-        var gridDxc = RuntimeRow("三国杀打小抄一将成名", "daxiaochao");
-        var gridJnd = RuntimeRow("锦囊袋运行时核心", "jinnangdai");
-        cardCore.Children.Add(gridDxc);
-        cardCore.Children.Add(gridJnd);
-        ContentPanel.Children.Add(cardCore);
-
-        // 4. 锦囊袋插件市场已加载插件版本
-        var cardPlugins = new StackPanel
-        {
-            Background = new SolidColorBrush(Colors.White),
-            Padding = new Thickness(20, 16, 20, 16),
-            CornerRadius = new CornerRadius(8),
-            BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 225, 225, 227)),
-            Spacing = 12
-        };
-
-        var plugTitle = new StackPanel { Spacing = 2 };
-        plugTitle.Children.Add(new TextBlock { Text = "锦囊袋插件市场已加载插件", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        plugTitle.Children.Add(new TextBlock { Text = "优先显示当前运行版本，在插件管理中开关、安装或更新后动态同步刷新。", FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray) });
-        cardPlugins.Children.Add(plugTitle);
-
-        var activePlugins = _plugins.List().Where(x => x.Enabled).ToList();
-        if (activePlugins.Count > 0)
-        {
-            var pList = new StackPanel { Spacing = 8 };
-            foreach (var p in activePlugins)
-            {
-                var row = CreateComponentVersionRow(p.Name, $"v{p.Version}", $"来源：{p.Source} · 运行中");
-                pList.Children.Add(row);
-            }
-            cardPlugins.Children.Add(pList);
-        }
-        else
-        {
-            var emptyPanel = new Grid { ColumnSpacing = 12, RowSpacing = 8, Padding = new Thickness(0, 4, 0, 4) };
-            emptyPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            emptyPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var emptyText = new TextBlock
-            {
-                Text = "暂无第三方自定义插件加载（当前仅运行默认打小抄与锦囊袋核心运行时）。",
-                FontSize = 13,
-                Foreground = new SolidColorBrush(Colors.Gray),
-                VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap
-            };
-            emptyPanel.Children.Add(emptyText);
-            var btnGoPlugins = new Button { Content = "前往插件管理", VerticalAlignment = VerticalAlignment.Center };
-            btnGoPlugins.Click += (_, _) => NavigateToSection("Plugins");
-            emptyPanel.Children.Add(btnGoPlugins);
-            Grid.SetColumn(btnGoPlugins, 1);
-            cardPlugins.Children.Add(emptyPanel);
-        }
-        ContentPanel.Children.Add(cardPlugins);
-
-        // 5. 开源社区与交流
-        var cardRepo = CreateCard("开源仓库与交流", "官方 GitHub 仓库与玩家交流社区。");
-        var panelLinks = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right };
-
-        var btnGithub = new Button { Content = "GitHub 仓库" };
-        btnGithub.Click += (_, _) => Process.Start(new ProcessStartInfo("https://github.com/Clarrycy/jinnangmiaoji") { UseShellExecute = true });
-
-        var btnQq = new Button { Content = "QQ 频道" };
-        btnQq.Click += (_, _) => Process.Start(new ProcessStartInfo("https://pd.qq.com/s/476n0o4be") { UseShellExecute = true });
-
-        panelLinks.Children.Add(btnGithub);
-        panelLinks.Children.Add(btnQq);
-        cardRepo.Children.Add(panelLinks);
-        ContentPanel.Children.Add(cardRepo);
+    private void RenderVersionSummary()
+    {
+        var card = CreateCard("当前运行版本", "组件版本依据游戏页面实际回报；下载更新后需要重载页面才会应用。");
+        _runningVersions = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        RefreshRunningVersions();
+        card.Children.Add(_runningVersions);
+        card.Children.Add(new HyperlinkButton { Content = "GitHub 仓库", NavigateUri = new Uri("https://github.com/Clarrycy/jinnangmiaoji") });
+        ContentPanel.Children.Add(card);
     }
 
     private void RenderExperimentalSection()
     {
-        ContentPanel.Children.Add(CreateHeader("实验性功能", "提供仍在验证中的显示选项，可随时关闭并恢复原有布局。"));
+        ContentPanel.Children.Add(CreateHeader("游戏显示", "调整游戏内容的显示区域，可随时恢复原有布局。"));
+        if (_heroSettings != null) return;
 
-        var card = CreateCard("游戏画面适配", "智能匹配会按可用区域等比例适配游戏画面。手动调整支持拖动四角、滑块或输入百分比，缩放比例会保存到本机。窗口尺寸变化后会保留当前比例。关闭后恢复游戏原始布局。");
-        var modes = new ComboBox { Header = "显示模式", MinWidth = 220, ItemsSource = new[] { "关闭", "智能匹配", "手动调整" }, SelectedIndex = (int)_settings.Current.GameViewportMode };
+        var card = CreateCard("游戏画面适配", "默认使用智能匹配，每次窗口大小或系统缩放变化时重新计算游戏显示尺寸，并为右侧小抄保留空间。手动调整支持四角调整框、滑块或百分比，调整框可随时显示或隐藏。选择“无”恢复游戏原始布局。");
+        var modes = new ComboBox { Header = "显示模式", MinWidth = 220, ItemsSource = new[] { "无", "智能匹配", "手动调整" }, SelectedIndex = (int)_settings.Current.GameViewportMode };
         _viewportModeCombo = modes;
         card.Children.Add(modes);
         var manualPanel = new StackPanel { Spacing = 12, Margin = new Thickness(0, 12, 0, 0),
@@ -1086,10 +1003,17 @@ public sealed partial class SettingsWindow : Window
             if (double.IsFinite(e.NewValue)) _settings.SetExperimentalGameViewportScale(e.NewValue / 100);
         };
         _viewportScaleInput.LostFocus += (_, _) => SyncViewportScale(_settings.Current.ExperimentalGameViewportScale);
+        var handles = new Button { Style = ResourceHelper.TryGetStyle("HeroFlatButton") };
+        void RefreshHandles() => handles.Content = _settings.Current.GameViewportHandlesVisible ? "隐藏调整框" : "显示调整框";
+        RefreshHandles();
+        handles.Click += (_, _) => { _settings.SetGameViewportHandlesVisible(!_settings.Current.GameViewportHandlesVisible); RefreshHandles();
+            if (_settings.LastPersistenceError != null) ShowToast("调整框设置尚未保存：" + _settings.LastPersistenceError, true); };
+        ObserveSetting(RefreshHandles);
+        manualPanel.Children.Add(handles);
         manualPanel.Children.Add(_viewportScaleText);
         manualPanel.Children.Add(_viewportScaleSlider);
         manualPanel.Children.Add(_viewportScaleInput);
-        manualPanel.Children.Add(new TextBlock { Text = "100% 为最大适配尺寸；超过 100% 时，超出游戏区域的部分将被裁剪。", TextWrapping = TextWrapping.Wrap });
+        manualPanel.Children.Add(new TextBlock { Text = "100% 为实际游戏内容最大适配尺寸；超过 100% 时，超出游戏区域的部分将被裁剪。", TextWrapping = TextWrapping.Wrap });
         var resetScale = new Button { Content = "恢复最大游戏区域", Style = ResourceHelper.TryGetStyle("HeroFlatButton") };
         resetScale.Click += (_, _) =>
         {
@@ -1101,7 +1025,7 @@ public sealed partial class SettingsWindow : Window
         card.Children.Add(manualPanel);
         modes.SelectionChanged += (_, _) =>
         {
-            if (modes.SelectedIndex < 0) return;
+            if (_syncingSettings || modes.SelectedIndex < 0) return;
             var mode = (GameViewportMode)modes.SelectedIndex;
             _settings.SetExperimentalGameViewportMode(mode);
             manualPanel.Visibility = mode == GameViewportMode.Manual ? Visibility.Visible : Visibility.Collapsed;
@@ -1114,27 +1038,27 @@ public sealed partial class SettingsWindow : Window
     {
         var row = new Grid
         {
-            Background = new SolidColorBrush(ColorHelper.FromArgb(255, 248, 249, 250)),
+            Background = HeroTheme.Brush("HeroElevated"),
             Padding = new Thickness(14, 10, 14, 10),
             CornerRadius = new CornerRadius(6),
             BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 235, 238, 242))
+            BorderBrush = HeroTheme.Brush("HeroBorder")
         };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var left = new StackPanel { Spacing = 2 };
         left.Children.Add(new TextBlock { Text = title, FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.Medium });
-        left.Children.Add(new TextBlock { Text = note, FontSize = 11, Foreground = new SolidColorBrush(Colors.Gray) });
+        left.Children.Add(new TextBlock { Text = note, FontSize = 11, Foreground = HeroTheme.Brush("HeroTextSecondary") });
         Grid.SetColumn(left, 0);
 
         var badge = new Border
         {
-            Background = new SolidColorBrush(ColorHelper.FromArgb(255, 232, 245, 233)),
+            Background = HeroTheme.Brush("HeroElevated"),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(10, 3, 10, 3),
             BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 200, 230, 201)),
+            BorderBrush = HeroTheme.Brush("HeroPrimaryBackground"),
             VerticalAlignment = VerticalAlignment.Center
         };
         badge.Child = new TextBlock
@@ -1142,7 +1066,7 @@ public sealed partial class SettingsWindow : Window
             Text = version,
             FontSize = 12,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 46, 125, 50))
+            Foreground = HeroTheme.Brush("HeroSuccess")
         };
         Grid.SetColumn(badge, 1);
 
@@ -1153,25 +1077,27 @@ public sealed partial class SettingsWindow : Window
 
     private static StackPanel CreateHeader(string title, string subtitle)
     {
-        var panel = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 8) };
+        var panel = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 8), Tag = "hero-header" };
         panel.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = Microsoft.UI.Text.FontWeights.Bold });
-        panel.Children.Add(new TextBlock { Text = subtitle, FontSize = 13, Foreground = new SolidColorBrush(Colors.Gray) });
+        panel.Children.Add(new TextBlock { Text = subtitle, FontSize = 13, Foreground = HeroTheme.Brush("HeroTextSecondary") });
         return panel;
     }
 
-    private static StackPanel CreateCard(string title, string desc)
+    private StackPanel CreateCard(string title, string desc)
     {
         var panel = new StackPanel
         {
-            Background = new SolidColorBrush(Colors.White),
+            Tag = "hero-card",
+            Background = HeroTheme.Brush("HeroSurface"),
             Padding = new Thickness(20, 16, 20, 16),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(HeroThemeTokens.CardRadius),
             BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 225, 225, 227)),
+            BorderBrush = HeroTheme.Brush("HeroBorder"),
             Spacing = 6
         };
         panel.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        panel.Children.Add(new TextBlock { Text = desc, FontSize = 13, Foreground = new SolidColorBrush(Colors.Gray) });
+        panel.Children.Add(new TextBlock { Text = desc, FontSize = 13, Foreground = HeroTheme.Brush("HeroTextSecondary") });
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell) _searchCards[(_currentSection, title)] = panel;
         return panel;
     }
 
@@ -1197,62 +1123,31 @@ public sealed partial class SettingsWindow : Window
         Arrange();
     }
 
-    private static void AdaptContent(FrameworkElement element)
+    private static void PrepareContent(FrameworkElement element)
     {
+        if (element is StackPanel { Children.Count: 3 } card && card.Children[0] is TextBlock title &&
+            card.Children[1] is TextBlock description && card.Children[2] is ToggleSwitch toggle)
+        {
+            card.Children.Clear();
+            var labels = new StackPanel { Spacing = 6 };
+            labels.Children.Add(title);
+            labels.Children.Add(description);
+            card.Children.Add(new SettingsRow(labels, toggle));
+        }
         if (element is TextBlock text) text.TextWrapping = TextWrapping.Wrap;
+        if (element is Button { Content: string label } button) button.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap };
         if (element is Grid grid && grid.ColumnDefinitions.Count == 2 && grid.ColumnDefinitions[0].Width.IsStar && grid.ColumnDefinitions[1].Width.IsAuto && grid.Children.Count == 2 &&
-            grid.Children[0] is FrameworkElement left && grid.Children[1] is FrameworkElement right)
-            MakeResponsive(grid, left, right);
-        if (element is StackPanel { Orientation: Orientation.Horizontal } stack)
-        {
-            // 横向 StackPanel 会向子元素提供无限宽度；窄窗口统一改为纵向。
-            void Arrange()
-            {
-                double width = stack.Parent is FrameworkElement parent ? parent.ActualWidth : stack.ActualWidth;
-                stack.Orientation = width < 620 ? Orientation.Vertical : Orientation.Horizontal;
-                foreach (var child in stack.Children.OfType<FrameworkElement>())
-                {
-                    if (child is TextBlock) child.MaxWidth = Math.Max(1, width - 12);
-                }
-            }
-            if (stack.Parent is FrameworkElement parent) parent.SizeChanged += (_, _) => Arrange();
-            stack.Loaded += (_, _) => Arrange();
-        }
-        if (element is Control control)
-        {
-            if (control is Button { Content: string label } button)
-                button.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap };
-            void Constrain()
-            {
-                if (control.Parent is FrameworkElement parent && parent.ActualWidth > 0)
-                    control.MaxWidth = Math.Max(1, parent.ActualWidth - parent.Margin.Left - parent.Margin.Right);
-            }
-            control.Loaded += (_, _) => Constrain();
-            control.SizeChanged += (_, _) => Constrain();
-        }
-        int count = VisualTreeHelper.GetChildrenCount(element);
-        for (int i = 0; i < count; i++)
-            if (VisualTreeHelper.GetChild(element, i) is FrameworkElement child) AdaptContent(child);
-        // 未 Loaded 的动态面板还没有完整 visual tree。
-        if (count == 0 && element is Panel panel)
-            foreach (var child in panel.Children.OfType<FrameworkElement>()) AdaptContent(child);
+            grid.Children[0] is FrameworkElement content && grid.Children[1] is FrameworkElement actions) MakeResponsive(grid, content, actions);
+        if (element is Panel panel) foreach (var child in panel.Children.OfType<FrameworkElement>()) PrepareContent(child);
+        if (element is Border border && border.Child is FrameworkElement childElement) PrepareContent(childElement);
     }
 
     private void ShowToast(string message, bool error = false)
     {
-        // 弹出简易提示
-        var infoBar = new InfoBar
-        {
-            IsOpen = true,
-            Severity = error ? InfoBarSeverity.Error : InfoBarSeverity.Success,
-            Message = message,
-            Margin = new Thickness(0, 0, 0, 12)
-        };
-        ContentPanel.Children.Insert(0, infoBar);
-        if (error) return;
-        Task.Delay(2500).ContinueWith(_ =>
-        {
-            DispatcherQueue.TryEnqueue(() => ContentPanel.Children.Remove(infoBar));
-        });
+        if (_closed) return;
+        if (_heroReady) { _heroSettings?.Post(new { type = "toast", text = message, error }); RecordStatus(error ? "操作失败" : "设置操作", message, error); return; }
+        if (_heroPendingToasts.Count >= 3) _heroPendingToasts.Dequeue();
+        _heroPendingToasts.Enqueue((message, error));
+        RecordStatus(error ? "操作失败" : "设置操作", message, error);
     }
 }

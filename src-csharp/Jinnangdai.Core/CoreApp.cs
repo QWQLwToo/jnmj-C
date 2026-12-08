@@ -20,12 +20,16 @@ public class CoreApp : ICoreApp
 
     public CredentialStore Credentials { get; private set; } = null!;
     public PluginStore Plugins { get; private set; } = null!;
+    public MarketplaceInstallStore Marketplace { get; private set; } = null!;
     public GmRequestHost GmRequests { get; private set; } = null!;
     public GmStorageHost GmStorage { get; private set; } = null!;
     public SharedAssetCache SharedAssets { get; private set; } = null!;
+    public BackgroundMediaStore BackgroundMedia { get; private set; } = null!;
     public SettingsService Settings { get; private set; } = null!;
     public ScriptInjector Injector { get; private set; } = null!;
     public BuiltInPluginUpdateService BuiltInPluginUpdates { get; private set; } = null!;
+
+    public bool HardwareAccelerationEnabled { get; private set; } = true;
 
     public string BaseDirectory { get; private set; } = string.Empty;
     internal bool DebugMode { get; private set; }
@@ -37,13 +41,29 @@ public class CoreApp : ICoreApp
         DebugMode = LaunchOptions.IsDebug(args);
 
         Settings = SettingsService.Instance;
+        HardwareAccelerationEnabled = !Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Compatibility &&
+            (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DiagnosticGpu ?? Settings.Current.HardwareAccelerationEnabled);
+        TabWorkScheduler.Startup.SetEnabled(Settings.Current.StaggeredTabLoadingEnabled);
+        TabWorkScheduler.Injection.SetEnabled(Settings.Current.StaggeredTabLoadingEnabled);
         Credentials = new CredentialStore();
         Plugins = new PluginStore();
+        Marketplace = new MarketplaceInstallStore();
         GmRequests = new GmRequestHost();
         GmStorage = new GmStorageHost();
+        if (Settings.Current.Manager) _ = Task.Run(() =>
+        {
+            try { GmStorage.SynchronizeAuthorizations(Credentials); }
+            catch (Exception ex) { Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("authorization-migration", ex.GetType().Name); }
+        });
         SharedAssets = new SharedAssetCache();
+        BackgroundMedia = new BackgroundMediaStore();
+        BackgroundMedia.Retain(Settings.Current.BattleBackground.AssetId);
+        Settings.BattleBackgroundChanged += background => BackgroundMedia.Retain(background.AssetId);
+        BackgroundMedia.RetainFor("lobby", Settings.Current.LobbyBackground.AssetId);
+        Settings.LobbyBackgroundChanged += background => BackgroundMedia.RetainFor("lobby", background.AssetId);
         Injector = new ScriptInjector(baseDirectory);
         BuiltInPluginUpdates = new BuiltInPluginUpdateService();
-        BuiltInPluginUpdates.StartIfEnabled();
+        BuiltInPluginUpdates.PayloadStaged += Injector.InvalidateBundles;
+        if (!Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic) BuiltInPluginUpdates.StartIfEnabled();
     }
 }

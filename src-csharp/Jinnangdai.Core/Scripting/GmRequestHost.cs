@@ -11,14 +11,44 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Jinnangdai.Core.Logging;
+using Jinnangdai.Common.Diagnostics;
 
 namespace Jinnangdai.Core.Scripting;
 
-public class GmRequestHost
+public class GmRequestHost : IDisposable
 {
     private readonly HttpClient _client;
+    private readonly CancellationTokenSource _lifetime = new();
+    private int _disposed;
+    public void AbortAll() { foreach (string key in _pending.Keys) AbortRequest(key); }
+    public void AbortPrefix(string prefix) { foreach (string key in _pending.Keys) if (key.StartsWith(prefix, StringComparison.Ordinal)) AbortRequest(key); }
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _lifetime.Cancel();
+        AbortAll();
+        _client.Dispose();
+        lock (_cookieGate) { _loginCookies.Clear(); _cookieScopes.Clear(); }
+    }
     private readonly CookieContainer _cookies = new();
+    private readonly Dictionary<string, CookieContainer> _loginCookies = new();
+    private readonly Queue<string> _cookieScopes = new();
+    private readonly object _cookieGate = new();
+    private CookieContainer CookiesFor(string? scope)
+    {
+        if (string.IsNullOrEmpty(scope)) return _cookies;
+        if (scope.Length > 128 || scope.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
+            throw new ArgumentException("Invalid login cookie scope");
+        lock (_cookieGate)
+        {
+            if (_loginCookies.TryGetValue(scope, out var cookies)) return cookies;
+            // Abandoned attempts cannot retain cookies indefinitely.
+            while (_cookieScopes.Count >= 8) _loginCookies.Remove(_cookieScopes.Dequeue());
+            cookies = new CookieContainer(128, 32, 4096); _loginCookies[scope] = cookies; _cookieScopes.Enqueue(scope); return cookies;
+        }
+    }
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _pending = new();
+    public int PendingRequestCount => _pending.Count;
 
     private static readonly string[] SteamBootstrapIps =
     [
@@ -102,6 +132,7 @@ public class GmRequestHost
     internal GmRequestHost(HttpClient client)
     {
         _client = client;
+        _client.Timeout = Timeout.InfiniteTimeSpan;
         _client.MaxResponseContentBufferSize = 24 * 1024 * 1024;
     }
 
@@ -153,7 +184,7 @@ public class GmRequestHost
 
         return new HttpClient(handler)
         {
-            Timeout = TimeSpan.FromSeconds(60)
+            Timeout = Timeout.InfiniteTimeSpan
         };
     }
 
@@ -195,10 +226,16 @@ public class GmRequestHost
         return false;
     }
 
-    public async Task<string> ExecuteRequestAsync(string reqId, string requestJson, List<string>? connects = null)
+    internal static bool DeclaredHostAllowed(string host, IEnumerable<string>? patterns) => patterns?.Any(p => p == "*" || host.Equals(p.TrimStart('*', '.'), StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + p.TrimStart('*', '.'), StringComparison.OrdinalIgnoreCase)) == true;
+
+    public async Task<string> ExecuteRequestAsync(string reqId, string requestJson, List<string>? connects = null, bool declaredOnly = false)
     {
-        using var cts = new CancellationTokenSource();
-        _pending[reqId] = cts;
+        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic)
+            return JsonSerializer.Serialize(new { error = "隔离诊断已阻止外部网络请求。", status = 0 });
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        if (!_pending.TryAdd(reqId, cts))
+            return JsonSerializer.Serialize(new { kind = "error", status = 0, error = "Duplicate request ID" });
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
 
         string method = "GET";
         string urlStr = "";
@@ -208,6 +245,7 @@ public class GmRequestHost
         {
             using var doc = JsonDocument.Parse(requestJson);
             var root = doc.RootElement;
+            var requestCookies = CookiesFor(root.TryGetProperty("cookieScope", out var scope) ? scope.GetString() : null);
 
             method = root.TryGetProperty("method", out var mProp) ? mProp.GetString() ?? "GET" : "GET";
             urlStr = root.TryGetProperty("url", out var uProp) ? uProp.GetString() ?? "" : "";
@@ -218,7 +256,9 @@ public class GmRequestHost
             string responseType = root.TryGetProperty("responseType", out var rtProp) ? rtProp.GetString() ?? "text" : "text";
             int timeoutMs = root.TryGetProperty("timeout", out var tProp) ? tProp.GetInt32() : 20000;
 
-            cts.CancelAfter(Math.Clamp(timeoutMs > 0 ? timeoutMs : 20000, 1, 60000));
+            // WeChat's long poll explicitly requests 65 seconds. The request deadline
+            // owns timeouts; HttpClient must not cancel it first at 60 seconds.
+            deadline.CancelAfter(Math.Clamp(timeoutMs > 0 ? timeoutMs : 20000, 1, 70000));
 
             if (!Uri.TryCreate(urlStr, UriKind.Absolute, out var currentUri) ||
                 (currentUri.Scheme != Uri.UriSchemeHttp && currentUri.Scheme != Uri.UriSchemeHttps))
@@ -228,6 +268,7 @@ public class GmRequestHost
             }
 
             string currentMethod = method.ToUpperInvariant();
+            DiagnosticLog.Write("login-bridge", $"开始请求 · {currentMethod} · host={currentUri.Host}; pending={_pending.Count}");
             string? currentData = root.TryGetProperty("data", out var dProp) ? dProp.GetString() : null;
             Uri originUri = currentUri;
 
@@ -238,7 +279,7 @@ public class GmRequestHost
 
             for (int hop = 0; hop < maxHops; hop++)
             {
-                if (!HostAllowed(currentUri.Host, connects))
+                if (!(declaredOnly ? DeclaredHostAllowed(currentUri.Host, connects) : HostAllowed(currentUri.Host, connects)))
                 {
                     LoginRecorder.Record(reqId, method, currentUri.ToString(), 0, error: $"Host {currentUri.Host} not in whitelist");
                     return JsonSerializer.Serialize(new { kind = "error", error = $"Host {currentUri.Host} not in @connect whitelist" });
@@ -278,7 +319,7 @@ public class GmRequestHost
                 }
                 else if (!isAnonymous)
                 {
-                    string cookieHeader = _cookies.GetCookieHeader(currentUri);
+                    string cookieHeader = requestCookies.GetCookieHeader(currentUri);
                     if (!string.IsNullOrEmpty(cookieHeader))
                     {
                         request.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
@@ -303,7 +344,7 @@ public class GmRequestHost
                     }
                 }
 
-                response = await _client.SendAsync(request, HttpCompletionOption.ResponseContentRead, cts.Token);
+                response = await _client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token);
                 // Manual redirect callers bind the exact URL, including escaped
                 // query bytes. Uri.ToString() unescapes them and breaks that check.
                 finalUrl = isManualRedirect ? urlStr : response.RequestMessage?.RequestUri?.AbsoluteUri ?? currentUri.AbsoluteUri;
@@ -315,7 +356,7 @@ public class GmRequestHost
                 {
                     foreach (var sc in receivedSetCookies)
                     {
-                        try { _cookies.SetCookies(currentUri, sc); } catch { }
+                        try { requestCookies.SetCookies(currentUri, sc); } catch { }
                     }
                 }
 
@@ -328,7 +369,7 @@ public class GmRequestHost
                     {
                         return JsonSerializer.Serialize(new { kind = "error", error = "Redirect target scheme is not allowed" });
                     }
-                    if (!HostAllowed(nextUri.Host, connects))
+                    if (!(declaredOnly ? DeclaredHostAllowed(nextUri.Host, connects) : HostAllowed(nextUri.Host, connects)))
                     {
                         return JsonSerializer.Serialize(new { kind = "error", error = $"Redirect target host {nextUri.Host} not in @connect whitelist" });
                     }
@@ -380,12 +421,12 @@ public class GmRequestHost
             if (string.Equals(responseType, "arraybuffer", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(responseType, "blob", StringComparison.OrdinalIgnoreCase))
             {
-                byte[] raw = await response.Content.ReadAsByteArrayAsync(cts.Token);
+                byte[] raw = await response.Content.ReadAsByteArrayAsync(deadline.Token);
                 base64 = Convert.ToBase64String(raw);
             }
             else
             {
-                responseText = await response.Content.ReadAsStringAsync(cts.Token);
+                responseText = await response.Content.ReadAsStringAsync(deadline.Token);
             }
 
             LoginRecorder.Record(reqId, method, urlStr, (int)response.StatusCode, reqHeaders: reqHeaderNames, resHeaders: headersList);
@@ -403,8 +444,9 @@ public class GmRequestHost
         }
         catch (OperationCanceledException)
         {
-            LoginRecorder.Record(reqId, method, urlStr, 0, error: "Timeout / OperationCanceled");
-            return JsonSerializer.Serialize(new { kind = "abort", status = 0 });
+            string kind = cts.IsCancellationRequested ? "abort" : "timeout";
+            LoginRecorder.Record(reqId, method, urlStr, 0, error: kind);
+            return JsonSerializer.Serialize(new { kind, status = 0 });
         }
         catch (Exception ex)
         {
@@ -414,13 +456,13 @@ public class GmRequestHost
         finally
         {
             response?.Dispose();
-            _pending.TryRemove(reqId, out _);
+            ((ICollection<KeyValuePair<string, CancellationTokenSource>>)_pending).Remove(new(reqId, cts));
         }
     }
 
     public void AbortRequest(string reqId)
     {
-        if (_pending.TryRemove(reqId, out var cts))
+        if (_pending.TryGetValue(reqId, out var cts))
         {
             try
             {

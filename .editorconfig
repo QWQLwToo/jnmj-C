@@ -1,0 +1,8 @@
+# Preserve the encodings required by the Windows build entry points.
+[build-csharp.ps1]
+charset = utf-8-bom
+end_of_line = crlf
+
+[build-csharp.cmd]
+charset = utf-8
+end_of_line = crlf

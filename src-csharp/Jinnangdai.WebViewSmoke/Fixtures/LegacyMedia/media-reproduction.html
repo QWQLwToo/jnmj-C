@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8">
+<script src="/engine-laya.core.min.js"></script><script src="/engine-laya.ui.min.js"></script>
+<body><script>
+onerror=(message,source,line,column,error)=>chrome.webview.postMessage({ok:false,message,stack:error?.stack});
+(async()=>{try{
+    Laya.init(960,540,Laya.WebGL);
+    const url='https://jnd-background.invalid/'+ 'a'.repeat(32)+'/'+window.__SMOKE_ASSET_ID+'/poster';
+    const image=new Laya.Image();Laya.stage.addChild(image);
+    await new Promise((resolve,reject)=>{
+        image.once('loaded',image,resolve);image.once('error',image,()=>reject(Error('image failed')));
+        setTimeout(()=>reject(Error('image timeout')),18000);image.skin=url;
+    });
+    chrome.webview.postMessage({ok:!!image.source,width:image.source?.width,height:image.source?.height,request:image.skin});
+}catch(e){chrome.webview.postMessage({ok:false,message:e.message,stack:e.stack});}})();
+</script>

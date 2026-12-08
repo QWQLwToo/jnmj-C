@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Jinnangdai.Assets</RootNamespace>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Deliberately unencrypted: preserve the original PNG bytes in this DLL. -->
+    <EmbeddedResource Include="Images/LoadingLogo.png" LogicalName="Jinnangdai.Assets.LoadingLogo.png" />
+  </ItemGroup>
+</Project>

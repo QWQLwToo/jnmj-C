@@ -8,7 +8,16 @@
     <PublishAot>true</PublishAot>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);JND_NATIVE_LAUNCHER</DefineConstants>
     <ApplicationIcon>..\Jinnangdai.Shell\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <ItemGroup>
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="8.0.33" />
+    <Compile Include="../Jinnangdai.Common/Security/EncryptionHelper.cs" Link="Security/EncryptionHelper.cs" />
+    <Compile Include="../Jinnangdai.Common/Security/RuntimeResourceArchive.cs" Link="Security/RuntimeResourceArchive.cs" />
+    <Compile Include="../Jinnangdai.Common/Security/RuntimeCachePreparer.cs" Link="Security/RuntimeCachePreparer.cs" />
+    <Compile Include="../Jinnangdai.Common/Runtime/WebViewRuntimeSelection.cs" Link="Runtime/WebViewRuntimeSelection.cs" />
+    <Compile Include="../Jinnangdai.Common/Runtime/TrialDataPolicy.cs" Link="Runtime/TrialDataPolicy.cs" />
+  </ItemGroup>
 </Project>

@@ -15,16 +15,19 @@ public class CredentialStore
 {
     private class StorageModel
     {
-        public int Schema { get; set; } = 2;
+        public int Schema { get; set; } = 3;
         public Dictionary<string, List<RawItem>> Entries { get; set; } = new();
     }
     private class RawItem
     {
         public string Account { get; set; } = string.Empty;
         public string PasswordEnc { get; set; } = string.Empty;
+        public string AuthorizationEnc { get; set; } = string.Empty;
+        public string Provider { get; set; } = string.Empty;
         public long LastUsedAt { get; set; }
         public string Nick { get; set; } = string.Empty;
         public string Uid { get; set; } = string.Empty;
+        public long VerifiedAt { get; set; }
     }
     private sealed record Mutation(string Kind, string Entry = "", string Account = "", RawItem? Item = null);
     private readonly string _filePath;
@@ -37,15 +40,16 @@ public class CredentialStore
     internal string? LastReadError { get; private set; }
     internal string? RecoveryNotice { get; private set; }
     internal bool HasPendingChanges { get { lock (_lock) return _pending.Count != 0; } }
+    public event Action? Changed;
 
     public CredentialStore(string? filePath = null) : this(filePath, null) { }
 
     internal CredentialStore(string? filePath, string? legacyFilePath)
     {
         bool useDefault = string.IsNullOrEmpty(filePath);
-        string vaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".jinnangdai_vault");
+        string vaultDir = Path.GetDirectoryName(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.VaultPath)!;
         _filePath = Path.GetFullPath(useDefault ? Path.Combine(vaultDir, "vault_credentials.db") : filePath!);
-        _legacyFilePath = legacyFilePath ?? (useDefault ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "jinnangdai-micro", "credentials.json") : null);
+        _legacyFilePath = legacyFilePath ?? (useDefault ? Path.Combine(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, "credentials.json") : null);
         string identity = Environment.UserDomainName + "\\" + Environment.UserName + "|" + _filePath.ToUpperInvariant();
         _mutexName = "Local\\JinnangMiaoJi.Vault." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
         if (useDefault)
@@ -57,6 +61,58 @@ public class CredentialStore
             catch (Exception ex) { LastPersistenceError = "账号库初始化或迁移失败：" + ex.Message; }
         }
         lock (_lock) Refresh();
+    }
+
+    public sealed record AccountSummary(string Account, string Nick, string Uid, long LastUsedAt, string Provider = "", long VerifiedAt = 0);
+    public bool Contains(string entryId, string account)
+    {
+        lock (_lock)
+        {
+            Refresh();
+            return _data.Entries.GetValueOrDefault(entryId)?.Any(x =>
+                string.Equals(x.Account, account, StringComparison.OrdinalIgnoreCase)) == true;
+        }
+    }
+
+    public IReadOnlyDictionary<string, IReadOnlyList<AccountSummary>> ListAllSummaries(bool verifiedOnly = false)
+    {
+        lock (_lock)
+        {
+            Refresh();
+            return _data.Entries.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<AccountSummary>)pair.Value.Where(x => !verifiedOnly || IsVerified(x))
+                .OrderByDescending(x => x.LastUsedAt).Select(x => new AccountSummary(x.Account, x.Nick, x.Uid, x.LastUsedAt, x.Provider, x.VerifiedAt)).ToArray());
+        }
+    }
+
+    private static bool IsVerified(RawItem item) => item.VerifiedAt > 0 && item.Nick.Length > 0 && item.Uid.Length > 0;
+
+    public List<AccountSummary> ListSummaries(string entryId, bool verifiedOnly = false)
+    {
+        lock (_lock)
+        {
+            Refresh();
+            return _data.Entries.TryGetValue(entryId, out var items)
+                ? items.Where(x => !verifiedOnly || IsVerified(x)).OrderByDescending(x => x.LastUsedAt).Select(x => new AccountSummary(x.Account, x.Nick, x.Uid, x.LastUsedAt, x.Provider, x.VerifiedAt)).ToList() : new();
+        }
+    }
+    public bool UpdateIdentity(string entryId, string account, string nick, string uid)
+    {
+        if (string.IsNullOrWhiteSpace(entryId) || string.IsNullOrWhiteSpace(account) ||
+            string.IsNullOrWhiteSpace(nick) || string.IsNullOrWhiteSpace(uid)) return false;
+        nick = nick.Trim();
+        uid = uid.Trim();
+        bool result;
+        lock (_lock)
+        {
+            Refresh();
+            var existing = _data.Entries.GetValueOrDefault(entryId)?.FirstOrDefault(x =>
+                string.Equals(x.Account, account, StringComparison.OrdinalIgnoreCase));
+            if (existing == null || existing.Uid.Length > 0 && existing.Uid != uid) return false;
+            if (existing.Nick == nick && existing.Uid == uid && IsVerified(existing)) return _pending.Count == 0;
+            result = Commit(new Mutation("identity", entryId, account, new RawItem { Nick = nick, Uid = uid, VerifiedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
+        }
+        Changed?.Invoke();
+        return result;
     }
 
     public List<AccountRecord> List(string entryId)
@@ -72,11 +128,80 @@ public class CredentialStore
             }).ToList();
         }
     }
-    public AccountRecord? Get(string entryId) => List(entryId).FirstOrDefault();
+    public AccountRecord? Get(string entryId)
+    {
+        // Decrypt one selected password instead of materializing every secret in the vault.
+        lock (_lock)
+        {
+            Refresh();
+            var item = _data.Entries.GetValueOrDefault(entryId)?.Where(x => x.Provider.Length == 0).OrderByDescending(x => x.LastUsedAt).FirstOrDefault();
+            return item == null ? null : new AccountRecord { Account = item.Account, Password = DecryptPassword(item.PasswordEnc), Nick = item.Nick, Uid = item.Uid, LastUsedAt = item.LastUsedAt };
+        }
+    }
 
-    public bool Set(string entryId, string account, string password, string nick = "", string uid = "")
+    public bool SetAuthorization(string entryId, JsonElement session, string nick = "", string uid = "", bool verified = false)
+    {
+        if (session.ValueKind != JsonValueKind.Object || session.GetRawText().Length > 65536 ||
+            !session.TryGetProperty("provider", out var providerValue) || providerValue.ValueKind != JsonValueKind.String ||
+            !session.TryGetProperty("account", out var accountValue)) return false;
+        string provider = providerValue.GetString() ?? "";
+        if (Jinnangdai.Core.Entries.EntriesManager.GetProviderById(provider) == null || string.IsNullOrWhiteSpace(entryId)) return false;
+        if (accountValue.ValueKind is not (JsonValueKind.String or JsonValueKind.Number)) return false;
+        string account = accountValue.ValueKind == JsonValueKind.String ? accountValue.GetString() ?? "" : accountValue.ToString();
+        if (string.IsNullOrWhiteSpace(account) || account.Length > 256) return false;
+        string key = "authorization:" + provider + ":" + account;
+        byte[] plain = Encoding.UTF8.GetBytes(session.GetRawText());
+        bool result;
+        try
+        {
+            string encrypted = Convert.ToBase64String(ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser));
+            lock (_lock) result = Commit(new Mutation("set", entryId, key, new RawItem { Account = key, Provider = provider,
+                AuthorizationEnc = encrypted, Nick = nick, Uid = uid, VerifiedAt = verified && nick.Length > 0 && uid.Length > 0 ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : 0, LastUsedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
+        }
+        catch (CryptographicException) { LastPersistenceError = "渠道授权加密失败，未保存。"; return false; }
+        finally { CryptographicOperations.ZeroMemory(plain); }
+        Changed?.Invoke(); return result;
+    }
+
+    public JsonElement? GetAuthorization(string entryId, string account)
+    {
+        lock (_lock)
+        {
+            Refresh(); LastReadError = null;
+            var item = _data.Entries.GetValueOrDefault(entryId)?.FirstOrDefault(x => x.Account == account);
+            if (item == null || item.Provider.Length == 0 || item.AuthorizationEnc.Length == 0) return null;
+            try
+            {
+                byte[] plain = ProtectedData.Unprotect(Convert.FromBase64String(item.AuthorizationEnc), null, DataProtectionScope.CurrentUser);
+                try { using var doc = JsonDocument.Parse(plain); return doc.RootElement.Clone(); }
+                finally { CryptographicOperations.ZeroMemory(plain); }
+            }
+            catch (Exception ex) when (ex is CryptographicException or FormatException or JsonException)
+            { LastReadError = "渠道授权无法恢复，请重新扫码登录。原密文已保留。"; return null; }
+        }
+    }
+
+    public AccountRecord? Get(string entryId, string? selectedAccount, bool allowMostRecent = true)
+    {
+        if (selectedAccount == null) return allowMostRecent ? Get(entryId) : null;
+        lock (_lock)
+        {
+            Refresh();
+            LastReadError = null;
+            var item = _data.Entries.GetValueOrDefault(entryId)?.FirstOrDefault(x =>
+                string.Equals(x.Account, selectedAccount, StringComparison.OrdinalIgnoreCase));
+            if (item == null) { LastReadError = "所选账号已不存在，请重新选择或手动登录。"; return null; }
+            if (item.Provider.Length > 0) return null;
+            string password = DecryptPassword(item.PasswordEnc);
+            if (LastReadError != null) return null;
+            return new AccountRecord { Account = item.Account, Password = password, Nick = item.Nick, Uid = item.Uid, LastUsedAt = item.LastUsedAt };
+        }
+    }
+
+    public bool Set(string entryId, string account, string password, string nick = "", string uid = "", bool verified = false)
     {
         if (string.IsNullOrWhiteSpace(entryId) || string.IsNullOrWhiteSpace(account)) return false;
+        bool result;
         lock (_lock)
         {
             string encrypted;
@@ -91,9 +216,11 @@ public class CredentialStore
                 LastPersistenceError = "账号密码加密失败，未保存；请在原 Windows 用户下重试：" + ex.Message;
                 return false;
             }
-            return Commit(new Mutation("set", entryId, account, new RawItem
-            { Account = account, PasswordEnc = encrypted, Nick = nick, Uid = uid, LastUsedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
+            result = Commit(new Mutation("set", entryId, account, new RawItem
+            { Account = account, PasswordEnc = encrypted, Nick = nick, Uid = uid, VerifiedAt = verified && nick.Length > 0 && uid.Length > 0 ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : 0, LastUsedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
         }
+        Changed?.Invoke();
+        return result;
     }
 
     public string? Compare(string entryId, string account, string password)
@@ -113,14 +240,30 @@ public class CredentialStore
     public void Touch(string entryId, string account)
     {
         lock (_lock) Commit(new Mutation("touch", entryId, account, new RawItem { LastUsedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
+        Changed?.Invoke();
     }
     public bool Remove(string entryId, string account)
     {
-        lock (_lock) return Commit(new Mutation("remove", entryId, account));
+        bool result;
+        lock (_lock) result = Commit(new Mutation("remove", entryId, account));
+        Changed?.Invoke();
+        return result;
     }
     public void Clear() => TryClear();
-    internal bool TryClear() { lock (_lock) return Commit(new Mutation("clear")); }
-    internal bool RetryPending() { lock (_lock) return PersistPending(); }
+    internal bool TryClear()
+    {
+        bool result;
+        lock (_lock) result = Commit(new Mutation("clear"));
+        Changed?.Invoke();
+        return result;
+    }
+    internal bool RetryPending()
+    {
+        bool result;
+        lock (_lock) result = PersistPending();
+        Changed?.Invoke();
+        return result;
+    }
 
     private bool Commit(Mutation operation)
     {
@@ -178,6 +321,12 @@ public class CredentialStore
     }
     private StorageModel ReadLatest()
     {
+        if (Directory.Exists(_filePath)) throw new IOException("账号库路径是目录，无法读取凭据文件。");
+        if (!File.Exists(_filePath))
+        {
+            if (File.Exists(_filePath + ".bak")) return ReadModel(_filePath + ".bak");
+            return ReadNewOrMigrate();
+        }
         try { return ReadModel(_filePath); }
         catch (FileNotFoundException) when (!File.Exists(_filePath + ".bak")) { return ReadNewOrMigrate(); }
         catch (DirectoryNotFoundException) when (!File.Exists(_filePath + ".bak")) { return ReadNewOrMigrate(); }
@@ -210,10 +359,13 @@ public class CredentialStore
             !document.RootElement.TryGetProperty("Entries", out var entries) || entries.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("账号库缺少有效的 Entries 对象。");
         var model = document.RootElement.Deserialize<StorageModel>();
-        if (model == null || model.Schema is < 1 or > 2 || model.Entries == null ||
+        if (model == null || model.Schema is < 1 or > 3 || model.Entries == null ||
             model.Entries.Any(x => string.IsNullOrWhiteSpace(x.Key) || x.Value == null ||
-                x.Value.Any(i => i == null || string.IsNullOrWhiteSpace(i.Account) || i.PasswordEnc == null)))
+                x.Value.Any(i => i == null || string.IsNullOrWhiteSpace(i.Account) || i.PasswordEnc == null || i.Provider == null || i.AuthorizationEnc == null || i.Nick == null || i.Uid == null)))
             throw new InvalidDataException("账号库格式无效。");
+        // Older schemas never recorded proof of a successful game login.
+        if (model.Schema < 3) foreach (var item in model.Entries.Values.SelectMany(x => x)) item.VerifiedAt = 0;
+        model.Schema = 3;
         return model;
     }
     private void WriteAtomic(StorageModel model, bool keepBackup = false)
@@ -241,13 +393,17 @@ public class CredentialStore
         var existing = items.FirstOrDefault(x => string.Equals(x.Account, operation.Account, StringComparison.OrdinalIgnoreCase));
         if (operation.Kind == "remove") { items.RemoveAll(x => string.Equals(x.Account, operation.Account, StringComparison.OrdinalIgnoreCase)); return; }
         if (operation.Kind == "touch") { if (existing != null) existing.LastUsedAt = operation.Item!.LastUsedAt; return; }
+        if (operation.Kind == "identity") { if (existing != null && !string.IsNullOrWhiteSpace(operation.Item!.Nick) && !string.IsNullOrWhiteSpace(operation.Item.Uid) &&
+            (existing.Uid.Length == 0 || existing.Uid == operation.Item.Uid)) { existing.Nick = operation.Item.Nick; existing.Uid = operation.Item.Uid; existing.VerifiedAt = operation.Item.VerifiedAt; } return; }
         var item = operation.Item!;
         items.RemoveAll(x => string.Equals(x.Account, operation.Account, StringComparison.OrdinalIgnoreCase));
         items.Insert(0, new RawItem
         {
             Account = item.Account, PasswordEnc = item.PasswordEnc, LastUsedAt = item.LastUsedAt,
+            AuthorizationEnc = item.AuthorizationEnc, Provider = item.Provider,
             Nick = string.IsNullOrEmpty(item.Nick) ? existing?.Nick ?? "" : item.Nick,
-            Uid = string.IsNullOrEmpty(item.Uid) ? existing?.Uid ?? "" : item.Uid
+            Uid = string.IsNullOrEmpty(item.Uid) ? existing?.Uid ?? "" : item.Uid,
+            VerifiedAt = item.VerifiedAt
         });
     }
     private string DecryptPassword(string encrypted)

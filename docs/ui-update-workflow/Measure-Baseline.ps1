@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$OutputRoot,
     [string]$RuntimeDirectory = 'C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.43',
     [int]$Rounds = 3,
-    [int]$Seconds = 30
+    [int]$Seconds = 30,
+    [string]$Classification = 'Synthetic isolated packaged baseline; not 16 GB hardware and not a build of the current dirty source tree.'
 )
 $ErrorActionPreference = 'Stop'
 $package = (Resolve-Path -LiteralPath $PackageDirectory).ProviderPath
@@ -19,7 +20,9 @@ $os = Get-CimInstance Win32_OperatingSystem
 $system = Get-CimInstance Win32_ComputerSystem
 $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
 $hashes = @('Jinnangdai.exe', 'Jinnangdai.Client.dll', 'Jinnangdai.Common.dll', 'Jinnangdai.Resources.dll', 'release-manifest.json') | ForEach-Object {
-    Get-FileHash -LiteralPath (Join-Path $package $_) -Algorithm SHA256 | Select-Object @{Name='File';Expression={[IO.Path]::GetFileName($_.Path)}}, Hash
+    if (Test-Path -LiteralPath (Join-Path $package $_)) {
+        Get-FileHash -LiteralPath (Join-Path $package $_) -Algorithm SHA256 | Select-Object @{Name='File';Expression={[IO.Path]::GetFileName($_.Path)}}, Hash
+    }
 }
 [ordered]@{
     capturedAt = (Get-Date).ToString('o'); os = $os.Caption; osVersion = $os.Version; build = $os.BuildNumber
@@ -27,7 +30,7 @@ $hashes = @('Jinnangdai.exe', 'Jinnangdai.Client.dll', 'Jinnangdai.Common.dll', 
     logicalProcessors = $system.NumberOfLogicalProcessors; cpu = $cpu.Name
     packageDirectory = $package; packageHashes = @($hashes); runtimeDirectory = $RuntimeDirectory
     rounds = $Rounds; seconds = $Seconds; tabs = 1; scripts = 'none'; gpu = $true
-    classification = 'Synthetic isolated packaged baseline; not 16 GB hardware and not a build of the current dirty source tree.'
+    classification = $Classification
     method = '1 second requested interval, actual monotonic intervals; root client plus observed descendants and live launcher. Working sets can double-count shared pages. WM_NULL is message-pump response, not control interaction latency. First CPU sample per PID is excluded. No memory trimming.'
 } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $output 'environment.json') -Encoding UTF8
 Add-Type -TypeDefinition @'

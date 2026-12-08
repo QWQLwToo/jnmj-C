@@ -1,0 +1,587 @@
+#if DEBUG
+using System.Reflection;
+using System.Text.Json;
+using Jinnangdai.Core.Plugins;
+using Jinnangdai.Core.Security;
+using Jinnangdai.Core.Services;
+using Jinnangdai.Shell.Views;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.Web.WebView2.Core;
+
+namespace Jinnangdai.Shell.Helpers;
+
+// A real WinUI/WebView test. The caller supplies an isolated JND_DATA_ROOT.
+internal static class HeroSettingsSmoke
+{
+    internal static async Task RunAsync()
+    {
+        string root = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot;
+        if (!File.Exists(Path.Combine(root, ".diagnostic-sandbox"))) throw new InvalidOperationException("Isolated smoke directory required");
+        string output = Path.Combine(root, "report"); Directory.CreateDirectory(output);
+        var report = new List<string>();
+        SettingsWindow? window = null;
+        MainWindow? main = null;
+        Action? restorePointer = null;
+        try
+        {
+            var settings = new SettingsService(Path.Combine(root, "settings.json"));
+            typeof(SettingsService).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
+            if (Environment.GetEnvironmentVariable("JND_HERO_TOOLTIP_ONLY") == "1")
+            {
+                main = new MainWindow(smokeOnly: true);
+                main.AppWindow.MoveAndResize(new(-20000, -20000, 1800, 900)); main.AppWindow.Show(false);
+                var dock = (HeroWebSurface)typeof(MainWindow).GetField("_heroTabs", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main)!;
+                async Task Until(Func<Task<bool>> condition)
+                {
+                    var elapsed = System.Diagnostics.Stopwatch.StartNew();
+                    while (!await condition()) { if (elapsed.Elapsed.TotalSeconds > 10) throw new Exception("Isolated tooltip lifecycle timed out"); await Task.Delay(25); }
+                }
+                HeroOverlayWindow? Current() => (HeroOverlayWindow?)typeof(MainWindow).GetField("_heroOverlay", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main);
+                await Until(async () => dock.Core != null && await dock.Core.ExecuteScriptAsync("Boolean(document.querySelector('[aria-label=\"更多功能\"]'))") == "true");
+                async Task Move(string script)
+                {
+                    string point = await dock.Core!.ExecuteScriptAsync(script);
+                    await dock.Core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", point); await Task.Delay(100);
+                }
+                for (int cycle = 0; cycle < 3; cycle++)
+                {
+                    await Move("({type:'mouseMoved',x:400,y:160})");
+                    await Move("(()=>{const r=document.querySelector('[aria-label=\"更多功能\"]').getBoundingClientRect();return {type:'mouseMoved',x:r.left+r.width/2,y:r.top+r.height/2}})()");
+                    await Until(async () => Current() is { IsShown: true } tooltip && await tooltip.Surface.Core!.ExecuteScriptAsync("document.querySelector('[role=tooltip]')?.textContent.includes('更多功能')===true") == "true");
+                    var shown = Current()!;
+                    await Move("({type:'mouseMoved',x:400,y:160})");
+                    await Until(() => Task.FromResult(!shown.IsShown));
+                    await dock.Core!.ExecuteScriptAsync("document.querySelector('[aria-label=\"更多功能\"]').click()");
+                    await Until(async () => Current() is { IsShown: true } menu && await menu.Surface.Core!.ExecuteScriptAsync("document.body.innerText.includes('脚本与插件管理')") == "true");
+                    Current()!.Dispose();
+                    report.Add("TOOLTIP cycle=" + cycle + ": virtual pointer opens/closes actual HeroUI Tooltip; More menu replaces lease; rehover works");
+                }
+                report.Add("TOOLTIP_ONLY_PASSED"); return;
+            }
+            if (Environment.GetEnvironmentVariable("JND_HERO_PREPARED_ONLY") == "1")
+            {
+                window = new SettingsWindow(); window.PrepareHeroOpen();
+                var preparedOnly = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                var preparedWait = System.Diagnostics.Stopwatch.StartNew();
+                while (preparedOnly.Core == null || await preparedOnly.Core.ExecuteScriptAsync("Boolean(document.querySelector('.setting-card'))") != "true")
+                { if (preparedWait.Elapsed.TotalSeconds > 10) throw new Exception("Prepared-only settings timeout"); await Task.Delay(25); }
+                window.ShowHeroSettings();
+                await HeroNativeSmoke.DragAsync(window, preparedOnly);
+                report.Add("PREPARED_ONLY_PASSED"); return;
+            }
+            if (Environment.GetEnvironmentVariable("JND_HERO_MOTION_ONLY") == "1")
+            {
+                main = new MainWindow(smokeOnly: true);
+                main.SetSmokeTabs(2);
+                var work = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(main.AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+                main.AppWindow.MoveAndResize(new(work.X + 24, work.Y + 24, Math.Min(1550, work.Width - 48), Math.Min(950, work.Height - 48)));
+                main.Activate();
+                await main.VerifyHeroMotionAsync(report, output);
+                report.Add("HERO_MOTION_PASSED"); return;
+            }
+            var vault = new CredentialStore(Path.Combine(root, "vault.json"));
+            vault.Set("guanfu", "private-account-fixture", "private-password-fixture", "锦囊测试昵称", "fixture-uid", verified: true);
+            var plugins = new PluginStore(Path.Combine(root, "plugins"));
+            string script = Path.Combine(root, "fixture.js"); await File.WriteAllTextAsync(script, "window.fixture=true;");
+            await plugins.InstallAsync(script);
+            var coldSettings = System.Diagnostics.Stopwatch.StartNew();
+            window = new SettingsWindow(vault, plugins, new MarketplaceInstallStore(Path.Combine(root, "market.json")));
+            var defaultSize = window.AppWindow.Size;
+            report.Add($"DEFAULT settings physical={defaultSize.Width}x{defaultSize.Height}");
+            window.AppWindow.MoveAndResize(new(100, 100, 1120, 800)); window.Activate();
+            var surface = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            async Task<JsonElement> Eval(string code)
+            {
+                if (surface.Core == null) return JsonSerializer.SerializeToElement(false);
+                using var document = JsonDocument.Parse(await surface.Core.ExecuteScriptAsync(code));
+                return document.RootElement.Clone();
+            }
+            async Task Wait(string expression)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                while (watch.Elapsed.TotalSeconds < 25)
+                { if ((await Eval("Boolean(" + expression + ")")).ValueKind == JsonValueKind.True) return; await Task.Delay(100); }
+                throw new Exception("UI timeout: " + expression + "; " + (surface.Core == null ? "WebView not initialized" : await surface.Core.ExecuteScriptAsync("document.body.innerText")));
+            }
+            async Task Click(string text)
+            {
+                await Wait("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===" + JsonSerializer.Serialize(text) + ")");
+                bool found = (await Eval("(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===" + JsonSerializer.Serialize(text) + ");if(!b)return false;b.click();return true;})()" )).GetBoolean();
+                if (!found) throw new Exception("Button missing: " + text);
+            }
+            async Task Capture(string name)
+            {
+                await Task.Delay(150);
+                using var stream = File.Create(Path.Combine(output, name + ".png"));
+                using var random = stream.AsRandomAccessStream();
+                await surface.Core!.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, random);
+            }
+            await Wait("document.querySelector('.setting-card')");
+            report.Add("READY real HeroUI Card + Pro Sidebar");
+            await Wait("document.querySelector('.window-dock .caption-controls button')");
+            if (!(await Eval("document.querySelectorAll('.dock-mark').length===1 && !document.querySelector('.brand img,.page-icon,.sidebar__menu-icon')")).GetBoolean()) throw new Exception("Settings contains duplicate decorative icons");
+            report.Add("DOCK settings: Pro Navbar and HeroUI caption controls ready; cold=" + coldSettings.ElapsedMilliseconds + "ms");
+            await HeroNativeSmoke.DragAsync(window, surface);
+            report.Add("DRAG actual OS mouse press/move/release moved settings HWND");
+            var monitor = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(window.AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
+            window.AppWindow.MoveAndResize(new(monitor.X + 20, monitor.Y + 20, Math.Min(monitor.Width - 40, 1800), Math.Min(monitor.Height - 40, 1000)));
+            await Task.Delay(200); await Capture("settings-general");
+            await Click("打开外观设置"); await Wait("document.querySelector('h1')?.textContent==='界面与主题'");
+            report.Add("COMMAND native button invoked from collapsed backing model");
+            var backingPanel = (StackPanel)typeof(SettingsWindow).GetField("ContentPanel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            var progressFixture = new ProgressBar { Minimum = 10, Maximum = 90, Value = 37 };
+            var noticeFixture = new InfoBar { IsOpen = true, Title = "隔离状态提示", Message = "状态同步验证", Severity = InfoBarSeverity.Warning };
+            var stateFixture = new StackPanel { Tag = "hero-card" };
+            stateFixture.Children.Add(new TextBlock { Text = "动态反馈验证" }); stateFixture.Children.Add(new TextBlock { Text = "临时测试数据" });
+            stateFixture.Children.Add(progressFixture); stateFixture.Children.Add(noticeFixture); backingPanel.Children.Add(stateFixture);
+            typeof(SettingsWindow).GetMethod("PublishHeroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null);
+            await Wait("document.querySelector('.setting-progress [role=progressbar][aria-valuenow=\"37\"],.setting-progress[role=progressbar][aria-valuenow=\"37\"]') && document.querySelector('.notice.alert--warning')");
+            await Wait("document.querySelector('.notice .alert__title')?.textContent==='隔离状态提示'");
+            progressFixture.Value = 68; progressFixture.Minimum = 20; progressFixture.Maximum = 120;
+            noticeFixture.Severity = InfoBarSeverity.Error; noticeFixture.Title = "状态已变化";
+            await Wait("document.querySelector('.setting-progress[aria-valuenow=\"68\"][aria-valuemin=\"20\"][aria-valuemax=\"120\"]') && document.querySelector('.notice.alert--danger .alert__title')?.textContent==='状态已变化'");
+            progressFixture.IsIndeterminate = true; noticeFixture.Message = "仅保留标题";
+            await Wait("!document.querySelector('.setting-progress').hasAttribute('aria-valuenow') && document.querySelector('.notice .alert__description')?.textContent==='仅保留标题'");
+            noticeFixture.Message = "";
+            await Wait("document.querySelector('.notice .alert__title') && !document.querySelector('.notice .alert__description')");
+            noticeFixture.IsOpen = false;
+            await Wait("!document.querySelector('.notice')");
+            backingPanel.Children.Remove(stateFixture);
+            report.Add("FEEDBACK actual HeroUI ProgressBar value/range/indeterminate and Alert title/message/severity/open track native changes");
+            // The genuine Select opens a React Aria list box and dispatches the existing setting handler.
+            await Eval("document.querySelector('.select__trigger').click()"); await Wait("document.querySelector('[role=option]')");
+            await Eval("[...document.querySelectorAll('[role=option]')].find(n=>n.textContent.includes('深色')).click()");
+            await Wait("document.documentElement.classList.contains('dark')");
+            if (settings.Current.UiThemeMode != "Dark") throw new Exception("Theme was not persisted");
+            await Capture("settings-dark"); report.Add("THEME Select -> native persistence -> dark rendering");
+            var coverage = new List<object>();
+            static object Describe(SettingsWebProjection.Node node) => new
+            {
+                node.kind, node.text, node.heading, node.disabled, node.min, node.max, node.options,
+                children = node.children?.Select(Describe).ToArray()
+            };
+            foreach (string section in new[] { "General", "Appearance", "Accounts", "Experimental", "Plugins", "Performance", "Permissions", "Updates", "Experiments" })
+            {
+                window.NavigateToSection(section); await Task.Delay(250);
+                if ((string)typeof(SettingsWindow).GetField("_currentSection", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)! != section) throw new Exception("Hidden backing navigation changed section: " + section);
+                var projection = (SettingsWebProjection)typeof(SettingsWindow).GetField("_heroProjection", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                var sectionPanel = (StackPanel)typeof(SettingsWindow).GetField("ContentPanel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                coverage.Add(new { section, nodes = projection.Read(sectionPanel).Select(Describe).ToArray(),
+                    rendered = await Eval("[...document.querySelectorAll('.settings-content button,.settings-content input,.settings-content [role=combobox],.settings-content [role=switch]')].map(n=>({role:n.getAttribute('role')||n.tagName.toLowerCase(),label:n.getAttribute('aria-label')||n.textContent?.trim(),disabled:n.matches(':disabled,[aria-disabled=true]')}))") });
+                if ((await Eval("document.body.innerText.includes('加载失败：')")).GetBoolean()) throw new Exception("Section failed: " + section);
+                if ((await Eval("document.querySelector('main').scrollWidth>document.querySelector('main').clientWidth+2")).GetBoolean()) throw new Exception("Horizontal overflow: " + section);
+                report.Add("SECTION " + section);
+            }
+            await File.WriteAllTextAsync(Path.Combine(output, "coverage-inventory.json"), JsonSerializer.Serialize(coverage, new JsonSerializerOptions { WriteIndented = true }));
+            window.NavigateToSection("Experimental"); await Wait("document.querySelector('.viewport-settings .select__trigger')");
+            await Eval("document.querySelector('.viewport-settings .select__trigger').click()"); await Wait("document.querySelector('[role=option]')");
+            await Eval("[...document.querySelectorAll('[role=option]')].find(n=>n.textContent.includes('手动调整')).click()");
+            await Wait("document.querySelector('.viewport-manual input.number-field__input')");
+            await Task.Delay(350);
+            await Eval("(()=>{const input=document.querySelector('.viewport-manual input.number-field__input');input.focus();input.select()})()");
+            await surface.Core!.CallDevToolsProtocolMethodAsync("Input.insertText", "{\"text\":\"87\"}");
+            await Task.Delay(100); await Eval("document.querySelector('.viewport-manual input.number-field__input').blur()"); await Task.Delay(150);
+            await Wait("document.querySelector('.viewport-manual input.number-field__input').value==='87'");
+            if (Math.Abs(settings.Current.ExperimentalGameViewportScale - .87) > .001) throw new Exception("Manual scale input was not persisted");
+            await Eval("document.querySelector('.viewport-manual .slider input').focus()");
+            await surface.Core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", "{\"type\":\"keyDown\",\"key\":\"ArrowRight\",\"code\":\"ArrowRight\",\"windowsVirtualKeyCode\":39}");
+            await surface.Core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", "{\"type\":\"keyUp\",\"key\":\"ArrowRight\",\"code\":\"ArrowRight\",\"windowsVirtualKeyCode\":39}");
+            await Task.Delay(150);
+            if (Math.Abs(settings.Current.ExperimentalGameViewportScale - .88) > .001) throw new Exception("Manual slider keyboard adjustment did not persist; stored=" + settings.Current.ExperimentalGameViewportScale + "; DOM=" + (await Eval("({slider:document.querySelector('.viewport-manual .slider input').outerHTML,active:document.activeElement?.outerHTML,output:document.querySelector('.viewport-manual').innerText})")));
+            await Click("显示调整框"); await Wait("document.body.innerText.includes('隐藏调整框')");
+            if (!settings.Current.GameViewportHandlesVisible) throw new Exception("Manual viewport handles did not persist");
+            await Wait("/\\d{1,2}:\\d{2}:\\d{2}/.test(document.querySelector('.settings-footer [role=status]').textContent)");
+            await Capture("settings-viewport"); report.Add("VIEWPORT manual typed 87% -> slider 88% -> handles; persisted with saved time");
+            surface.Post(new { type = "toast", text = "界面验证提示", error = false });
+            await Wait("document.querySelector('.toast')");
+            await Task.Delay(450);
+            if (!(await Eval("(()=>{const b=document.querySelector('.toast').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&b.right>=innerWidth-32&&b.bottom<=innerHeight&&b.top>innerHeight/2})()")).GetBoolean()) throw new Exception("Settings toast is not at bottom end: " + await Eval("({width:innerWidth,height:innerHeight,toast:document.querySelector('.toast').getBoundingClientRect().toJSON()})"));
+            await Capture("settings-toast"); report.Add("NOTIFICATION settings actual HeroUI Toast at bottom end");
+            window.NavigateToSection("Accounts"); await Wait("document.querySelector('.account-card')");
+            if ((await Eval("/private-account-fixture|private-password-fixture/.test(document.documentElement.outerHTML)")).GetBoolean()) throw new Exception("Secret rendered in shell UI");
+            int login = 0; window.RequestOpenAccountInNewTab += (entry, account) => { if (entry == "guanfu" && account == "private-account-fixture") login++; };
+            await Click("登录"); await Task.Delay(100); if (login != 1) throw new Exception("Credential routing failed");
+            await Capture("settings-accounts"); report.Add("VAULT nickname only; opaque login id routed exactly once");
+            await Eval("document.querySelector('[aria-label*=删除]').click()"); await Wait("document.querySelector('[role=dialog]')");
+            await Click("取消"); await Wait("!document.querySelector('[role=dialog]')");
+            if (vault.ListSummaries("guanfu").Count != 1) throw new Exception("Cancel deleted credentials");
+            report.Add("MODAL HeroUI confirmation cancellation preserved vault");
+            for (int index = 0; index < 50; index++) vault.Set("guanfu", "bulk-fixture-" + index, "bulk-password", "批量昵称 " + index, "bulk-uid-" + index, verified: true);
+            window.NavigateToSection("General"); window.NavigateToSection("Accounts");
+            await Wait("document.querySelectorAll('.account-card').length===24");
+            await Click("加载更多账号"); await Wait("document.querySelectorAll('.account-card').length===48");
+            await Eval("document.querySelector('[aria-label=\"搜索账号昵称或渠道\"] input, input[aria-label=\"搜索账号昵称或渠道\"]').focus()");
+            await surface.Core.CallDevToolsProtocolMethodAsync("Input.insertText", "{\"text\":\"不存在的昵称\"}");
+            await Wait("document.body.innerText.includes('没有匹配的账号') && !document.querySelector('.account-card')");
+            await Click("清除搜索"); await Wait("document.querySelector('.account-card')");
+            if ((await Eval("/bulk-password|bulk-fixture-/.test(document.documentElement.outerHTML)")).GetBoolean()) throw new Exception("Bulk vault leaked secret account fields");
+            for (int index = 0; index < 50; index++) vault.Remove("guanfu", "bulk-fixture-" + index);
+            report.Add("VAULT 51 verified fixtures paged 24 -> 48; search empty/reset; secret fields excluded");
+            window.NavigateToSection("Plugins"); await Wait("document.querySelector('.market-plugin')");
+            await Eval("document.querySelector('.plugin-card button').click()"); await Wait("document.querySelector('[role=dialog]')");
+            await Click("关闭"); await Wait("!document.querySelector('[role=dialog]')");
+            if (plugins.ListSummaries().Count() != 1) throw new Exception("Plugin management cancellation removed fixture");
+            report.Add("PLUGIN management actual HeroUI Modal; cancellation preserved installed script");
+            await Wait("document.querySelector('.settings-details .disclosure__trigger[aria-expanded=true]')");
+            await Eval("document.querySelector('.settings-details .disclosure__trigger').click()");
+            await Wait("document.querySelector('.settings-details .disclosure__trigger[aria-expanded=false]')");
+            await Eval("document.querySelector('.settings-details .disclosure__trigger').click()");
+            await Wait("document.querySelector('.settings-details .disclosure__trigger[aria-expanded=true]')");
+            report.Add("DISCLOSURE native initial expansion and HeroUI collapse/expand synchronized");
+            bool available = ShellMarketplacePlugin.IsAvailable(settings.ClientVersion);
+            bool disabled = (await Eval("document.querySelector('[aria-label=\"启用插件市场\"]')?.matches(':disabled,[aria-disabled=true]') || document.querySelector('[aria-label=\"启用插件市场\"] input')?.disabled===true")).GetBoolean();
+            if (!available && !disabled) throw new Exception("Stable marketplace switch not disabled");
+            if (available)
+            {
+                await Eval("document.querySelector('[aria-label=\"启用插件市场\"] input, input[aria-label=\"启用插件市场\"]').click()");
+                await Task.Delay(200); await Click("插件市场"); await Wait("document.querySelector('.market-panel')");
+            }
+            await Capture("settings-plugins"); report.Add("MARKET gate=" + available);
+            if (available)
+            {
+                await Click("已安装");
+                await Eval("document.querySelector('[aria-label=\"启用插件市场\"] input, input[aria-label=\"启用插件市场\"]').click()");
+                await Task.Delay(200);
+                if (settings.Current.ShellMarketplaceEnabled) throw new Exception("Dev marketplace did not disable");
+                await Wait("[...document.querySelectorAll('button')].find(t=>t.textContent.trim()==='插件市场')?.matches(':disabled,[aria-disabled=true]')===true");
+                report.Add("MARKET Dev enable -> second tab -> disable gate passed");
+            }
+            // Put the bottom edge at the work-area boundary so external docking cannot fit.
+            var display = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(window.AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
+            window.AppWindow.MoveAndResize(new(display.X + 40, display.Y, Math.Min(display.Width - 80, 1120), display.Height));
+            await Click("运行终端"); await Wait("document.querySelector('.terminal')");
+            window.AppWindow.MoveAndResize(new(display.X + 40, display.Y + 20, Math.Min(display.Width - 80, 1120), Math.Min(480, display.Height / 3)));
+            await Wait("document.querySelector('.settings-frame')?.dataset.terminal==='docked'");
+            await Task.Delay(200);
+            var terminalDock = (SettingsTerminalDock)typeof(SettingsWindow).GetField("_statusDock", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            var ownerBox = SettingsTerminalDock.VisibleBounds(window); var terminalBox = SettingsTerminalDock.VisibleBounds(terminalDock.Window);
+            int terminalGap = terminalBox.Y - ownerBox.Y - ownerBox.Height;
+            if (Math.Abs(terminalGap) > 1 || Math.Abs(terminalBox.X - ownerBox.X) > 1 || Math.Abs(terminalBox.Width - ownerBox.Width) > 1) throw new Exception("Terminal visible bounds not flush: " + terminalGap);
+            report.Add("TERMINAL visible DWM seam=" + terminalGap + " physical pixels");
+            window.AppWindow.MoveAndResize(new(display.X + 40, display.Y, Math.Min(display.Width - 80, 1120), display.Height));
+            await Wait("document.querySelector('.terminal')");
+            report.Add("TERMINAL inline -> external dock -> inline without closing");
+            double ratio = (await Eval("document.querySelector('.terminal').getBoundingClientRect().height / document.querySelector('.settings-frame').getBoundingClientRect().height")).GetDouble();
+            if (Math.Abs(ratio - .35) > .01) throw new Exception("Terminal ratio: " + ratio);
+            report.Add("TERMINAL inline35%=" + ratio); await Capture("settings-terminal");
+            for (int index = 0; index < 600; index++) Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("terminal-fixture", "terminal-batch-" + index, level: index % 10 == 0 ? Jinnangdai.Common.Diagnostics.DiagnosticLevel.Warning : Jinnangdai.Common.Diagnostics.DiagnosticLevel.Info);
+            await Wait("document.querySelector('.terminal-output').innerText.includes('terminal-batch-599')");
+            if ((await Eval("document.querySelectorAll('.terminal-output p').length>400")).GetBoolean()) throw new Exception("Terminal render history is unbounded");
+            await Click("暂停");
+            Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("terminal-fixture", "terminal-hold-marker", level: Jinnangdai.Common.Diagnostics.DiagnosticLevel.Warning);
+            await Task.Delay(900);
+            if ((await Eval("document.querySelector('.terminal-output').innerText.includes('terminal-hold-marker')")).GetBoolean()) throw new Exception("Paused terminal kept consuming output");
+            await Click("继续"); await Wait("document.querySelector('.terminal-output').innerText.includes('terminal-hold-marker')");
+            await Click("警告与错误");
+            await Wait("[...document.querySelectorAll('.terminal-output p')].every(p=>/WARN|ERROR/.test(p.dataset.level))");
+            await Eval("document.querySelector('input[aria-label=\"筛选终端输出\"]').focus()");
+            await surface.Core.CallDevToolsProtocolMethodAsync("Input.insertText", "{\"text\":\"terminal-hold-marker\"}");
+            await Wait("document.querySelectorAll('.terminal-output p').length===1");
+            await Click("清屏"); await Wait("document.querySelectorAll('.terminal-output p').length===0");
+            report.Add("TERMINAL 600 log burst bounded <=400; pause/resume/error filter/query/clear verified");
+            foreach (int width in new[] { 480, 683, 1366 })
+            {
+                window.AppWindow.ResizeClient(new(width, Math.Min(display.Height - 80, 740))); await Task.Delay(300);
+                if ((await Eval("document.querySelector('.settings-frame').scrollWidth>innerWidth+2")).GetBoolean()) throw new Exception("Frame overflow at " + width);
+                report.Add("RESPONSIVE " + width);
+            }
+            main = new MainWindow(smokeOnly: true); main.SetSmokeTabs(3);
+            main.AppWindow.MoveAndResize(new(100, 100, 1200, 800)); main.Activate();
+            var mainSurface = (HeroWebSurface)typeof(MainWindow).GetField("_heroTabs", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main)!;
+            async Task<JsonElement> TabEval(string code)
+            {
+                if (mainSurface.Core == null) return JsonSerializer.SerializeToElement(false);
+                using var document = JsonDocument.Parse(await mainSurface.Core.ExecuteScriptAsync(code)); return document.RootElement.Clone();
+            }
+            var tabWait = System.Diagnostics.Stopwatch.StartNew();
+            while ((await TabEval("document.querySelectorAll('[role=tab]').length===3")).ValueKind != JsonValueKind.True)
+            { if (tabWait.Elapsed.TotalSeconds > 20) throw new Exception("Hero tabs not rendered"); await Task.Delay(100); }
+            window.Close(); await Task.Delay(150); window = null;
+            if (surface.Core != null) throw new Exception("Settings WebView not disposed on close");
+            main.SetSmokeTabs(1); await Task.Delay(100);
+            await HeroNativeSmoke.DragAsync(main, mainSurface,
+                "(()=>{const view=document.querySelector('.tabs__list-container__scroller').getBoundingClientRect(),tab=document.querySelector('[role=tab]').getBoundingClientRect();if(view.right-tab.right<20)throw Error('No blank tab area');return {x:(tab.right+view.right)/2,y:view.top+view.height/2}})()", width: 1800);
+            report.Add("DRAG main blank tabstrip: actual OS mouse moved HWND");
+            await HeroNativeSmoke.DoubleClickAsync(main, mainSurface); await HeroNativeSmoke.DoubleClickAsync(main, mainSurface);
+            report.Add("DRAG main caption: actual double click maximized and restored");
+            await HeroNativeSmoke.DragAsync(main, mainSurface, "(()=>{const r=document.querySelector('.dock-brand').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+            report.Add("DRAG main brand empty caption: actual OS mouse moved HWND");
+            // The outer resize grip remains an OS resize target; available blank caption begins below it.
+            await HeroNativeSmoke.DragAsync(main, mainSurface, "({x:innerWidth/2,y:3})", width: 1800, resizeTop: true);
+            report.Add("RESIZE native top border: actual OS mouse resized while preserving bottom and width");
+            await HeroNativeSmoke.DragAsync(main, mainSurface, "({x:innerWidth/2,y:10})", width: 1800);
+            await HeroNativeSmoke.DragAsync(main, mainSurface, "({x:innerWidth/2,y:61})", width: 1800);
+            report.Add("DRAG main upper/lower Dock padding: actual OS mouse moved HWND");
+            main.AppWindow.Resize(new(1800, 900)); main.SetSmokeTabs(3); await Task.Delay(250);
+            await HeroNativeSmoke.ClickAsync(main, mainSurface, "(()=>{const tab=document.querySelectorAll('[role=tab]')[1],r=tab.querySelector('.tab-slot').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;if(document.elementFromPoint(x,y)?.closest('[role=tab]')!==tab)throw Error('Target tab is outside visible scroller');return {x,y}})()");
+            if (!(await TabEval("document.querySelectorAll('[role=tab]')[1].getAttribute('aria-selected')==='true'")).GetBoolean()) throw new Exception("Native caption regions swallowed a real tab click");
+            report.Add("DRAG exclusions: actual OS click selected tab without moving window");
+            await mainSurface.Core!.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", "{\"type\":\"keyDown\",\"key\":\"Tab\",\"code\":\"Tab\",\"windowsVirtualKeyCode\":9,\"modifiers\":2}");
+            await mainSurface.Core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", "{\"type\":\"keyUp\",\"key\":\"Tab\",\"code\":\"Tab\",\"windowsVirtualKeyCode\":9}");
+            await Task.Delay(100);
+            if (!(await TabEval("document.querySelectorAll('[role=tab]')[2].getAttribute('aria-selected')==='true'")).GetBoolean()) throw new Exception("Ctrl+Tab did not select next tab");
+            settings.Update(s => s.TabActionLayout = "Inline"); await Task.Delay(150);
+            if (!(await TabEval("document.querySelectorAll('.tab-inline-close').length===3")).GetBoolean()) throw new Exception("Inline tab actions not projected");
+            await HeroNativeSmoke.ClickAsync(main, mainSurface, "(()=>{const r=document.querySelector('[role=tab][aria-selected=true] .tab-inline-close').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+            await Task.Delay(150);
+            if (!(await TabEval("document.querySelectorAll('[role=tab]').length===2")).GetBoolean()) throw new Exception("Inline close did not close selected tab");
+            settings.Update(s => s.TabActionLayout = "Grouped"); main.SetSmokeTabs(3); await Task.Delay(150);
+            if (!(await TabEval("!document.querySelector('.tab-inline-close') && Boolean(document.querySelector('.active-tab-actions'))")).GetBoolean()) throw new Exception("Grouped tab actions not restored");
+            await TabEval("document.querySelectorAll('[role=tab]')[1].click()"); await Task.Delay(100);
+            report.Add("TABS Ctrl+Tab keyboard; Inline actual OS close; Grouped default restored");
+            await main.VerifyHeroMainStatesAsync(report, output);
+            restorePointer = await HeroNativeSmoke.MovePointerAsync(main, mainSurface, "({x:innerWidth/2,y:160})");
+            await TabEval("document.querySelectorAll('[role=tab]')[1].click()"); await Task.Delay(150);
+            if (!(await TabEval("document.querySelectorAll('[role=tab]')[1].getAttribute('aria-selected')==='true'")).GetBoolean()) throw new Exception("Tab selection failed");
+            async Task<HeroOverlayWindow> WaitOverlay(string role = "menu")
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (clock.Elapsed.TotalSeconds < 20)
+                {
+                    var overlay = (HeroOverlayWindow?)typeof(MainWindow).GetField("_heroOverlay", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main);
+                    if (overlay is { IsShown: true } && overlay.Surface.Core != null && await overlay.Surface.Core.ExecuteScriptAsync("Boolean(document.querySelector('[role=" + role + "]'))") == "true")
+                    {
+                        await Task.Delay(350);
+                        if (overlay.IsShown && ReferenceEquals(overlay, typeof(MainWindow).GetField("_heroOverlay", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main))) return overlay;
+                    }
+                    await Task.Delay(100);
+                }
+                throw new Exception("Independent overlay did not render: " + role);
+            }
+            async Task<HeroOverlayWindow> OpenTimed(string kind, string expected, string expression)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                await TabEval(expression);
+                while (watch.Elapsed.TotalSeconds < 10)
+                {
+                    var overlay = (HeroOverlayWindow?)typeof(MainWindow).GetField("_heroOverlay", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main);
+                    if (overlay is { IsShown: true } && overlay.Surface.Core != null && await overlay.Surface.Core.ExecuteScriptAsync("document.body.innerText.includes(" + JsonSerializer.Serialize(expected) + ")") == "true")
+                    { report.Add("LATENCY " + kind + "=" + watch.ElapsedMilliseconds + "ms"); return overlay; }
+                    await Task.Delay(10);
+                }
+                throw new Exception("Timed menu did not open: " + kind);
+            }
+            async Task Choose(HeroOverlayWindow overlay, string text)
+            {
+                using var result = JsonDocument.Parse(await overlay.Surface.Core!.ExecuteScriptAsync("(()=>{const n=[...document.querySelectorAll('[role=menuitem]')].find(n=>n.textContent.includes(" + JsonSerializer.Serialize(text) + "));if(!n)return false;setTimeout(()=>n.click(),25);return true})()"));
+                if (!result.RootElement.GetBoolean()) throw new Exception("Menu item missing: " + text + "; shown=" + overlay.IsShown + "; DOM=" + await overlay.Surface.Core.ExecuteScriptAsync("document.body.innerText"));
+                await Task.Delay(250);
+            }
+            await TabEval("document.querySelector('[aria-label=\"当前标签操作\"]').click()");
+            var menu = await WaitOverlay();
+            if (mainSurface.Height != 64) throw new Exception("Menu expanded the Dock WebView");
+            using (var metrics = JsonDocument.Parse(await menu.Surface.Core!.ExecuteScriptAsync("({height:innerHeight,panel:document.querySelector('.dock-menu-popover').offsetHeight,content:document.querySelector('[role=menu]').scrollHeight})")))
+            {
+                report.Add("MENU geometry=" + metrics.RootElement);
+                if (metrics.RootElement.GetProperty("height").GetDouble() < 180 || metrics.RootElement.GetProperty("height").GetDouble() - metrics.RootElement.GetProperty("panel").GetDouble() > 14)
+                    throw new Exception("Menu is clipped or has unused host space: " + metrics.RootElement);
+            }
+            using (var file = File.Create(Path.Combine(output, "tabs-menu.png")))
+            using (var random = file.AsRandomAccessStream()) await menu.Surface.Core!.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, random);
+            await Choose(menu, "向左移动");
+            if (!(await TabEval("document.querySelector('[role=tab]').getAttribute('aria-selected')==='true'")).GetBoolean()) throw new Exception("Tab reorder failed");
+            await TabEval("document.querySelector('[aria-label=\"当前标签操作\"]').click()");
+            await Choose(await WaitOverlay(), "静音此标签");
+            if (!(await TabEval("Boolean(document.querySelector('[aria-label=\"取消标签静音\"]'))")).GetBoolean()) throw new Exception("Tab mute failed");
+            report.Add("TABS actual selection/reorder/mute; independent HeroUI menu; Dock stays 64 DIP");
+            await TabEval("document.querySelector('.tab-channel').click()");
+            var channels = await WaitOverlay();
+            string channelText = await channels.Surface.Core!.ExecuteScriptAsync("document.body.innerText");
+            if (!channelText.Contains("扫码登录") || !channelText.Contains("网页登录")) throw new Exception("Channel groups missing");
+            using (var file = File.Create(Path.Combine(output, "channels-menu.png")))
+            using (var random = file.AsRandomAccessStream()) await channels.Surface.Core!.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, random);
+            using (var panel = JsonDocument.Parse(await channels.Surface.Core!.ExecuteScriptAsync("document.querySelector('.dock-menu-popover').getBoundingClientRect().toJSON()"))) HeroNativeSmoke.CheckRegion(channels, panel.RootElement);
+            await HeroNativeSmoke.CaptureAsync(main, Path.Combine(output, "desktop-channels-dark.png"));
+            if (await channels.Surface.Core!.ExecuteScriptAsync("document.documentElement.classList.contains('dark') && getComputedStyle(document.documentElement).backgroundColor==='rgba(0, 0, 0, 0)' && document.querySelectorAll('[role=menuitem]').length===7") != "true")
+                throw new Exception("Channel root is not a compact themed category menu");
+            await Choose(channels, "快捷扫码登录"); var qrChannels = await WaitOverlay();
+            if (!ReferenceEquals(channels.Surface, qrChannels.Surface)) throw new Exception("Submenu recreated its WebView");
+            if (await qrChannels.Surface.Core!.ExecuteScriptAsync("document.body.innerText.includes('WeGame - QQ') && document.body.innerText.includes('WeGame - 微信') && document.querySelectorAll('[role=menuitem]').length===10") != "true")
+                throw new Exception("QR category is incomplete");
+            using (var file = File.Create(Path.Combine(output, "channels-qr.png")))
+            using (var random = file.AsRandomAccessStream()) await qrChannels.Surface.Core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, random);
+            await Choose(qrChannels, "返回渠道选择");
+            await Choose(await WaitOverlay(), "官方网页登录"); var webChannels = await WaitOverlay();
+            if (await webChannels.Surface.Core!.ExecuteScriptAsync("document.body.innerText.includes('Steam 网页登录') && document.querySelectorAll('[role=menuitem]').length===8") != "true")
+                throw new Exception("Web category is incomplete");
+            webChannels.Dispose();
+            var fastChannel = await OpenTimed("warm-channel", "快捷扫码登录", "document.querySelector('.tab-channel').click()");
+            string staleRevision = (string)typeof(HeroOverlayWindow).GetField("_revision", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(channels)!;
+            await fastChannel.Surface.Core!.ExecuteScriptAsync("window.chrome.webview.postMessage(" + JsonSerializer.Serialize(new { action = "overlay.close", overlayId = staleRevision }) + ")");
+            await Task.Delay(50);
+            if (!fastChannel.IsShown) throw new Exception("Stale popup lease closed its replacement");
+            report.Add("LIFETIME old popup close ignored after pooled host reuse");
+            fastChannel.Dispose();
+            await TabEval("document.querySelector('[aria-label=\"更多功能\"]').click()");
+            await Choose(await WaitOverlay(), "脚本与插件管理");
+            report.Add("DROPDOWNS compact WinUI-style channel categories -> QR/web submenus -> back; dark opaque surround; More command invoked");
+            await TabEval("document.querySelector('[aria-label=\"所有标签页与最近关闭\"]').click()");
+            var history = await WaitOverlay();
+            await history.Surface.Core!.ExecuteScriptAsync("(()=>{const input=document.querySelector('input[type=search]');input.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'不存在的昵称');input.dispatchEvent(new Event('input',{bubbles:true}))})()");
+            await Task.Delay(200);
+            if (await history.Surface.Core.ExecuteScriptAsync("document.body.innerText.includes('未找到匹配的账号')") != "true") throw new Exception("HeroUI tab search missing empty state");
+            history.Dispose();
+            report.Add("DROPDOWNS open tab list and nickname/channel search use independent HeroUI menu");
+            main.Activate();
+            await HeroNativeSmoke.ClickAsync(main, mainSurface, "(()=>{const r=document.querySelector('[role=tab][aria-selected=true] .tab-nick').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+            await HeroNativeSmoke.MovePointerAsync(main, mainSurface, "(()=>{const r=document.querySelector('[aria-label=\"更多功能\"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+            var tooltip = await WaitOverlay("tooltip");
+            using (var geometry = JsonDocument.Parse(await tooltip.Surface.Core!.ExecuteScriptAsync("(()=>{const t=document.querySelector('[role=tooltip]'),r=document.createRange();r.selectNodeContents(t);const b=r.getBoundingClientRect(),p=t.getBoundingClientRect(),s=getComputedStyle(t);return {height:innerHeight,content:t.offsetHeight,scroll:t.scrollHeight,panelTop:p.top,panelBottom:p.bottom,maxHeight:s.maxHeight,lineHeight:s.lineHeight,padding:s.padding,inline:t.getAttribute('style'),text:document.body.innerText,textTop:b.top,textBottom:b.bottom}})()")))
+            {
+                report.Add("TOOLTIP geometry=" + geometry.RootElement);
+                if (geometry.RootElement.GetProperty("height").GetDouble() > 80 || !geometry.RootElement.GetProperty("text").GetString()!.Contains("更多功能"))
+                    throw new Exception("Tooltip has excess blank space: " + geometry.RootElement);
+                if (geometry.RootElement.GetProperty("textTop").GetDouble() < 0 || geometry.RootElement.GetProperty("textBottom").GetDouble() > geometry.RootElement.GetProperty("height").GetDouble())
+                    throw new Exception("Tooltip text is clipped: " + geometry.RootElement);
+                if (geometry.RootElement.GetProperty("textTop").GetDouble() < geometry.RootElement.GetProperty("panelTop").GetDouble() || geometry.RootElement.GetProperty("textBottom").GetDouble() > geometry.RootElement.GetProperty("panelBottom").GetDouble())
+                    throw new Exception("Tooltip text exceeds its surface: " + geometry.RootElement);
+                if (geometry.RootElement.GetProperty("content").GetDouble() < 32)
+                    throw new Exception("Tooltip lost its line height or vertical padding: " + geometry.RootElement);
+            }
+            using (var file = File.Create(Path.Combine(output, "dock-tooltip.png")))
+            using (var random = file.AsRandomAccessStream()) await tooltip.Surface.Core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, random);
+            await HeroNativeSmoke.MovePointerAsync(main, mainSurface, "({x:innerWidth/2,y:160})");
+            await Task.Delay(750);
+            if (tooltip.IsShown) throw new Exception("Tooltip did not close after pointer left");
+            report.Add("TOOLTIP real pointer hover -> tightly bounded independent HeroUI tooltip -> pointer leave disposed");
+            var showNotification = typeof(MainWindow).GetMethod("ShowHeroNotification", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            HeroOverlayWindow? Notifications() => (HeroOverlayWindow?)typeof(MainWindow).GetField("_heroNotifications", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main);
+            showNotification.Invoke(main, new object[] { "通知验证 1", true });
+            var notificationWait = System.Diagnostics.Stopwatch.StartNew();
+            while (Notifications() is not { IsShown: true })
+            { if (notificationWait.Elapsed.TotalSeconds > 20) throw new Exception("Notification host did not show"); await Task.Delay(100); }
+            for (int notification = 2; notification <= 4; notification++)
+            { showNotification.Invoke(main, new object[] { "通知验证 " + notification, true }); await Task.Delay(200); }
+            await Task.Delay(600); // ToastQueue releases exiting slots after its exit animation.
+            var notifications = Notifications() ?? throw new Exception("Notification replacement closed native host");
+            if (await notifications.Surface.Core!.ExecuteScriptAsync("(()=>{const t=document.querySelector('.toast[data-frontmost=true]').getBoundingClientRect();return innerHeight>60 && t.top>=0 && t.bottom<=innerHeight})()") != "true")
+                throw new Exception("Native notification host clips the toast");
+            if (await notifications.Surface.Core!.ExecuteScriptAsync("document.querySelectorAll('.toast').length===3 && document.body.innerText.includes('通知验证 4')") != "true")
+                throw new Exception("Notification limit/replacement failed: " + await notifications.Surface.Core.ExecuteScriptAsync("({count:document.querySelectorAll('.toast').length,text:document.body.innerText,markup:document.querySelector('.shell-notifications')?.outerHTML})"));
+            using (var panel = JsonDocument.Parse(await notifications.Surface.Core.ExecuteScriptAsync("document.querySelector('.toast[data-frontmost=true]').getBoundingClientRect().toJSON()"))) HeroNativeSmoke.CheckRegion(notifications, panel.RootElement);
+            await HeroNativeSmoke.CaptureAsync(main, Path.Combine(output, "desktop-notifications-dark.png"));
+            var notificationWindow = (Window)typeof(HeroOverlayWindow).GetField("_window", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(notifications)!;
+            var notificationBounds = SettingsTerminalDock.VisibleBounds(notificationWindow);
+            var mainBounds = SettingsTerminalDock.VisibleBounds(main);
+            if (notificationBounds.X < mainBounds.X + mainBounds.Width / 2 || notificationBounds.Y < mainBounds.Y + mainBounds.Height / 2)
+                throw new Exception("Main notification host is not at bottom end");
+            using (var file = File.Create(Path.Combine(output, "dock-notifications.png")))
+            using (var random = file.AsRandomAccessStream()) await notifications.Surface.Core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, random);
+            await notifications.Surface.Core.ExecuteScriptAsync("setTimeout(()=>document.querySelectorAll('.toast__close-button').forEach(n=>n.click()),25)");
+            await Task.Delay(700);
+            if (Notifications() != null) throw new Exception("Last notification did not dispose host");
+            settings.Current.UiThemeMode = "Light"; settings.Save();
+            typeof(MainWindow).GetMethod("PublishHeroTabs", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, null);
+            await Task.Delay(150);
+            var lightChannels = await OpenTimed("light-channel", "快捷扫码登录", "document.querySelector('.tab-channel').click()");
+            await Task.Delay(150);
+            using (var panel = JsonDocument.Parse(await lightChannels.Surface.Core!.ExecuteScriptAsync("document.querySelector('.dock-menu-popover').getBoundingClientRect().toJSON()"))) HeroNativeSmoke.CheckRegion(lightChannels, panel.RootElement);
+            await HeroNativeSmoke.CaptureAsync(main, Path.Combine(output, "desktop-channels-light.png")); lightChannels.Dispose();
+            showNotification.Invoke(main, new object[] { "浅色通知的原生画布必须不可见。", true });
+            notificationWait.Restart();
+            while (Notifications() is not { IsShown: true })
+            { if (notificationWait.Elapsed.TotalSeconds > 10) throw new Exception("Light notification did not open"); await Task.Delay(20); }
+            await Task.Delay(500);
+            var lightNotice = Notifications()!;
+            using (var panel = JsonDocument.Parse(await lightNotice.Surface.Core!.ExecuteScriptAsync("document.querySelector('.toast[data-frontmost=true]').getBoundingClientRect().toJSON()"))) HeroNativeSmoke.CheckRegion(lightNotice, panel.RootElement);
+            await HeroNativeSmoke.CaptureAsync(main, Path.Combine(output, "desktop-notifications-light.png"));
+            await lightNotice.Surface.Core!.ExecuteScriptAsync("setTimeout(()=>document.querySelector('.toast__close-button').click(),25)"); await Task.Delay(500);
+            settings.Current.UiThemeMode = "Dark"; settings.Save();
+            typeof(MainWindow).GetMethod("PublishHeroTabs", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, null);
+            report.Add("NOTIFICATION main bottom end; four messages bounded to three; replacement retained host; last close disposed host");
+            if (!mainSurface.Core!.Settings.IsNonClientRegionSupportEnabled)
+                throw new Exception("Native non-client regions disabled");
+            report.Add("REGION actual HWND excludes outer canvas; menu/notification desktop captures saved");
+            await TabEval("(()=>{const s=document.querySelectorAll('.tab-content'),d=new DataTransfer();s[0].dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:d}));s[2].dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:d}));s[2].dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}));s[0].dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:d}));})()");
+            await Task.Delay(200);
+            if (!(await TabEval("document.querySelectorAll('[role=tab]')[2].getAttribute('aria-selected')==='true'")).GetBoolean()) throw new Exception("Tab drag reorder failed");
+            report.Add("TABS drag event -> native reorder -> selected tab retained");
+            await TabEval("document.querySelector('[aria-label=\"最大化窗口\"]').click()"); await Task.Delay(300);
+            if (main.AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Maximized }) throw new Exception("Dock maximize failed");
+            await TabEval("document.querySelector('[aria-label=\"还原窗口\"]').click()"); await Task.Delay(250);
+            await TabEval("document.querySelector('[aria-label=\"最小化窗口\"]').click()"); await Task.Delay(200);
+            if (main.AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized }) throw new Exception("Dock minimize failed");
+            ((Microsoft.UI.Windowing.OverlappedPresenter)main.AppWindow.Presenter).Restore(); main.Activate(); await Task.Delay(200);
+            report.Add("DOCK main: actual maximize/restore/minimize/restore passed");
+            foreach (int dockWidth in new[] { 480, 683, 1366, 960, 720, 1366, 480 })
+            {
+                main.AppWindow.ResizeClient(new(dockWidth, 700)); await Task.Delay(200);
+                if ((await TabEval("document.querySelector('.window-dock').scrollWidth>document.querySelector('.window-dock').clientWidth+2")).GetBoolean()) throw new Exception("Dock overflow at " + dockWidth);
+                if (!(await TabEval("(()=>{const list=document.querySelector('[role=tablist]').getBoundingClientRect();return [...document.querySelectorAll('[role=tab]')].every(n=>{const b=n.getBoundingClientRect(),i=n.querySelector('.tabs__indicator')?.getBoundingClientRect();return Math.abs(b.top-list.top)<1&&b.height>=35&&(!i||Math.abs(i.top-b.top)<1)})})()")).GetBoolean()) throw new Exception("Tabs lost alignment at " + dockWidth);
+                if (mainSurface.Height != 64) throw new Exception("Resize changed Dock height");
+                if (!(await TabEval("(()=>{const s=document.querySelector('.tabs__list-container__scroller').getBoundingClientRect(),c=document.querySelector('[role=tab][aria-selected=true] .tab-channel').getBoundingClientRect();return c.width>24&&c.left>=s.left-1&&c.right<=s.right+1})()")).GetBoolean())
+                    throw new Exception("Selected channel is unreachable after resize at " + dockWidth + ": " + await TabEval("(()=>{const s=document.querySelector('.tabs__list-container__scroller'),t=document.querySelector('[role=tab][aria-selected=true]'),c=t.querySelector('.tab-channel');return {scroll:s.scrollLeft,view:s.getBoundingClientRect().toJSON(),tab:t.getBoundingClientRect().toJSON(),channel:c.getBoundingClientRect().toJSON()}})()"));
+                if (dockWidth == 480)
+                {
+                    using var narrowFile = File.Create(Path.Combine(output, "dock-narrow.png"));
+                    using var narrowRandom = narrowFile.AsRandomAccessStream(); await mainSurface.Core!.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, narrowRandom);
+                }
+                report.Add("DOCK responsive " + dockWidth);
+            }
+            main.AppWindow.ResizeClient(new(Math.Min(1800, monitor.Width - 80), 800)); await Task.Delay(200);
+            using (var dockFile = File.Create(Path.Combine(output, "window-dock.png")))
+            using (var dockRandom = dockFile.AsRandomAccessStream()) await mainSurface.Core!.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, dockRandom);
+            await main.VerifyCredentialFormsForHeroSmokeAsync(report);
+            // The More menu above opened settings. Close that window before
+            // checking preparation of a fresh, never-shown settings window.
+            var settingsField = typeof(MainWindow).GetField("_settingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            ((SettingsWindow?)settingsField.GetValue(main))?.Close();
+            await Task.Delay(100);
+            await TabEval("(()=>{const n=document.querySelector('[aria-label=\"客户端设置\"]');n.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));n.dispatchEvent(new MouseEvent('mouseenter',{bubbles:true}));})()");
+            // Exercise the native prepare/show path independently of hover timing.
+            typeof(MainWindow).GetMethod("OpenSettingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, [true]);
+            var prepared = (SettingsWindow)typeof(MainWindow).GetField("_settingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main)!;
+            var preparedSurface = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(prepared)!;
+            var prepareWatch = System.Diagnostics.Stopwatch.StartNew();
+            while (preparedSurface.Core == null || await preparedSurface.Core.ExecuteScriptAsync("Boolean(document.querySelector('.setting-card'))") != "true")
+            { if (prepareWatch.Elapsed.TotalSeconds > 10) throw new Exception("Prepared settings did not load"); await Task.Delay(20); }
+            if (prepared.AppWindow.Position.X > -10000) throw new Exception("Prepared settings became visible");
+            var showWatch = System.Diagnostics.Stopwatch.StartNew();
+            await TabEval("document.querySelector('[aria-label=\"客户端设置\"]').click()");
+            while (prepared.AppWindow.Position.X < -10000) { if (showWatch.Elapsed.TotalSeconds > 5) throw new Exception("Settings click did not reveal prepared window"); await Task.Delay(10); }
+            report.Add("LATENCY prepared-settings-show=" + showWatch.ElapsedMilliseconds + "ms; preparation=" + prepareWatch.ElapsedMilliseconds + "ms");
+            await HeroNativeSmoke.DragAsync(prepared, preparedSurface); prepared.Close();
+            report.Add("DRAG prepared settings: actual OS mouse moved HWND");
+            typeof(MainWindow).GetMethod("OpenSettingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, [true]);
+            var expiredSettings = (SettingsWindow)settingsField.GetValue(main)!;
+            var expiredSurface = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(expiredSettings)!;
+            var settingsExpiry = (DispatcherTimer)typeof(SettingsWindow).GetField("_heroPrepareExpiry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(expiredSettings)!;
+            if (settingsExpiry.Interval != TimeSpan.FromSeconds(20)) throw new Exception("Settings preload lifetime is unbounded");
+            settingsExpiry.Stop(); settingsExpiry.Interval = TimeSpan.FromMilliseconds(100); settingsExpiry.Start();
+            await Task.Delay(300);
+            if (settingsField.GetValue(main) != null || expiredSurface.Core != null) throw new Exception("Unused settings preload did not release its WebView");
+            report.Add("LIFETIME unused prepared settings: 20s expiry configured; actual timer disposal passed");
+            window = new SettingsWindow(vault, plugins, new MarketplaceInstallStore(Path.Combine(root, "market.json")));
+            window.Activate();
+            var reopened = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            var reopenWait = System.Diagnostics.Stopwatch.StartNew();
+            while (reopened.Core == null || await reopened.Core.ExecuteScriptAsync("Boolean(document.querySelector('.setting-card'))") != "true")
+            { if (reopenWait.Elapsed.TotalSeconds > 20) throw new Exception("Settings did not reopen"); await Task.Delay(100); }
+            report.Add("LIFETIME close disposed WebView; fresh settings window reopened");
+            var lifetimeMenu = await OpenTimed("lifetime-menu", "快捷扫码登录", "document.querySelector('.tab-channel').click()");
+            var lifetimeSurface = lifetimeMenu.Surface;
+            lifetimeMenu.Dispose();
+            var popupHost = typeof(HeroOverlayWindow).GetField("_host", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(lifetimeMenu)!;
+            var menuExpiry = (DispatcherTimer)popupHost.GetType().GetField("_expiry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(popupHost)!;
+            if (menuExpiry.Interval != TimeSpan.FromSeconds(30)) throw new Exception("Popup host cache lifetime is unbounded");
+            menuExpiry.Stop(); menuExpiry.Interval = TimeSpan.FromMilliseconds(100); menuExpiry.Start();
+            await Task.Delay(300);
+            if (lifetimeSurface.Core != null) throw new Exception("Idle popup host did not dispose on expiry");
+            var ownerMenu = await OpenTimed("owner-close-menu", "快捷扫码登录", "document.querySelector('.tab-channel').click()");
+            var ownerMenuSurface = ownerMenu.Surface;
+            ownerMenu.Dispose(); main.Close(); await Task.Delay(150);
+            if (ownerMenuSurface.Core != null || mainSurface.Core != null) throw new Exception("Owner close retained a pooled WebView");
+            report.Add("LIFETIME popup 30s expiry configured; actual timer and owner-close disposal passed");
+            report.Add("HERO_SETTINGS_PASSED");
+        }
+        catch (Exception ex) { report.Add("HERO_SETTINGS_FAILED " + ex); Environment.ExitCode = 1; }
+        finally
+        {
+            restorePointer?.Invoke();
+            await File.WriteAllLinesAsync(Path.Combine(output, "result.txt"), report);
+            main?.Close(); window?.Close(); Application.Current.Exit();
+        }
+    }
+}
+#endif
