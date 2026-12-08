@@ -1,0 +1,146 @@
+[
+  {
+    "name": "ui-step3-r2-final-exit3",
+    "pid": 34624,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v3\\Jinnangdai.exe",
+    "passed": false,
+    "markerPresent": false,
+    "report": null,
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-final-exit3/report/checkpoints.txt",
+    "log": {
+      "sha256": "4C0576F4B4616C217B0762B4D3FB94595F2C2BB2C0E10D225BDFAC0C15AA6580",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  },
+  {
+    "name": "ui-step3-r2-final-exit4",
+    "pid": 23024,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v4\\Jinnangdai.exe",
+    "passed": true,
+    "markerPresent": true,
+    "report": "evidence/step3-round2/native/ui-step3-r2-final-exit4/report/result.txt",
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-final-exit4/report/checkpoints.txt",
+    "log": {
+      "sha256": "601F9E3CB0241B9EA24B97820373883D0C4E8A8B8228EF1D562712F541B94306",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  },
+  {
+    "name": "ui-step3-r2-final-main-direct",
+    "pid": 30804,
+    "exitCode": 1,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v2\\Jinnangdai.Client.exe",
+    "passed": false,
+    "markerPresent": false,
+    "report": "evidence/step3-round2/native/ui-step3-r2-final-main-direct/report/result.txt",
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-final-main-direct/report/checkpoints.txt",
+    "log": {
+      "sha256": "54D0706ED8C5AC2C3BB223E7C51500E3316E21127F97130531C2311C2A92B9A0",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  },
+  {
+    "name": "ui-step3-r2-final-main-direct-repeat",
+    "pid": 45248,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v2\\Jinnangdai.Client.exe",
+    "passed": true,
+    "markerPresent": true,
+    "report": "evidence/step3-round2/native/ui-step3-r2-final-main-direct-repeat/report/result.txt",
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-final-main-direct-repeat/report/checkpoints.txt",
+    "log": {
+      "sha256": "57F6E29E83BBA71E98E4D20D489776C3F3315B3B8E0404A2E3DA90E4F8FEA6D7",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  },
+  {
+    "name": "ui-step3-r2-final-main4",
+    "pid": 21276,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v4\\Jinnangdai.Client.exe",
+    "passed": true,
+    "markerPresent": true,
+    "report": "evidence/step3-round2/native/ui-step3-r2-final-main4/report/result.txt",
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-final-main4/report/checkpoints.txt",
+    "log": {
+      "sha256": "6B80C51FEC661AA8F73825F2C7CB4DB0CAE68CCD1890A5018FE0F597A180C042",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  },
+  {
+    "name": "ui-step3-r2-final-signed-direct",
+    "pid": 41000,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v4\\Jinnangdai.Client.exe",
+    "passed": true,
+    "markerPresent": true,
+    "report": "evidence/step3-round2/native/ui-step3-r2-final-signed-direct/report/result.txt",
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-final-signed-direct/report/checkpoints.txt",
+    "log": {
+      "sha256": "361A9352C84E7489A55B36DC59AB28390B13B621A5CB17069BAF9FB86B737A79",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  },
+  {
+    "name": "ui-step3-r2-native-exit1",
+    "pid": 47076,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v1\\Jinnangdai.exe",
+    "passed": true,
+    "markerPresent": true,
+    "report": "evidence/step3-round2/native/ui-step3-r2-native-exit1/report/result.txt",
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-native-exit1/report/checkpoints.txt",
+    "log": {
+      "sha256": "B7611897843A26FCB4920E8B7DF3E010A9D3D8017C988610D92507C3E1C84960",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  },
+  {
+    "name": "ui-step3-r2-native-main1",
+    "pid": 14796,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v1\\Jinnangdai.exe",
+    "passed": true,
+    "markerPresent": true,
+    "report": "evidence/step3-round2/native/ui-step3-r2-native-main1/report/result.txt",
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-native-main1/report/checkpoints.txt",
+    "log": {
+      "sha256": "B5304EDD64CA86C41092F2876655D7CB5F2858C899DD0AB3E45C95E78CD49895",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  },
+  {
+    "name": "ui-step3-r2-signed-native1",
+    "pid": 26572,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r2-fixture-v2\\Jinnangdai.exe",
+    "passed": true,
+    "markerPresent": true,
+    "report": "evidence/step3-round2/native/ui-step3-r2-signed-native1/report/result.txt",
+    "checkpoints": "evidence/step3-round2/native/ui-step3-r2-signed-native1/report/checkpoints.txt",
+    "log": {
+      "sha256": "81BF128A10650DD5DCA2B24F8E9AD132D0637F88FF54CBB864FA06A4295F957C",
+      "nullReferenceEntries": 0,
+      "firstChanceEntries": 1,
+      "limit": "Isolated SettingsService/MainWindow smoke omits CoreApp bootstrap; a passing marker is not a zero-error native log claim. Full logs are not submitted."
+    }
+  }
+]

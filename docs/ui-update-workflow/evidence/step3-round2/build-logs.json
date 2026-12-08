@@ -1,0 +1,37 @@
+[
+  {
+    "package": "ui-step3-r2-fixture-v1",
+    "path": "artifacts/ui-step3-r2-fixture-v1-build.log",
+    "sha256": "1C451705C6C27CB87FE6C431F222E194305CE6E303B796B572486A2C29E704A4",
+    "bytes": 645994,
+    "fullLog": "Local only; not an installer/release deliverable."
+  },
+  {
+    "package": "ui-step3-r2-fixture-v2",
+    "path": "artifacts/ui-step3-r2-fixture-v2-build.log",
+    "sha256": "1E1ED529CF6C0E78AFBA351C97542DF7D0AF6FF5A60F93629EFAB1BF9894C915",
+    "bytes": 645292,
+    "fullLog": "Local only; not an installer/release deliverable."
+  },
+  {
+    "package": "ui-step3-r2-fixture-v3",
+    "path": "artifacts/ui-step3-r2-fixture-v3-build.log",
+    "sha256": "A886EA48A48EB6EDF132BC35FFE35C915EF4E658A44B075DCD00E469A1A5C90F",
+    "bytes": 645292,
+    "fullLog": "Local only; not an installer/release deliverable."
+  },
+  {
+    "package": "ui-step3-r2-fixture-v4",
+    "path": "artifacts/ui-step3-r2-fixture-v4-build.log",
+    "sha256": "27536FD32ACE70A63D0E378E2D7A9794AC2E1FC7D2B754B2BE9C94A537B93D8D",
+    "bytes": 645893,
+    "fullLog": "Local only; not an installer/release deliverable."
+  },
+  {
+    "package": "ui-step3-r2-standard-final",
+    "path": "artifacts/ui-step3-r2-standard-final-build.log",
+    "sha256": "A6620304B08A06FD7AAF3A244B619B9421F6F708DAC689F9CF8B6E861F58C2BB",
+    "bytes": 645216,
+    "fullLog": "Local only; not an installer/release deliverable."
+  }
+]

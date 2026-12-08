@@ -11,7 +11,7 @@ public class ClientUpdateSessionTests
         public int Checks, Downloads, Installs;
         public TaskCompletionSource? CheckGate, DownloadGate, InstallGate;
         public IProgress<UpdateDownloadProgress>? Progress;
-        public bool FailCheck, FailDownload, FailInstall, NoOffer;
+        public bool FailCheck, FailDownload, FailInstall, NoOffer, DelayedCancellation;
         public static ClientUpdateOffer Offer = new("v99.0.0", "https://github.com/fixture.exe", new string('A', 64), "fixture", true);
         public async Task<ClientUpdateCheck> CheckAsync(ClientUpdateChannel channel, CancellationToken token)
         {
@@ -23,7 +23,11 @@ public class ClientUpdateSessionTests
         public async Task<string> DownloadAsync(ClientUpdateOffer offer, IProgress<UpdateDownloadProgress> progress, CancellationToken token)
         {
             Interlocked.Increment(ref Downloads); Progress = progress;
-            if (DownloadGate != null) await DownloadGate.Task.WaitAsync(token);
+            if (DownloadGate != null)
+            {
+                if (DelayedCancellation) await DownloadGate.Task;
+                else await DownloadGate.Task.WaitAsync(token);
+            }
             token.ThrowIfCancellationRequested();
             if (FailDownload) throw new IOException("fixture truncated");
             progress.Report(100); return "fixture-only.exe";
@@ -136,6 +140,42 @@ public class ClientUpdateSessionTests
         var backend = new Backend { NoOffer = true }; var session = new ClientUpdateSession(backend);
         await session.CheckAsync(0); Assert.Equal("current", session.Snapshot.Phase);
         await session.DownloadAsync(session.Snapshot.Revision); Assert.Equal(0, backend.Downloads);
+    }
+    [Theory]
+    [InlineData("idle")] [InlineData("available")] [InlineData("ready")] [InlineData("failed")]
+    public async Task StopWithoutActiveWorkPublishesTerminalSnapshotOnce(string phase)
+    {
+        var backend = new Backend(); var session = new ClientUpdateSession(backend);
+        if (phase != "idle") await session.CheckAsync(0);
+        if (phase is "ready" or "failed")
+        {
+            backend.FailDownload = phase == "failed";
+            await session.DownloadAsync(session.Snapshot.Revision);
+        }
+        Assert.Equal(phase, session.Snapshot.Phase);
+        long revision = session.Snapshot.Revision; int changes = 0;
+        session.Changed += () => changes++;
+        await session.StopAsync();
+        Assert.Equal("stopped", session.Snapshot.Phase);
+        Assert.Equal(revision + 1, session.Snapshot.Revision);
+        Assert.Null(session.Snapshot.Offer); Assert.Null(session.Snapshot.FailedAction);
+        Assert.False(session.Snapshot.Busy); Assert.Equal(1, changes);
+        await session.StopAsync(); Assert.Equal(1, changes);
+        await session.InstallAsync(session.Snapshot.Revision);
+        Assert.Equal(0, backend.Installs);
+    }
+    [Fact]
+    public async Task StopWaitsForDelayedBackendRetirementAndInvalidatesItsOffer()
+    {
+        var backend = new Backend { DownloadGate = new(), DelayedCancellation = true };
+        var session = new ClientUpdateSession(backend); await session.CheckAsync(0);
+        var download = session.DownloadAsync(session.Snapshot.Revision);
+        var stop = session.StopAsync(); Assert.False(stop.IsCompleted);
+        var rejected = session.CheckAsync(session.Snapshot.Revision); Assert.Same(stop, rejected);
+        Assert.Equal(1, backend.Checks); Assert.Equal(1, backend.Downloads);
+        backend.DownloadGate.SetResult(); await Task.WhenAll(download, stop);
+        Assert.Equal("stopped", session.Snapshot.Phase); Assert.Null(session.Snapshot.Offer);
+        Assert.Null(session.Snapshot.FailedAction); Assert.False(session.Snapshot.Busy);
     }
     [Fact]
     public async Task UnknownLengthUsesBytesWithoutInventingPercentOrInvalidatingCancel()

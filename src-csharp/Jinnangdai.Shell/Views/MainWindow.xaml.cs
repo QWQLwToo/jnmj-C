@@ -34,6 +34,9 @@ namespace Jinnangdai.Shell.Views;
 public sealed partial class MainWindow : Window
 {
     internal static List<MainWindow> LiveWindows { get; } = new();
+    // Hold through native Close/Closed: another window must re-evaluate whether
+    // it is last after all asynchronous tab retirement from the previous close.
+    private static readonly SemaphoreSlim WindowCloseGate = new(1, 1);
     private class TabModel
     {
         public string? SavedAccount { get; set; }
@@ -305,9 +308,11 @@ public sealed partial class MainWindow : Window
 
     internal async Task CloseForRestartAsync()
     {
+        if (_nativeCloseReady) return;
         _closingRequested = true;
         CleanupWindow();
         await Task.WhenAll(_pendingTabCloses.Append(_webSheetRetirement).ToArray());
+        if (_nativeCloseReady) return;
         _nativeCloseReady = true;
         Close();
     }
@@ -327,12 +332,16 @@ public sealed partial class MainWindow : Window
 
     private void RequestWindowClose()
     {
-        if (_closingRequested) return;
+        if (_closingRequested || _closed) return;
         _closingRequested = true;
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
+        if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
         {
+            await WindowCloseGate.WaitAsync();
             try
             {
+                // An explicit whole-application exit may have closed this window
+                // while its ordinary close request waited for the gate/dialog.
+                if (_closed) return;
                 if ((_settings.Current.ConfirmClose && _tabs.Count > 1) || (LiveWindows.Count == 1 && ClientUpdateWindows.HasActiveWork))
                 {
                     if (_heroTabsReady && _heroStatesEnabled)
@@ -351,16 +360,18 @@ public sealed partial class MainWindow : Window
                     if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
                     }
                 }
+                if (_closed) return;
                 if (LiveWindows.Count == 1) await ClientUpdateWindows.ShutdownAsync();
                 CleanupWindow();
                 await Task.WhenAll(_pendingTabCloses.Append(_webSheetRetirement).ToArray());
+                if (_nativeCloseReady) return;
                 if (LiveWindows.All(window => window._closed)) await ClientUpdateWindows.ShutdownAsync();
                 _nativeCloseReady = true;
                 Close();
             }
             catch (Exception ex) { DiagnosticLog.Write("window-close", ex.ToString()); }
-            finally { if (!_nativeCloseReady) _closingRequested = false; }
-        });
+            finally { WindowCloseGate.Release(); if (!_nativeCloseReady) _closingRequested = false; }
+        })) _closingRequested = false;
     }
 
     private void CleanupWindow()
@@ -373,8 +384,11 @@ public sealed partial class MainWindow : Window
         _settings.PluginsStateChanged -= OnPluginsStateChanged;
         _settings.BattleBackgroundChanged -= OnBattleBackgroundChanged;
         _settings.LobbyBackgroundChanged -= OnLobbyBackgroundChanged;
-        CoreApp.Current!.Marketplace.Changed -= OnMarketplaceStateChanged;
-        CoreApp.Current.GmStorage.Changed -= OnGmStorageChanged;
+        if (CoreApp.Current is { } app)
+        {
+            app.Marketplace.Changed -= OnMarketplaceStateChanged;
+            app.GmStorage.Changed -= OnGmStorageChanged;
+        }
         _settings.AutoUpdateBuiltInPluginsChanged -= OnAutoUpdateBuiltInPluginsChanged;
         _settings.ExperimentalGameViewportModeChanged -= OnExperimentalGameViewportModeChanged;
         _settings.GameViewportHandlesVisibleChanged -= OnGameViewportHandlesVisibleChanged;

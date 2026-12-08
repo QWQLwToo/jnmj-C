@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || UPDATE_WINDOW_SMOKE
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -53,6 +53,19 @@ public sealed partial class MainWindow
     {
         SetSmokeTabs(1);
     }
+
+    // Opt in only for the update lifecycle diagnostic. Other design previews
+    // retain their original immediate-close behavior.
+    internal void EnableUpdateCloseSmoke()
+    {
+        AppWindow.Closing += OnWindowClosing;
+        Closed += OnWindowClosed;
+    }
+    internal Helpers.HeroWebSurface UpdateSmokeDock => _heroTabs!;
+    internal Helpers.HeroOverlayWindow? UpdateSmokeMenu => _heroOverlay;
+    internal bool UpdateSmokeClosed => _closed;
+    internal bool UpdateSmokeClosePending => _closingRequested;
+    internal void QueueUpdateSmokeRetirement(Task retirement) => _pendingTabCloses.Add(retirement);
 
     internal void SetSmokeTabs(int count)
     {

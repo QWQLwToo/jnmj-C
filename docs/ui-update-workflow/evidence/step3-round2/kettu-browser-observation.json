@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "url": "http://127.0.0.1:5187/update-fixture.html?surface=update&scenario=ready",
+  "actions": [
+    "browser_navigate",
+    "Click 安装更新…",
+    "Escape",
+    "Inspect state/focus"
+  ],
+  "observed": {
+    "dialog": false,
+    "focused": "安装更新…",
+    "installs": 0,
+    "phase": "ready"
+  },
+  "scope": "Kettu browser, actual production React with explicit memory-host fixture. Not native HWND or actual installation."
+}

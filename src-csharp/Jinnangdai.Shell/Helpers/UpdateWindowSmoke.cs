@@ -36,6 +36,8 @@ internal static class UpdateWindowSmoke
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     internal static async Task RunAsync()
     {
+        if (Environment.GetCommandLineArgs().Contains("--update-window-signed-package-smoke"))
+        { await TrustedUpdateWindowSmoke.RunAsync(); return; }
         string root = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot;
         if (!File.Exists(Path.Combine(root, ".diagnostic-sandbox"))) throw new InvalidOperationException("Isolated diagnostic root required");
         string output = Path.Combine(root, "report"); Directory.CreateDirectory(output);
@@ -47,6 +49,7 @@ internal static class UpdateWindowSmoke
             var settings = new SettingsService(Path.Combine(root, "settings.json"));
             typeof(SettingsService).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
             var backend = new Backend(); var session = new ClientUpdateSession(backend);
+            MainWindow? lastMain = null;
             ClientUpdateWindows.UseSmokeSession(session); ClientUpdateWindows.Show();
             var window = ClientUpdateWindows.Current!;
             await window.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30));
@@ -61,10 +64,10 @@ internal static class UpdateWindowSmoke
                 while (window.SmokeSurface?.Core == null || await window.SmokeSurface.Core.ExecuteScriptAsync("document.body.innerText.includes(" + JsonSerializer.Serialize(text) + ")") != "true")
                 { if (watch.Elapsed.TotalSeconds > 20) throw new TimeoutException("Native UI text: " + text); await Task.Delay(40); }
             }
-            async Task ClickCore(CoreWebView2 core, string text)
+            async Task ClickCore(CoreWebView2 core, string text, string selector = "button")
             {
                 await Until(() => core != null);
-                string point = await core.ExecuteScriptAsync("(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===" + JsonSerializer.Serialize(text) + ");b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()");
+                string point = await core.ExecuteScriptAsync("(()=>{const b=[...document.querySelectorAll(" + JsonSerializer.Serialize(selector) + ")].find(b=>" + (text.Length == 0 ? "true" : "b.textContent.trim()===" + JsonSerializer.Serialize(text)) + ");b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()");
                 using var document = JsonDocument.Parse(point);
                 double x = document.RootElement.GetProperty("x").GetDouble(), y = document.RootElement.GetProperty("y").GetDouble();
                 await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mousePressed", x, y, button = "left", clickCount = 1 }));
@@ -76,9 +79,12 @@ internal static class UpdateWindowSmoke
             await WaitText("尚未检查更新");
             var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
             for (int i=0;i<50;i++) { ClientUpdateWindows.Show(); Check(ReferenceEquals(window,ClientUpdateWindows.Current), "single instance reopen " + i); }
+            File.WriteAllText(Path.Combine(output, "foreground.json"), JsonSerializer.Serialize(new { expected = handle.ToInt64(), observedBeforeWait = GetForegroundWindow().ToInt64() }));
+            await Until(() => GetForegroundWindow() == handle);
             Check(GetForegroundWindow() == handle, "reopen activates existing native HWND");
             ((OverlappedPresenter)window.AppWindow.Presenter).Minimize();
             ClientUpdateWindows.Show();
+            await Until(() => ((OverlappedPresenter)window.AppWindow.Presenter).State != OverlappedPresenterState.Minimized && GetForegroundWindow() == handle);
             Check(((OverlappedPresenter)window.AppWindow.Presenter).State != OverlappedPresenterState.Minimized && GetForegroundWindow() == handle,
                 "reopen restores minimized native HWND");
             await Click("检查更新"); await Until(()=>session.Snapshot.Phase=="available");
@@ -111,6 +117,45 @@ internal static class UpdateWindowSmoke
             backend.Progress.Report(72); await WaitText("72%");
             Check(backend.Downloads == 1, "closing settings does not cancel independent download");
             }
+            if (Environment.GetCommandLineArgs().Contains("--update-window-main-entry-smoke"))
+            {
+                var firstMain = new MainWindow(smokeOnly: true); lastMain = new MainWindow(smokeOnly: true);
+                firstMain.EnableUpdateCloseSmoke(); lastMain.EnableUpdateCloseSmoke();
+                firstMain.AppWindow.Move(new(40, 40)); lastMain.AppWindow.Move(new(80, 80));
+                firstMain.Activate(); lastMain.Activate();
+                await firstMain.UpdateSmokeDock.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30));
+                await lastMain.UpdateSmokeDock.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30));
+                for (int i = 0; i < 3; i++)
+                {
+                    var owner = i % 2 == 0 ? firstMain : lastMain;
+                    window.HideProgress(); owner.Activate();
+                    await ClickCore(owner.UpdateSmokeDock.Core!, "", "button[aria-label='更多功能']");
+                    await Until(() => owner.UpdateSmokeMenu?.IsShown == true);
+                    var menu = owner.UpdateSmokeMenu!;
+                    Check(await menu.Surface.Core!.ExecuteScriptAsync("document.body.innerText.includes('客户端更新窗口')") == "true", "actual top menu contains update entry " + i);
+                    await ClickCore(menu.Surface.Core!, "客户端更新窗口", "[role=menuitem]");
+                    await Until(() => window.AppWindow.IsVisible && GetForegroundWindow() == handle);
+                    Check(ReferenceEquals(window, ClientUpdateWindows.Current) && backend.Downloads == 1,
+                        "actual top entry across main owners restores same HWND and worker " + i);
+                }
+                // A real asynchronous retirement keeps the first HWND in LiveWindows.
+                // The second WM_CLOSE must wait, then re-evaluate last-window consent.
+                var retirement = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                firstMain.QueueUpdateSmokeRetirement(retirement.Task);
+                SendMessage(WinRT.Interop.WindowNative.GetWindowHandle(firstMain), 0x0010, 0, 0);
+                await Until(() => firstMain.UpdateSmokeClosed);
+                SendMessage(WinRT.Interop.WindowNative.GetWindowHandle(lastMain), 0x0010, 0, 0);
+                await Task.Delay(200);
+                Check(!lastMain.UpdateSmokeClosed && MainWindow.LiveWindows.Count == 2 && session.Snapshot.Busy,
+                    "concurrent second main close waits for first asynchronous retirement");
+                retirement.SetResult(); await Until(() => MainWindow.LiveWindows.Count == 1);
+                var core = lastMain.UpdateSmokeDock.Core!;
+                await UntilAsync(async () => await core.ExecuteScriptAsync("document.body.innerText.includes('退出会停止后台更新任务')") == "true");
+                Check(!lastMain.UpdateSmokeClosed && session.Snapshot.Phase == "downloading", "last main close warns before stopping background update");
+                await ClickCore(core, "取消"); await Until(() => !lastMain.UpdateSmokeClosePending);
+                backend.Progress.Report(79); ClientUpdateWindows.Show(); await WaitText("79%");
+                Check(backend.Downloads == 1, "cancel last-main close preserves current download and restored progress");
+            }
             // Actual native WM_CLOSE (same path as Alt+F4), while downloading.
             SendMessage(handle,0x0010,0,0); Check(!window.AppWindow.IsVisible,"WM_CLOSE hides without disposing");
             backend.Progress.Report(83); ClientUpdateWindows.Show(); await WaitText("83%");
@@ -135,7 +180,47 @@ internal static class UpdateWindowSmoke
             await Click("检查更新"); backend.Gate = new(); await Click("下载并校验");
             // A fresh pending gate keeps work active at real application shutdown.
             await Until(()=>session.Snapshot.Phase=="downloading");
-            await session.StopAsync();
+            if (lastMain != null)
+            {
+                lastMain.Activate(); SendMessage(WinRT.Interop.WindowNative.GetWindowHandle(lastMain), 0x0010, 0, 0);
+                await UntilAsync(async () => await lastMain.UpdateSmokeDock.Core!.ExecuteScriptAsync("document.body.innerText.includes('退出会停止后台更新任务')") == "true");
+                if (Environment.GetCommandLineArgs().Contains("--update-window-coordinated-exit-smoke"))
+                {
+                    // Explicit app exit while a normal close awaits consent and two
+                    // main windows exist. It must settle the pending dialog safely.
+                    var another = new MainWindow(smokeOnly: true); another.EnableUpdateCloseSmoke(); another.Activate();
+                    await another.UpdateSmokeDock.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30));
+                    ClientUpdateWindows.Show(); await Click("退出应用…"); await Click("继续留在应用");
+                    Check(MainWindow.LiveWindows.Count == 2 && session.Snapshot.Phase == "downloading", "cancel update-window app-exit confirmation preserves both main owners and worker");
+                    // Application.Exit intentionally tears down the dispatcher before
+                    // an awaited CDP click can resume. Observe the last real Closed
+                    // event, after LiveWindows removal, not a post-exit continuation.
+                    void ObserveExit(object sender, WindowEventArgs args)
+                    {
+                        if (MainWindow.LiveWindows.Count != 0) return;
+                        try
+                        {
+                            Check(ClientUpdateWindows.Current == null && session.Snapshot.Phase == "stopped" && !session.Snapshot.Busy,
+                                "actual update-window app-exit closes two main owners and pending close dialog after stopping worker");
+                            Check(backend.Checks >= 2 && backend.Downloads >= 3, "checks and retries reached controlled backend through real UI bridge");
+                            checks.Add("UPDATE_WINDOW_PASSED"); File.WriteAllLines(Path.Combine(output, "result.txt"), checks);
+                        }
+                        catch (Exception ex)
+                        { Environment.ExitCode = 1; File.WriteAllText(Path.Combine(output, "result.txt"), string.Join("\n", checks) + "\nFAILED\n" + ex); }
+                    }
+                    lastMain.Closed += ObserveExit; another.Closed += ObserveExit;
+                    await Click("退出应用…"); await Click("确认退出应用");
+                    await Until(() => MainWindow.LiveWindows.Count == 0 && ClientUpdateWindows.Current == null);
+                    return;
+                }
+                else
+                {
+                    await ClickCore(lastMain.UpdateSmokeDock.Core!, "关闭窗口");
+                    await Until(() => MainWindow.LiveWindows.Count == 0 && ClientUpdateWindows.Current == null);
+                    Check(session.Snapshot.Phase == "stopped", "confirmed last-main close stops worker and destroys independent update HWND");
+                }
+            }
+            else await session.StopAsync();
             Check(!session.Snapshot.Busy,"true exit waits for active worker cancellation");
             Check(backend.Checks>=2 && backend.Downloads>=3,"checks and retries reached controlled backend through real UI bridge");
             checks.Add("UPDATE_WINDOW_PASSED"); File.WriteAllLines(Path.Combine(output,"result.txt"),checks);
@@ -143,6 +228,12 @@ internal static class UpdateWindowSmoke
         }
         catch(Exception ex) { Environment.ExitCode=1; File.WriteAllText(Path.Combine(output,"result.txt"),string.Join("\n",checks)+"\nFAILED\n"+ex); }
         finally { Application.Current.Exit(); }
+    }
+    private static async Task UntilAsync(Func<Task<bool>> predicate)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (!await predicate())
+        { if (watch.Elapsed.TotalSeconds > 20) throw new TimeoutException("Native asynchronous state timeout"); await Task.Delay(40); }
     }
 }
 #endif

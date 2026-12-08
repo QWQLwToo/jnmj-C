@@ -107,6 +107,10 @@ public sealed class ClientUpdateSession
             lock (_gate)
             {
                 if (ReferenceEquals(_operation, operation)) _operation = null;
+                // Stop can race the short interval between Finish and retirement.
+                if (_stopping && _state.Phase != "stopped")
+                    _state = _state with { Revision = _state.Revision + 1, Phase = "stopped", Offer = null,
+                        FailedAction = null, Indeterminate = true, Message = "应用正在退出，后台任务已停止。" };
                 operation.Dispose();
             }
             done.TrySetResult();
@@ -138,7 +142,7 @@ public sealed class ClientUpdateSession
         lock (_gate)
         {
             if (!ReferenceEquals(_operation, operation)) return;
-            if (_stopping) { phase = "stopped"; message = "应用正在退出，后台任务已停止。"; }
+            if (_stopping) { phase = "stopped"; message = "应用正在退出，后台任务已停止。"; offer = null; failed = null; _staged = null; }
             else if (operation.IsCancellationRequested) { phase = "cancelled"; message = "下载已取消，可重新下载。"; _staged = null; }
             _state = _state with { Revision = _state.Revision + 1, Phase = phase, Message = message, Offer = offer,
                 Progress = phase == "ready" ? 100 : _state.Progress, Indeterminate = phase != "ready", FailedAction = failed };
@@ -156,12 +160,24 @@ public sealed class ClientUpdateSession
     }
     public Task StopAsync()
     {
+        Task work; bool notify = false;
         lock (_gate)
         {
+            if (_stopping) return _work;
             _stopping = true;
+            _staged = null;
+            bool hadOperation = _operation != null;
             _operation?.Cancel();
-            return _work;
+            work = _work;
+            if (!hadOperation)
+            {
+                _state = _state with { Revision = _state.Revision + 1, Phase = "stopped", Offer = null,
+                    FailedAction = null, Indeterminate = true, Message = "应用正在退出，后台任务已停止。" };
+                notify = true;
+            }
         }
+        if (notify) Changed?.Invoke();
+        return work;
     }
     private sealed class InlineProgress(Action<UpdateDownloadProgress> report) : IProgress<UpdateDownloadProgress>
     { public void Report(UpdateDownloadProgress value) => report(value); }

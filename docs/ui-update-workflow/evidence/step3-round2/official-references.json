@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "version": "HeroUI3.2.8 / licensed Pro1.0.1 / inherited WindowsAppSDK1.7.260224002",
+  "inherited": [
+    "../official-references.json",
+    "../step3/official-references.json",
+    "../step2-round2/official-fix.json"
+  ],
+  "localExamples": [
+    ".heroui-docs/react/demos/cn/modal/controlled.tsx",
+    ".heroui-docs/react/demos/cn/progress-bar/indeterminate.tsx"
+  ],
+  "officialUrls": [
+    "https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.appwindow.closing?view=windows-app-sdk-1.7",
+    "https://learn.microsoft.com/en-us/windows/win32/api/wintrust/nf-wintrust-winverifytrust",
+    "https://learn.microsoft.com/en-us/windows/win32/api/wintrust/ns-wintrust-wintrust_data"
+  ],
+  "boundary": "Web search/open returned no text this round; do not claim fresh live-page content verification. Version-matched component examples and archived primary-source references were read locally. No new UI library, Pro template, license purchase or platform upgrade. Pro does not implement native lifecycle/signature/install security."
+}
