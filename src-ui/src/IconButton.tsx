@@ -25,10 +25,10 @@ export function IconButton(props: ComponentProps<typeof Button>) {
     if (isTabs) prepare(600);
     props.onHoverStart?.(event);
   }} onHoverEnd={(event) => { close(); props.onHoverEnd?.(event); }} onFocus={(event) => {
-    if (isTabs) {
-      send("overlay.prepare");
-      if (event.target.matches(":focus-visible")) prepare(0);
-    }
+    // Window activation and owner focus restoration can focus a title-bar
+    // button without keyboard intent. Do not revive an expired popup cache for
+    // that programmatic focus; hover and visible keyboard focus still prewarm.
+    if (isTabs && event.currentTarget.matches(":focus-visible")) prepare(0);
     props.onFocus?.(event);
   }} onBlur={(event) => { close(); props.onBlur?.(event); }} onPress={(event) => {
     close(); props.onPress?.(event);

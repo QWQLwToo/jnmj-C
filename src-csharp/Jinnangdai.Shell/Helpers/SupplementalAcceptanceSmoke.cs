@@ -89,7 +89,22 @@ internal static class SupplementalAcceptanceSmoke
             }
             Record("recovery-idle-" + series, new { seconds = 60, series, forcedGc = false, memoryTrim = false });
             await Task.Delay(60000);
-            if (lastMenuSurface?.Core != null || lastSettingsSurface?.Core != null || Field<SettingsWindow>(main, "_settingsWindow") != null) throw new Exception("Natural 60s recovery retained cached surfaces");
+            var retainedSettings = Field<SettingsWindow>(main, "_settingsWindow");
+            object recoveryState = new
+            {
+                series,
+                menuCorePresent = lastMenuSurface?.Core != null,
+                menuIdleHost = HeroOverlayWindow.DescribeIdleHost(main, lastMenuSurface),
+                settingsOwnerPresent = retainedSettings != null,
+                settingsCorePresent = lastSettingsSurface?.Core != null,
+                settingsVisible = retainedSettings?.AppWindow.IsVisible,
+                settingsShownInSwitchers = retainedSettings?.AppWindow.IsShownInSwitchers,
+                settingsExpiryEnabled = retainedSettings == null ? null : Field<Microsoft.UI.Xaml.DispatcherTimer>(retainedSettings, "_heroPrepareExpiry")?.IsEnabled,
+                settingsKeepPrepared = retainedSettings == null ? null : (bool?)retainedSettings.GetType().GetField("_keepPrepared", Private)!.GetValue(retainedSettings)
+            };
+            Record("recovery-state-" + series, recoveryState);
+            if (lastMenuSurface?.Core != null || lastSettingsSurface?.Core != null || retainedSettings != null)
+                throw new Exception("Natural 60s recovery retained cached surfaces: " + JsonSerializer.Serialize(recoveryState));
             Record("recovered-" + series, new { series, settingsReleased = true, popupReleased = true });
             report.Add("NATURAL series " + series + " 50 cycles +60s: settings owner null and popup cache WebView disposed; no GC/trim");
             }

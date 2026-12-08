@@ -11,7 +11,10 @@ try {
     New-Item -ItemType Directory -Path $taskOutput | Out-Null
     Copy-Item -Path 'src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0/*' -Destination $taskOutput -Recurse
     @{at=(Get-Date).ToString('o');configuration='Debug';sources=@(
+        'src-ui/src/IconButton.tsx',
+        'src-ui/src/Tabs.tsx',
         'src-ui/src/WindowDock.tsx',
+        'src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs',
         'src-csharp/Jinnangdai.Shell/Helpers/SystemMenuSmoke.cs',

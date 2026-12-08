@@ -197,7 +197,7 @@ export default function TabStrip() {
                     <Button size="sm" variant="ghost" className="tab-channel" aria-label={`切换标签 ${tab.slot} 的渠道：${tab.channel}`}
                       data-menu-trigger data-channel-for={tab.id} aria-haspopup="menu" aria-expanded={state.openOverlayToken === `channel:${tab.id}`}
                       onClick={(event) => event.stopPropagation()}
-                      onHoverStart={() => send("overlay.prepare")} onFocus={() => send("overlay.prepare")}
+                      onHoverStart={() => send("overlay.prepare")} onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) send("overlay.prepare"); }}
                       onPress={(event) => openOverlay("channel", event.target, { id: tab.id })}>
                       <Chip size="sm" variant="soft">{tab.channel}</Chip><ChevronDown />
                     </Button>
@@ -260,7 +260,7 @@ export default function TabStrip() {
           className="dock-settings"
           aria-label="客户端设置"
           onHoverStart={() => send("dock.prepare-settings")}
-          onFocus={() => send("dock.prepare-settings")}
+          onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) send("dock.prepare-settings"); }}
           onPress={() => send("dock.settings")}
         >
           <Gear />

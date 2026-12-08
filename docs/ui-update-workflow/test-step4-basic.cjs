@@ -14,6 +14,13 @@ if(fs.existsSync(output))throw Error('Fresh evidence required');fs.mkdirSync(out
  const check=async(name,test)=>{try{await test();results.push({name,status:'passed'});}catch(e){results.push({name,status:'failed',error:String(e)});await page.screenshot({path:output+'/failure-'+results.length+'.png'});}fs.writeFileSync(output+'/result.json',JSON.stringify({scope:'Reduced basic smoke; production React with in-memory host, NOT native/DPI/install/performance certification',results,errors},null,2)+'\n');console.log(name+': '+results.at(-1).status);};
  await check('顶部标签切换与设置入口',async()=>{
   await go('interaction-fixture.html?surface=tabs');await page.getByRole('tab').nth(1).click();assert.equal(await page.getByRole('tab').nth(1).getAttribute('aria-selected'),'true');
+  await button('刷新 (Ctrl+R)').click();
+  const restored=await page.evaluate(()=>{window.__fixture.messages.length=0;const b=document.querySelector('[aria-label="客户端设置"]');b.focus();return{focusVisible:b.matches(':focus-visible'),messages:[...window.__fixture.messages]};});
+  assert.equal(restored.focusVisible,false);assert.equal(restored.messages.some(m=>m.action==='overlay.prepare'||m.action==='dock.prepare-settings'),false);
+  await page.keyboard.press('Tab');await page.evaluate(()=>window.__fixture.messages.length=0);await page.keyboard.press('Shift+Tab');
+  assert.equal(await button('客户端设置').evaluate(e=>e.matches(':focus-visible')),true);
+  const keyboardPrepare=await page.evaluate(()=>window.__fixture.messages.filter(m=>m.action==='overlay.prepare'||m.action==='dock.prepare-settings').map(m=>m.action));
+  assert(keyboardPrepare.includes('overlay.prepare'));assert(keyboardPrepare.includes('dock.prepare-settings'));
   await button('客户端设置').click();assert(await page.evaluate(()=>window.__fixture.messages.some(m=>m.action==='dock.settings')));
  });
  await check('设置切换保存与键盘焦点',async()=>{

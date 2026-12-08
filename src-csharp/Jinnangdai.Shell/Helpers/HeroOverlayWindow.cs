@@ -49,6 +49,22 @@ internal sealed class HeroOverlayWindow : IDisposable
         await host.Surface.FirstPaint;
         if (!host.Disposed) host.Window.AppWindow.Hide();
     }
+#if DEBUG
+    internal static object DescribeIdleHost(Window owner, HeroWebSurface? expected)
+    {
+        bool found = IdleHosts.TryGetValue(owner, out var host);
+        return new
+        {
+            found,
+            expectedMatches = found && ReferenceEquals(host!.Surface, expected),
+            disposed = found ? host!.Disposed : null as bool?,
+            corePresent = found ? host!.Surface.Core != null : null as bool?,
+            expiryEnabled = found ? host!.ExpiryEnabled : null as bool?,
+            keepPrepared = found ? host!.KeepPreparedEnabled : null as bool?,
+            attached = found ? host!.Attached : null as bool?
+        };
+    }
+#endif
     internal HeroOverlayWindow(Window owner, string token, double x, double y, object content, bool interactive, Action<string> choose, Action closed, bool bottomEnd = false, Action? focusReturned = null)
     {
         _owner = owner; Token = token; _x = x; _y = y; _interactive = interactive; _choose = choose; _closed = closed; _bottomEnd = bottomEnd; _focusReturned = focusReturned;
@@ -222,6 +238,11 @@ internal sealed class HeroOverlayWindow : IDisposable
         private readonly DispatcherTimer _expiry = new() { Interval = TimeSpan.FromSeconds(30) };
         private bool _keepPrepared;
         private HeroOverlayWindow? _current;
+#if DEBUG
+        internal bool ExpiryEnabled => _expiry.IsEnabled;
+        internal bool KeepPreparedEnabled => _keepPrepared;
+        internal bool Attached => _current != null;
+#endif
         internal Host(Window owner)
         {
             _owner = owner;
@@ -243,7 +264,9 @@ internal sealed class HeroOverlayWindow : IDisposable
         }
         internal void Attach(HeroOverlayWindow current, int width, int height)
         {
-            _expiry.Stop(); _current = current; Conceal();
+            // Startup preparation lasts only until the first real lease. Once
+            // used, the host returns to the normal bounded idle-cache policy.
+            _keepPrepared = false; _expiry.Stop(); _current = current; Conceal();
             Window.AppWindow.MoveAndResize(new(-20000, -20000, width, height)); Window.AppWindow.Show(false);
         }
         internal void Detach(HeroOverlayWindow current)
