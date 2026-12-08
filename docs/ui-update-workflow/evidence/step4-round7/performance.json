@@ -1,0 +1,44 @@
+{
+  "method": "Same sampler and >=10s / last-2s arithmetic as round3; private/WS medians, weighted one-core CPU, WM_NULL nearest-rank p95. Fresh data, pinned WebView, no injection, 1tab, GPU, heartbeat. No concurrent build/browser/native automation. No trim/GC.",
+  "scope": "One 30s requested standard pair, 47.38GiB NOT16GB; startup/transient synthetic diagnostic workload, not real game idle, visible frame, stability or original3x30s/300s gate. External system load is not controlled.",
+  "before": {
+    "physicalGiB": 47.379417419433594,
+    "rounds": 1,
+    "seconds": 30,
+    "samples": 25,
+    "retainedSamples": 16,
+    "exitCode": 0,
+    "fixturePassed": true,
+    "startupMs": 816,
+    "privateMiB": 709.595703125,
+    "workingSetMiB": 1048.2734375,
+    "processCount": 12,
+    "cpuOneCorePercent": 1.9543361485962354,
+    "wmNullP50Ms": 0.15925,
+    "wmNullP95Ms": 0.2523,
+    "unresponsive": 0
+  },
+  "after": {
+    "physicalGiB": 47.379417419433594,
+    "rounds": 1,
+    "seconds": 30,
+    "samples": 25,
+    "retainedSamples": 16,
+    "exitCode": 0,
+    "fixturePassed": true,
+    "startupMs": 597,
+    "privateMiB": 814.97265625,
+    "workingSetMiB": 1070.6484375,
+    "processCount": 12,
+    "cpuOneCorePercent": 2.386555213765836,
+    "wmNullP50Ms": 0.1377,
+    "wmNullP95Ms": 5.5337000000000005,
+    "unresponsive": 0
+  },
+  "delta": {
+    "privateMiB": 105.376953125,
+    "workingSetMiB": 22.375,
+    "cpuPercentagePoints": 0.43221906516960074
+  },
+  "originalPerformanceGateAccepted": false
+}
