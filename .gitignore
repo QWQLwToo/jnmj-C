@@ -1,4 +1,6 @@
 node_modules/
+# Isolated measurement browser profiles; selected JSON evidence is kept in docs.
+/artifacts/ui-update-baseline-*/
 dist-series/
 *.log
 .DS_Store
