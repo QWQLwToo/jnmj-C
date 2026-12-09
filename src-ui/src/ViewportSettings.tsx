@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Label, ListBox, NumberField, Select, Slider } from "@heroui/react";
+import { Button, Card, Label, NumberField, Slider } from "@heroui/react";
+import { ChoiceSelect } from "./ChoiceSelect";
 import { send, useHost } from "./bridge";
 
 export function ViewportSettings() {
@@ -17,10 +18,8 @@ export function ViewportSettings() {
   return <Card className="setting-card viewport-settings">
     <Card.Header><Card.Title>游戏画面适配</Card.Title><Card.Description>选择显示模式；手动模式支持滑块、百分比和游戏四角调整框。</Card.Description></Card.Header>
     <Card.Content className="setting-controls">
-      <Select aria-label="显示模式" selectedKey={String(viewport.mode)} onSelectionChange={(key) => send("viewport.mode", { value: Number(key) })}>
-        <Label>显示模式</Label><Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
-        <Select.Popover className="shell-choice-popover" placement="bottom start" containerPadding={8} offset={6}><ListBox>{["无", "智能匹配", "手动调整"].map((label, i) => <ListBox.Item id={String(i)} key={i} textValue={label}>{label}<ListBox.ItemIndicator /></ListBox.Item>)}</ListBox></Select.Popover>
-      </Select>
+      <ChoiceSelect label="显示模式" showLabel value={String(viewport.mode)} options={["无", "智能匹配", "手动调整"]}
+        onChange={key => send("viewport.mode", { value: Number(key) })} />
       {viewport.mode === 2 && <div className="viewport-manual">
         <Slider aria-label="画面缩放" minValue={25} maxValue={150} step={1} value={percent}
           onChange={(value) => { dragging.current = true; setPercent(Number(value)); }} onChangeEnd={(value) => commit(Number(value))}>

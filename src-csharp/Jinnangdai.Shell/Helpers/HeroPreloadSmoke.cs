@@ -80,6 +80,7 @@ internal static class HeroPreloadSmoke
     internal static async Task VerifySplashAsync(List<string> report, string output)
     {
         var splash = new StartupSplash();
+        splash.ApplyInitializedTheme();
         bool closed = false;
         splash.Closed += (_, _) => closed = true;
         var coordinator = new StartupCoordinator();
@@ -106,6 +107,10 @@ internal static class HeroPreloadSmoke
                 File.WriteAllText(Path.Combine(output, name + ".json"), state);
             }
             await Task.Delay(100);
+            var loadingFrame = await UiLoadingProbe.SampleAsync(splash.SmokeSurface);
+            bool animations = SettingsService.Instance.Current.UiAnimationsEnabled;
+            UiLoadingProbe.Verify(loadingFrame, animations);
+            File.WriteAllText(Path.Combine(output, $"splash-loading-{animations}-frames.json"), loadingFrame.ToString());
             await coordinator.RunAsync(CancellationToken.None, snapshots => splash.SetStartupSnapshots(coordinator.Generation, snapshots));
             if (!order.SequenceEqual(["first", "second"])) throw new Exception("Splash module dependency order");
             await Until("document.querySelectorAll('.startup-modules li').length===2 && document.querySelector('.startup-modules').textContent.includes('模块一已准备')", "Splash registry modules");
@@ -221,7 +226,7 @@ internal static class HeroPreloadSmoke
         public Task InstallAsync(ClientUpdateOffer offer, string path, CancellationToken token)
         { Installs++; throw new InvalidOperationException("No installer may run in this probe"); }
     }
-    internal static async Task VerifyUpdateAsync(List<string> report)
+    internal static async Task VerifyUpdateAsync(List<string> report, string output)
     {
         var backend = new Backend(); var session = new ClientUpdateSession(backend);
         ClientUpdateWindows.UseSmokeSession(session);
@@ -244,6 +249,21 @@ internal static class HeroPreloadSmoke
         await session.CheckAsync(session.Snapshot.Revision);
         var transfer = session.DownloadAsync(session.Snapshot.Revision);
         backend.Progress!.Report(17);
+        var loadingWait = System.Diagnostics.Stopwatch.StartNew();
+        while (await surface.Core.ExecuteScriptAsync("Boolean(document.querySelector('.loading-indicator-slot > .spinner'))") != "true")
+        { if (loadingWait.Elapsed.TotalSeconds > 5) throw new TimeoutException("Update loading indicator"); await Task.Delay(25); }
+        var loadingFrames = new List<object>();
+        foreach (bool animations in new[] { false, true })
+        {
+            SettingsService.Instance.Update(s => s.UiAnimationsEnabled = animations);
+            var motionWait = System.Diagnostics.Stopwatch.StartNew();
+            while (await surface.Core.ExecuteScriptAsync("document.documentElement.dataset.motion === " + JsonSerializer.Serialize(animations ? "on" : "off")) != "true")
+            { if (motionWait.Elapsed.TotalSeconds > 5) throw new TimeoutException("Update motion state"); await Task.Delay(25); }
+            var loadingFrame = await UiLoadingProbe.SampleAsync(surface);
+            UiLoadingProbe.Verify(loadingFrame, animations);
+            loadingFrames.Add(new { animations, sample = loadingFrame });
+        }
+        File.WriteAllText(Path.Combine(output, "update-loading-frames.json"), JsonSerializer.Serialize(loadingFrames));
         window.HideProgress();
         await Until(() => surface.Core?.IsSuspended == true);
         backend.Progress.Report(68);

@@ -142,6 +142,9 @@ svg {
 .sidebar__mobile-sheet { box-sizing: content-box; }
 .settings-mobile-title { font-size: 15px; font-weight: 600; }
 .menu-item-icon { width: 17px; height: 17px; flex-shrink: 0; color: var(--muted); }
+.menu-item-site-icon { display: block; object-fit: contain; background: #fff; border-radius: 3px; }
+.update-pending-status { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 72px; }
+.update-pending-status > p { height: 72px; overflow: auto; margin: 0; overflow-wrap: anywhere; }
 [data-disabled] > .menu-item-icon { color: inherit; }
 .settings-sidebar .sidebar__header {
   padding: 24px 20px 20px;
@@ -816,8 +819,8 @@ h1 {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
 [data-motion="off"] *,
@@ -974,15 +977,23 @@ html[data-surface="tabs"] body {
 }
 html[data-surface="tabs"], [data-surface="tabs"] body { background: transparent; }
 .main-loading { position: fixed; inset: 64px 0 0; background: var(--background); display: grid; place-items: center; padding: 24px; overflow: auto; animation: shell-fade-in 180ms ease-out both; }
-.main-loading-content { width: min(480px, 100%); display: flex; flex-direction: column; align-items: center; gap: 24px; }
-.main-loading h1 { margin: 0; font-size: 20px; font-weight: 600; }
-.main-loading p { margin: 0; color: var(--muted); line-height: 1.6; text-align: center; overflow-wrap: anywhere; }
-.main-state-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.main-loading-content { position: relative; width: min(480px, 100%); height: min(320px, calc(100vh - 112px)); min-height: 240px; display: grid; grid-template-rows: 48px 48px minmax(72px, 1fr) 64px; justify-items: center; align-content: center; gap: 16px; }
+.loading-indicator-slot { width: 48px; height: 48px; min-width: 48px; min-height: 48px; flex: 0 0 48px; display: grid; place-items: center; transform: none; }
+.loading-indicator-slot > .spinner { display: block; width: 32px; height: 32px; transform-box: view-box; transform-origin: 50% 50%; animation: loading-center-rotate 1s linear infinite; }
+.loading-indicator-slot > .spinner--md { width: 24px; height: 24px; }
+/* The global 18px icon rule must not shrink the spinner SVG inside its 24/32px
+   rotating wrapper: that offset makes the visible arc orbit the wrapper. */
+.loading-indicator-slot > .spinner > svg { display: block; width: 100%; height: 100%; }
+@keyframes loading-center-rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.main-loading h1 { width: 100%; height: 48px; margin: 0; display: grid; place-items: center; overflow: auto; text-align: center; font-size: 20px; font-weight: 600; line-height: 24px; }
+.main-loading p { width: 100%; min-height: 72px; max-height: 96px; margin: 0; overflow: auto; color: var(--muted); line-height: 1.6; text-align: center; overflow-wrap: anywhere; }
+.main-state-actions { width: 100%; max-height: 64px; overflow: auto; display: flex; justify-content: center; align-content: center; align-items: center; flex-wrap: wrap; gap: 8px; }
 .main-state-backdrop { top: 64px; height: calc(100% - 64px); }
 .main-state-backdrop .modal__container { height: 100%; min-height: 0; }
-/* A native authorization WebView cannot follow a CSS transform animation. */
-.main-state-backdrop:has(.main-state-web) .modal__container { animation: none; }
-.main-state-qr { animation: shell-surface-in 210ms var(--shell-ease-out) both; }
+/* Keep spinning indicators stationary during modal entrance too. The native
+   authorization WebView also cannot follow a CSS transform animation. */
+.main-state-backdrop .modal__container { animation: none; }
+.main-state-qr { animation: shell-fade-in 210ms var(--shell-ease-out) both; }
 .main-state-web { animation: shell-fade-in 210ms var(--shell-ease-out) both; }
 .main-state-backdrop[data-closing] { animation: shell-fade-out 160ms ease-in both; pointer-events: none; }
 .main-state-dialog { max-height: calc(100vh - 96px); border: 1px solid var(--border); }
@@ -993,13 +1004,24 @@ html[data-surface="tabs"], [data-surface="tabs"] body { background: transparent;
 .main-state-web { max-width: calc(100vw - 32px) !important; }
 .main-state-web .modal__header { flex-shrink: 0; }
 .authorization-viewport { position: relative; min-height: 120px; width: 100%; overflow: hidden; background: var(--surface-secondary); }
-.authorization-loading { height: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; padding: 24px; text-align: center; }
-.qr-state-content { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.qr-state-content p { margin: 0; font-size: 13px; }
-.qr-image-frame { --qr-size: clamp(132px, calc(100vh - 330px), 220px); width: var(--qr-size); height: var(--qr-size); flex-shrink: 0; max-width: 100%; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 16px; padding: 10px; background: var(--surface-secondary); }
+.authorization-loading { position: absolute; inset: 0; display: grid; grid-template-rows: 48px 64px; justify-items: center; align-content: center; gap: 12px; padding: 24px; text-align: center; }
+.authorization-loading p { width: min(100%, 480px); height: 64px; display: grid; place-items: center; overflow: auto; }
+.qr-state-content { --qr-size: clamp(132px, calc(100vh - 370px), 220px); display: grid; grid-template-rows: var(--qr-size) 48px 64px; justify-items: center; gap: 12px; text-align: center; }
+.qr-state-content > strong { width: 100%; height: 48px; display: grid; place-items: center; overflow: auto; overflow-wrap: anywhere; }
+.qr-state-content > p { width: 100%; height: 64px; overflow: auto; margin: 0; font-size: 13px; }
+.qr-image-frame { width: var(--qr-size); height: var(--qr-size); flex-shrink: 0; max-width: 100%; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 16px; padding: 10px; background: var(--surface-secondary); }
 .qr-image { width: 100%; height: 100%; min-height: 0; min-width: 0; object-fit: contain; background: white; border-radius: 4px; }
 .qr-image-frame .alert { max-height: 100%; overflow: auto; text-align: left; font-size: 12px; }
+.qr-image-frame > .loading-indicator-slot { width: 100%; height: 100%; }
 .qr-confirmed { width: 52px; height: 52px; color: var(--success); }
+/* Reserve the title, footer and focus outline before sizing the QR region.
+   At high DPI a 680px client window can have fewer than 500 CSS pixels. */
+@media (max-height: 600px) {
+  .main-state-qr { padding: 16px; }
+  .qr-state-content { --qr-size: clamp(122px, calc(100dvh - 340px), 180px); grid-template-rows: var(--qr-size) 32px 40px; gap: 8px; }
+  .qr-state-content > strong { height: 32px; }
+  .qr-state-content > p { height: 40px; }
+}
 [data-surface="tabs"] .dock-drag {
   flex: 0 0 22px;
 }

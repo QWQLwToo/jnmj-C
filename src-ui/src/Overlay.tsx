@@ -8,6 +8,7 @@ import { Notifications } from "./Notifications";
 // their stable IDs. Unknown/generated entries keep a consistent fallback icon.
 const commandIcons = { "\uE77B": Person, "\uE713": Gear, "\uE82D": Code, "\uE896": ArrowDownToLine, "\uE946": CircleQuestion, "\uE711": Xmark };
 function MenuIcon({ item }: { item: NonNullable<NonNullable<ReturnType<typeof useHost>["overlay"]>["items"]>[number] }) {
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const Icon = commandIcons[item.icon as keyof typeof commandIcons]
     ?? ({ "back": ArrowLeft, "tabs.previous": ArrowLeft, "tabs.next": ArrowRight, "tabs.mute": VolumeSlash, "tabs.detach": ArrowUpRightFromSquare, "tabs.close": Xmark, "channel": Globe, "channel-qr": QrCode, "channel-web": Globe }[item.id])
     ?? (item.id.startsWith("qr:") ? QrCode : item.id.startsWith("web:") || item.id.startsWith("entry:") ? Globe
@@ -15,6 +16,8 @@ function MenuIcon({ item }: { item: NonNullable<NonNullable<ReturnType<typeof us
       : /新建/.test(item.text) ? SquarePlus : /刷新|重试/.test(item.text) ? ArrowRotateRight
       : /静音/.test(item.text) ? VolumeSlash : /关闭/.test(item.text) ? Xmark
       : /最近|恢复/.test(item.text) ? ClockArrowRotateLeft : /网页|渠道/.test(item.text) ? Globe : Layers);
+  if (item.siteIcon && /^[a-z0-9-]+$/.test(item.siteIcon) && failedKey !== item.siteIcon)
+    return <img className="menu-item-icon menu-item-site-icon" src={`/site-icons/${item.siteIcon}`} alt="" aria-hidden="true" onError={() => setFailedKey(item.siteIcon!)} />;
   return <Icon className="menu-item-icon" aria-hidden="true" />;
 }
 

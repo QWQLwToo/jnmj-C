@@ -32,6 +32,13 @@ internal static class HeroSettingsSmoke
         {
             var settings = new SettingsService(Path.Combine(root, "settings.json"));
             typeof(SettingsService).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
+            if (Environment.GetEnvironmentVariable("JND_HERO_LOADING_ONLY") == "1")
+            {
+                main = new MainWindow(smokeOnly: true); main.SetSmokeTabs(2);
+                main.AppWindow.MoveAndResize(new(-20000, -20000, 800, 800)); main.AppWindow.Show(false);
+                await main.VerifyHeroLoadingMotionAsync(settings, report, output);
+                report.Add("HERO_LOADING_PASSED"); return;
+            }
             if (Environment.GetEnvironmentVariable("JND_HERO_OPERATIONS_ONLY") == "1")
             {
                 await UiOperationSmoke.RunAsync(root, settings, report);
@@ -146,8 +153,12 @@ internal static class HeroSettingsSmoke
                 shared.CloseFromOwner();
                 if (sharedSurface.Core != null) throw new Exception("Explicit shared settings close retained its core");
                 report.Add("SHARED two main windows reuse one settings HWND; previous owner close retains it; explicit final release disposes core");
-                await HeroPreloadSmoke.VerifySplashAsync(report, output);
-                await HeroPreloadSmoke.VerifyUpdateAsync(report);
+                foreach (bool motion in new[] { false, true })
+                {
+                    settings.Update(s => s.UiAnimationsEnabled = motion);
+                    await HeroPreloadSmoke.VerifySplashAsync(report, output);
+                }
+                await HeroPreloadSmoke.VerifyUpdateAsync(report, output);
                 report.Add("PREPARED_ONLY_PASSED"); return;
             }
             if (Environment.GetEnvironmentVariable("JND_HERO_MOTION_ONLY") == "1")

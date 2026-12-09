@@ -25,8 +25,8 @@ if (surface === "splash") state.startup = { generation: 7, retrying: false,
     moduleId, generation: 7, phase: i < 3 ? "surfaceReady" : i === 3 ? scenario === "failed" ? "failed" : "resourcesWarm" : "registered",
     progress: i < 3 ? 1 : i === 3 ? .5 : 0,
   })) };
-if (surface === "tabs" && ["qr", "web", "qr-failed"].includes(scenario)) state.main = {
-  id: "fixture-login", kind: scenario === "web" ? "web" : "qr", title: scenario === "web" ? "Steam 官方安全授权" : "Steam 扫码登录",
+if (surface === "tabs" && ["main", "popup", "qr", "web", "qr-failed"].includes(scenario)) state.main = {
+  id: "fixture-login", kind: scenario === "web" ? "web" : scenario === "main" ? "loading" : scenario === "popup" ? "popup" : "qr", title: scenario === "web" ? "Steam 官方安全授权" : scenario === "qr" ? "Steam 扫码登录" : "正在打开渠道页面",
   text: scenario === "qr-failed" ? "授权暂时不可用，请重试。" : "正在连接授权服务", status: "等待授权", image: "",
   retry: scenario === "qr-failed", safeRetry: false, diagnostics: false, loading: scenario !== "qr-failed", confirmed: false, width: 460, height: 500,
 };
@@ -85,5 +85,10 @@ Object.assign(window.chrome ?? (window.chrome = {}), {webview: host});
 // The desktop host normally serves the bundled brand image at /brand.png.
 const brand = (await import("../../src-csharp/Jinnangdai.Assets/Images/LoadingLogo.png")).default;
 new MutationObserver(() => document.querySelectorAll<HTMLImageElement>('img[src="/brand.png"]').forEach(image => { image.src = brand; })).observe(document.getElementById("root")!, {childList:true,subtree:true});
-if (surface === "overlay") state.overlay = {id:"fixture-menu",kind:"menu",label:"隔离菜单",searchable:true,items:[{id:"first",text:"第一项",selected:true,danger:false},{id:"second",text:"第二项",selected:false,danger:false},{id:"disabled",text:"不可用项",selected:false,danger:false,disabled:true}]};
+if (surface === "overlay") {
+  const icons = ["sanguosha", "4399", "qqgame", "baidu", "360", "wegame", "bilibili", "steam", "qq", "oppo", "xiaomi", "vivo", "huawei", "honor"];
+  state.overlay = scenario === "site-icons" ? { id:"fixture-icons",kind:"menu",label:"官网站点图标",maxWidth:360,maxHeight:760,items: icons.map((key,index)=>({id:`entry:${key}`,text:key,selected:index===0,danger:false,siteIcon:key})) }
+    : {id:"fixture-menu",kind:"menu",label:"隔离菜单",searchable:true,items:[{id:"first",text:"第一项",selected:true,danger:false},{id:"second",text:"第二项",selected:false,danger:false},{id:"disabled",text:"不可用项",selected:false,danger:false,disabled:true}]};
+}
+state.theme = params.get("theme") ?? state.theme;
 await import("../src/main");

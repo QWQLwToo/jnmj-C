@@ -3,6 +3,7 @@ import { Alert, Button, Card, Chip, ProgressBar } from "@heroui/react";
 import { Check, Xmark } from "@gravity-ui/icons";
 import { send, useHost, useSurfaceReady } from "./bridge";
 import { startupErrorMessage, startupModuleName, startupPhaseLabel, startupSummary } from "./startup";
+import { LoadingIndicator } from "./LoadingIndicator";
 export default function Splash() {
   useSurfaceReady();
   const state = useHost();
@@ -26,7 +27,7 @@ export default function Splash() {
     </header>
     <Card className="startup-card">
       <Card.Header>
-        <div className="startup-status"><Chip color={failed ? "danger" : completed === modules.length && modules.length > 0 ? "success" : "accent"} variant="soft">{failed ? "需要恢复" : boot?.retrying ? "正在重试" : "本地启动"}</Chip><span>{completed} / {modules.length} 项进度完成</span></div>
+        <div className="startup-status"><Chip color={failed ? "danger" : completed === modules.length && modules.length > 0 ? "success" : "accent"} variant="soft">{failed ? "需要恢复" : boot?.retrying ? "正在重试" : "本地启动"}</Chip><LoadingIndicator size="md" label="启动模块正在初始化" active={!failed && (modules.length === 0 || completed < modules.length)} /><span>{completed} / {modules.length} 项进度完成</span></div>
         <Card.Title aria-live="polite">{stage}</Card.Title>
         <Card.Description>状态来自启动模块实时报告。渠道认证与远程登录在界面可用后进行。</Card.Description>
       </Card.Header>

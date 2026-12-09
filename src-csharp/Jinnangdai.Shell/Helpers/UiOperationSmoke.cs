@@ -60,22 +60,26 @@ internal static class UiOperationSmoke
             await Click("[role=switch]"); await Pair(cursor, "control", "success");
             report.Add("EVENT native settings switch: Web operationId preserved, accepted -> success after persistence");
 
+            foreach (int width in new[] { 390, 1120 })
             foreach (bool motion in new[] { false, true })
             {
+                window.AppWindow.ResizeClient(new(width, 844));
                 settings.Update(s => s.UiAnimationsEnabled = motion);
                 window.NavigateToSection("Appearance");
                 await Until(async () => (await Eval("Boolean(document.querySelector('.select__trigger'))")).GetBoolean());
+                await Until(async () => (await Eval("document.documentElement.dataset.motion === " + JsonSerializer.Serialize(motion ? "on" : "off"))).GetBoolean());
                 for (int repeat = 0; repeat < 5; repeat++)
                 {
                     await core.ExecuteScriptAsync("document.querySelector('.select__trigger').focus()");
                     await Key(core, "Enter", 13);
-                    await Until(async () => (await Eval("Boolean(document.querySelector('[role=listbox]'))")).GetBoolean());
+                    await Until(async () => (await Eval("Boolean(document.querySelector('[role=listbox]'))")).GetBoolean(), TimeSpan.FromMilliseconds(500));
+                    var escapeWatch = System.Diagnostics.Stopwatch.StartNew();
                     await Key(core, "Escape", 27);
-                    await Until(async () => (await Eval("!document.querySelector('.select__popover') && document.activeElement?.matches('.select__trigger')")).GetBoolean());
-                    evidence.Add(new { action = "select.escape", motion, repeat, closed = true, focused = true });
+                    await Until(async () => (await Eval("!document.querySelector('.select__popover') && document.activeElement?.matches('.select__trigger')")).GetBoolean(), TimeSpan.FromMilliseconds(500));
+                    evidence.Add(new { action = "select.escape", width, motion, repeat, closed = true, focused = true, closeMs = escapeWatch.Elapsed.TotalMilliseconds, timeoutMs = 500 });
                 }
             }
-            report.Add("ESCAPE native WebView2: 5 motion-on + 5 motion-off cycles close Select, remove popover and return trigger focus; CDP keys, not physical keyboard");
+            report.Add("ESCAPE native WebView2: widths 390/1120, verified dataset.motion on/off; 5 cycles per cell close Select and return trigger focus within fixed 500ms; records close latency; CDP keys, not physical keyboard");
 
             window.NavigateToSection("Plugins");
             await Until(async () => (await Eval("Boolean(document.querySelector('h1'))")).GetBoolean());
@@ -178,10 +182,17 @@ internal static class UiOperationSmoke
         finally { componentWindow?.Close(); window.Close(); }
     }
 
-    private static async Task Until(Func<Task<bool>> test)
+    private static async Task Until(Func<Task<bool>> test, TimeSpan? timeout = null)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        while (!await test()) { if (watch.Elapsed > TimeSpan.FromSeconds(20)) throw new TimeoutException("UI operation fixture timed out"); await Task.Delay(25); }
+        TimeSpan limit = timeout ?? TimeSpan.FromSeconds(20);
+        while (true)
+        {
+            bool passed = await test();
+            if (watch.Elapsed > limit) throw new TimeoutException($"UI operation fixture timed out after {limit.TotalMilliseconds}ms");
+            if (passed) return;
+            await Task.Delay((int)Math.Clamp((limit - watch.Elapsed).TotalMilliseconds, 1, 25));
+        }
     }
     private static async Task Key(CoreWebView2 core, string key, int virtualKey)
     {

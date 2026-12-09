@@ -214,7 +214,7 @@ public sealed partial class MainWindow
         var items = new List<HeroMenuItem>();
         if (kind == "channel" && tab != null)
         {
-            items.AddRange(EntriesManager.Entries.Select(e => new HeroMenuItem("entry:" + e.Id, e.Label, tab.ProviderId == null && tab.EntryId == e.Id, group: "游戏渠道")));
+            items.AddRange(EntriesManager.Entries.Select(e => new HeroMenuItem("entry:" + e.Id, e.Label, tab.ProviderId == null && tab.EntryId == e.Id, group: "游戏渠道", siteIcon: Jinnangdai.Assets.StaticAssets.GetSiteIconKey(e.Id))));
             items.Add(new("channel-qr", "快捷扫码登录", group: "其他登录方式", submenu: true));
             items.Add(new("channel-web", "官方网页登录", group: "其他登录方式", submenu: true));
         }
@@ -222,9 +222,9 @@ public sealed partial class MainWindow
         {
             items.Add(new("channel", "返回渠道选择"));
             if (kind == "channel-qr")
-                items.AddRange(EntriesManager.Providers.Select(p => new HeroMenuItem("qr:" + p.Id, p.Label, tab.ProviderId == p.Id, group: "快捷扫码登录")));
+                items.AddRange(EntriesManager.Providers.Select(p => new HeroMenuItem("qr:" + p.Id, p.Label, tab.ProviderId == p.Id, group: "快捷扫码登录", siteIcon: Jinnangdai.Assets.StaticAssets.GetSiteIconKey(p.ChipLabel))));
             else
-                items.AddRange(EntriesManager.WebProviders.Select(p => new HeroMenuItem("web:" + p.Id, p.Label, tab.ProviderId == p.Id, group: "官方网页登录")));
+                items.AddRange(EntriesManager.WebProviders.Select(p => new HeroMenuItem("web:" + p.Id, p.Label, tab.ProviderId == p.Id, group: "官方网页登录", siteIcon: Jinnangdai.Assets.StaticAssets.GetSiteIconKey(p.ChipLabel))));
         }
         else if (!tooltip && tab != null)
         {

@@ -1,0 +1,3 @@
+NATIVE_FALLBACK motion on/off uses UiMotionPolicy (including OS preference); fixed-size platform ProgressRing, no custom translation/rotation; flags checked, not frame-level OS visual certification
+LOADING_FRAMES_PASSED: >=1100ms each actual WinUI/WebView main/QR/web/popup presentation, motion on/off; main/QR/web native text projection changes mid-sample; visible SVG centre range and SVG-to-wrapper offset <=0.5 CSS px; rotation only, disabled motion still; not physical input/multi-DPI
+HERO_LOADING_PASSED

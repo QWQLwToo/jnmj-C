@@ -7,15 +7,14 @@ import {
   Disclosure,
   Input,
   Label,
-  ListBox,
   NumberField,
-  Select,
   ProgressBar,
   Slider,
   Switch,
   TextField,
 } from "@heroui/react";
 import { send, type Node } from "./bridge";
+import { ChoiceSelect } from "./ChoiceSelect";
 const update = (id: string, value: unknown) => send("control", { id, value });
 function InputNode({ node }: { node: Node }) {
   const [value, setValue] = useState(String(node.value ?? ""));
@@ -128,28 +127,13 @@ export const NodeView = memo(function NodeView({
       );
     case "select":
       return (
-        <Select
-          aria-label={node.text || label || "选项"}
+        <ChoiceSelect
+          label={node.text || label || "选项"}
           className="setting-select"
-          selectedKey={String(node.value)}
-          onSelectionChange={(v) => { if (v !== null) update(node.id, Number(v)); }}
-          isDisabled={node.disabled}
-        >
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover className="shell-choice-popover" placement="bottom start" containerPadding={8} offset={6}>
-            <ListBox>
-              {node.options?.map((o, i) => (
-                <ListBox.Item id={String(i)} textValue={o} key={i}>
-                  {o}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+          value={String(node.value)} options={node.options ?? []}
+          onChange={v => update(node.id, Number(v))}
+          disabled={node.disabled}
+        />
       );
     case "button":
       return node.text ? (

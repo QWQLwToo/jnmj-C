@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml;
 
 namespace Jinnangdai.Shell.Helpers;
 
-internal sealed record HeroMenuItem(string id, string text, bool selected = false, bool danger = false, string? group = null, bool disabled = false, bool submenu = false, string? icon = null);
+internal sealed record HeroMenuItem(string id, string text, bool selected = false, bool danger = false, string? group = null, bool disabled = false, bool submenu = false, string? icon = null, string? siteIcon = null);
 
 // One popup host per owner: unused speculative preparations expire after 30s;
 // startup/actually-used menus remain suspended and reusable until owner exit.

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Alert, Button, Modal, ProgressBar, Spinner } from "@heroui/react";
+import { Alert, Button, Modal, ProgressBar } from "@heroui/react";
 import { CircleCheck } from "@gravity-ui/icons";
 import { motionEnabled, send, useHost } from "./bridge";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 export default function MainPanel() {
   const { main: current, animations, authSession } = useHost();
@@ -56,7 +57,7 @@ export default function MainPanel() {
   </>;
   if (main.kind === "loading" || main.kind === "popup") return <section className="main-loading" aria-label={main.title}>
     <div className="main-loading-content">
-      {main.loading && <Spinner size="lg" aria-label="正在加载" />}
+      <LoadingIndicator label="正在加载" active={main.loading} />
       <h1>{main.title}</h1>
       {failure ? <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Title>连接暂时不可用</Alert.Title><Alert.Description>{main.text}</Alert.Description></Alert.Content></Alert>
         : <p role="status">{main.text}</p>}
@@ -76,13 +77,13 @@ export default function MainPanel() {
                 {failure ? <Alert status="danger"><Alert.Content><Alert.Title>二维码暂时不可用</Alert.Title><Alert.Description>{main.text}</Alert.Description></Alert.Content></Alert>
                   : main.confirmed ? <CircleCheck className="qr-confirmed" aria-label="已扫码" />
                   : main.image ? <img className="qr-image" alt="登录二维码" src={main.image} draggable={false} onError={() => command("qr-image-error")} />
-                  : <Spinner size="lg" aria-label={main.status || "正在获取二维码"} />}
+                  : <LoadingIndicator label={main.status || "正在获取二维码"} />}
               </div>
               <strong role="status">{main.status}</strong>
               {!failure && <p>{main.text}</p>}
             </div> : <>
               <div ref={viewport} className="authorization-viewport" style={{ height: `min(${main.height}px, max(120px, calc(100vh - 240px)))` }} aria-label="渠道官方授权网页">
-                {main.loading && <div className="authorization-loading"><Spinner aria-label="正在连接官方授权页面" /><p role="status">{main.text}</p></div>}
+                {main.loading && <div className="authorization-loading"><LoadingIndicator size="md" label="正在连接官方授权页面" /><p role="status">{main.text}</p></div>}
                 {failure && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Title>授权页面未能加载</Alert.Title><Alert.Description>{main.text}</Alert.Description></Alert.Content></Alert>}
               </div>
               {main.loading && <ProgressBar isIndeterminate aria-label="官方页面加载进度"><ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>}

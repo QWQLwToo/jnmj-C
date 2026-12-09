@@ -128,7 +128,18 @@ internal sealed class HeroWebSurface : Grid, IDisposable
             byte[] content = [];
             string mime;
             bool found;
-            if (path == "brand.png")
+            if (path.StartsWith("site-icons/", StringComparison.Ordinal))
+            {
+                mime = "application/octet-stream";
+                Stream? icon = null;
+                found = args.Request.Method == "GET" && Jinnangdai.Assets.StaticAssets.TryOpenSiteIcon(path["site-icons/".Length..], out icon, out mime);
+                if (found)
+                {
+                    using (icon)
+                    using (var bytes = new MemoryStream()) { icon!.CopyTo(bytes); content = bytes.ToArray(); }
+                }
+            }
+            else if (path == "brand.png")
             {
                 using var logo = Jinnangdai.Assets.StaticAssets.OpenLoadingLogo();
                 using var bytes = new MemoryStream(); logo.CopyTo(bytes); content = bytes.ToArray(); mime = "image/png"; found = true;

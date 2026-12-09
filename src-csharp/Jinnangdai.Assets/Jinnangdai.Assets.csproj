@@ -8,5 +8,6 @@
   <ItemGroup>
     <!-- Deliberately unencrypted: preserve the original PNG bytes in this DLL. -->
     <EmbeddedResource Include="Images/LoadingLogo.png" LogicalName="Jinnangdai.Assets.LoadingLogo.png" />
+    <EmbeddedResource Include="SiteIcons/*.ico;SiteIcons/*.png" LogicalName="Jinnangdai.Assets.SiteIcons.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Chip, Label, ListBox, Modal, ProgressBar, Select } from "@heroui/react";
+import { Button, Card, Chip, Label, Modal, ProgressBar } from "@heroui/react";
+import { ChoiceSelect } from "./ChoiceSelect";
 import { WindowDock } from "./WindowDock";
 import { send, useHost } from "./bridge";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 const phases: Record<string, string> = {
   idle: "等待检查", checking: "正在检查", current: "检查完成", available: "发现更新",
@@ -38,11 +40,8 @@ export default function Update() {
       <Card className="update-card">
         <Card.Header><Card.Title>更新渠道</Card.Title></Card.Header>
         <Card.Content>
-          <Select aria-label="更新渠道" value={String(u?.channel ?? 0)} isDisabled={!u || busy || handedOff}
-            onChange={key => { if (key != null) command("channel", { channel: Number(key) }); }}>
-            <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
-            <Select.Popover className="shell-choice-popover" placement="bottom start" containerPadding={8} offset={6}><ListBox>{channels.map((name, index) => <ListBox.Item key={index} id={String(index)} textValue={name}>{name}<ListBox.ItemIndicator /></ListBox.Item>)}</ListBox></Select.Popover>
-          </Select>
+          <ChoiceSelect label="更新渠道" value={String(u?.channel ?? 0)} disabled={!u || busy || handedOff} options={channels}
+            onChange={key => command("channel", { channel: Number(key) })} />
           <p className="update-help">切换渠道后需重新检查。不会自动降级。</p>
         </Card.Content>
       </Card>
@@ -50,7 +49,7 @@ export default function Update() {
         <Card.Header><Card.Title>{u?.version ? `版本 ${u.version}` : "更新状态"}</Card.Title>
           <Chip size="sm" color={u?.phase === "failed" ? "danger" : ready ? "success" : "default"}>{phases[u?.phase ?? ""] || "正在连接"}</Chip></Card.Header>
         <Card.Content>
-          <p role="status" aria-live="polite" aria-atomic="true">{u?.message || "正在连接更新服务…"}</p>
+          <div className="update-pending-status"><LoadingIndicator size="md" label={phases[u?.phase ?? ""] || "正在连接更新服务"} active={!u || busy} /><p role="status" aria-live="polite" aria-atomic="true">{u?.message || "正在连接更新服务…"}</p></div>
           {u && ["checking", "downloading", "verifying", "cancelling", "ready", "installing"].includes(u.phase) &&
             <ProgressBar value={u.progress} isIndeterminate={u.indeterminate || ["checking", "verifying", "cancelling", "installing"].includes(u.phase)} aria-label="更新进度">
               <Label>{phases[u.phase]}</Label>{!u.indeterminate && ["downloading", "ready"].includes(u.phase) && <ProgressBar.Output />}

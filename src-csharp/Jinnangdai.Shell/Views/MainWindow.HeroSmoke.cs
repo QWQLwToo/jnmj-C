@@ -96,14 +96,27 @@ public sealed partial class MainWindow
             "(()=>{const button=document.querySelectorAll('.tab-channel')[1];if(!button)throw Error('Second tab channel trigger is missing');const r=button.getBoundingClientRect();if(r.width<=0||r.height<=0)throw Error('Second tab channel trigger is not visible');return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
         await WaitAsync(async () => await Evaluate("document.querySelectorAll('.tab-channel')[1]?.getAttribute('aria-expanded')==='true'") == "true", "Native channel trigger was not activated");
         var menu = await WaitForMenuAsync("快捷扫码登录");
+        async Task VerifySiteIcons(int expected, string name)
+        {
+            await WaitAsync(async () => await menu.Surface.Core!.ExecuteScriptAsync("(()=>{const icons=[...document.querySelectorAll('.menu-item-site-icon')];return icons.length===" + expected + " && icons.every(icon=>icon.complete&&icon.naturalWidth>0&&new URL(icon.src).origin===location.origin)})()") == "true", "Embedded site icons: " + name);
+            using var file = File.Create(Path.Combine(output, "site-icons-" + name + ".png"));
+            using var stream = file.AsRandomAccessStream();
+            await menu.Surface.Core!.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, stream);
+        }
+        await VerifySiteIcons(5, "channels");
         if (await Evaluate("window.dockBeforeMenu===document.querySelector('.dock-frame') && document.querySelector('[role=tab]').getAttribute('aria-selected')==='true'") != "true")
             throw new InvalidOperationException("Opening a channel menu replaced the title bar or changed the selected tab.");
         await ChooseAsync(menu, "快捷扫码登录");
         if (!ReferenceEquals(menu, await WaitForMenuAsync("返回渠道选择"))) throw new InvalidOperationException("QR menu navigation replaced the popup.");
+        await VerifySiteIcons(9, "qr");
         await ChooseAsync(menu, "返回渠道选择");
         await WaitForMenuAsync("官方网页登录");
         await ChooseAsync(menu, "官方网页登录");
         await WaitForMenuAsync("Steam 网页登录");
+        await VerifySiteIcons(7, "web");
+        await menu.Surface.Core!.ExecuteScriptAsync("(()=>{const i=document.querySelector('.menu-item-site-icon');i.closest('[role=menuitem]').setAttribute('data-fallback-probe','');i.src='/site-icons/missing-regression-icon'})()");
+        await WaitAsync(async () => await menu.Surface.Core.ExecuteScriptAsync("document.querySelectorAll('.menu-item-site-icon').length===6 && document.querySelector('[data-fallback-probe] svg.menu-item-icon')!==null") == "true", "Missing site icon fallback");
+        report.Add("SITE_ICONS actual local DLL resource route: 5 channel + 9 QR + 7 web rows decoded, same-origin; missing icon falls back to neutral SVG; native menu screenshots captured");
         await WaitAsync(async () => await menu.Surface.Core!.ExecuteScriptAsync("(()=>{const r=document.querySelector('.dock-menu-popover').getBoundingClientRect();return r.width<=innerWidth && r.bottom<=innerHeight+1})()") == "true", "Menu bounds");
         var region = JsonDocument.Parse(await menu.Surface.Core!.ExecuteScriptAsync("document.querySelector('.dock-menu-popover').getBoundingClientRect().toJSON()"));
         using (region) HeroNativeSmoke.CheckRegion(menu, region.RootElement);

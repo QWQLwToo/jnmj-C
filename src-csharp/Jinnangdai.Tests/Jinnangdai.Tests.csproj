@@ -20,6 +20,7 @@
     <EmbeddedResource Include="Fixtures\background-runtime.cjs" />
     <EmbeddedResource Include="Fixtures\unified-login.cjs" />
     <EmbeddedResource Include="Fixtures\component-operations.cjs" />
+    <EmbeddedResource Include="../../docs/experience-ui-settings/site-icons.json" LogicalName="UiAssets.site-icons.json" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml" LogicalName="ThemeContracts.App.xaml" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml.cs" LogicalName="StartupContracts.App.xaml.cs" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\Views\StartupSplash.cs" LogicalName="StartupContracts.StartupSplash.cs" />

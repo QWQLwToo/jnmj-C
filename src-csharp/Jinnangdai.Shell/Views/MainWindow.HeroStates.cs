@@ -91,6 +91,7 @@ public sealed partial class MainWindow
     }
     private void SynchronizeHeroMainState()
     {
+        if (!_heroStatesEnabled) ApplyNativeLoadingMotion();
         var previous = _heroMainState;
         _heroMainState = BuildHeroMainState();
         if (_heroMainState != null) _heroExitingId = null;
@@ -180,13 +181,18 @@ public sealed partial class MainWindow
         _heroStatesEnabled = false; _heroCloseConfirmation?.TrySetResult(false);
         if (_popups != null) { _popups.HeroFeedback = false; _popups.RefreshPresentation(); }
         foreach (var overlay in new[] { LoadingOverlay, QrLoginOverlay, WebSheetOverlay }) { overlay.Clip = null; overlay.IsHitTestVisible = true; }
-        LoadingRing.IsActive = true; WebSheetProgressBar.IsIndeterminate = true;
-        foreach (var ring in QrLoadingPanel.Children.Concat(WebSheetLoadingPanel.Children).OfType<ProgressRing>()) ring.IsActive = true;
+        ApplyNativeLoadingMotion();
         ShellRoot.Children.Remove(WebSheetHost); Grid.SetRowSpan(WebSheetHost, 1);
         WebSheetHost.HorizontalAlignment = HorizontalAlignment.Stretch;
         WebSheetHost.VerticalAlignment = VerticalAlignment.Stretch; WebSheetHost.Width = WebSheetHost.Height = double.NaN;
         WebSheetHost.Margin = new(0); WebSheetHost.Visibility = Visibility.Visible;
         _heroWebOriginalParent?.Children.Add(WebSheetHost);
+    }
+    private void ApplyNativeLoadingMotion()
+    {
+        bool enabled = Helpers.UiMotionPolicy.AnimationsEnabled;
+        LoadingRing.IsActive = enabled; WebSheetProgressBar.IsIndeterminate = enabled;
+        foreach (var ring in QrLoadingPanel.Children.Concat(WebSheetLoadingPanel.Children).OfType<ProgressRing>()) ring.IsActive = enabled;
     }
     private void DisposeHeroStates()
     {

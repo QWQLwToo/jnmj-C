@@ -1,0 +1,2264 @@
+﻿{
+    "capturedAtUtc":  "2026-12-09T16:41:42.3041172+00:00",
+    "baseHead":  "83b38e4d2dcbf17f67e1fabcf097920192da8c95",
+    "workingTreeCandidate":  true,
+    "sources":  [
+                    {
+                        "path":  "csharp-components.lock.json",
+                        "bytes":  1147,
+                        "sha256":  "09E7D25EFD097388742AA712D4DB2079C4A0AE48085F19930118B930DFE6128C"
+                    },
+                    {
+                        "path":  "Directory.Build.props",
+                        "bytes":  2125,
+                        "sha256":  "A21EDF336EF91A68F0328C889BFFD0A17CE1ACC0024EBDAB3C36CC7576B1089D"
+                    },
+                    {
+                        "path":  "package-lock.json",
+                        "bytes":  253454,
+                        "sha256":  "3DF467D0B3C8B61FA1E7443769D1401528F7649BA5B3F934960F4F236E8876D3"
+                    },
+                    {
+                        "path":  "scripts/analyze-frame-stability.py",
+                        "bytes":  13309,
+                        "sha256":  "A4795D0429BB64A413F24A073C4984E2FB6364A07EDA34AD4C51776C1FB3BEE0"
+                    },
+                    {
+                        "path":  "scripts/build-csharp-installer.ps1",
+                        "bytes":  4210,
+                        "sha256":  "20A82AC937994326667A50B2F5965EACCE63DA888D083594BB035C9A4811C784"
+                    },
+                    {
+                        "path":  "scripts/build-v104-trials.ps1",
+                        "bytes":  7500,
+                        "sha256":  "4E9E68AC87A069589B8DC7F4F999C806E658D9802CBA62EACCE8DF874CA9E803"
+                    },
+                    {
+                        "path":  "scripts/capture-ui-baseline.ps1",
+                        "bytes":  1690,
+                        "sha256":  "D59BA34980746763C72BA6C3D3606C8D42993F15F32A436FEBE09B729E9FDCE4"
+                    },
+                    {
+                        "path":  "scripts/channel-protocol-preview.cjs",
+                        "bytes":  5106,
+                        "sha256":  "5F27AE5C3E46AE8F9EA4063572832882926C0B603D23A05BC2BE147EC7575728"
+                    },
+                    {
+                        "path":  "scripts/check-ui-official-references.cjs",
+                        "bytes":  2853,
+                        "sha256":  "CFCB44A7C5CDFE8851C78C3921EDE2796E985DD19FBB8EE2A3DF25FE83D252F5"
+                    },
+                    {
+                        "path":  "scripts/client-version.ps1",
+                        "bytes":  1029,
+                        "sha256":  "41AEF3CCC6DA036BC5B812C2D927603FD0F09945378BEEAE9E624561705A3722"
+                    },
+                    {
+                        "path":  "scripts/Collect-IntegrationReviewEvidence.ps1",
+                        "bytes":  4911,
+                        "sha256":  "A3E99AB8A1D665DCED4743E577CAA498BC5591C727463F30330555A7D3636617"
+                    },
+                    {
+                        "path":  "scripts/Collect-UiOperationEvidence.ps1",
+                        "bytes":  6076,
+                        "sha256":  "3EFB771064DE679CC48662D3AEA82B2AFFDD29A751B569AD3D29260C9B291647"
+                    },
+                    {
+                        "path":  "scripts/Collect-UiSettingsEvidence.ps1",
+                        "bytes":  10635,
+                        "sha256":  "B26EF74683A0E863068153B646E5454402654631CE4CDEDD23252277D142C28A"
+                    },
+                    {
+                        "path":  "scripts/Collect-UiVisualReworkEvidence.ps1",
+                        "bytes":  8430,
+                        "sha256":  "A77F04C3C6D0769D4214F39BC7F17AD9F8ECD1EC69D5CFA721C0DA55DC64CB16"
+                    },
+                    {
+                        "path":  "scripts/complete-v104-soak.ps1",
+                        "bytes":  3323,
+                        "sha256":  "7C59CFD181BC1674EE75BE212C3D23A55DE22FC11219A8057C681CBC3474804B"
+                    },
+                    {
+                        "path":  "scripts/csharp-build-diagnostics.ps1",
+                        "bytes":  3809,
+                        "sha256":  "551F2EB34CC16000B4127BA7101C16A3C1D13220DA2D95AF6D74D00B6B2E04CB"
+                    },
+                    {
+                        "path":  "scripts/csharp-release-output.ps1",
+                        "bytes":  5113,
+                        "sha256":  "F61EA9900FC5C8407780CB273A974A0BC61AA90ECF1B401E8C9D414A34AD07C8"
+                    },
+                    {
+                        "path":  "scripts/Inspect-ChannelSiteIcons.mjs",
+                        "bytes":  1080,
+                        "sha256":  "C2D4234F1CCDB907645DD5072522A848E5C30D0FDC98D1BC46EA5CC9F78758F3"
+                    },
+                    {
+                        "path":  "scripts/prepare-installer-prerequisites.ps1",
+                        "bytes":  2771,
+                        "sha256":  "3A7570AC8834824F9E0B73005CDD6EDDE3B1E3C5ED8C6AEBF659C624F352D364"
+                    },
+                    {
+                        "path":  "scripts/Refresh-ChannelSiteIcons.mjs",
+                        "bytes":  3775,
+                        "sha256":  "D37EE4AA6579B1F6CB104C3F0D8457ACD0F706AC6BB429095628E97D065D3F78"
+                    },
+                    {
+                        "path":  "scripts/render-frame-repair-report.py",
+                        "bytes":  18480,
+                        "sha256":  "C2AEAC11F36C9D69D0730A963D042F5BEB16015CD0EF2B9AA5FEA5A713D15B64"
+                    },
+                    {
+                        "path":  "scripts/render-native-stability-report.py",
+                        "bytes":  12387,
+                        "sha256":  "C87B030A7458D0E6D5CBB164B23DAC471F8966D9BB30E1DE904346C90E2A3BCA"
+                    },
+                    {
+                        "path":  "scripts/Run-IntegrationLongIdle.ps1",
+                        "bytes":  5269,
+                        "sha256":  "88D9868A134236BBC1C9BEDA3AEFE659A0AB9FA0022074A3973FB091D2F699F0"
+                    },
+                    {
+                        "path":  "scripts/summarize-long-idle.cjs",
+                        "bytes":  2529,
+                        "sha256":  "3BA5F81134475E0FC4775D58BACBF7965AED97AD44A68B5F403400F457E44883"
+                    },
+                    {
+                        "path":  "scripts/summarize-native-stability.ps1",
+                        "bytes":  5647,
+                        "sha256":  "BF616B02335B9856896DDC6ECCDD206FD606AE912B9FE421ED5EAA67C2E180EC"
+                    },
+                    {
+                        "path":  "scripts/summarize-ui-performance.cjs",
+                        "bytes":  3941,
+                        "sha256":  "0AE040FCCC94E1B2AE29A203315FCF8DBDF778910F618EAFEF8EF1D7D8EC2F84"
+                    },
+                    {
+                        "path":  "scripts/sync-csharp-components.py",
+                        "bytes":  2776,
+                        "sha256":  "7CD94CAD39A1F2783417F06955260810E520F46C671422C2B849B588BF82F9B9"
+                    },
+                    {
+                        "path":  "scripts/test-client-version.ps1",
+                        "bytes":  4323,
+                        "sha256":  "3CC0AC5EAA35ECE8427A2BD84A34AC65D1274834F1F01A54205ABE4314B1F8F9"
+                    },
+                    {
+                        "path":  "scripts/test-csharp-build-diagnostics.ps1",
+                        "bytes":  4381,
+                        "sha256":  "C1FF9245274ABB68C8F37983ABEC16E203F9C1C3308FBF0B40CBBC4DA3402102"
+                    },
+                    {
+                        "path":  "scripts/test-csharp-build-output.ps1",
+                        "bytes":  5994,
+                        "sha256":  "FAAA3BAE3CDD8910CCF5642F7AD1CC305812A60613EFC60A70F2B8DEFFE0F092"
+                    },
+                    {
+                        "path":  "scripts/test-csharp-incomplete-release.ps1",
+                        "bytes":  4163,
+                        "sha256":  "D1D91CCFBF9250B4BC0C981278ED1649A0EE5EC4ADD6F1A1CB6EDE42117537BD"
+                    },
+                    {
+                        "path":  "scripts/test-csharp-release-output.ps1",
+                        "bytes":  5954,
+                        "sha256":  "692092C1397AD8A994F42F40C6CBCE9EFC09509BAE94D024CEC3B14E0554C5D5"
+                    },
+                    {
+                        "path":  "scripts/test-game-viewport.cjs",
+                        "bytes":  1602,
+                        "sha256":  "977C3ADB84F01645EE8F978411E7A075D0702CA4EA8E5048D472E2CF6F3DEC32"
+                    },
+                    {
+                        "path":  "scripts/test-heroui-native.ps1",
+                        "bytes":  1853,
+                        "sha256":  "60BA00C0D3F57904A25643D22FD346684B6B4603F6DCA384C65125BE839FD5C0"
+                    },
+                    {
+                        "path":  "scripts/test-hidden-channel-bridges.ps1",
+                        "bytes":  3252,
+                        "sha256":  "A109E39DF0AF375223D23E68041261586114D72C18AF0C18F0DC81F9C19DE3B9"
+                    },
+                    {
+                        "path":  "scripts/test-installer-host.ps1",
+                        "bytes":  5851,
+                        "sha256":  "7B7466241D28E8C5312B7BD7644A62CED2A89326F2CDE42BB27818CB0E18BACD"
+                    },
+                    {
+                        "path":  "scripts/test-installer-prerequisites.ps1",
+                        "bytes":  2991,
+                        "sha256":  "6507276C5BBA3249FDE5DAFCE5CE41DEB53421CE3BAC7807A7E16A46F7FD19D5"
+                    },
+                    {
+                        "path":  "scripts/test-native-browser.ps1",
+                        "bytes":  2504,
+                        "sha256":  "B63B4AE5863ECFD5B36AE47995A8340FC6742B17DB2A498908FB8D4DA1F40B72"
+                    },
+                    {
+                        "path":  "scripts/test-release-startup.ps1",
+                        "bytes":  6611,
+                        "sha256":  "D8F0A36AD5ECB0C3BBE014D6D5CA78E25B1ACBA4A78CE453AD2859B419867950"
+                    },
+                    {
+                        "path":  "scripts/Test-UiOperationRework.ps1",
+                        "bytes":  1551,
+                        "sha256":  "6F46A952D4FD1CF40E40F928599A69D7E8A960934F550ED0DF77E8AD84547886"
+                    },
+                    {
+                        "path":  "scripts/Test-UiVisualRework.ps1",
+                        "bytes":  2058,
+                        "sha256":  "C9372AC76E4D4431EF0102FD65BE1B51B42CAFEEE8BE1FC8050E5128EC49F1E1"
+                    },
+                    {
+                        "path":  "scripts/test-v104-trials.ps1",
+                        "bytes":  5244,
+                        "sha256":  "6D0457CC105DB3415D8B3ED7F712416FE76DC62D5664C04505DA2BB2B7215449"
+                    },
+                    {
+                        "path":  "scripts/validate-csharp-release.ps1",
+                        "bytes":  3451,
+                        "sha256":  "CFBBB8A00AA0EE88176C561095E0925C1BE10013E82039BF3A6FDDA6219D73BF"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/Images/LoadingLogo.png",
+                        "bytes":  367325,
+                        "sha256":  "116C2BAD4805AA4F43AF41D782B9C42B7E609B0C3E027DE8C723FE76F75431C7"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/Jinnangdai.Assets.csproj",
+                        "bytes":  617,
+                        "sha256":  "667C67DBF4E7F23575115B1505747633913D034248B428A2C9A8CAD3D4A25CBC"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/360.ico",
+                        "bytes":  1150,
+                        "sha256":  "C276C45A7247A0311D6B130AA290B7314F8EC03E6E48411504936B600C8C9085"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/4399.ico",
+                        "bytes":  894,
+                        "sha256":  "73E6203C8FF3FE795EC98427472A3474A0D15EEC408F2D9DC9979CB12E49937C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/baidu.png",
+                        "bytes":  1565,
+                        "sha256":  "0FD84D5AE92B09AB43403293CA5D60A3609079012D43A04F5EA9FF6DB85CE7E7"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/bilibili.ico",
+                        "bytes":  4286,
+                        "sha256":  "2681561EB24E7435FEA1ACF26F3AF95E4EFC9F7D451587B58BEF62F030F337E9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/honor.png",
+                        "bytes":  805,
+                        "sha256":  "544E8090B2D10F9DF6FBF46C6866F9A5A1ED2B09BD296423E912072A1F751D6D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/huawei.png",
+                        "bytes":  4827,
+                        "sha256":  "0CD39FE6844AE1DD1DB39B5463CE77939863B29102F7C91E82EEC49C01C35306"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/oppo.ico",
+                        "bytes":  16958,
+                        "sha256":  "619FAD8B67CD54F49D3C1424D16C278B28DA8FE8D1811B2CF4174C00400F7CFB"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/qq.ico",
+                        "bytes":  1150,
+                        "sha256":  "585D59893DB6B11BF8793C8247AB359552A9CC2852A695F8E140A0FF0840C89D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/qqgame.ico",
+                        "bytes":  9662,
+                        "sha256":  "FB8C48CD59749973A78FDEEA301C9126279E7AD59CF385C8ADA93B2620E51965"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/sanguosha.ico",
+                        "bytes":  894,
+                        "sha256":  "14D2BF4000BDDBCEDF7579720EFAE284B806D8DD94AD228149A7B8C21AC5D1F4"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/steam.ico",
+                        "bytes":  38554,
+                        "sha256":  "9F890A9DEBCDFCCC339149A7943BE9AFF9E4C9203C2FA37D5671A5B2C88503AD"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/vivo.png",
+                        "bytes":  2081,
+                        "sha256":  "165A914CE6362E3C795A4DAC39B5B4C5931846E402C692AF00CE31AF2882D95C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/wegame.ico",
+                        "bytes":  4286,
+                        "sha256":  "98504BC295ED6BCE5CB0C126F75E77588452908E3F42012A75B0AE9ACE95A303"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/SiteIcons/xiaomi.ico",
+                        "bytes":  4286,
+                        "sha256":  "E59B4A96433A0B039F223DD98100B9B0EDCDA6FE7D96F74808BC5FDA41A44CA7"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Assets/StaticAssets.cs",
+                        "bytes":  2461,
+                        "sha256":  "A303212DE6114D28741CCD663F80DDA2B1B1C1D7A5A8E3816BAB55970914DD61"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/ClientVersionInfo.cs",
+                        "bytes":  1606,
+                        "sha256":  "CB92224D83A208FE2D21E971F4EDF3D4517740943D97BDBEAB84BE30419D4F2B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Diagnostics/DiagnosticFileSink.cs",
+                        "bytes":  3883,
+                        "sha256":  "B8C8D6AF059B4150F0DCE1F75C8CFF3CD99AB4E3440B00413F593891DFC256A9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Diagnostics/DiagnosticLog.cs",
+                        "bytes":  10176,
+                        "sha256":  "34202D54D9D273B6202FAE9BE1EAE8EB579DBB28674C54771C1864CF5C52AC8C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Diagnostics/NativeCrashSignature.cs",
+                        "bytes":  3039,
+                        "sha256":  "C0B7A18C6BA6277DB9F336DC554D969479B2EB8154CD772C04DC2B899A9A88EB"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Diagnostics/PerformanceSampler.cs",
+                        "bytes":  2103,
+                        "sha256":  "70CBB7AB4FB75C72F0CCBE3FEBD0B229FAF50CFB2E597EF563286F13A26A9463"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeConsoleWriter.cs",
+                        "bytes":  1842,
+                        "sha256":  "CDC7048A3499FCC37D8839B08BBC986BBE59565D5771EE9B83AC76888C5109CA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeLogPresentation.cs",
+                        "bytes":  7156,
+                        "sha256":  "CD5E9FEB17BF377F9C3344A2879932D1AF06E6189A162ACFD56AABC4D6247B90"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeOutputBuffer.cs",
+                        "bytes":  7564,
+                        "sha256":  "8EB533A16BF6FFDBF5641FF77679A91E4C1DBAF48BA242273EEA5FCB0DF5166F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Diagnostics/StatusJournal.cs",
+                        "bytes":  974,
+                        "sha256":  "1C5BF4CDE34B432A9C7230AA4115B51184AADDE65DF1758226EC1F5B09EBEC74"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Installation/InstallerMaintenance.cs",
+                        "bytes":  7716,
+                        "sha256":  "5534465A50A4C82A8FB2D92B924E2EFEE3B52603871370BAD2EDC3BB96AC8CB9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Installation/InstallPayloadPolicy.cs",
+                        "bytes":  4417,
+                        "sha256":  "6821F509E4CE9C223874A8E67520DF2716EA254D567AE301095F2CCE0C266CA7"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Installation/OwnedFileUninstaller.cs",
+                        "bytes":  4983,
+                        "sha256":  "88701F5E0ADFB761225D862400AB42DF656BEFE7C106471527EB072BFBBCCB81"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Installation/ReleasePackage.cs",
+                        "bytes":  15358,
+                        "sha256":  "850FE052DED312069B46E761ACC6A28F51C00BE5ECA38DAF4979738E6E0587D2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Installation/UpdatePackageTrust.cs",
+                        "bytes":  3316,
+                        "sha256":  "9802EF319904C47A2F0A9DE651B0225EDB9BE113E9DFBFE019E4AD56868570F9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Interfaces/ICoreApp.cs",
+                        "bytes":  211,
+                        "sha256":  "170429D29F9A56EE8076078E9D64B8DC3AB6BE0273F2AF3511FD48AAC254FF81"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Jinnangdai.Common.csproj",
+                        "bytes":  437,
+                        "sha256":  "3BAFFD212A650E2E445116359D6FF123F1174F9436E11AE0213FFD7B2E57CB89"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Models/AccountRecord.cs",
+                        "bytes":  354,
+                        "sha256":  "C5AEB6C75638B61DE75B03466E0246C44A8CFCC654D66EF2494D0DBB2F773757"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Models/BattleBackgroundSettings.cs",
+                        "bytes":  760,
+                        "sha256":  "97122B35F234FA1AFA1BC2F2792CF7D308C3C961EE425271B363969D41E1FF82"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Models/ChannelEntry.cs",
+                        "bytes":  231,
+                        "sha256":  "38FD7E3B799DA02E9FD335B696F4DA5C9DCAC45D194A6717969ECF2F147391D2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Models/ClosedTabRecord.cs",
+                        "bytes":  710,
+                        "sha256":  "1829BCE92534FB667A7E927E28F2F95A412D8E5664410DFA108D80AAC4908D46"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Models/LobbyBackgroundSettings.cs",
+                        "bytes":  222,
+                        "sha256":  "8A0E6AC673CAA78E6CAB0CE99224C3CD32E132988F43740C83102AA75CEF3945"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Models/PluginMeta.cs",
+                        "bytes":  1310,
+                        "sha256":  "30DCD5122E92BCC6C9347BBB33E37751E3B20C756DC393C3CE4B5E4D55441115"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Models/ProviderEntry.cs",
+                        "bytes":  130,
+                        "sha256":  "DEF66CD2A08029FF35F41E3B12C715F431E9D27734D8DFC95312A6DDACEFEDB9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Models/ShellSettings.cs",
+                        "bytes":  2682,
+                        "sha256":  "CCB8CEA4535B7E327EC1687C6AD91F8B04B48B95138444DF2A17471B300C895C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Presentation/HeroThemeTokens.cs",
+                        "bytes":  1132,
+                        "sha256":  "60D89D38840F9C5406AF7E1FEA5A52FDAB47C895B9EECF999933A90A8B369DE5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Presentation/SettingsToastQueue.cs",
+                        "bytes":  1483,
+                        "sha256":  "7603ADDE17C203BB80E71986CF16C7514AEAF6704E667172B3978301AD04F665"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Presentation/TerminalDockPlacement.cs",
+                        "bytes":  992,
+                        "sha256":  "9B38B7742FFD3CFF02AE5B5E640C3B8C603038FB63866D3761E76BFB901E5EFE"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Presentation/UiOperationGate.cs",
+                        "bytes":  719,
+                        "sha256":  "C543E37739CB87946756CDE2878E4B4E97F38A41B389E142738B287919B41C04"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Properties/AssemblyInfo.cs",
+                        "bytes":  300,
+                        "sha256":  "D7219D83724259626BEF1B40C94BEA29735FDA3F34E7585AF625EF9A4F20B4E4"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Runtime/ClientLaunchContext.cs",
+                        "bytes":  4201,
+                        "sha256":  "88FF1C69E29706DF3C101AE48909E7C7A60C2B0EDA1FBBC8AEB6F067922C882E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Runtime/ClientRunState.cs",
+                        "bytes":  2167,
+                        "sha256":  "D929398D2C77F215D93E3B2700CD4F622A19C42D2D74600A10BA0854A2C2DCAE"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Runtime/ClientShutdown.cs",
+                        "bytes":  374,
+                        "sha256":  "DE4DFF339D5621C3B1F0543770F2E08D445F1E2DAC55BAF7066D2A2A7FA71426"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Runtime/LoginBridgeBundle.cs",
+                        "bytes":  1562,
+                        "sha256":  "6C2E9A700E199F247239AB9CE08F7F84F0A11CF0B195DB73C2833DD7B2DF6172"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Runtime/SessionCacheManager.cs",
+                        "bytes":  17551,
+                        "sha256":  "CFA9B602CBE51AFE6DD71D22B94FCFDBA7E26ED77DAC204A6444B0E50BA1DF95"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Runtime/StartupModuleContracts.cs",
+                        "bytes":  1448,
+                        "sha256":  "A588D80FFC2E1C295D5853306ED5A1917B28DE797A8F414A2AC5FEDE912FDD34"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Runtime/TrialDataPolicy.cs",
+                        "bytes":  1914,
+                        "sha256":  "2FDFB3EFE9C13B38C3EF06B8A1931D62E2B2739DA7350B340FA4C7F763A94ACD"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Runtime/WebViewRuntimeSelection.cs",
+                        "bytes":  4399,
+                        "sha256":  "AEE423FC207C95EBC57D4D6C4B2B1F7E191B7A57B5E978EB2E77021ABBFA8386"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Security/EncryptionHelper.cs",
+                        "bytes":  7319,
+                        "sha256":  "F554ABD7AD930BF16BE353329392158BCEDF3A2EE887916B8460019F4EF8A52C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Security/LocaleArchiveHelper.cs",
+                        "bytes":  5320,
+                        "sha256":  "43E57BC64877D2E5D1A3FCC7BB8892D35CF697B0A7BE3C960FC8EA6CC7C522C8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Security/PayloadArchiveHelper.cs",
+                        "bytes":  3504,
+                        "sha256":  "834C9425BD7055EFE265A5DDFB7835C7C208E3D0FBED51B636507BF2BC58FF9B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Security/ResourceAssemblyLoader.cs",
+                        "bytes":  643,
+                        "sha256":  "7296BE51A529B364F0481700FA6905DD7ECC5CE89A5C63389105BE7FB6F4147E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Security/RuntimeCachePreparer.cs",
+                        "bytes":  8285,
+                        "sha256":  "39967539AB8CDDAA84E5122532ED9375CB3431CFE479139574DE85F548E27E52"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Security/RuntimeResourceArchive.cs",
+                        "bytes":  6632,
+                        "sha256":  "B3DFAB4FC29638DE689D68FB6EB6EDD8A16B97EA1953F7BEB7F170A7DCA5F7DC"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Security/UiResourceArchive.cs",
+                        "bytes":  7479,
+                        "sha256":  "C01C24B619C0D5CF5BC29C770A9C6A2C6C2BDD4C6A42FF68C2746F959C137047"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Common/Storage/DurableJsonFile.cs",
+                        "bytes":  4414,
+                        "sha256":  "9FAC15F7B64459CFE4704E7BCE7DA5098A5A6E9C6E4A060F7551DBF001378C41"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Caching/BackgroundMediaAccess.cs",
+                        "bytes":  849,
+                        "sha256":  "1D76D933B0B67EEDA7687876F11D2EA9D2B88CEA41FA69359ED9ADDAC1DF5FC5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Caching/BackgroundMediaPublisher.cs",
+                        "bytes":  8977,
+                        "sha256":  "CE8F6B86BD29744B569ACABE2935EDA99CEBB3416ED15507308EFC59EDA4AF54"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Caching/BackgroundMediaResponse.cs",
+                        "bytes":  5876,
+                        "sha256":  "741F055FC8D3C00B1D50E977DDFFF3D051516E8D0720D693F70C62072E46A479"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Caching/BackgroundMediaStore.cs",
+                        "bytes":  15395,
+                        "sha256":  "E2628BFFE659873349FFA886A7A09D1E6F5D708B8A589A2EDFC3DB1DC77D8FEE"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Caching/BrowserRequestFilters.cs",
+                        "bytes":  1384,
+                        "sha256":  "D344251C1326369315B48525E5E929B73E0E2390F11AE2450526A3E92064E720"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Caching/ResponseStreamRegistry.cs",
+                        "bytes":  2718,
+                        "sha256":  "62215545C6B19FE80E5BD661374FF508197CBAC478CD76F8338790E8A64C8853"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Caching/ScriptBundleCache.cs",
+                        "bytes":  1438,
+                        "sha256":  "19534BEDC9E95A53E5BB7CB5C39178C2DFD4008FB89C0536AFBA1D08ECE0C77F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Caching/SharedAssetCache.cs",
+                        "bytes":  25033,
+                        "sha256":  "3046D6BB8FA20511EBA1D513194728CEA51EE9860B5DA1CD40F51C11C34AF563"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/CoreApp.cs",
+                        "bytes":  3476,
+                        "sha256":  "931A5E94FAC71CC186851F8DAE64CB506851402EA4FF5EB498E900A9CBAC4FD8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Entries/EntriesManager.cs",
+                        "bytes":  6980,
+                        "sha256":  "A5968573DD4152797F7E10F517AB843444BD5E43C4A40F26F92D26C20CD531C8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Entries/WebLoginOAuthHelper.cs",
+                        "bytes":  7255,
+                        "sha256":  "642513E5006B71AFDAA02477B230E1BA3FE820860CBA2C7CF7E44472F6F44BBA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Jinnangdai.Core.csproj",
+                        "bytes":  757,
+                        "sha256":  "A0EDB1360ADDD9CB04E264751213C40F06406A0AF978D74B5EC5E7E360A9554F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/LaunchOptions.cs",
+                        "bytes":  301,
+                        "sha256":  "3028E8ACB1C7AED2490A4EA2869514CD48091220ECA0D95219A78D37C9A6E930"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Logging/LoginRecorder.cs",
+                        "bytes":  4306,
+                        "sha256":  "1B23706F810520DFB9ADAAC2944D76C6DAE78B1334EACFBD0ABDF96CEEB5E125"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Models/AppVersion.cs",
+                        "bytes":  5368,
+                        "sha256":  "BBE8185F30BD22525F5F0A60EEEED053DCC8A41D77C0AE6C27540C89B9311136"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Models/BrandIconProvider.cs",
+                        "bytes":  31469,
+                        "sha256":  "194473D3DB7DBEC623EC961CCC15A12AA3D70040D25CC1EBCF9B0ADE04D2D33D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Models/QrCopyHelper.cs",
+                        "bytes":  7615,
+                        "sha256":  "E016D1D989FE1CD7A079072E091690C5FB46EC7453E5761596A44612648B34C2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Models/QrPayloadDecoder.cs",
+                        "bytes":  2776,
+                        "sha256":  "EE5A0CC4CF76900D8876CC012E1DC6426AB512F5241BA4F3AAFDF8BDE3CBE38E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Navigation/GameAdBlockPolicy.cs",
+                        "bytes":  6318,
+                        "sha256":  "2F379889FFE927103B176FEA4C20E5B97C3A107A74468B26320BC8D2F3EE8FCA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Navigation/NavigationPolicy.cs",
+                        "bytes":  2805,
+                        "sha256":  "DBFD243ADE287395547971BFE9B9122FE0FF5FC7A68C8F1C3BF3C98C5110AF4B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Plugins/MarketplaceInstallStore.cs",
+                        "bytes":  8059,
+                        "sha256":  "71804BF143D5D5654A19A6A7B0BA7E00281E43D404C0E54620210A8E7380B60F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Plugins/PluginStore.cs",
+                        "bytes":  22197,
+                        "sha256":  "357FDA676F2F083271761745A461C27522AB1137CC4647B3AFD3C62D5F953273"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Plugins/PluginWorkspace.cs",
+                        "bytes":  2807,
+                        "sha256":  "9A6B08B82E2D5C4B978D5D78E71EB420EF2601F719218002A025EB822DFE21BC"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Plugins/ShellMarketplacePlugin.cs",
+                        "bytes":  891,
+                        "sha256":  "BC251F3598EF70A4DB7ECE86D984BE5A1DDEF213C893E45D48CC314E9A02492D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Properties/AssemblyInfo.cs",
+                        "bytes":  252,
+                        "sha256":  "E8B08F9513C9294BF2B2B4B122527D33D96BAA7D80FC4C35A8AD35A65F41889C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/AuthenticationCleanupPolicy.cs",
+                        "bytes":  1168,
+                        "sha256":  "E3DE0C5C44FA065D069ED7D0C23118EF5049F5FA944A1C18F29F7B281A85983E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/BackgroundBridgeScript.cs",
+                        "bytes":  3532,
+                        "sha256":  "0B7265711F48551E7FE745705DC9700A9FA487BE6B3A5941D14241587494286F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/BackgroundRuntimePatches.json",
+                        "bytes":  69473,
+                        "sha256":  "A61E8EACFC6A9399AC4299F89E51193BFEF1D2D288DC1493A28E381E6586FF8E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/BattleBackground.js",
+                        "bytes":  42218,
+                        "sha256":  "47019E3A76466734B7F6EB722DC57286FE2A130953B57198E75C83411018E6F6"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/BuiltInPluginPayloadStore.cs",
+                        "bytes":  9048,
+                        "sha256":  "B821D8ABD5AD7CEE787C8DD1A7A5F34F57E49217A69511E9DB114C91B3C970B4"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/ComponentOperationBridge.cs",
+                        "bytes":  9599,
+                        "sha256":  "FE80D4395871BD1C6DD194ABA53095706E7C61FFC604F996AC7942A1037F2946"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/CredentialFormBridge.cs",
+                        "bytes":  3937,
+                        "sha256":  "212D1CE01FCFEBA1FBAA7193672398D061A7FE147CF89DCF498DA8259DBB3941"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/CustomPluginCompatibilityPolicy.cs",
+                        "bytes":  986,
+                        "sha256":  "DF7A4C13D601AEE8A62BE995686D288CF3126F229DA0C51685D7C714AEE3BC88"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/CustomPluginScript.cs",
+                        "bytes":  16381,
+                        "sha256":  "B8C35083EB6F91C85C748D8130E693A67B6BCF2E95931A7DF528686DA85BD164"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/GameDiagnosticsScript.cs",
+                        "bytes":  2831,
+                        "sha256":  "F1A578F0D824BBDD321ECF641CE6E1902B6FE8EB0FA0B1F6E6719BEDF548D28D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/GameDocumentScript.cs",
+                        "bytes":  1588,
+                        "sha256":  "099DB99C648307EF31F158F08C3DBC1A5ED4A8D24D350A81037EEC93DD2C1A7F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/GameInputAlignmentScript.cs",
+                        "bytes":  9731,
+                        "sha256":  "70EE0DCB60C71E25B9103942BAE1AA26228E828B3BA7741DC6D2C99EB9AABDE0"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/GameViewportFit.cs",
+                        "bytes":  1427,
+                        "sha256":  "DC14310B8127B1B10C8482D1A1A86A81AC740D2B60434C201E9E59117FB63C7C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/GameViewportScript.cs",
+                        "bytes":  29602,
+                        "sha256":  "57ECE8942A9D5B6DE8AC6062E76F386D85C74FE928D97C56E73751C959839DFA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/GmRequestHost.cs",
+                        "bytes":  23188,
+                        "sha256":  "1D90F78C4DF8961468A4C89ABD9677C774EC233F0B217F626DF264C4053A3930"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/GmStorageHost.cs",
+                        "bytes":  12829,
+                        "sha256":  "098BB848157DB47320104EAE573AC23AD8B0E14A9335627911B96FD432352810"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/LandingIdentityBridge.cs",
+                        "bytes":  2196,
+                        "sha256":  "1493605FF230F0A7866ECC9AA6ED1A23296D762DF9B552F0135FC1055A676845"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/LobbyBackground.js",
+                        "bytes":  21252,
+                        "sha256":  "AB3668930FED388B3475EB849E74FB94108E37A59CA5BC4AD1479F550B1E03F0"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/LobbyBackgroundBridgeScript.cs",
+                        "bytes":  548,
+                        "sha256":  "7EABBD00F97336349ABC9B2B4809C682E6748F441E278E73BC6C27CCFB83296B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/LoginStatePolicy.cs",
+                        "bytes":  1344,
+                        "sha256":  "2FAF27E36DFBD890F41E7AB702607C196B2C82B68261A3254E30F13B3615E8FB"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/MarketplaceBridgeScript.cs",
+                        "bytes":  5240,
+                        "sha256":  "02C853394822582FA8515E150B66F4BBC3B7F15609D28D7181DC7FC3880C6852"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/RuntimeCompatibilityPolicy.cs",
+                        "bytes":  1654,
+                        "sha256":  "576947EE51379B34499DBA3318B9376547135C313BCB03CAC69E3A70058010DA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/RuntimeFrameCoordinatorScript.cs",
+                        "bytes":  5042,
+                        "sha256":  "F08B46D432B37373ADB3DE1D7B6D4C75B120B019CD36C4CA22D782291BE987A1"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/RuntimePayloadStore.cs",
+                        "bytes":  5269,
+                        "sha256":  "7B6B601E057731A23D81ED35C7FFDD4BC0F8E3E831C6516AE0E3A469FAA1CA94"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Scripting/ScriptInjector.cs",
+                        "bytes":  60993,
+                        "sha256":  "682F80E0D7A576D97CC975249753C9B57181EA51CF2A7D043EFF19C2C905F411"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Security/CredentialLoginCandidate.cs",
+                        "bytes":  4249,
+                        "sha256":  "508BFE5822AAEB507FF258AD1D9D33FBD3EEFD888661BC08F72479F7E611C0E5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Security/CredentialOriginPolicy.cs",
+                        "bytes":  940,
+                        "sha256":  "77D3EAA31996446AD4FC46EFB58884CAED088C95660BF6C50B622260C310B7B5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Security/CredentialStore.cs",
+                        "bytes":  21697,
+                        "sha256":  "55CAE0B0476F1AB54FE885F15EC63DFA1175B9D8501C5293B47A6A8ED60ED404"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/AuthorizationAttempt.cs",
+                        "bytes":  1130,
+                        "sha256":  "8437C63D276F3C99012238BFB7A66186DFF4AD469862EB8B29E225B625A646C1"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/AuthSessionSnapshot.cs",
+                        "bytes":  2317,
+                        "sha256":  "0ED51810D58D8B0D21FCC41277D549BC861FB628BF0B2D636422ECCA2DD65B6A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/BrowserProfilePolicy.cs",
+                        "bytes":  1478,
+                        "sha256":  "6E26E5011200908FC7459DAC3C15ED416626B9C813F1C4AC023DC7F8DA47D4DC"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/BuiltInPluginUpdateService.cs",
+                        "bytes":  21954,
+                        "sha256":  "BEB3EABD9969C8A7D2773FE7CAE5C0D9226B6EE38AE11AD2A1D3FC1B65327E14"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/ChannelRuntimeEvents.cs",
+                        "bytes":  2902,
+                        "sha256":  "7F40B9798916AA414990A2223036CE77EE4B50D842AA5BF17D09F7D0B2BEA53B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/ClientUpdateSession.cs",
+                        "bytes":  12090,
+                        "sha256":  "BD8DB6721CC5EAC00E039423EFC681719BA81112C38FC6F98A144AFB73D055D9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/DirectedTransport.cs",
+                        "bytes":  12759,
+                        "sha256":  "D32A6F073AE03C989FB200BF53838A8B8A42A06ABA4E96DB08788DFDD8A1E475"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/FrameLifetimeContext.cs",
+                        "bytes":  2961,
+                        "sha256":  "F67A46F88B1DF9642029FE017673C58EC6C4B9BC4442808050A44C2D55E2B726"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/GitHubUpdateService.cs",
+                        "bytes":  20631,
+                        "sha256":  "5D4B6443CE421C210DA0A28253D9A2372D833E9C6D289910DB6C4F04A8F6D838"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/LoginProtocolErrorCode.cs",
+                        "bytes":  1013,
+                        "sha256":  "EE8DBC17221E914EBD93EBA5D4DCCA953CCFF0295C2216A369A3F457A9D3F397"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/SettingsPersistenceState.cs",
+                        "bytes":  991,
+                        "sha256":  "F05C905AF752EF4B297DBC1B009E423290204410AC3FF4BD994042E07F10EDC9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/SettingsService.cs",
+                        "bytes":  25851,
+                        "sha256":  "435B093126DD287F40488882574FFF3EB33D7FFA97C043DB24E8032B04D90B5F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/TabRecoveryPolicy.cs",
+                        "bytes":  1161,
+                        "sha256":  "C97AA6D295228DCAEE8E66190D01057176C904BEF94F40C8C46A2CF2F0B3F454"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/TabWorkScheduler.cs",
+                        "bytes":  2753,
+                        "sha256":  "D016C28FD9162CF8187114583380BC822D290D6E1CB3869F146911B955DB9170"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/UpdateDownloadProgress.cs",
+                        "bytes":  372,
+                        "sha256":  "1A1656114DA9568DCF5A34DD8DB4CDFA73AEC32CC23DC7FEF3597E9E627E7034"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Core/Services/ViewLifetimeContext.cs",
+                        "bytes":  1020,
+                        "sha256":  "8C2C455F8CBBB6829548EDA9A001C962D98C305AB5285182C658AC001AB79E7C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Installer/App.xaml",
+                        "bytes":  7411,
+                        "sha256":  "2249C2438ED03F599FDAA9B21E0A64F00C2436CC95C8E14ED8422891ADECD513"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Installer/App.xaml.cs",
+                        "bytes":  4379,
+                        "sha256":  "18CD56901BB6C0A923E135C794845CFB86CB35F7CB53DBE52AF8D9673D934A3D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Installer/InstallerUiSmoke.cs",
+                        "bytes":  3295,
+                        "sha256":  "10FF772F0B25168062D56C569CEDC4E92DFAF006D0B822A11E7BB19158FE87A3"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Installer/Jinnangdai.Installer.csproj",
+                        "bytes":  545,
+                        "sha256":  "8B61B9CC58A5CC05B783D9A5F61C581851C360CFD9A01A5072ACE3CFD39D7AA2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Installer/MainWindow.xaml",
+                        "bytes":  3937,
+                        "sha256":  "A9F455FA3DC67A37D6B03ED704A7E1AB673325482652F5578B58C61DC10AD455"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Installer/MainWindow.xaml.cs",
+                        "bytes":  3766,
+                        "sha256":  "679C50E4E101B4C6A9C2967C9CCCA362EF835FDEB663B4BCD7D6419DFDDD9318"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Installer/Services/InstallEngine.cs",
+                        "bytes":  8747,
+                        "sha256":  "FBAEEF8D03BEED11A9742DE343A06361BB67A2D74183C1A8D742164ABE878C14"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Installer/Services/InteractiveUserLauncher.cs",
+                        "bytes":  4486,
+                        "sha256":  "C29F47C99B67B0D3A9D4BC90FB29A66376BD405C766D4E9155C376EEFA670D14"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Launcher/app.manifest",
+                        "bytes":  813,
+                        "sha256":  "8689DB4A9B1DE08867C544E4157D2FCBF54B5CBEB80A1FCB1C3291DF4100070B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Launcher/Jinnangdai.Launcher.csproj",
+                        "bytes":  1423,
+                        "sha256":  "664A21DC5BF4F24B7F8EC2283007CF21FFD9EA673BC487144B5260FF1716A525"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Launcher/LauncherPolicy.cs",
+                        "bytes":  3109,
+                        "sha256":  "5C17FDB8F0931A12585D6BFBCE9C7AD7318062423D9AF4A2999274B9BD16D735"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Launcher/NativeDialog.cs",
+                        "bytes":  2736,
+                        "sha256":  "1FC7EAC1659E74EA496E73C4FBB4803A581911FF0EDFB2E40F4B4D2FF9F2AEDB"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Launcher/Program.cs",
+                        "bytes":  4946,
+                        "sha256":  "DD14DB36F0E0F0CEF306399C2CE8C58701305E6B8C873311D01070CA47F5B580"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Launcher/RuntimeDiscovery.cs",
+                        "bytes":  6220,
+                        "sha256":  "D837AE9592893A88FCA93A374408AAF8D0FB9D2E0E939D5F6398219C939C4987"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Packager/Jinnangdai.Packager.csproj",
+                        "bytes":  391,
+                        "sha256":  "CEED6C124CF1E817DBB4561E24D91734675BC1E9F6FF8980665BA0C65BDFFD16"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Packager/Program.cs",
+                        "bytes":  6018,
+                        "sha256":  "923D744B1BFA5341D68B878F34F7E14451B2B88BA19CA36E743781A62BCBAF24"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/Jinnangdai.Resources.csproj",
+                        "bytes":  4256,
+                        "sha256":  "4013FE711F0F92F004C21987883F70C4FBFD4CD0F4E94E8E68A4B0B8D7188899"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LegacyOfficialFiles.json",
+                        "bytes":  3075,
+                        "sha256":  "DE87DC0718DF301460A468B20541A1A9C30DDA3D1F696B3BCE4C7194E4A516B7"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/bundle.json",
+                        "bytes":  428,
+                        "sha256":  "540EB11D0BBB249065D14D0F6EF75DF1FE8273088F9D2ADA47B3E0C9C870293F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/bilibili.js",
+                        "bytes":  4739,
+                        "sha256":  "08B6F926BB9EFFC912B3CF00BAE0C2DD1B719335DB1D2BA28A170175BCA8D1EF"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/honor.js",
+                        "bytes":  11044,
+                        "sha256":  "0EBCC160BE20B27EC9F1F40EF2D803A1F765A1C1799115D3D4064B2167BE2E59"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/huawei.js",
+                        "bytes":  16560,
+                        "sha256":  "0B8154B5CAD46D2835C3507032ADDBE6E621EC4952EF888624E241F47FAAAE86"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/oppo.js",
+                        "bytes":  28885,
+                        "sha256":  "4548CE1570C82106B534057678A91487F69C8F2EEB5304C5076DD94C3BA760A6"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/steam.js",
+                        "bytes":  19275,
+                        "sha256":  "534A6E7079668CC69BF6208357D520FC00E961046EE237908243E624FC259D93"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/vivo.js",
+                        "bytes":  17076,
+                        "sha256":  "CADCF35F772E2B403248FC9645930000392CF7F25D2BC81C0849797F2C2EBA1D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/wegame-qq.js",
+                        "bytes":  6224,
+                        "sha256":  "E28B84396C62C0517519FC899322E9B87C171D1B86383E5FEC69E96BEF53A092"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/wegame-wechat.js",
+                        "bytes":  3938,
+                        "sha256":  "92BD222F0BF5C07C9FDF2F32775151FF3B0562C40A6BCF1910C20371CFEB2940"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/xiaomi.js",
+                        "bytes":  13159,
+                        "sha256":  "88D666037233274191BE5F7BFBC53D995A2D7B5915A7C491DD3C1E2C62B005B8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/channels/xiaomi-endpoints.js",
+                        "bytes":  701,
+                        "sha256":  "69BC9C00B883EA2FFA2028BCE0F7B790D72A60EF63E7AC1DD1797B1C0CA3899F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/README.md",
+                        "bytes":  1151,
+                        "sha256":  "444065483623A33D1C5D199EE1997B4A7EC1E4DF49B04BF10FAE083566191164"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/shared/00-bootstrap.js",
+                        "bytes":  195823,
+                        "sha256":  "A65EE680550559E036C59D528A73565BCF2ADA286FBE35CFAB27E0166DD440B0"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/shared/10-crypto-oauth.js",
+                        "bytes":  2472,
+                        "sha256":  "63B68558FEA290141C4A21B0428905F02C3A7935DD19CF6A02A8F2E76C233D5F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/shared/20-isolated-transport.js",
+                        "bytes":  3301,
+                        "sha256":  "0F937A0415634356BF5CDFCB36B558DBA3431A8C2E1395EA97CB1D86E8E5D6D4"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/shared/30-binary.js",
+                        "bytes":  490,
+                        "sha256":  "263373BC5EF18327351681E3864B1BF56F27938C8F505515B15FB3650EA69321"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/LoginBridge/shared/99-orchestrator.js",
+                        "bytes":  60461,
+                        "sha256":  "51CE8BB2D6EDDD1F7490390930DC3C14E64CF47E98E1AD444F73D806079BC607"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/ResourceMarker.cs",
+                        "bytes":  77,
+                        "sha256":  "FCEAF760E62C4E33A0F3401C869108CF061FC40E5930F32132D052E959B33E42"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.SetupHost/Jinnangdai.SetupHost.csproj",
+                        "bytes":  1023,
+                        "sha256":  "3C50B143B92D383BC81B622CE5B0E83019AE78E0DE8B5C564F7B25B080D8A9D7"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.SetupHost/Program.cs",
+                        "bytes":  11192,
+                        "sha256":  "51CA7CCEF5248B87AF5E7C96A4B82BD1CF91AAD5F852BD178F26A8F82493A551"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.SetupHost/SetupOperations.cs",
+                        "bytes":  13016,
+                        "sha256":  "95069455621A5DFD74DD3FAC8C52D580EB672F7CAAA51181555676F9B10A9CA4"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/app.manifest",
+                        "bytes":  666,
+                        "sha256":  "542C0406C951D28D648478FC1715EAD69CDC0CD08E8CD59E1FD2E273D131ADE4"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/App.xaml",
+                        "bytes":  12062,
+                        "sha256":  "E40B3A02519DAC016573622D10EBF2B68C0EFC2A178087C4C9520492BE82932B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/App.xaml.cs",
+                        "bytes":  12798,
+                        "sha256":  "0AFF3D801CD930A3309EEAA3C5E62291E173312CA5E6589B89B2A1E26B291311"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/AppThemeService.cs",
+                        "bytes":  8646,
+                        "sha256":  "3B49BDAB2BFA9EFA887E26A84D3A2AB58D3522FC6C22901E6F4A4F4BB5F85A6C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/AuthSessionProjection.cs",
+                        "bytes":  2038,
+                        "sha256":  "DDDF0BC8422C57F93CE97356C44D4B76B02B7AC3A13FE74FF519DDDBEFA86102"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/BackgroundMediaProbe.cs",
+                        "bytes":  4710,
+                        "sha256":  "A47D966616DD2EC904DD6B5227B1B2166C0081B490108EE14AC65946E476A3B7"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/BrandIconHelper.cs",
+                        "bytes":  725,
+                        "sha256":  "076002F6724858A0A825019C714382CA975AA8A7D3D3089395E4BC6567629095"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/BrowserPopupManager.cs",
+                        "bytes":  13062,
+                        "sha256":  "A5A2A624280DD9A8704C7BA30A61C9A2C037AC485A36C65AE13E767AD7556E0E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/ClientRestart.cs",
+                        "bytes":  1347,
+                        "sha256":  "0FF14EDD80CDC031C23D854CEECA7E5C2C3523605647CF19666E932994A19154"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/ClientUpdateWindows.cs",
+                        "bytes":  1791,
+                        "sha256":  "CCB2F2A2B8366B64B3A85845315453B4EAF3F8DE37CDA6EAD8DDEE1FCF89E510"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/ComponentOperationLedger.cs",
+                        "bytes":  3730,
+                        "sha256":  "4AC0538F6C40AC9A2620768E14BB3DF20620649CBCF88D0DAEA5B37468C4CCAF"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/EarlyBootWindow.cs",
+                        "bytes":  3049,
+                        "sha256":  "2142F422CA75B64CAC7958A8707B36130F11C718E552069BED72A4B380A5D59F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/EventSubscriptions.cs",
+                        "bytes":  922,
+                        "sha256":  "EBD39896DC971092CB62277F8709D8C5A735286C08C2A495049681934FBF8D0D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroNativeSmoke.cs",
+                        "bytes":  17146,
+                        "sha256":  "F938C5BF205ECB4A8697F8EDB2AEBBB5F6602A6992F4256A1EA2D890C57B80ED"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs",
+                        "bytes":  20195,
+                        "sha256":  "327665175BB62B5EBEF334A1168BED0A5E91B5AF4327A998A8F46855CB35DFB2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroPreloadSmoke.cs",
+                        "bytes":  20490,
+                        "sha256":  "C1BE8378D198DD72C7DA5085FAF17725238CD88051726CF799AE07A2667D6A5C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs",
+                        "bytes":  73985,
+                        "sha256":  "9BB7CF99D36C81DB1CDAE3D8E8B035852DC48CFD44E0F77D8F71C0F96BA5349D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroTheme.cs",
+                        "bytes":  320,
+                        "sha256":  "23F06E0CC1A0276F0993AA3841F9097E81415F801A3FE38EA94CA9E4DF837FB1"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroWebSurface.cs",
+                        "bytes":  11831,
+                        "sha256":  "79FA389B20BBB70B0652EAE866D49C5A4A228D1CCAA4102ACA7F6838181A9CBD"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/NativeBrowserSmoke.cs",
+                        "bytes":  26752,
+                        "sha256":  "22766BF7EEBCCDE6BA766C8EDA48CF978EC9553B82DC66BF28190602718F7874"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/PrimaryInstanceCoordinator.cs",
+                        "bytes":  3228,
+                        "sha256":  "F9D83DAED101ED35049D685B3CC78EFC0AF8C0FB877F04270E38D851CFA18AA2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/ReleaseStartupFixture.cs",
+                        "bytes":  2573,
+                        "sha256":  "DAD81CC43B2A9A7EFEF2BB3ADAD455170618DD653A39D91C49165AA44984ED89"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/ResourceHelper.cs",
+                        "bytes":  1190,
+                        "sha256":  "B9EB76F67B9F74C6D302E2BBFA64CFDA94BEC062BFC4DC18F0BA21E11E2209B1"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/ScriptFilePicker.cs",
+                        "bytes":  4147,
+                        "sha256":  "9D851CBB0FB768B3EE64829E79293EF043F68500C931D797E253D7117C261A7D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/SettingsSmoke.cs",
+                        "bytes":  50534,
+                        "sha256":  "8CE4FB4733A36B2FF6670EA348097599B29D3F09AC9DD96FF407F40460E61C72"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/StartupCoordinator.cs",
+                        "bytes":  14830,
+                        "sha256":  "B74957EC667A50F325BD218F63440173EA61B4920C6868B2D0C17582DF3F4B2E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs",
+                        "bytes":  17364,
+                        "sha256":  "EB7B67F96B1D4BD3C9C80F70FC4A8C3E498B7AF3AAAEB80523041E360DF2F4E1"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/SystemMenuSmoke.cs",
+                        "bytes":  13174,
+                        "sha256":  "C0A64BA810CBA8B63D4E6467113D46049E547FFA87844F65EDE4E47F23B3A3E0"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs",
+                        "bytes":  12845,
+                        "sha256":  "F85E137038B577633E724581FD11FCCA2DC456FA094CD4633FEB3452B1DDFCCE"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiBootPresentation.cs",
+                        "bytes":  2365,
+                        "sha256":  "E137CE08059248A783BD7154AF07D8CF13E4B9F6EF2765059CE574CB94EF07E3"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiLoadingProbe.cs",
+                        "bytes":  3208,
+                        "sha256":  "8400AAFA5CAE2028F613BE88A51DE1A4C26699F32F300FAA25A03105FF168DEE"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiMotionPolicy.cs",
+                        "bytes":  648,
+                        "sha256":  "4202A743F6392700781E197F536D4B35D7DD5338EAFFE7DA89D6CF913CAC0142"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiOperationRecord.cs",
+                        "bytes":  2630,
+                        "sha256":  "B8437CF345199F382CC2A08DD5B792288548640181384A09C15ED007DD622BA5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiOperationSmoke.cs",
+                        "bytes":  16273,
+                        "sha256":  "04CE592707CF13F46B4EBB5905826A441574C2E40C56F36EDB20B22292102077"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/UpdateActivationTrace.cs",
+                        "bytes":  2671,
+                        "sha256":  "40E6134C33F949810EE91DEEBF08768716A1862161BEAEAD79B237E629D00F93"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs",
+                        "bytes":  38742,
+                        "sha256":  "C685B1F88E16D467E5ED91D57AB5A58E92DEAA2BF0ECCE9F7293DF1C4F321ADA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/WebViewEnvironmentManager.cs",
+                        "bytes":  5459,
+                        "sha256":  "FF5D985ADD7066960A183CA593B118080EEA873CAC2D7F3709382B08A32A11CD"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs",
+                        "bytes":  14649,
+                        "sha256":  "748887BDE4F6854F3DAA1A504D57AA97DA926D2A5828284881B9924F1663189A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/icon.ico",
+                        "bytes":  157260,
+                        "sha256":  "51C3658783871E0E69F7DA3BE8274ED063214970135C35CFCC774AEDB6F0D994"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Jinnangdai.Shell.csproj",
+                        "bytes":  2156,
+                        "sha256":  "2321CD48A120463AFCF8E71C362E9BA425C6BB1A7D02F50E2428461E00210A0E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Program.cs",
+                        "bytes":  10611,
+                        "sha256":  "7B11E1BEB0C6C4148D87FCA9BF90D5A6C39E08B6843CD560B4988FBF1948821D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Updater/OverwriteUpdater.cs",
+                        "bytes":  12703,
+                        "sha256":  "FD1F6DDE9FA37E8D361AFB9A1F47D49AD0E5529FDC6DEF05571739D140D3BC20"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/AccountCardPanel.cs",
+                        "bytes":  1318,
+                        "sha256":  "38C8FF801CAC1B257CC3862672D24AE883A378F5ABEB326A29CD2B166196F23F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/BackgroundMediaLayout.cs",
+                        "bytes":  1573,
+                        "sha256":  "30211387A70FE4F4E15D49135A7681FF0E383639D13708E1CAC9ECE7D3E6C30A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/BrowserPopupSurface.xaml",
+                        "bytes":  881,
+                        "sha256":  "9B16362BC553C10E7EE5083CBC97CA70892273EBA18FC8063E02C129E7C1D6D3"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/BrowserPopupSurface.xaml.cs",
+                        "bytes":  1401,
+                        "sha256":  "94CA42B89830C1F7236ADDA0A3B43F44EBEF316CB8FF126719A46A1F5CAD74F8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs",
+                        "bytes":  10387,
+                        "sha256":  "EFC983D8DAE825E0A37F246519E486C67244E9019E1A2DEFC8B64773F908BD92"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.AuthPresentation.cs",
+                        "bytes":  2222,
+                        "sha256":  "9ABF8D5B17D0B63DAEA512BE5C12D60457DBEF6807B70CB6152FB3FD9A632B7D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Background.cs",
+                        "bytes":  11699,
+                        "sha256":  "F7D42ADA6C88D8C7681D6499142050863E8BBDE8187AC024F2326C9CF45EF68A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.BrowserLifecycle.cs",
+                        "bytes":  11886,
+                        "sha256":  "C9581807F5EEC5F9F39F88A9D84DB420CEC12FF5F24B02BB2CBAF6A1035DB4F4"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Diagnostics.cs",
+                        "bytes":  14475,
+                        "sha256":  "B0D0CE79705E48B23BBFCFC9A3B3FDD34BD1C457CFB7607A4A7AD4FF89B87608"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroSmoke.cs",
+                        "bytes":  23812,
+                        "sha256":  "DD8048FAA8F6BE02B6E0EBB0AE1561803C8D6B4E49C77FF9814A62D50430857E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroStates.cs",
+                        "bytes":  14129,
+                        "sha256":  "F947D24230D6554D6BB5B9A537D9D3521542A02413BA4B59397477C9A5BD6F4C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroUI.cs",
+                        "bytes":  22424,
+                        "sha256":  "9141F392BB2D5B37E46FEE61CC73EAD55D221F7CA7CA02F5E40A12C3DE2259EB"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.LoadingSmoke.cs",
+                        "bytes":  4712,
+                        "sha256":  "29FE9BA20AE437B0782EDFA597E22B4133C3C729FE5E587DFAE0F75EABB5426D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Plugins.cs",
+                        "bytes":  12555,
+                        "sha256":  "0F942C5003154DECA60F987F006AFFD1EDAC3493DACA20187112ED6574B0071D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Smoke.cs",
+                        "bytes":  10517,
+                        "sha256":  "725B7F60AE8A3FFA03E5849B916727584640E0BEB10CEA8C04EB688596799B1F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.StartupLifecycle.cs",
+                        "bytes":  1118,
+                        "sha256":  "96F47B4E88F080972C8F907C5E42B7E5CFA7E029A13D00BD259214379ADE1EF8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Transitions.cs",
+                        "bytes":  2807,
+                        "sha256":  "39EDCAF652209AC61D21F815B7601CC7A2EF3FD9CF04F53A430B9416B2A755D6"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Trial.cs",
+                        "bytes":  6423,
+                        "sha256":  "6A82FC07D50795F86DB4F62B0E874A267CCE37B1BA12EE23DA31B9EE02CB69A2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml",
+                        "bytes":  19280,
+                        "sha256":  "54CE994FAF34A011A4446794CAB1E603D98AFAADA72C22F651890D331859D107"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml.cs",
+                        "bytes":  194982,
+                        "sha256":  "F40991B155ECCC32039F0B3293737BD8C78EA979F68171434D6EABD4DB82BCD3"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/RecoveryWindow.cs",
+                        "bytes":  1937,
+                        "sha256":  "90A02AED513B22BA86AA5EC6850E3FBF290DB0F4A0D2F689B63D17F4CEC6D1C1"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsActionPanel.cs",
+                        "bytes":  1617,
+                        "sha256":  "C881CFAFF38630F710D2FDB412ACB052FBCCF05D50C4B455C57A1C0300288C5B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsNotifications.cs",
+                        "bytes":  5491,
+                        "sha256":  "8ECECA7144352B5E714E49E7ACB2A231C9B9C87557AEDF555819DE7EF5D9CB2D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsRow.cs",
+                        "bytes":  2003,
+                        "sha256":  "1358A556C0550AAFC3DF969D09EA54FFD243F28BC969F77DA83BA79EFE26B16B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsTerminalDock.cs",
+                        "bytes":  8812,
+                        "sha256":  "26FF81F74B1E2633C04E843B5D0151A4CC8D3E06B58DF7370EB2BF4F52A8DA2F"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsTerminalPanel.cs",
+                        "bytes":  16402,
+                        "sha256":  "D6E8C7D264CD69B4F2BF0D54EA0207E1B57EF2AD51C6C91DF0985B045F983AD5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWebProjection.cs",
+                        "bytes":  10172,
+                        "sha256":  "361E683E1E8612528450902E5ADB8E921742AB0D8E1696D281A880097557E32E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Appearance.cs",
+                        "bytes":  4980,
+                        "sha256":  "69530D9AE8218DF0B52D6FFF7A220EA392AAA3040CC486C805AF8B731EE98FF2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Experiments.cs",
+                        "bytes":  17111,
+                        "sha256":  "15F64899D2F87C75A5D0B5123CF5A3FAF7623519B022B6C99C35FF4A6F78374B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs",
+                        "bytes":  38308,
+                        "sha256":  "99EBE00375ADDE14FA74DF6C5042B5786A3B74DBA1C4C2F653B27C93965FBF60"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.LobbyBackground.cs",
+                        "bytes":  11998,
+                        "sha256":  "3BBEC48B90BBD030D9275D374724E31C0AC3B31BA234308AC89B1C4035D13ADA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Plugins.cs",
+                        "bytes":  15198,
+                        "sha256":  "80123151E6CB8EA65247BBF40F88D5BA3B245F4D5C0527CE936494EE38D10610"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Search.cs",
+                        "bytes":  9736,
+                        "sha256":  "1C5FAF2FA3B18A3AE3F6F52B322CF8205203CE019F228726586D95E196E98A33"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Status.cs",
+                        "bytes":  3936,
+                        "sha256":  "38A979C6C57E41F37C85C37C97FAE7A7DFC603B2DEFB72A628FC38D0C150B86A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml",
+                        "bytes":  321,
+                        "sha256":  "B530CB8DFA155DCF5A56839D5E53313A835A3A5A8422B95126E2B583B5ED83CA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs",
+                        "bytes":  58513,
+                        "sha256":  "6D618EB20C058161E2391A7FABC16C7784F4D622B7E451E8A65D29EA210AB661"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/StartupSplash.cs",
+                        "bytes":  8111,
+                        "sha256":  "1CFD48C6FD7D29B3752BE755BC0F66894EA07C918DDF42767F7552F141139949"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/VirtualSettingsList.cs",
+                        "bytes":  3248,
+                        "sha256":  "A32A9B06752199F73AF6230C375A249D9BF034A778FD00585FBC2EBDE8E04C3A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.sln",
+                        "bytes":  11671,
+                        "sha256":  "C10633E3B07CC2B44A6AA7E15B1F8C1E5938440C6597D59F4A326E2DE551B795"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.slnx",
+                        "bytes":  25,
+                        "sha256":  "3C3218784F99806D32D3531BE1BDEA5B130F5C75458574775E15151459A1027B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/AppVersionAndGitHubUpdateTests.cs",
+                        "bytes":  21738,
+                        "sha256":  "C095FA69711397DE905C9C8D9D634B7B2C5B56C9631540653C4DC11DFF478530"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/AuthSessionProjectionTests.cs",
+                        "bytes":  2480,
+                        "sha256":  "5DBDFD81EFF7764069CD98DD4B87EE21EAA879052FAC47E5C63E42326498295B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/AuthSessionSnapshotTests.cs",
+                        "bytes":  1682,
+                        "sha256":  "73652320CDE54C150067F37498B157C4B6906645F6AD1FA36B6D6A7C1F6EB660"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/BackgroundChoiceAndToastTests.cs",
+                        "bytes":  10226,
+                        "sha256":  "4E3A992AD01079F446E74B6AAB59359E408683A126B2232A0DF345EBE80BA4FE"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/BackgroundMediaPublisherTests.cs",
+                        "bytes":  6718,
+                        "sha256":  "ED54A0CBA1464DA2C2EAC50052DA2C7F1F26FF9BA2AAC36409BC5B3109273441"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/BattleBackgroundLifecycleTests.cs",
+                        "bytes":  5310,
+                        "sha256":  "27BE9571E90AA1B84104294E2F1AB75A905B1257EA2607BE30866632FE7D4F75"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/BattleBackgroundTests.cs",
+                        "bytes":  14198,
+                        "sha256":  "DC53EB86DA85532F528FBF2D47EB32DDF1FF51744DC15F0FB329398C9D982446"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/BrowserLifecycleRegressionTests.cs",
+                        "bytes":  11311,
+                        "sha256":  "175759687F9F83052F3FB2CF3E720BCB65B1F0EFFDEA2126F1BD9D1F400009FA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/BuiltInPluginUpdateTests.cs",
+                        "bytes":  13345,
+                        "sha256":  "69A4AD39EE97B05B720171D63E878D4FFC90097C711AE10596047D869355DF4A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/ChannelSecureStorageTests.cs",
+                        "bytes":  5690,
+                        "sha256":  "4EA6D4DF642FEDDB1A9A6F39CC8862B05C22D2DED6ECADB75563A318B618D5A1"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/ClientFixRegressionTests.cs",
+                        "bytes":  9083,
+                        "sha256":  "D6A3CAA17B3D45ADBFF7EAEFEECD420823C8929F06372A0A6AE185F776247A01"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/ClientUpdateSessionTests.cs",
+                        "bytes":  13221,
+                        "sha256":  "674AFECC9338A28F5F67A12F328C5BDD3B5D4AB1343524F3593B1360990D49FA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/CrashSignatureTests.cs",
+                        "bytes":  1697,
+                        "sha256":  "386ADDEE45ADA1A391F267086CB5FCC33B33DB4367F033F38F8C053DFEE571C8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/CredentialStoreTests.cs",
+                        "bytes":  3270,
+                        "sha256":  "B69E67402E89D5FB0CD65FFC92795502231E87C2013715C44114E25B01A1A358"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/CredentialVerificationTests.cs",
+                        "bytes":  4885,
+                        "sha256":  "B708D5CFF3B2681360B238EFCD60D838A89D7FB73A04A0B3581C6648F5F2BF2C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/DiagnosticFileSinkTests.cs",
+                        "bytes":  1853,
+                        "sha256":  "22AAD4A1F97144F0B8E0E822D6456CECFDCA1138F89E5C89979405019CA52A8D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/DirectedTransportTests.cs",
+                        "bytes":  17377,
+                        "sha256":  "20E75516473B7F6904C79BF820E7D14E60DEEBFC913A66223D26C5D0CEAC82CB"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/EncryptedCoreLoaderTests.cs",
+                        "bytes":  2550,
+                        "sha256":  "47FB360E0030B7EA09E72D486EE30C9F0FBB6DB00657E61D505C1E7134937B48"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/EncryptionHelperTests.cs",
+                        "bytes":  4342,
+                        "sha256":  "373D34158FC4E9B406D3130BA18F527875C2FB4C55B5A6AD4F202507C4F01AF3"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/EntriesManagerTests.cs",
+                        "bytes":  2268,
+                        "sha256":  "58FE39625F4C4154E4669D05232F5886B4EBDB13CA6644CBB3959F011FFA4737"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/Fixtures/background-runtime.cjs",
+                        "bytes":  5690,
+                        "sha256":  "86012C4225F7AA07A43A05610805608C55AF645007FD8632169C23EDB32F882A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/Fixtures/battle-background.cjs",
+                        "bytes":  29035,
+                        "sha256":  "C03DC06D1AE80D85A965359B11852145EEAFBE0543D3930A3FDD40EA3DAAFA3A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/Fixtures/component-operations.cjs",
+                        "bytes":  8100,
+                        "sha256":  "688E3543DEB69E501247537F92D0DA88E9347F829D40118DCF6EC1058C773A1D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/Fixtures/lobby-background.cjs",
+                        "bytes":  12736,
+                        "sha256":  "1F84E56C9668E2A6097ACB5EF28E9F9A8B961EF1F9FBA68B512F93BA4A538A36"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/Fixtures/unified-login.cjs",
+                        "bytes":  112923,
+                        "sha256":  "0DF63873E57298691765CF60E2565B26F8F1F51176C821CA9FA0563C30568469"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/FrameLifetimeTests.cs",
+                        "bytes":  3502,
+                        "sha256":  "EADB108FCFC40604B8394CA83C17FACDE945D947420320C22F0B4FE8E5437125"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/GameInputAlignmentTests.cs",
+                        "bytes":  12486,
+                        "sha256":  "20E4812ACE66D4E299E9E2EE75DB13442803C6D3412B15053CF1D4B9050586A6"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/GmAndPluginTests.cs",
+                        "bytes":  1996,
+                        "sha256":  "E568CA32231984B2CAC031EA42CABFFB86AA46D44ABF12315E5F9B2743889A38"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/HeroPerformanceAndProfileTests.cs",
+                        "bytes":  8675,
+                        "sha256":  "8D9B840EB28375B8AE8EF149022D3EA55CB18B3C428DD6AE5AF5BA0FEB82EFDD"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/HeroRefactorTests.cs",
+                        "bytes":  10373,
+                        "sha256":  "D73A54F9FE953EB5DA7F8D6DCD1EF20289D149D9D4560B9C1F2269971104EC50"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/InjectionLifecycleTests.cs",
+                        "bytes":  53507,
+                        "sha256":  "40C39627D8C1E090F4FB034AFCD85BDC97EA6250F385BE69540D40EFE6EDA3F9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/InstallerStabilityTests.cs",
+                        "bytes":  13838,
+                        "sha256":  "ACE0D6C091EFFD64DC1D4BA57E81794CA22FB2724D0AC515096F3BE3984CAD70"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/InstallPayloadPolicyTests.cs",
+                        "bytes":  3215,
+                        "sha256":  "3AA4A8982EE384E6F165B8849E0057B3449E4888DC52F5B2193AB8E844B7D708"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj",
+                        "bytes":  3174,
+                        "sha256":  "1014249A32F1E1A8B761DBD6211B9E0337E4A548EF896CC4730A97D2A02A26D2"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/LogicAuditRepairTests.cs",
+                        "bytes":  11877,
+                        "sha256":  "7C69EFD26E681E475D853EC5C004EBD49319FA2133AEFBCC49D212B9CA1E135E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/LoginProtocolTests.cs",
+                        "bytes":  2069,
+                        "sha256":  "74AAD0C88CBD64FF9A938C95C64FF719D3FCB16F70D3A335E61680BCF5427C86"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/LoginStatePolicyTests.cs",
+                        "bytes":  1454,
+                        "sha256":  "69F84EFE5141C23C9B85A1C2DD0EE01A2E3039636B30DEF3A489CA88DBD875FA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/NavigationAndQrPolicyTests.cs",
+                        "bytes":  14625,
+                        "sha256":  "9553BE5B2D8F652136527A6C45C819EA9D7835F5A6C4EBEA4D652D06DB778F03"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/QrLoginAndGmRequestTests.cs",
+                        "bytes":  2975,
+                        "sha256":  "D163746F5473E34ACE2E9DD02684EFDE06C815EDBEFA78548F7EFAC2BF9812CB"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/ReleaseLayoutRegressionTests.cs",
+                        "bytes":  2761,
+                        "sha256":  "B7DA738F2A7C2F3792FFB9EC187361FB1B0E9CC5DC132BAC8B9E1C6D94FAB604"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/ResilienceAndStartupTests.cs",
+                        "bytes":  2023,
+                        "sha256":  "5C2619CCEEDFE9E59E74FF5C751A6F92564E89B3BA29F1F00082B74F56B98C02"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/RuntimeCachePathTests.cs",
+                        "bytes":  1294,
+                        "sha256":  "AA075B91F09EA97B4F5A623815B675EBD3B4B419E778A74DB41F915DF6FE0E6A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/RuntimeFrameCoordinatorTests.cs",
+                        "bytes":  7085,
+                        "sha256":  "5A5A5EA4FEDFEA6A9F88CB209DF8F1EFDC8463315C840B30C3EC7D019E20CF7D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/RuntimeOutputTests.cs",
+                        "bytes":  6193,
+                        "sha256":  "2FE1AFA02064874F5898D85EE20A1A48E53F4D938C40A119DE9A793B1BCAEEEA"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/RuntimePayloadStoreTests.cs",
+                        "bytes":  2219,
+                        "sha256":  "EC6659B9E832684C624072A77B864D10AC3B6A32C78C7B9C917B585DB4CBDFA8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/RuntimeRecoveryPolicyTests.cs",
+                        "bytes":  4832,
+                        "sha256":  "4934F5359898D775111DD030B70BDCD2B1717DA7F243A32B6C0FA8258ABAF614"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/SessionCacheManagerTests.cs",
+                        "bytes":  1676,
+                        "sha256":  "49E6229F6FFC472BC1D861C3BB9ABD7465FC1549A9581C2FA1203B6DFEF9DF1C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/SettingsDataRegressionTests.cs",
+                        "bytes":  9013,
+                        "sha256":  "3EBBFAEFAA5DB475A5494F36E89C578B4DB0A91FC7F4D65EFB184823330DCD1D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/SettingsServiceTests.cs",
+                        "bytes":  10311,
+                        "sha256":  "FE96B06E46B375B4104F2B3F665CF2FBF3F56397D97C0263B01B734A5B81E1B3"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/SettingsThemeContractTests.cs",
+                        "bytes":  1529,
+                        "sha256":  "FBF39954D74ECBCFF0F04BA8A64A5167EF39775228AFF2CC43A884AC8484E346"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/StartupSurfaceContractTests.cs",
+                        "bytes":  2766,
+                        "sha256":  "4681EAEFFD818D241D461ACBFA88F34723481F068F0E88FB56B6D7683625519E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/StaticAssetsTests.cs",
+                        "bytes":  3679,
+                        "sha256":  "0676B670B1F78FB4B0A2D339F19FD963F04DDD7F11638E2AFA2A8C77627DF569"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/TemporaryAssetStreamTests.cs",
+                        "bytes":  7700,
+                        "sha256":  "77466395433B233C8C0B224F94D35411389A098DF53DA1EC9CE40F9E9C36EFD9"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/TerminalDockAndLogTests.cs",
+                        "bytes":  4357,
+                        "sha256":  "AEDA8EAB9BBA632B25F431DC39EC8AA29D13435618E2BD29E0F5E467F1DA3075"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/TestEnvironment.cs",
+                        "bytes":  869,
+                        "sha256":  "9ED11B1B50C836CE1D336EF8B04E8A4E228BE83FB06EA72728C9AB04CC1850EF"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/TrustedUpdateFixtureTests.cs",
+                        "bytes":  6176,
+                        "sha256":  "A235D830E29A922E67495CA177A356243D32B253E627E89574A8F63019B663CE"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/UiOperationGateTests.cs",
+                        "bytes":  1403,
+                        "sha256":  "4DF4D25137808F3FD05520037E97038D2819417E0AD8B1547E6955C0B325094A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/UiOperationLifecycleTests.cs",
+                        "bytes":  6884,
+                        "sha256":  "DD2073432A55A7E9FBC41F3A52492FDF92309F4FD4D0977BEB301D743C7F12E8"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/UiUnificationSecurityTests.cs",
+                        "bytes":  5585,
+                        "sha256":  "4121D450238BEF96C0A95E329EBA0605C611A66ACC10C45FD8EA180FEDFBE0B5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/UpdateDownloadRecoveryTests.cs",
+                        "bytes":  6215,
+                        "sha256":  "21988650E3C1BBC72C858713EECEDE0A7CA86AF061607CDF02693963B8CAE3C1"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/UpdatePackageTrustTests.cs",
+                        "bytes":  6544,
+                        "sha256":  "165ED1A2A4848168A3997DAE0EF453AA9CB2A1AED30F8DD3C07F7458FFB78FEF"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/UpstreamSyncAndEnhancementTests.cs",
+                        "bytes":  5557,
+                        "sha256":  "703CAA286DFDD77A99D35B21204CBC7BBE4C3738F543A57A54ACC6B6F4443E46"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/V102ResilienceTests.cs",
+                        "bytes":  17296,
+                        "sha256":  "84DEB956AF33BFD0CAB35C862E4CA0DEB093527446AAA4BF1D7A9AD46DBA7529"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/V103ExpansionTests.cs",
+                        "bytes":  18376,
+                        "sha256":  "9317BDD206563F632497DD81AC0AFFB80D2BAC76E5D820CB6B51EA5300A9812B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/V103MarketBridgeTests.cs",
+                        "bytes":  13424,
+                        "sha256":  "D8C0A35265CD1976183C413C209A6044AD8B9548631B9FDF257AE990F91D8D55"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/V103PersistenceTests.cs",
+                        "bytes":  14268,
+                        "sha256":  "45C47C5597F4094B2300E226B08FEC61173829AE0ACFD80915F0096300BDDC7C"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/V104AppendTests.cs",
+                        "bytes":  7650,
+                        "sha256":  "463AD4B6115147ADA1C1F73E1E2024FE96E4B1D4BD6EE371E76A497E7F28E7F5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/V104Tests.cs",
+                        "bytes":  6939,
+                        "sha256":  "8ED9E44AE71AF0A377393B0C2E614D81242A3783FD6B89792803B49C198C1A8E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Tests/WebLoginAndQrBridgeTests.cs",
+                        "bytes":  5907,
+                        "sha256":  "764BF37541BC4F0D1E148568ABFEE87BC96809D56AA8AAE6DEE7BB0D182610A5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/BackgroundMediaSmoke.cs",
+                        "bytes":  17293,
+                        "sha256":  "7782200AF2D35CA05BF8E7E332D8F4EAECB055F699E1A5FA2E86884A7ED0612A"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/BridgeSoak.cs",
+                        "bytes":  6055,
+                        "sha256":  "7B5A9AE8EA51003C6DD2FD37C2C07E61C239A63559682DF32E4EEFBEA5FA8DAF"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/ChannelSmokeScenario.cs",
+                        "bytes":  1841,
+                        "sha256":  "53BEA9CEF09C2B92601E0859414B2081E30ADD026A4AA228F619D255B844D363"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/ComponentPersistenceSmoke.cs",
+                        "bytes":  5596,
+                        "sha256":  "33CF366734658C9E208F758BFD151048094E16C32B6A73B45EEE3105CD9453AB"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/CustomPluginSmoke.cs",
+                        "bytes":  5208,
+                        "sha256":  "8DF24540C6D496067FC648DA4AD0814B9FF73D5B3F9BDF1E5E095F62A038526B"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/engine-game-images.js",
+                        "bytes":  31225,
+                        "sha256":  "F2D69D5FD7230C968A72509E42700A756470B685A1D90626A82254B4369C9EF7"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/engine-laya.core.min.js",
+                        "bytes":  477892,
+                        "sha256":  "164DA74C50974AF2F3E27FAC4811B95DF76038018360E6268B5E2694426BEAB5"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/engine-laya.ui.min.js",
+                        "bytes":  111276,
+                        "sha256":  "32A2036C31B141678F08E0F37C243F1DF53261046BF9DC630BA4F49635C6BC67"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/engine-scene.js",
+                        "bytes":  72786,
+                        "sha256":  "AAF99D1C6DCF886D31B89D5B8D692C12A4234C305CD700967D3EB9188696E703"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/media-integration.html",
+                        "bytes":  6358,
+                        "sha256":  "1C3ED1E2A1FF3C45DBE05F85D35ACD954719403060D00C90505C859ECF3756D4"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/media-reproduction.html",
+                        "bytes":  944,
+                        "sha256":  "A876D2A0EE552DEA486084C00D567B399BAD0ACD742E024E10FC47E0923FD56E"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia/README.md",
+                        "bytes":  1065,
+                        "sha256":  "9D898188D8E2E426E494104B0118C3CD4900B554929285647ECC0B3889C54A4D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/HiddenComponentSmoke.cs",
+                        "bytes":  12628,
+                        "sha256":  "A3B7A3238C35875FF501B89631F139BFFEB8DD7F43E69FBEE37BDD85590E11CE"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/HiddenSmokeData.cs",
+                        "bytes":  1034,
+                        "sha256":  "1E496FC0433E318855172CC6024FF2291A46119E8431150919E8B1BE1467096D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/InputAlignmentSmoke.cs",
+                        "bytes":  11279,
+                        "sha256":  "CE19FDAF711F89C644BA87129796A6F423CD49D734E23C5317EB1D6B111F6F54"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Jinnangdai.WebViewSmoke.csproj",
+                        "bytes":  914,
+                        "sha256":  "8AF69B592FD83BFE5CD82580BCA0B1CE6BE62C68649AA96F8B78476AF8BAC7ED"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/LobbyBackgroundSmoke.cs",
+                        "bytes":  18401,
+                        "sha256":  "958AD8A870BF43A520AE03AAD460DBA2829668321D3F9F107E6CF667AD3AE78D"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/MultiTabSmoke.cs",
+                        "bytes":  9309,
+                        "sha256":  "B6D2B323D5EF2DCA3ADC713D7CBD0FC5E7FFBDA0BAC9C4EC8DF7EB7D1FC9E725"
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.WebViewSmoke/Program.cs",
+                        "bytes":  32787,
+                        "sha256":  "6A6ED7621A8C8B4F30231185DEAF53980978CC1E8C8A216047C9B31B109AB680"
+                    },
+                    {
+                        "path":  "src-ui/dev/fixture.ts",
+                        "bytes":  9325,
+                        "sha256":  "E0A8DBBCB7A9321F77F7BF0811C6A488BFE4A58C288FBB300FD7786F6A870EBA"
+                    },
+                    {
+                        "path":  "src-ui/dev/loading-probe.ts",
+                        "bytes":  3079,
+                        "sha256":  "63617A6B223CC36A629FC4E93DBB923B502BD118E4972EF94BEF4F7D794C46D0"
+                    },
+                    {
+                        "path":  "src-ui/dev/startup.test.mjs",
+                        "bytes":  4078,
+                        "sha256":  "F5B41E3ADD0A40464CFB68307AE70010676DD2EBB8F605728780F8516A1E62C5"
+                    },
+                    {
+                        "path":  "src-ui/dev/update-fixture.ts",
+                        "bytes":  4559,
+                        "sha256":  "8D1F60255A21F856AB01253CD260D9BC4686986E1450F0B8A0233E3F60EACA62"
+                    },
+                    {
+                        "path":  "src-ui/package.json",
+                        "bytes":  923,
+                        "sha256":  "601C8FFD00524B60F9F2B792A8DD6B2EDF6F2A8603677B3F5E6C777A6558EB38"
+                    },
+                    {
+                        "path":  "src-ui/package-lock.json",
+                        "bytes":  138478,
+                        "sha256":  "9280D5E016300C5E7A9AE0EA7DC0C950BA3E3708376F885A322F0C4DD547AA2B"
+                    },
+                    {
+                        "path":  "src-ui/src/bridge.ts",
+                        "bytes":  10607,
+                        "sha256":  "70B45E75C1B9DA95F5752B44D267A3A37BDE8993031E8BB0A15E0BDA9142CE6B"
+                    },
+                    {
+                        "path":  "src-ui/src/ChoiceSelect.tsx",
+                        "bytes":  2508,
+                        "sha256":  "E708A446FEA228B48566C7CD14EB196755DD5F623AC1C133621F7450BEBA42CC"
+                    },
+                    {
+                        "path":  "src-ui/src/IconButton.tsx",
+                        "bytes":  2264,
+                        "sha256":  "7E5A8A67C49E8D04C0027386F0ACF3C1801BF8B99E1D37A8124C66F16D450A76"
+                    },
+                    {
+                        "path":  "src-ui/src/LoadingIndicator.tsx",
+                        "bytes":  480,
+                        "sha256":  "C8E35F88F8EBD874E674931D7953A8766299E85D9825E887CE6F2F61222B16B6"
+                    },
+                    {
+                        "path":  "src-ui/src/main.tsx",
+                        "bytes":  3798,
+                        "sha256":  "5CE860321E2AB9DF1FFC8667CCBDA178023BE9188B20AD9A90A5273401A53290"
+                    },
+                    {
+                        "path":  "src-ui/src/MainPanel.tsx",
+                        "bytes":  6897,
+                        "sha256":  "F3EC4D7A10AB987772FB4580D9FD633583C1B287C753353876B85EDC35C13D58"
+                    },
+                    {
+                        "path":  "src-ui/src/NodeView.tsx",
+                        "bytes":  7178,
+                        "sha256":  "F79C805D4919C8073BA4BFC3E5B6EB87282D5DE0827916F952728C935D7C7BB8"
+                    },
+                    {
+                        "path":  "src-ui/src/Notifications.tsx",
+                        "bytes":  1575,
+                        "sha256":  "4DCAFE0062229D3EC03392C6CBB6421D0C980D8AFC96AF0224BC17C596C9F281"
+                    },
+                    {
+                        "path":  "src-ui/src/Overlay.tsx",
+                        "bytes":  9810,
+                        "sha256":  "256D87867E0C82708CA3E3A9456D96045F23685D247116B7E8784BF6CFBD877B"
+                    },
+                    {
+                        "path":  "src-ui/src/Settings.tsx",
+                        "bytes":  27561,
+                        "sha256":  "88E149211BE605595C54D7EA763F2B246724511548BDCC6A989D68403CEB4B2A"
+                    },
+                    {
+                        "path":  "src-ui/src/Splash.tsx",
+                        "bytes":  4201,
+                        "sha256":  "C0D7DC9DD543457AB90790840E51D1FFA10064D9EEBFDCFFACF59F4D12EE52AC"
+                    },
+                    {
+                        "path":  "src-ui/src/startup.ts",
+                        "bytes":  5037,
+                        "sha256":  "50AE463CAA25FEB3811B894CE56A94E6C3AD9AB3B7F2107134BA50C1348D07CA"
+                    },
+                    {
+                        "path":  "src-ui/src/style.css",
+                        "bytes":  37695,
+                        "sha256":  "F9696DE532F81490C0DD475E14C5433AD6AEDADC13243A945A5A50E3E1803A33"
+                    },
+                    {
+                        "path":  "src-ui/src/Tabs.tsx",
+                        "bytes":  12994,
+                        "sha256":  "22F7D70DCF28A509C04D96F51F22FC52FDEC41F35B510B2D69E1A9213245A7DC"
+                    },
+                    {
+                        "path":  "src-ui/src/Terminal.tsx",
+                        "bytes":  3625,
+                        "sha256":  "D5CCB584825F809FA983414040DE62B7CCCF78F39E0DAB031404FCC81150EC97"
+                    },
+                    {
+                        "path":  "src-ui/src/Update.tsx",
+                        "bytes":  7312,
+                        "sha256":  "607E756A3D79AC663CA36540260510291E0C82CE9586C58E3DFE8DB81963295A"
+                    },
+                    {
+                        "path":  "src-ui/src/ViewportSettings.tsx",
+                        "bytes":  2687,
+                        "sha256":  "B1C68CFA10B8025E9B28BE646115C0B6D634ADF7B29735A8B68BE79D2DD12D1C"
+                    },
+                    {
+                        "path":  "src-ui/src/WindowDock.tsx",
+                        "bytes":  5505,
+                        "sha256":  "529D83051FD7315A135A74EC9677B44F033F156204AE2F3D63EC8A8D69E05AB9"
+                    },
+                    {
+                        "path":  "src-ui/vite.config.ts",
+                        "bytes":  1527,
+                        "sha256":  "DC59973D7DC6C96F7BCA9EA8FBEC4E17FBD1998F592F5A701A8785638050E087"
+                    },
+                    {
+                        "path":  "tools/StartupSupervisor/StartupSupervisor.csproj",
+                        "bytes":  253,
+                        "sha256":  "006BBD98F21F7B27068C98E8B4A3FFC89A9182D4E582B8D79A735E33CD29704E"
+                    },
+                    {
+                        "path":  "tools/UiResponsivenessMonitor/UiResponsivenessMonitor.csproj",
+                        "bytes":  253,
+                        "sha256":  "006BBD98F21F7B27068C98E8B4A3FFC89A9182D4E582B8D79A735E33CD29704E"
+                    },
+                    {
+                        "path":  "tools/ValidationArchive/LogicAudit/LogicAudit.csproj",
+                        "bytes":  734,
+                        "sha256":  "D0AF7D3BC6B3D9FB995730C5F7073B37205C724E0A3265AB2B4F35300775D4C5"
+                    },
+                    {
+                        "path":  "tools/ValidationArchive/ReleaseAudit/ReleaseAudit.csproj",
+                        "bytes":  395,
+                        "sha256":  "292FD4359299904AEA35119BF2E956FE1C79A52F96118333A8A17A5A40AFBA22"
+                    },
+                    {
+                        "path":  "version.props",
+                        "bytes":  314,
+                        "sha256":  "2977C8BDB8B1BB5A48CA9726EE9A45B53048F228A3B4BA19D12C98501156E7FA"
+                    }
+                ],
+    "binaries":  [
+                     {
+                         "path":  "src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0/Jinnangdai.Client.dll",
+                         "bytes":  1854976,
+                         "sha256":  "91BB4B2BC23F4293B0CFCE2814A1CEBCA1ABFC14EED3BB93BEE6F34EDC1D2F4D"
+                     },
+                     {
+                         "path":  "src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0/Jinnangdai.Assets.dll",
+                         "bytes":  465408,
+                         "sha256":  "66A32B193A72BEFF1A7BB795CD4CB489531C0371C520F80753BE4BC8617B861E"
+                     },
+                     {
+                         "path":  "src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0/Jinnangdai.Resources.dll",
+                         "bytes":  12041216,
+                         "sha256":  "EC1E8B3E0CBE559AE1592AF9AD2591DF5E85FF894A583251603855E400E86F47"
+                     },
+                     {
+                         "path":  "src-csharp/Jinnangdai.Shell/bin/x64/Release/net8.0-windows10.0.19041.0/Jinnangdai.Client.dll",
+                         "bytes":  1069568,
+                         "sha256":  "872CC8CCC869C8EF4C72FF08CD71CDC513309B65E008452678BBAA97373C1001"
+                     },
+                     {
+                         "path":  "src-csharp/Jinnangdai.Shell/bin/x64/Release/net8.0-windows10.0.19041.0/Jinnangdai.Assets.dll",
+                         "bytes":  465408,
+                         "sha256":  "4F4A68D2EF7ACEA9370F9806E9E2CE2F62CE5461DEE2349D17086089EE8E7D5A"
+                     },
+                     {
+                         "path":  "src-csharp/Jinnangdai.Shell/bin/x64/Release/net8.0-windows10.0.19041.0/Jinnangdai.Resources.dll",
+                         "bytes":  12008960,
+                         "sha256":  "D40BA957F88ED6E1AF5C937BBE283623786919FAA65BA3C45BA945B864EADEF8"
+                     }
+                 ],
+    "payload":  [
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
+                        "bytes":  9897872,
+                        "sha256":  "082795A5237A71999892CF961FBA1F761A410A5EE527FDE176C3A4E27976D26F",
+                        "matchesLock":  true
+                    },
+                    {
+                        "path":  "src-csharp/Jinnangdai.Resources/Payload/daxiaochao.user.js",
+                        "bytes":  351650,
+                        "sha256":  "1A38F8587457CC2E628FBB9698F171ADF8A78518E67A4754038C3B6FD49E6AD6",
+                        "matchesLock":  true
+                    }
+                ],
+    "evidence":  [
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/ui-r3-debug-final2.log",
+                         "bytes":  218738,
+                         "sha256":  "1A8063E60D65476D60E13DF196668D2BD767A76A1A908D78645CA5C7AFC2DB48"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/ui-r3-release-final-vs.log",
+                         "bytes":  1308,
+                         "sha256":  "22006189B4CCDFFED5CE887F517034EFBE0D4C8D9A6B4D0B0918E6D0622DF341"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/loading/loading-frames.json",
+                         "bytes":  142112,
+                         "sha256":  "5808DC7AF903C6B21FAC36D869E3E5DE398C88E23BA1EB0F65C9F3DBA38F16C2"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/loading/loading-loading-True.png",
+                         "bytes":  33584,
+                         "sha256":  "F2A3F3AC04BC4FE6B5ABFA94531A4E0EFB8DF1FFC7E08BA6438F3956B0E9D0BE"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/loading/loading-popup-True.png",
+                         "bytes":  18883,
+                         "sha256":  "FC2FCE526E4CB02820EEC9D14BDF254FB3B847C73793D82247DCD3DE4B15164F"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/loading/loading-qr-True.png",
+                         "bytes":  44804,
+                         "sha256":  "05C59147F0A0013106913DF900AF1B8635A2DE01C389AC6BB15447C0C151B33D"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/loading/loading-web-True.png",
+                         "bytes":  31199,
+                         "sha256":  "0D7C141A0BB1C389777870EBDAA2B3942C13FAB79AF41C00D22B877F360E9D9F"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/loading/result.txt",
+                         "bytes":  513,
+                         "sha256":  "5DFF48E99D99780E53CD21FAB7C4A6114E7A267504D4D176BE0379D7E78B27D9"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/motion/main-qr-small.png",
+                         "bytes":  36393,
+                         "sha256":  "58261B49F3788463396ED86E0B36670141605850875B7CA039DFCDD2A9A8614C"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/motion/result.txt",
+                         "bytes":  1861,
+                         "sha256":  "0773F9E0BC9BC9630A4F7B680C584937BC9B2737C627065E000580DCE60A2C64"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/motion/site-icons-channels.png",
+                         "bytes":  24445,
+                         "sha256":  "2DCF79EFBC9D16D120974EF495C1C4C8EE192D120285E4C1BB5E2DAF8E5DD9E3"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/motion/site-icons-qr.png",
+                         "bytes":  44350,
+                         "sha256":  "5D415ED0BB9090AAC8E7843A8F7E7AA53D252247C39899BFF710F9440E8E6953"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/motion/site-icons-web.png",
+                         "bytes":  37617,
+                         "sha256":  "14B304E647F4BC9D04AFE995C7207A8CB0762E27AD94D1BD133D0724FD646801"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/operations/operation-events.json",
+                         "bytes":  17891,
+                         "sha256":  "771245929ACF90EFDFA305A2C1B5039A3218EA0075B27B93C7F536B20FE4E18E"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/operations/result.txt",
+                         "bytes":  871,
+                         "sha256":  "3162CAC6E85100DC755F019B108BDF680595316B718C50296F6C45F1C369AF5D"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/operations/settings-events.png",
+                         "bytes":  75137,
+                         "sha256":  "70C3E921DFAA7BC348C339E8F2AB38380D66ECB7F7C88D5234B0AF199D0595D7"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/prepared/result.txt",
+                         "bytes":  1871,
+                         "sha256":  "1832468B25DFD18249619CA7C9D4EF647AE9BE0399860C931CCC56F476E77CFC"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/prepared/splash-failure.json",
+                         "bytes":  577,
+                         "sha256":  "94FE62BBBD07FB291090CA7FB44AF03CE05BB9E16A43BB20D0C327E13431A7E4"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/prepared/splash-loading-False-frames.json",
+                         "bytes":  7752,
+                         "sha256":  "5CB89E4D65008FA430735793B6C5A9E6AB6E2D03391A5A5A3F038A545DE9B94D"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/prepared/splash-loading-True-frames.json",
+                         "bytes":  10597,
+                         "sha256":  "88E2540D294661F979E03C961544972E46D75C49A27E46229631F0059BEDBFEB"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/round3/prepared/update-loading-frames.json",
+                         "bytes":  17477,
+                         "sha256":  "8908FF9654DB4FE8DB7640D75285BF4A0253C89CCD24857F47E00832FBD4CBF3"
+                     }
+                 ],
+    "icons":  {
+                  "count":  14,
+                  "manifest":  "docs/experience-ui-settings/site-icons.json",
+                  "sha256":  "D3C8D9468EC78E893B3193D21A58A9A16693F14DD80E61302D28DA6CE8465211"
+              },
+    "tests":  {
+                  "path":  "artifacts/ui-r3-final3-tests/ui-r3-final3.trx",
+                  "sha256":  "CC2E1A90CBA127F3F3002D32BBF5326E49C5DE9C6573637885E3EB6768E063C7",
+                  "counters":  "\u003cCounters total=\"817\" executed=\"815\" passed=\"815\" failed=\"0\" error=\"0\" timeout=\"0\" aborted=\"0\" inconclusive=\"0\" passedButRunAborted=\"0\" notRunnable=\"0\" notExecuted=\"0\" disconnected=\"0\" warning=\"0\" completed=\"0\" inProgress=\"0\" pending=\"0\" xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\" /\u003e",
+                  "skipped":  [
+                                  "Jinnangdai.Tests.TrustedUpdateFixtureTests.ActualSignedDownloadReachesReadyWithRealBytesButNeverInstalls",
+                                  "Jinnangdai.Tests.TrustedUpdateFixtureTests.DifferentTrustedEmbeddedSignerIsRejectedAndTamperingFailsClosed"
+                              ]
+              },
+    "native":  {
+                   "loadingCells":  8,
+                   "escapeCycles":  20,
+                   "pairedOperations":  12,
+                   "physicalInput":  false,
+                   "multiDpi":  false,
+                   "frames":  "loading/loading-frames.json"
+               },
+    "mainWorkspace":  {
+                          "head":  "6f927facf7603af165c51d26de497673ded24012",
+                          "checkedFiles":  60,
+                          "differences":  [
+
+                                          ],
+                          "currentDirtyPaths":  61,
+                          "extraPathOutsideBaseline":  "version.props"
+                      },
+    "builds":  {
+                   "tool":  "Visual Studio MSBuild 18.10.1",
+                   "debug":  "success, 0 warnings/errors",
+                   "release":  "success, 0 warnings/errors",
+                   "releaseLog":  "artifacts/ui-r3-release-final-vs.log",
+                   "releaseLogSha256":  "22006189B4CCDFFED5CE887F517034EFBE0D4C8D9A6B4D0B0918E6D0622DF341"
+               },
+    "limitations":  "UI automated diagnostics only; not physical keyboard, mixed-DPI, real channel accounts, acceleration, matched B1/C Release performance/cache, independent review or final acceptance"
+}

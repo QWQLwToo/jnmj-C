@@ -55,7 +55,7 @@ export type State = {
     version?: string; notes?: string; installer?: boolean; hasOffer: boolean; failedAction?: string | null;
     bytes?: number; totalBytes?: number | null; bytesPerSecond?: number; indeterminate?: boolean };
   viewport?: { mode: number; percent: number; handles: boolean };
-  overlay?: { id: string; kind: string; label: string; searchable?: boolean; error?: boolean; closing?: boolean; direction?: "forward" | "back"; maxWidth?: number; maxHeight?: number; items?: { id: string; text: string; selected: boolean; danger: boolean; group?: string; disabled?: boolean; submenu?: boolean; icon?: string }[] };
+  overlay?: { id: string; kind: string; label: string; searchable?: boolean; error?: boolean; closing?: boolean; direction?: "forward" | "back"; maxWidth?: number; maxHeight?: number; items?: { id: string; text: string; selected: boolean; danger: boolean; group?: string; disabled?: boolean; submenu?: boolean; icon?: string; siteIcon?: string }[] };
   nodes: Node[];
   accounts: Account[];
   plugins: Plugin[];
