@@ -187,7 +187,7 @@ internal static class HeroPreloadSmoke
                 throw new Exception("Splash failure retry focus");
             await Capture("splash-failure");
             splash.ShowFailure("startup.module.timeout");
-            await Until("document.body.innerText.includes('初始化超时')", "Splash HeroUI timeout");
+            await Until("document.body.innerText.includes('启动模块响应超时')", "Splash HeroUI timeout");
             await Capture("splash-timeout");
             // Registry growth and unknown module IDs must remain usable in a small viewport.
             var expanded = new StartupCoordinator();
