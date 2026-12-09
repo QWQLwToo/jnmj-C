@@ -35,6 +35,7 @@ internal sealed class HeroOverlayWindow : IDisposable
     internal bool Interactive => _interactive;
     internal bool AcceptsPageChange => _interactive && !_disposed && !_closing;
     internal bool IsShown => _shown && !_disposed;
+    internal void DismissForOwnerChange() => Dismiss(false);
     internal nint Handle => WinRT.Interop.WindowNative.GetWindowHandle(_window);
     // A menu command originates in this tool window, not its main-window owner.
     // Pass the actual source so a foreground-only transfer can remain scoped.
@@ -106,7 +107,7 @@ internal sealed class HeroOverlayWindow : IDisposable
         UpdateActivationTrace.Record("menu.dismiss.request", _window, _owner, $"disposed={_disposed};closing={_closing};returnFocus={returnFocus}");
         if (_disposed || _closing) return;
         _closing = true; _returnFocus = returnFocus;
-        if (_shown && _interactive && SettingsService.Instance.Current.UiAnimationsEnabled)
+        if (_shown && _interactive && UiMotionPolicy.AnimationsEnabled)
         {
             Publish();
             await Task.Delay(270);
@@ -191,6 +192,8 @@ internal sealed class HeroOverlayWindow : IDisposable
         }
         else if (_interactive && origin.Y + height > work.Y + work.Height && origin.Y - work.Y > work.Y + work.Height - origin.Y)
             origin.Y -= height + (int)(32 * scale);
+        if (!_bottomEnd && origin.X + width > work.X + work.Width && origin.X - work.X > work.X + work.Width - origin.X)
+            origin.X -= width;
         var bounds = new Windows.Graphics.RectInt32(Math.Clamp(origin.X, work.X, work.X + work.Width - width),
             Math.Clamp(origin.Y, work.Y, work.Y + work.Height - height), width, height);
         if (_window.AppWindow.Position.X != bounds.X || _window.AppWindow.Position.Y != bounds.Y ||

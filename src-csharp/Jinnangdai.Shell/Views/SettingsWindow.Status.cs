@@ -72,6 +72,7 @@ public sealed partial class SettingsWindow
 
     private void CloseStatusTerminal()
     {
+        if (_statusDock != null) _statusDock.InteractiveActivated -= OnTerminalDockActivatedInteractively;
         _statusDock?.Dispose(); _statusDock = null;
         _statusTerminal?.Dispose(); _statusTerminal = null;
     }

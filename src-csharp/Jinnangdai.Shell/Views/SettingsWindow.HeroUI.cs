@@ -21,6 +21,16 @@ public sealed partial class SettingsWindow
     private readonly Jinnangdai.Common.Presentation.UiOperationGate _heroOperations = new();
     private readonly Queue<(string Text, bool Error)> _heroPendingToasts = new();
     private bool _heroReady, _heroTerminalInline, _heroTerminalOpen;
+    private RuntimeSlotSnapshot? _runtimeSlotSnapshot;
+    internal void SetRuntimeSlotSnapshot(RuntimeSlotSnapshot snapshot)
+    {
+        if (_closed || snapshot.Sequence < (_runtimeSlotSnapshot?.Sequence ?? -1)) return;
+        if (_runtimeSlotSnapshot == snapshot) return;
+        _runtimeSlotSnapshot = snapshot;
+        QueueHeroRefresh();
+    }
+    private long _reportedSettingsInteractiveGeneration = -1;
+    private long _reportedTerminalInteractiveGeneration = -1;
     private int _heroTerminalOpenRevision;
     private Windows.Graphics.RectInt32? _heroPreparedBounds;
     private DispatcherTimer? _heroPrepareExpiry;
@@ -146,12 +156,23 @@ public sealed partial class SettingsWindow
             // Re-show after restoring the window so WinUI also refreshes the
             // offscreen WebView composition and its pointer input bounds.
             AppWindow.Hide();
-            AppWindow.MoveAndResize(bounds); AppWindow.IsShownInSwitchers = true;
+            AppWindow.MoveAndResize(VisibleSettingsBounds(bounds)); AppWindow.IsShownInSwitchers = true;
         }
+        else AppWindow.MoveAndResize(VisibleSettingsBounds(new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height)));
         _heroSettings?.SetHostVisible(true);
         Activate();
         PublishHeroSettings();
         UpdateHeroTerminalPlacement();
+    }
+    private static Windows.Graphics.RectInt32 VisibleSettingsBounds(Windows.Graphics.RectInt32 bounds)
+    {
+        var display = Microsoft.UI.Windowing.DisplayArea.GetFromRect(bounds, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
+        if (display == null) return bounds;
+        var work = display.WorkArea;
+        int width = Math.Clamp(bounds.Width, 1, Math.Max(1, work.Width));
+        int height = Math.Clamp(bounds.Height, 1, Math.Max(1, work.Height));
+        return new(Math.Clamp(bounds.X, work.X, work.X + work.Width - width),
+            Math.Clamp(bounds.Y, work.Y, work.Y + work.Height - height), width, height);
     }
     private long _heroOutputCursor;
     private HeroWebSurface? _heroTerminalSurface;
@@ -172,6 +193,7 @@ public sealed partial class SettingsWindow
         StopSaveStatusTimer();
         _statusTerminal?.Dispose(); _statusTerminal = null;
         _heroSettings = new HeroWebSurface("settings");
+        _heroSettings.Painted += ReportSettingsInteractive;
         _settingsDock = new(this, HideOrCloseHeroSettings, QueueHeroRefresh);
         _settingsDock.Enable(true);
         _heroSettings.Message += HandleHeroSettingsMessage;
@@ -187,6 +209,7 @@ public sealed partial class SettingsWindow
             {
                 // Reload in the same shared HWND; a detached replacement would
                 // lose account/channel handlers and allow duplicate warm windows.
+                if (_statusDock != null) _statusDock.InteractiveActivated -= OnTerminalDockActivatedInteractively;
                 _statusDock?.Dispose(); _statusDock = null;
                 CloseHeroSettings();
                 _heroReady = _heroTerminalReady = _heroTerminalOpen = false;
@@ -229,6 +252,54 @@ public sealed partial class SettingsWindow
     }
     private void OnHeroWindowChanged(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowChangedEventArgs args)
     { if (_heroTerminalOpen) UpdateHeroTerminalPlacement(); }
+    private void OnSettingsWindowActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState != WindowActivationState.Deactivated) ReportSettingsInteractive();
+    }
+    private void ReportSettingsInteractive()
+    {
+        if (Application.Current is not App app) return;
+        long generation = app.StartupGeneration;
+        if (generation <= 0 || generation == _reportedSettingsInteractiveGeneration) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_closed || generation != app.StartupGeneration || generation == _reportedSettingsInteractiveGeneration ||
+                !AppWindow.IsVisible || _settingsDock?.Active != true || _heroSettings?.FirstPaint.IsCompletedSuccessfully != true ||
+                _heroSettings.Visibility != Visibility.Visible || !_heroSettings.IsLoaded || !_heroSettings.IsHitTestVisible ||
+                _heroSettings.ActualWidth <= 0 || _heroSettings.ActualHeight <= 0) return;
+            app.ReportModulePhase("settings-surface", generation, Jinnangdai.Common.Runtime.StartupReadiness.Interactive);
+            _reportedSettingsInteractiveGeneration = generation;
+        });
+    }
+    private void OnTerminalDockActivatedInteractively()
+    {
+        if (Application.Current is not App app) return;
+        long generation = app.StartupGeneration;
+        if (generation <= 0 || generation == _reportedTerminalInteractiveGeneration) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_closed || generation != app.StartupGeneration || generation == _reportedTerminalInteractiveGeneration ||
+                _statusDock?.IsVisible != true || _heroTerminalSurface?.FirstPaint.IsCompletedSuccessfully != true ||
+                _heroTerminalSurface.Visibility != Visibility.Visible || !_heroTerminalSurface.IsLoaded ||
+                !_heroTerminalSurface.IsHitTestVisible || _heroTerminalSurface.ActualWidth <= 0 ||
+                _heroTerminalSurface.ActualHeight <= 0) return;
+            app.ReportModulePhase("terminal-surface", generation, Jinnangdai.Common.Runtime.StartupReadiness.Interactive);
+            _reportedTerminalInteractiveGeneration = generation;
+        });
+    }
+    private void ReportInlineTerminalInteractive(JsonElement message)
+    {
+        if (!_heroTerminalOpen || !_heroTerminalInline || !AppWindow.IsVisible || _settingsDock?.Active != true ||
+            _heroSettings?.FirstPaint.IsCompletedSuccessfully != true || !_heroSettings.IsLoaded || !_heroSettings.IsHitTestVisible ||
+            !message.TryGetProperty("revision", out var paintedRevision) || !paintedRevision.TryGetInt32(out int revision) || revision != _heroTerminalOpenRevision ||
+            !message.TryGetProperty("width", out var paintedWidth) || !paintedWidth.TryGetDouble(out double width) || !double.IsFinite(width) || width <= 0 || width > _heroSettings.ActualWidth + 1 ||
+            !message.TryGetProperty("height", out var paintedHeight) || !paintedHeight.TryGetDouble(out double height) || !double.IsFinite(height) || height <= 0 || height > _heroSettings.ActualHeight + 1) return;
+        if (Application.Current is App app && app.StartupGeneration > 0 && _reportedTerminalInteractiveGeneration != app.StartupGeneration)
+        {
+            app.ReportModulePhase("terminal-surface", app.StartupGeneration, Jinnangdai.Common.Runtime.StartupReadiness.Interactive);
+            _reportedTerminalInteractiveGeneration = app.StartupGeneration;
+        }
+    }
     private void QueueHeroRefresh()
     {
         if (_closed || !_heroReady || _heroRefreshTimer == null || !AppWindow.IsVisible) return;
@@ -250,6 +321,9 @@ public sealed partial class SettingsWindow
                 case "ready":
                     _heroReady = true; _settingsDock?.Enable(true); PublishHeroSettings();
                     while (_heroPendingToasts.TryDequeue(out var toast)) _heroSettings?.Post(new { type = "toast", text = toast.Text, error = toast.Error });
+                    return;
+                case "terminal.inline-painted":
+                    ReportInlineTerminalInteractive(message);
                     return;
                 case "navigate":
                     string section = Text("section");
@@ -376,6 +450,7 @@ public sealed partial class SettingsWindow
             }
         }
         _heroSettings.Post(new { type = "state", section = _currentSection, version = _settings.ClientVersion,
+            slotSnapshot = _runtimeSlotSnapshot,
             dockEnabled = _settingsDock?.Enabled == true, windowMaximized = _settingsDock?.Maximized == true, windowActive = _settingsDock?.Active != false,
             theme = _settings.Current.UiThemeMode, animations = _settings.Current.UiAnimationsEnabled,
             nodes = _heroProjection?.Read(ContentPanel, n => !ReferenceEquals(n, _accountsEmpty) && !ReferenceEquals(n, _customEmpty)) ?? [], accounts,
@@ -388,6 +463,7 @@ public sealed partial class SettingsWindow
             viewport = _currentSection == "Experimental" ? new { mode = (int)_settings.Current.GameViewportMode,
                 percent = _settings.Current.ExperimentalGameViewportScale * 100, handles = _settings.Current.GameViewportHandlesVisible } : null,
             terminalView = HeroTerminalView(),
+            terminalRevision = _heroTerminalOpenRevision,
             // A cold/offscreen host is not an opened dock. Do not announce the
             // visible state until its single preparation/first-paint gate ends.
             terminal = !_heroTerminalOpen || _heroTerminalSurface?.FirstPaint.IsCompletedSuccessfully != true ? "closed" : _heroTerminalInline ? "inline" : "docked",
@@ -474,6 +550,7 @@ public sealed partial class SettingsWindow
             UpdateHeroTerminalPlacement();
             QueueHeroRefresh();
         });
+        _statusDock.InteractiveActivated += OnTerminalDockActivatedInteractively;
     }
     private void HandleHeroTerminalMessage(JsonElement message)
     {

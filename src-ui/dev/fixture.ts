@@ -12,10 +12,23 @@ let state: State = {
   nodes: initialNodes(), accounts: Array.from({length:30},(_,i)=>({id:`account-${i}`,nick:`测试账号 ${i+1}`,channel:"隔离渠道",lastUsedAt:0,kind:"password"})),
   plugins: [{id:"fixture-plugin",name:"隔离插件",version:"0.0.0",enabled:false,source:"fixture",status:"未运行"}],
   marketAvailable: true, marketEnabled: false, status: "所有更改已保存到本机", terminal: "closed", pages: [],
+  slotSnapshot: {sequence: 1, activeSlotCount: 3, windowSlotCount: 3, loadingCount: 0, failedCount: 0},
   persistencePhase: "saved", tabs: [1,2,3].map(i=>({id:`tab-${i}`,nick:`隔离账号 ${i}`,channel:"官服",muted:false,active:i===1,slot:i})),
 };
 state.nodes[6].children![2].disabled = true;
-if (surface === "splash") state.splash = { stage: "正在准备设置窗口", completed: 3, total: 6, phase: "loading" };
+const scenario = params.get("scenario") ?? "loading";
+state.animations = params.get("motion") !== "off";
+if (surface === "splash") state.startup = { generation: 7, retrying: false,
+  errorCode: scenario === "failed" ? "startup-timeout" : null,
+  modules: ["resource-health", "config-services", "browser-environment", "main-surface", "menus-auth-ui", "settings-surface", "terminal-surface"].map((moduleId, i) => ({
+    moduleId, generation: 7, phase: i < 3 ? "surfaceReady" : i === 3 ? scenario === "failed" ? "failed" : "resourcesWarm" : "registered",
+    progress: i < 3 ? 1 : i === 3 ? .5 : 0,
+  })) };
+if (surface === "tabs" && ["qr", "web", "qr-failed"].includes(scenario)) state.main = {
+  id: "fixture-login", kind: scenario === "web" ? "web" : "qr", title: scenario === "web" ? "Steam 官方安全授权" : "Steam 扫码登录",
+  text: scenario === "qr-failed" ? "授权暂时不可用，请重试。" : "正在连接授权服务", status: "等待授权", image: "",
+  retry: scenario === "qr-failed", safeRetry: false, diagnostics: false, loading: scenario !== "qr-failed", confirmed: false, width: 460, height: 500,
+};
 state.nodes[7].children![2].children = [{id:"disclosure-text",kind:"text",text:"展开后的说明"}];
 const messages: Record<string, unknown>[] = [];
 const emit = () => callbacks.forEach(callback => callback(new MessageEvent("message",{data: structuredClone(state)})));
@@ -32,7 +45,12 @@ const host = {
     messages.push({...message, at: performance.now()});
     const action = message.action;
     if (action === "ready") { emit(); return; }
-    if (action === "navigate") {
+    if (action === "startup.retry") {
+      if (!state.startup || message.generation !== state.startup.generation || state.startup.retrying) return;
+      state.startup = {...state.startup, retrying: true};
+    } else if (action === "main.cancel") state.main = null;
+    else if (action === "main.retry" && state.main) state.main = {...state.main, retry: false, loading: true, text: "正在重新连接授权服务"};
+    else if (action === "navigate") {
       state.section = String(message.section); state.nodes = initialNodes();
       if (state.section === "Experimental") state.viewport = {mode:2,percent:100,handles:false};
       else state.viewport = undefined;
@@ -53,7 +71,7 @@ const host = {
     } else if (action === "tabs.select") state.tabs = state.tabs.map(tab => ({...tab,active:tab.id===message.id}));
     else if (action === "tabs.mute") state.tabs = state.tabs.map(tab => tab.id===message.id ? {...tab,muted:!tab.muted} : tab);
     else if (action === "dock.mute") state.allMuted = !state.allMuted;
-    else if (action === "tabs.add") { const slot=state.tabs.length+1; state.tabs.push({id:`tab-${slot}`,slot,nick:"",channel:"官服",muted:false,active:false}); }
+    else if (action === "tabs.add") { const slot=state.tabs.length+1; state.tabs.push({id:`tab-${slot}`,slot,nick:"",channel:"官服",muted:false,active:false}); state.slotSnapshot = {...state.slotSnapshot!,sequence:state.slotSnapshot!.sequence+1,activeSlotCount:state.slotSnapshot!.activeSlotCount+1,windowSlotCount:state.slotSnapshot!.windowSlotCount+1}; }
     else if (action === "overlay.open") state.openOverlayToken = String(message.token);
     else if (action === "viewport.scale" && state.viewport) state.viewport.percent = Number(message.value);
     else if (action === "viewport.mode" && state.viewport) state.viewport.mode = Number(message.value);

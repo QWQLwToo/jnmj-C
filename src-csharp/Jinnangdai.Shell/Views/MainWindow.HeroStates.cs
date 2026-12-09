@@ -94,7 +94,7 @@ public sealed partial class MainWindow
         var previous = _heroMainState;
         _heroMainState = BuildHeroMainState();
         if (_heroMainState != null) _heroExitingId = null;
-        else if (previous is { kind: "qr" or "web" } && _settings.Current.UiAnimationsEnabled)
+        else if (previous is { kind: "qr" or "web" } && Helpers.UiMotionPolicy.AnimationsEnabled)
         {
             _heroExitingId = previous.id;
             _ = ReleaseHeroPresentationAfterExitAsync(previous.id);
@@ -190,6 +190,7 @@ public sealed partial class MainWindow
     }
     private void DisposeHeroStates()
     {
+        StopLoginOverlayTransitions();
         _heroCloseConfirmation?.TrySetResult(false); _heroCloseConfirmation = null;
         foreach (var watch in _heroStateWatches) watch.Owner.UnregisterPropertyChangedCallback(watch.Property, watch.Token);
         _heroStateWatches.Clear(); ShellRoot.SizeChanged -= OnHeroMainSizeChanged;

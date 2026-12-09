@@ -95,6 +95,7 @@ function Blank({ title, text }: { title: string; text: string }) {
   );
 }
 export default function Settings() {
+  const inlineTerminal = useRef<HTMLDivElement>(null);
   const state = useHost(),
     [query, setQuery] = useState(""),
     [accountQuery, setAccountQuery] = useState(""),
@@ -109,6 +110,16 @@ export default function Settings() {
   const dialogFocus = useRef<HTMLElement | null>(null);
   const busy = Boolean(state.busyAction);
   const respond = (result: string) => send("dialog", { id: state.dialog?.id, result });
+  useEffect(() => {
+    if (state.terminal !== "inline") return;
+    let second = 0;
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => {
+      const bounds = inlineTerminal.current?.getBoundingClientRect();
+      if (bounds && bounds.width > 0 && bounds.height > 0 && !document.hidden)
+        send("terminal.inline-painted", { revision: state.terminalRevision, width: bounds.width, height: bounds.height });
+    }); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [state.terminal, state.terminalRevision]);
   useEffect(() => {
     const remember = (event: FocusEvent) => {
       const target = event.target;
@@ -249,6 +260,11 @@ export default function Settings() {
                       ))}
                     </div>
                   )}
+                  {state.section === "Performance" && state.slotSnapshot && <Card className="runtime-slot-summary" aria-label="当前卡槽状态">
+                    <Card.Header><Card.Title>{state.slotSnapshot.activeSlotCount} 个卡槽</Card.Title>
+                      <Card.Description>全局实时状态；卡槽编号不是累计数量。</Card.Description></Card.Header>
+                    <Card.Content><p>当前窗口 {state.slotSnapshot.windowSlotCount} 个 · 加载中 {state.slotSnapshot.loadingCount} 个 · 异常 {state.slotSnapshot.failedCount} 个</p></Card.Content>
+                  </Card>}
                   {state.section === "Accounts" && (
                     <section className="account-section">
                       <div className="section-heading">
@@ -541,7 +557,7 @@ export default function Settings() {
             </Sidebar.Main>
           </Sidebar.Provider>
         </div>
-        {state.terminal === "inline" && <Terminal />}
+        {state.terminal === "inline" && <div ref={inlineTerminal} className="inline-terminal-host"><Terminal /></div>}
       </div>
       {state.dialog && (
         <Modal

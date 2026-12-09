@@ -20,6 +20,7 @@ internal sealed class SettingsTerminalDock : IDisposable
     internal bool IsExpanded { get; private set; }
     internal bool IsVisible => !_disposed && _window.AppWindow.IsVisible;
     internal Window Window => _window;
+    internal event Action? InteractiveActivated;
     internal DockRectangle? WorkAreaOverride { get; set; }
 
     [DllImport("user32.dll")] private static extern nint SetWindowLongPtrW(nint hwnd, int index, nint value);
@@ -42,6 +43,7 @@ internal sealed class SettingsTerminalDock : IDisposable
         _window.AppWindow.IsShownInSwitchers = false;
         _window.AppWindow.Closing += OnClosing;
         _window.AppWindow.Changed += OnDockChanged;
+        _window.Activated += OnWindowActivated;
         _owner.AppWindow.Changed += OnOwnerChanged;
         _owner.Activated += OnOwnerActivated;
     }
@@ -128,6 +130,16 @@ internal sealed class SettingsTerminalDock : IDisposable
     private void OnOwnerChanged(AppWindow sender, AppWindowChangedEventArgs args) => Synchronize();
     private void OnDockChanged(AppWindow sender, AppWindowChangedEventArgs args)
     { if (IsExpanded && (args.DidPositionChange || args.DidSizeChange)) Synchronize(); }
+    private void OnWindowActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState == WindowActivationState.Deactivated) return;
+        _owner.DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_disposed || !IsExpanded || !IsVisible || _panel.Visibility != Visibility.Visible ||
+                !_panel.IsLoaded || !_panel.IsHitTestVisible || _panel.ActualWidth <= 0 || _panel.ActualHeight <= 0) return;
+            InteractiveActivated?.Invoke();
+        });
+    }
     private void OnOwnerActivated(object sender, WindowActivatedEventArgs args) => Synchronize();
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     { if (!_disposed) { args.Cancel = true; if (IsExpanded) Toggle(); } }
@@ -138,9 +150,11 @@ internal sealed class SettingsTerminalDock : IDisposable
         _disposed = true; IsExpanded = false;
         _preparationLifetime.Cancel(); _preparationLifetime.Dispose();
         _owner.AppWindow.Changed -= OnOwnerChanged; _owner.Activated -= OnOwnerActivated;
+        _window.Activated -= OnWindowActivated;
         _window.AppWindow.Closing -= OnClosing;
         _window.AppWindow.Changed -= OnDockChanged;
         if (_panel is IDisposable disposable) disposable.Dispose(); _window.Close();
+        InteractiveActivated = null;
     }
     internal static DockRectangle VisibleBounds(Window window)
     {

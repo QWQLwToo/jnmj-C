@@ -219,6 +219,9 @@ export default function TabStrip() {
           ))}
         </Tabs>
         <div className="tabstrip-actions">
+          {state.slotSnapshot && <span className="slot-count" aria-label={`全局${state.slotSnapshot.activeSlotCount}个卡槽`}>
+            {state.slotSnapshot.activeSlotCount}个卡槽
+          </span>}
           <IconButton
             size="sm"
             variant="ghost"

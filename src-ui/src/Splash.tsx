@@ -2,15 +2,21 @@ import { useEffect, useRef } from "react";
 import { Alert, Button, Card, Chip, ProgressBar } from "@heroui/react";
 import { Check, Xmark } from "@gravity-ui/icons";
 import { send, useHost, useSurfaceReady } from "./bridge";
-
-const defaultModules = ["客户端", "主窗口", "菜单与登录", "设置", "运行终端", "更新窗口"];
+import { startupErrorMessage, startupModuleName, startupPhaseLabel, startupSummary } from "./startup";
 export default function Splash() {
   useSurfaceReady();
   const state = useHost();
-  const boot = state.splash ?? { stage: "正在连接本地启动服务", completed: 0, total: 6, phase: "loading" };
-  const modules = boot.modules?.length ? boot.modules : defaultModules;
+  const boot = state.startup;
+  const { modules, failed, completed, progress, activeModule } = startupSummary(boot);
+  const failedModule = modules.find(module => module.phase === "failed");
+  const stage = failed
+    ? (failedModule?.label ?? startupModuleName(failedModule?.moduleId ?? "本地启动模块")) + " · 初始化失败"
+    : activeModule
+      ? (activeModule.label ?? startupModuleName(activeModule.moduleId)) + " · " + startupPhaseLabel(activeModule.phase)
+      : modules.length > 0
+        ? "启动模块已完成报告"
+        : "正在连接本地启动服务";
   const retry = useRef<HTMLButtonElement>(null);
-  const failed = boot.phase === "failed" || boot.phase === "timeout";
   useEffect(() => { if (failed) retry.current?.focus(); }, [failed]);
   return <main className="startup-splash" aria-label="锦囊妙计启动">
     <header className="startup-heading">
@@ -20,18 +26,25 @@ export default function Splash() {
     </header>
     <Card className="startup-card">
       <Card.Header>
-        <div className="startup-status"><Chip color={failed ? "danger" : boot.phase === "ready" ? "success" : "accent"} variant="soft">{failed ? boot.phase === "timeout" ? "准备超时" : "准备中断" : boot.phase === "ready" ? "准备就绪" : "本地预加载"}</Chip><span>{boot.completed} / {boot.total}</span></div>
-        <Card.Title aria-live="polite">{boot.stage}</Card.Title>
-        <Card.Description>一次准备主窗口、设置与终端；不等待网络登录。</Card.Description>
+        <div className="startup-status"><Chip color={failed ? "danger" : completed === modules.length && modules.length > 0 ? "success" : "accent"} variant="soft">{failed ? "需要恢复" : boot?.retrying ? "正在重试" : "本地启动"}</Chip><span>{completed} / {modules.length} 项进度完成</span></div>
+        <Card.Title aria-live="polite">{stage}</Card.Title>
+        <Card.Description>状态来自启动模块实时报告。渠道认证与远程登录在界面可用后进行。</Card.Description>
       </Card.Header>
       <Card.Content>
-        <ProgressBar aria-label="本地界面预加载进度" minValue={0} maxValue={Math.max(1,boot.total)} value={boot.completed} color={failed ? "danger" : "accent"}>
+        <ProgressBar aria-label="本地启动模块进度" minValue={0} maxValue={100} value={progress} color={failed ? "danger" : "accent"}>
           <ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track>
         </ProgressBar>
-        <ol className="startup-modules" aria-label="预加载模块">{modules.map((label,index) => <li key={label} data-state={index < boot.completed ? "ready" : index === boot.completed && !failed ? "current" : "pending"}><span aria-hidden="true">{index < boot.completed ? <Check /> : index+1}</span>{label}</li>)}</ol>
-        {failed && <Alert status="danger"><Alert.Content><Alert.Title>{boot.phase === "timeout" ? "初始化超时" : "初始化未完成"}</Alert.Title><Alert.Description>{boot.error || "可以用兼容模式重试，账号与设置不会被删除。"}</Alert.Description></Alert.Content></Alert>}
+        <ol className="startup-modules" aria-label="启动模块状态">{modules.map((module,index) => {
+          const ready = module.phase === "surfaceReady" || module.phase === "interactive";
+          return <li key={module.moduleId + ":" + module.generation} data-state={ready ? "ready" : module === activeModule || module === failedModule ? "current" : "pending"}>
+            <span aria-hidden="true">{ready ? <Check /> : index + 1}</span>
+            <span className="startup-module-name">{module.label ?? startupModuleName(module.moduleId)}</span>
+            <span className="startup-module-phase" title={module.readyWhen ? `本次目标：${startupPhaseLabel(module.readyWhen)}` : undefined}>{startupPhaseLabel(module.phase)}</span>
+          </li>;
+        })}</ol>
+        {failed && <Alert status="danger"><Alert.Content><Alert.Title>初始化未完成</Alert.Title><Alert.Description>{startupErrorMessage(boot?.errorCode ?? failedModule?.errorCode)}</Alert.Description></Alert.Content></Alert>}
       </Card.Content>
-      {failed && <Card.Footer><Button ref={retry} isDisabled={boot.retrying} onPress={() => send("startup.retry")}>{boot.retrying ? "正在重新启动…" : "以兼容模式重试"}</Button><Button variant="secondary" onPress={() => send("startup.cancel")}>退出</Button></Card.Footer>}
+      {failed && <Card.Footer><Button ref={retry} isDisabled={boot?.retrying} onPress={() => send("startup.retry", { generation: boot?.generation })}>{boot?.retrying ? "正在重新启动…" : "以兼容模式重试"}</Button><Button variant="secondary" onPress={() => send("startup.cancel")}>退出</Button></Card.Footer>}
     </Card>
     <p className="startup-footnote">所有准备仅在本机完成。隐藏的界面暂停绘制，按需恢复。</p>
   </main>;
