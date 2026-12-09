@@ -66,4 +66,26 @@ public sealed class ChannelSecureStorageTests : IDisposable
         Assert.Contains("原密文已保留", storage.LastPersistenceError);
         Assert.Contains("not-ciphertext", File.ReadAllText(file));
     }
+
+    [Fact]
+    public void MalformedExpiryCheckpointIsPreservedForRecovery()
+    {
+        var storage = new GmStorageHost(_root);
+        storage.SetValue(1, "unified-login", "unified.steam.pending.v1", new { expires = "corrupt-but-recoverable", token = "fixture-token" });
+        var restored = Assert.IsType<JsonElement>(storage.GetValue(1, "unified-login", "unified.steam.pending.v1", null));
+        Assert.Equal("corrupt-but-recoverable", restored.GetProperty("expires").GetString());
+        Assert.Equal("fixture-token", restored.GetProperty("token").GetString());
+    }
+
+    [Fact]
+    public void ValidPrimaryCanReplaceMalformedBackupWithoutLosingProtectedData()
+    {
+        var storage = new GmStorageHost(_root);
+        storage.SetValue(1, "unified-login", "unified.steam.pending.v1", new { expires = DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeMilliseconds(), token = "fixture-token" });
+        string backup = Path.Combine(_root, "slot-1", "unified-login.json.bak");
+        File.WriteAllText(backup, "{broken backup");
+        var restored = Assert.IsType<JsonElement>(new GmStorageHost(_root).GetValue(1, "unified-login", "unified.steam.pending.v1", null));
+        Assert.Equal("fixture-token", restored.GetProperty("token").GetString());
+        Assert.DoesNotContain("fixture-token", File.ReadAllText(backup));
+    }
 }

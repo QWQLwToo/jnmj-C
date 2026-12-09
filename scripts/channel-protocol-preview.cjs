@@ -15,12 +15,13 @@ const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>渠
 <h1>渠道协议本地检查</h1><p>真实登录脚本＋受控网络失败。此页不连接账号服务，不代表真实渠道验收。</p>
 <section><label>模拟网络 <select id="network"><option value="offline">连接失败</option><option value="timeout">请求超时</option><option value="pending">保持请求直到取消</option></select></label><br>
 <button data-provider="steam">开始 Steam</button><button data-provider="qq">开始 QQ</button><button data-provider="huawei">开始华为</button><button id="cancel">取消／返回</button><button id="retry">重试当前渠道</button></section>
+<section><button data-web="qq">Web QQ URL</button><button data-web="steam">Web Steam URL</button><button data-web="huawei">Web Huawei URL</button><button id="web-cancel">Cancel web request</button><pre id="web-result">No web request</pre></section>
 <section><h2>安全会话摘要</h2><pre id="status">等待脚本挂载</pre><small id="counts"></small></section>
 <script>
 window.unsafeWindow=window; window.__JND_HOST={kind:'micro'};
 const store=new Map(); window.GM_getValue=(k,f)=>store.has(k)?structuredClone(store.get(k)):f;
 window.GM_setValue=(k,v)=>store.set(k,structuredClone(v)); window.GM_deleteValue=k=>store.delete(k);
-let requests=0,aborts=0,current='steam';
+let requests=0,aborts=0,current='steam',webRequest=0;
 window.GM_xmlhttpRequest=d=>{requests++;const mode=document.getElementById('network').value;
  const timer=mode==='pending'?null:setTimeout(()=>mode==='timeout'?d.ontimeout?.({}):d.onerror?.({}),100);
  return {abort(){aborts++;clearTimeout(timer);d.onabort?.({});}};};
@@ -29,6 +30,11 @@ const api=window.__JND_UNIFIED_LOGIN;
 function render(){document.getElementById('status').textContent=JSON.stringify(api.getSession(),null,2);document.getElementById('counts').textContent='模拟请求 '+requests+' · 取消 '+aborts+' · 注册渠道 '+api.providers.length;}
 api.subscribeSession(render);setInterval(render,100);
 document.querySelectorAll('[data-provider]').forEach(b=>b.onclick=()=>{current=b.dataset.provider;api.start(current).catch(()=>{}).finally(render);render();});
+document.querySelectorAll('[data-web]').forEach(b=>b.onclick=()=>{const provider=b.dataset.web, request=++webRequest;
+ document.getElementById('web-result').textContent='Request '+request+' started';
+ api.webURL(provider,request).then(url=>{if(request===webRequest)document.getElementById('web-result').textContent='Authorization URL ready for '+new URL(url).hostname;},
+ error=>{if(request===webRequest)document.getElementById('web-result').textContent='Request '+request+' failed: '+String(error?.message||error);}).finally(render);render();});
+document.getElementById('web-cancel').onclick=()=>{api.cancelWeb(webRequest);document.getElementById('web-result').textContent='Web request cancelled';render();};
 document.getElementById('cancel').onclick=()=>{api.cancel();render();};
 document.getElementById('retry').onclick=()=>api.start(current).catch(()=>{}).finally(render);
 window.fixtureFacts=()=>({requests,aborts,providers:api.providers,state:api.getSession(),hasLegacyQrChannel:typeof api.get==='function'});

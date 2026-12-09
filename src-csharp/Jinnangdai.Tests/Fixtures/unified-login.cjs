@@ -21,7 +21,7 @@ function harness(gm = () => { throw new Error('unexpected request'); }) {
   const tail = "if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount, {once: true});";
   assert.ok(source.includes(tail));
   vm.runInNewContext(source.replace(tail, `Object.assign(exports, {
-    sleep, webURL, applyWebResult, takeWebState, webStates, CHANNEL_PROVIDERS, authExpiry, lifecycle, lifecycleLog, sessionSnapshot,
+    sleep, webURL, webFinish, cancelWebAuthorization, applyWebResult, takeWebState, webStates, CHANNEL_PROVIDERS, authExpiry, lifecycle, lifecycleLog, sessionSnapshot,
     expireWebState() { webDeadline = 0; },
     Cookies, hash33, uniqueParams, callback, proxy, validateGrant, isProxy, parseURL,
     QQ_HOSTS, prepare, prepareWX, wxPollResult, wxCallback, exchange, transport, clearAttempt, diagnostics,
@@ -1653,6 +1653,50 @@ test('web state is replaced across providers and rejects an unrelated callback',
   await h.webURL('xiaomi'); await h.webURL('steam');
   assert.equal(h.webStates.has('xiaomi'), false);
   assert.throws(() => h.applyWebResult(a, 'steam', {href: 'https://10th-ly-login.sanguosha.com/steam/oauth/callback.html#state=foreign&access_token=secret'}), /STEAM_STATE_MISMATCH/);
+});
+
+test('web authorization reports a safe provider-scoped failure and can retry', async () => {
+  const h = harness(d => { queueMicrotask(() => d.onerror({})); return {abort() {}}; });
+  h.setup();
+  await assert.rejects(h.webURL('qq', 41), /NETWORK_ERROR/);
+  const failed = h.sessionSnapshot();
+  assert.equal(failed.phase, 'failed'); assert.equal(failed.providerId, 'qq');
+  assert.equal(failed.stage, 'web_login'); assert.equal(failed.errorCode, 'NETWORK_ERROR');
+  assert.doesNotMatch(JSON.stringify(failed), /qq\.com|state|token/);
+
+  const retry = await h.webURL('steam', 42);
+  assert.match(retry, /^https:\/\/steamcommunity\.com\/oauth\/login/);
+  const working = h.sessionSnapshot();
+  assert.equal(working.phase, 'working'); assert.equal(working.providerId, 'steam');
+  assert.equal(working.canCancel, true); assert.equal(working.errorCode, null);
+  h.cancelWebAuthorization(42);
+  assert.equal(h.sessionSnapshot().phase, 'idle');
+});
+
+test('web authorization cancellation aborts pending fetch and late completion cannot replace a newer request', async () => {
+  let captured = null, aborted = 0;
+  const h = harness(d => { captured = d; return {abort() { aborted++; queueMicrotask(() => d.onabort({})); }}; });
+  h.setup();
+  const pending = h.webURL('qq', 51);
+  while (!captured) await new Promise(resolve => setTimeout(resolve, 1));
+  const replacement = await h.webURL('steam', 52);
+  assert.match(replacement, /^https:\/\/steamcommunity\.com\/oauth\/login/);
+  await assert.rejects(pending, /REQUEST_CANCELLED/);
+  assert.equal(aborted, 1);
+  const current = h.sessionSnapshot();
+  assert.equal(current.providerId, 'steam'); assert.equal(current.phase, 'working');
+  assert.equal(h.cancelWebAuthorization(51), false);
+  h.cancelWebAuthorization(52);
+  assert.equal(h.sessionSnapshot().phase, 'idle');
+});
+
+test('web callback must carry the active authorization request id', async () => {
+  const h = harness();
+  h.setup(); await h.webURL('steam', 61);
+  assert.throws(() => h.webFinish('steam', {}, 60), /WEB_RESULT_INVALID/);
+  const current = h.sessionSnapshot();
+  assert.equal(current.phase, 'working'); assert.equal(current.providerId, 'steam');
+  h.cancelWebAuthorization(61);
 });
 
 

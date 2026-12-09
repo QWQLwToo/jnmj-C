@@ -80,7 +80,8 @@ public class OverwriteUpdater : IClientUpdateBackend
 
         bool isExe = downloadUri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         string packagePath = await _gitHubService.DownloadAssetAsync(downloadUrl, stagingDir,
-            isExe ? "Jinnangdai_Setup_Update.exe" : "update_package.zip", progress, cancellationToken, transferProgress);
+            isExe ? "Jinnangdai_Setup_Update.exe" : "update_package.zip", progress, cancellationToken, transferProgress,
+            expectedSha256: expectedSha256);
 
         try
         {

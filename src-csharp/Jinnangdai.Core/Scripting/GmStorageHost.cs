@@ -193,9 +193,14 @@ public class GmStorageHost
     private static bool HasPlaintextBackup(string path)
     {
         if (!File.Exists(path + ".bak")) return false;
-        using var backup = JsonDocument.Parse(File.ReadAllText(path + ".bak"));
-        return SensitiveKeys.Any(key => backup.RootElement.TryGetProperty(key, out var value) &&
-            value.ValueKind != JsonValueKind.Null && !IsProtected(value));
+        try
+        {
+            using var backup = JsonDocument.Parse(File.ReadAllText(path + ".bak"));
+            if (backup.RootElement.ValueKind != JsonValueKind.Object) return true;
+            return SensitiveKeys.Any(key => backup.RootElement.TryGetProperty(key, out var value) &&
+                value.ValueKind != JsonValueKind.Null && !IsProtected(value));
+        }
+        catch (JsonException) { return true; }
     }
     private static bool IsProtected(object value) => JsonSerializer.SerializeToElement(value) is var json &&
         json.ValueKind == JsonValueKind.Object && json.TryGetProperty("$jndDpapi", out _);
@@ -226,12 +231,13 @@ public class GmStorageHost
         {
             if (key == SessionKey || !store.TryGetValue(key, out var value)) continue;
             var checkpoint = JsonSerializer.SerializeToElement(ReadValue(scriptId, key, value));
+            // Unreadable ciphertext and malformed legacy checkpoints are kept
+            // for recovery; only a valid numeric expiry proves they are stale.
+            if (checkpoint.ValueKind == JsonValueKind.Null && value != null && IsProtected(value)) continue;
             if (checkpoint.ValueKind != JsonValueKind.Object || !checkpoint.TryGetProperty("expires", out var expires) ||
-                !expires.TryGetInt64(out long deadline) || deadline <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+                expires.ValueKind != JsonValueKind.Number || !expires.TryGetInt64(out long deadline)) continue;
+            if (deadline <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
             {
-                // Unreadable ciphertext is retained for explicit recovery; it
-                // is not evidence that this user's valid checkpoint expired.
-                if (checkpoint.ValueKind == JsonValueKind.Null && value != null && IsProtected(value)) continue;
                 next ??= new(store);
                 next.Remove(key);
             }
