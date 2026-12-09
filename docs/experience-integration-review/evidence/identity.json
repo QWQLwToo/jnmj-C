@@ -1,6 +1,6 @@
 ﻿{
-    "capturedAt":  "2026-12-09T19:29:11.1592712+08:00",
-    "head":  "db5017fdb27b5be1aea5f4d57cac66588863fdcf",
+    "capturedAt":  "2026-12-09T21:11:58.1326841+08:00",
+    "head":  "b592a6951ce54fc71c246606982446ebda59c7ed",
     "branches":  [
                      {
                          "commit":  "5ed287ba378325e1d190f68ce0b3a9b531e16788",
@@ -32,9 +32,24 @@
                              "sha256":  "3DF467D0B3C8B61FA1E7443769D1401528F7649BA5B3F934960F4F236E8876D3"
                          },
                          {
+                             "path":  "scripts/Collect-IntegrationReviewEvidence.ps1",
+                             "bytes":  4911,
+                             "sha256":  "A3E99AB8A1D665DCED4743E577CAA498BC5591C727463F30330555A7D3636617"
+                         },
+                         {
+                             "path":  "scripts/Collect-UiOperationEvidence.ps1",
+                             "bytes":  6076,
+                             "sha256":  "3EFB771064DE679CC48662D3AEA82B2AFFDD29A751B569AD3D29260C9B291647"
+                         },
+                         {
                              "path":  "scripts/Collect-UiSettingsEvidence.ps1",
                              "bytes":  10635,
                              "sha256":  "B26EF74683A0E863068153B646E5454402654631CE4CDEDD23252277D142C28A"
+                         },
+                         {
+                             "path":  "scripts/Test-UiOperationRework.ps1",
+                             "bytes":  1551,
+                             "sha256":  "6F46A952D4FD1CF40E40F928599A69D7E8A960934F550ED0DF77E8AD84547886"
                          },
                          {
                              "path":  "scripts/analyze-frame-stability.py",
@@ -583,8 +598,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Core/Scripting/ComponentOperationBridge.cs",
-                             "bytes":  3249,
-                             "sha256":  "A6A6493F24856C6B2F9A1A4DA832D9733DE88B5FB267F406EA207D7FF8511CC7"
+                             "bytes":  9599,
+                             "sha256":  "FE80D4395871BD1C6DD194ABA53095706E7C61FFC604F996AC7942A1037F2946"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Core/Scripting/CredentialFormBridge.cs",
@@ -678,8 +693,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Core/Scripting/ScriptInjector.cs",
-                             "bytes":  60623,
-                             "sha256":  "F6CBE38A19D65F84D252E49AE0C018C0857BCC02286EDC160050133314443CC1"
+                             "bytes":  60993,
+                             "sha256":  "682F80E0D7A576D97CC975249753C9B57181EA51CF2A7D043EFF19C2C905F411"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Core/Security/CredentialLoginCandidate.cs",
@@ -713,8 +728,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Core/Services/BuiltInPluginUpdateService.cs",
-                             "bytes":  21240,
-                             "sha256":  "816ADFCF8DC49176B27F7067F2C80B703A87D3096CAA47141918C75DB6A1A65B"
+                             "bytes":  21954,
+                             "sha256":  "BEB3EABD9969C8A7D2773FE7CAE5C0D9226B6EE38AE11AD2A1D3FC1B65327E14"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Core/Services/ChannelRuntimeEvents.cs",
@@ -1017,6 +1032,11 @@
                              "sha256":  "CCB2F2A2B8366B64B3A85845315453B4EAF3F8DE37CDA6EAD8DDEE1FCF89E510"
                          },
                          {
+                             "path":  "src-csharp/Jinnangdai.Shell/Helpers/ComponentOperationLedger.cs",
+                             "bytes":  3730,
+                             "sha256":  "4AC0538F6C40AC9A2620768E14BB3DF20620649CBCF88D0DAEA5B37468C4CCAF"
+                         },
+                         {
                              "path":  "src-csharp/Jinnangdai.Shell/Helpers/EarlyBootWindow.cs",
                              "bytes":  3049,
                              "sha256":  "2142F422CA75B64CAC7958A8707B36130F11C718E552069BED72A4B380A5D59F"
@@ -1043,8 +1063,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs",
-                             "bytes":  73099,
-                             "sha256":  "A38E77E612C5049282AC8BDFB24A0453FBB47616D7A0F107FB92051876985A04"
+                             "bytes":  73352,
+                             "sha256":  "3071B0407D5C52E161752F7E341345F4E79A40B3EDDF8094D7742E4858B06685"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroTheme.cs",
@@ -1117,6 +1137,16 @@
                              "sha256":  "4202A743F6392700781E197F536D4B35D7DD5338EAFFE7DA89D6CF913CAC0142"
                          },
                          {
+                             "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiOperationRecord.cs",
+                             "bytes":  2630,
+                             "sha256":  "B8437CF345199F382CC2A08DD5B792288548640181384A09C15ED007DD622BA5"
+                         },
+                         {
+                             "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiOperationSmoke.cs",
+                             "bytes":  15443,
+                             "sha256":  "F2D5C44F79F827E58B5B9809FCE6C16C973828C170230EC31431A55E106D7EBC"
+                         },
+                         {
                              "path":  "src-csharp/Jinnangdai.Shell/Helpers/UpdateActivationTrace.cs",
                              "bytes":  2671,
                              "sha256":  "40E6134C33F949810EE91DEEBF08768716A1862161BEAEAD79B237E629D00F93"
@@ -1133,8 +1163,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs",
-                             "bytes":  14330,
-                             "sha256":  "FB3F5BE34BC4056465900715084B1F27A14EDE584D416EFBC80BF3836120E934"
+                             "bytes":  14649,
+                             "sha256":  "748887BDE4F6854F3DAA1A504D57AA97DA926D2A5828284881B9924F1663189A"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Jinnangdai.Shell.csproj",
@@ -1243,8 +1273,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml.cs",
-                             "bytes":  196354,
-                             "sha256":  "919CA1636BEDAC670533DD43E63BE151B365236130F6F3707BE41F5130335E91"
+                             "bytes":  194982,
+                             "sha256":  "F40991B155ECCC32039F0B3293737BD8C78EA979F68171434D6EABD4DB82BCD3"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/RecoveryWindow.cs",
@@ -1278,8 +1308,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWebProjection.cs",
-                             "bytes":  9616,
-                             "sha256":  "B81DECD3A8460A8EE9B5011D9C3EBCE57F20FABE2116DA38A3CC08410CC67E12"
+                             "bytes":  10172,
+                             "sha256":  "361E683E1E8612528450902E5ADB8E921742AB0D8E1696D281A880097557E32E"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Appearance.cs",
@@ -1288,23 +1318,23 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Experiments.cs",
-                             "bytes":  16800,
-                             "sha256":  "D0C65310498B5E8336F09DCF3A94856879D0DF273852BFF002502D382F2D8461"
+                             "bytes":  17111,
+                             "sha256":  "15F64899D2F87C75A5D0B5123CF5A3FAF7623519B022B6C99C35FF4A6F78374B"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs",
-                             "bytes":  38101,
-                             "sha256":  "C8763A2A4127747628A7CC3D54AC387976F578905B8A46C8746605D8AA77E73C"
+                             "bytes":  38308,
+                             "sha256":  "99EBE00375ADDE14FA74DF6C5042B5786A3B74DBA1C4C2F653B27C93965FBF60"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.LobbyBackground.cs",
-                             "bytes":  11687,
-                             "sha256":  "787C785FDBA07300F85345EE9AB71F4FE33B06BB98B9AFBEF0AD4A68537B56EB"
+                             "bytes":  11998,
+                             "sha256":  "3BBEC48B90BBD030D9275D374724E31C0AC3B31BA234308AC89B1C4035D13ADA"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Plugins.cs",
-                             "bytes":  14385,
-                             "sha256":  "0A6A8C2D949E75B739A1E409B9B34DFE12EC2CD127DC6AEC5FB7ACF2328CE15E"
+                             "bytes":  15198,
+                             "sha256":  "80123151E6CB8EA65247BBF40F88D5BA3B245F4D5C0527CE936494EE38D10610"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Search.cs",
@@ -1323,8 +1353,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs",
-                             "bytes":  58039,
-                             "sha256":  "127CA4888A2611E20ECFAE15B5FED207E699BC865C92A57113C479414B3FB421"
+                             "bytes":  58513,
+                             "sha256":  "6D618EB20C058161E2391A7FABC16C7784F4D622B7E451E8A65D29EA210AB661"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Shell/Views/StartupSplash.cs",
@@ -1388,8 +1418,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Tests/BuiltInPluginUpdateTests.cs",
-                             "bytes":  11577,
-                             "sha256":  "FCCC5F25987AE9F6118175E5F461B331A0877C9859E7E4B376C466D84A4C4F99"
+                             "bytes":  13345,
+                             "sha256":  "69A4AD39EE97B05B720171D63E878D4FFC90097C711AE10596047D869355DF4A"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Tests/ChannelSecureStorageTests.cs",
@@ -1457,6 +1487,11 @@
                              "sha256":  "C03DC06D1AE80D85A965359B11852145EEAFBE0543D3930A3FDD40EA3DAAFA3A"
                          },
                          {
+                             "path":  "src-csharp/Jinnangdai.Tests/Fixtures/component-operations.cjs",
+                             "bytes":  8100,
+                             "sha256":  "688E3543DEB69E501247537F92D0DA88E9347F829D40118DCF6EC1058C773A1D"
+                         },
+                         {
                              "path":  "src-csharp/Jinnangdai.Tests/Fixtures/lobby-background.cjs",
                              "bytes":  12736,
                              "sha256":  "1F84E56C9668E2A6097ACB5EF28E9F9A8B961EF1F9FBA68B512F93BA4A538A36"
@@ -1508,8 +1543,8 @@
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj",
-                             "bytes":  2731,
-                             "sha256":  "17E34B412EF283BF7E121D6EE35F903A51473BE9EA76E04742E6DEC2470E0661"
+                             "bytes":  3049,
+                             "sha256":  "BAFA85D7F1E6E5EDCDACEFD4A6513E4EFB09B0EC6036F82C6A0BC8109E25CF23"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Tests/LogicAuditRepairTests.cs",
@@ -1625,6 +1660,11 @@
                              "path":  "src-csharp/Jinnangdai.Tests/UiOperationGateTests.cs",
                              "bytes":  1403,
                              "sha256":  "4DF4D25137808F3FD05520037E97038D2819417E0AD8B1547E6955C0B325094A"
+                         },
+                         {
+                             "path":  "src-csharp/Jinnangdai.Tests/UiOperationLifecycleTests.cs",
+                             "bytes":  6884,
+                             "sha256":  "DD2073432A55A7E9FBC41F3A52492FDF92309F4FD4D0977BEB301D743C7F12E8"
                          },
                          {
                              "path":  "src-csharp/Jinnangdai.Tests/UiUnificationSecurityTests.cs",
@@ -1873,8 +1913,8 @@
                          },
                          {
                              "path":  "src-ui/src/bridge.ts",
-                             "bytes":  10490,
-                             "sha256":  "EB91B4A2DF7EA0F5BD99ECB800C9B0CD13215E00CF432C250B3B36200E3715B4"
+                             "bytes":  10588,
+                             "sha256":  "BCFD8DD84D3277894AE691C4D5C7237C41824FF22B872307725B9128B65DD78F"
                          },
                          {
                              "path":  "src-ui/src/main.tsx",
@@ -1985,8 +2025,8 @@
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Client.dll",
-                         "bytes":  1059840,
-                         "sha256":  "0550471A24A90A2A52B34F6975FEB5DDB29FAF897E9FF5B2DBA5330942D007B8"
+                         "bytes":  1069056,
+                         "sha256":  "AEE6391076D7BED32F0E8FF0CBEAB96352CA877960322EE52875779B30AF9F39"
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Client.exe",
@@ -1995,8 +2035,8 @@
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Client.pdb",
-                         "bytes":  203608,
-                         "sha256":  "B22447FBDCF63E63787ED450312D13B6D29F31CF7EFF9B84026724B853E32B94"
+                         "bytes":  206344,
+                         "sha256":  "5DDEC33626B0520AC3F2EF251186E81EB823E8A84ED204B1BA42053EF07EA278"
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Client.pri",
@@ -2011,27 +2051,27 @@
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Common.dll",
                          "bytes":  192000,
-                         "sha256":  "3ACA46E7BB97E5C6353A8CA6D09C5B09727A469E3EE5E59254479F15FA24B220"
+                         "sha256":  "3E5EB9CC320C6389AB355D586CF797286DD8D0175A8ADE658A29A05DF36DEE1B"
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Common.pdb",
                          "bytes":  56564,
-                         "sha256":  "DEECDBDB2800A4AF7FFA7E766EFED7784B735AF1DB955096825E009D73E32BE2"
+                         "sha256":  "0D6F06583BAB42DA970C30BBF59E51EA74C9BA9699F3A4DC4231ED72097B9EB0"
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Core.dll",
-                         "bytes":  929280,
-                         "sha256":  "CBA81A33E8927E4C3D0D16E13089306E67168CC9F35173FA46B6F32BAC51F7D9"
+                         "bytes":  953856,
+                         "sha256":  "2E0CB8F55E48765AC50228F13DFEB28C5D78AAC9FA8D759001D4DB4648D6EE62"
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Core.pdb",
-                         "bytes":  96964,
-                         "sha256":  "1812F3E55C14715904D8BF4D9E2F2BBDBC8A0B22A299B521B34A1956726E8BB7"
+                         "bytes":  97024,
+                         "sha256":  "826089B42A917873B6034749E7A2E52E0486FD97C5C09C4384AA3EA52290E23D"
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Resources.dll",
-                         "bytes":  11982848,
-                         "sha256":  "379269D80B74CF58BF4734A523B2816FBDB8DB2FCE9EFC42CAFF8312E3950CBF"
+                         "bytes":  12007424,
+                         "sha256":  "DDD9D6A3D991D7703129D39391B0F21FFE827DEFCEFB6E5C6B7EF145F449429B"
                      },
                      {
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\marshal.dll",
@@ -3567,6 +3607,41 @@
                          "path":  "src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\zh-TW\\Microsoft.UI.Xaml.Phone.dll.mui",
                          "bytes":  13856,
                          "sha256":  "8BD3FFE91D46A1C6F3B333BBF048137F600DB33887291B731762EE1ED9D1D870"
+                     },
+                     {
+                         "path":  "src-csharp\\Jinnangdai.Launcher\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.deps.json",
+                         "bytes":  1082,
+                         "sha256":  "F91D67849E786D91F935424CD25451014AB143E7557065C24DD3B78EE27A23B9"
+                     },
+                     {
+                         "path":  "src-csharp\\Jinnangdai.Launcher\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.dll",
+                         "bytes":  195072,
+                         "sha256":  "6CCF2DCC809068ED89E39243E51B1B1523E5C67478DD98F64141F6A3DAC303EC"
+                     },
+                     {
+                         "path":  "src-csharp\\Jinnangdai.Launcher\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.exe",
+                         "bytes":  309760,
+                         "sha256":  "1A9EBB52EC4405349170FAFB04A1016B9B8E1FE9D0DDC08B8D58330869201FD1"
+                     },
+                     {
+                         "path":  "src-csharp\\Jinnangdai.Launcher\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.pdb",
+                         "bytes":  20928,
+                         "sha256":  "1EFEEA5D0EE951771F0BCF607E95893CD6C913D2D652990635B0C162E5044D27"
+                     },
+                     {
+                         "path":  "src-csharp\\Jinnangdai.Launcher\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.runtimeconfig.json",
+                         "bytes":  1625,
+                         "sha256":  "D248897B71107BC7F882DCC64126842242733FD198B0AA444833310625B2E04B"
+                     },
+                     {
+                         "path":  "src-csharp\\Jinnangdai.Launcher\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Microsoft.Windows.SDK.NET.dll",
+                         "bytes":  24877600,
+                         "sha256":  "0EC371D93798852E36461C8ADDDBEADCE0F963A04752F0B64E54FE19C1C834A7"
+                     },
+                     {
+                         "path":  "src-csharp\\Jinnangdai.Launcher\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\WinRT.Runtime.dll",
+                         "bytes":  528944,
+                         "sha256":  "BCF3A14E8712A90837FC5C0D8C8A24696AF2BD7F74E9767597EC81EDEDFB23DB"
                      }
                  ],
     "tests":  {
