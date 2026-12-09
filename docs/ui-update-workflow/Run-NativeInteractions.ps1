@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Name, [switch]$TooltipOnly, [switch]$PreparedOnly, [switch]$MotionOnly, [switch]$SettingsOnly, [int]$LongIdleSeconds, [switch]$ExpectWarmMenu, [string]$BinaryDirectory, [switch]$UseLauncher, [switch]$ShortPath)
+param([Parameter(Mandatory)][string]$Name, [switch]$TooltipOnly, [switch]$PreparedOnly, [switch]$MotionOnly, [switch]$SettingsOnly, [int]$LongIdleSeconds, [switch]$ExpectWarmMenu, [string]$BinaryDirectory, [switch]$UseLauncher, [switch]$ShortPath, [switch]$SampleResources)
 $ErrorActionPreference = 'Stop'
 $taskRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if ($Name -notmatch '^ui-step2-[a-zA-Z0-9_-]+$') { throw 'Use a dedicated step2 diagnostic name.' }
@@ -34,7 +34,46 @@ if ($LongIdleSeconds) {
 if ($ExpectWarmMenu) { $taskStart.EnvironmentVariables['JND_HERO_LONG_IDLE_EXPECT_WARM'] = '1' }
 $taskProcess = [Diagnostics.Process]::Start($taskStart)
 Write-Output ('Isolated native test PID=' + $taskProcess.Id)
-if (-not $taskProcess.WaitForExit([Math]::Max(180000, ($LongIdleSeconds + 120) * 1000))) { throw ('Diagnostic timeout; inspect isolated PID ' + $taskProcess.Id) }
+$taskTimeout = [Math]::Max(180000, ($LongIdleSeconds + 120) * 1000)
+if ($SampleResources) {
+    $taskClock = [Diagnostics.Stopwatch]::StartNew()
+    $taskResourceSamples = [Collections.Generic.List[object]]::new()
+    do {
+        # Only this isolated process tree. Do not persist command lines, URLs,
+        # profiles or account data. CIM is sampled every ten real seconds.
+        $taskProcesses = @(Get-CimInstance Win32_Process)
+        $taskObservedIds = [Collections.Generic.HashSet[int]]::new()
+        [void]$taskObservedIds.Add($taskProcess.Id)
+        do {
+            $taskAdded = $false
+            foreach ($taskEntry in $taskProcesses) {
+                if ($taskObservedIds.Contains([int]$taskEntry.ParentProcessId) -and
+                    $taskObservedIds.Add([int]$taskEntry.ProcessId)) { $taskAdded = $true }
+            }
+        } while ($taskAdded)
+        $taskRows = @(foreach ($taskEntry in $taskProcesses) {
+            if (-not $taskObservedIds.Contains([int]$taskEntry.ProcessId)) { continue }
+            try {
+                $taskCurrent = Get-Process -Id $taskEntry.ProcessId -ErrorAction Stop
+                $taskRole = if ($taskEntry.ProcessId -eq $taskProcess.Id) { 'native' }
+                    elseif ($taskEntry.CommandLine -match '--type=renderer') { 'renderer' }
+                    elseif ($taskEntry.CommandLine -match '--type=gpu-process') { 'gpu' }
+                    elseif ($taskEntry.CommandLine -match '--type=utility') { 'utility' }
+                    elseif ($taskEntry.Name -eq 'msedgewebview2.exe') { 'browser' }
+                    else { 'other' }
+                [ordered]@{ pid=$taskCurrent.Id; role=$taskRole; privateBytes=$taskCurrent.PrivateMemorySize64;
+                    workingSetBytes=$taskCurrent.WorkingSet64; handles=$taskCurrent.HandleCount;
+                    threads=$taskCurrent.Threads.Count; cpuMs=$taskCurrent.TotalProcessorTime.TotalMilliseconds }
+            } catch { } # A child can exit between CIM and process-counter reads.
+        })
+        $taskResourceSamples.Add([ordered]@{ at=(Get-Date).ToString('o'); elapsedSeconds=$taskClock.Elapsed.TotalSeconds; processes=$taskRows })
+        @{ intervalSeconds=10; classification='Diagnostic Debug process tree, not a B1/C performance comparison; no forced GC or trimming'; samples=$taskResourceSamples.ToArray() } |
+            ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $taskData 'resource-samples.json') -Encoding UTF8
+        if ($taskProcess.HasExited) { break }
+        if ($taskClock.Elapsed.TotalMilliseconds -gt $taskTimeout) { throw ('Diagnostic timeout; inspect isolated PID ' + $taskProcess.Id) }
+    } while (-not $taskProcess.WaitForExit(10000))
+    $taskProcess.WaitForExit()
+} elseif (-not $taskProcess.WaitForExit($taskTimeout)) { throw ('Diagnostic timeout; inspect isolated PID ' + $taskProcess.Id) }
 [ordered]@{pid=$taskProcess.Id;exitCode=$taskProcess.ExitCode;tooltipOnly=[bool]$TooltipOnly;preparedOnly=[bool]$PreparedOnly;motionOnly=[bool]$MotionOnly;settingsOnly=[bool]$SettingsOnly;longIdleSeconds=$LongIdleSeconds;expectWarmMenu=[bool]$ExpectWarmMenu;useLauncher=[bool]$UseLauncher;shortPath=[bool]$ShortPath;sourceBinary=$taskBinary;binary=$taskStart.FileName;clientSha256=(Get-FileHash -LiteralPath (Join-Path $taskBinary 'Jinnangdai.Client.dll') -Algorithm SHA256).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskData 'launch-result.json') -Encoding UTF8
 $taskReport = Join-Path $taskData 'report/result.txt'
 if (-not (Test-Path -LiteralPath $taskReport)) { throw ('No report; exit=' + $taskProcess.ExitCode) }
