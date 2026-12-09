@@ -14,13 +14,13 @@ public sealed class StartupSurfaceContractTests
     }
 
     [Fact]
-    public void StartupDoesNotAllocateOptionalSettingsOrTerminal()
+    public void StartupPreparesLocalSurfacesBeforeHandoff()
     {
         string source = Source("App.xaml.cs");
-        Assert.DoesNotContain("PrepareStartupSettingsAsync", source);
-        Assert.DoesNotContain("PrepareStartupTerminalAsync", source);
+        Assert.Contains("PrepareStartupSettingsAsync(token)", source);
+        Assert.Contains("PrepareStartupTerminalAsync(token)", source);
         Assert.DoesNotContain("new SettingsWindow", source);
-        Assert.Contains("await main.PrepareStartupMainAsync()", source);
+        Assert.Contains("await main.PrepareStartupMainAsync().WaitAsync(token)", source);
         Assert.Contains("HeroOverlayWindow.PrepareStartupAsync(main)", source);
     }
 
@@ -30,6 +30,6 @@ public sealed class StartupSurfaceContractTests
         string source = Source("MainWindow.HeroUI.cs");
         Assert.Contains("case \"dock.prepare-settings\": OpenSettingsWindow(prepareOnly: true)", source);
         Assert.Contains("case \"dock.settings\": BtnSettings_Click", source);
-        Assert.DoesNotContain("PrepareStartupTerminalAsync", source);
+        Assert.Contains("PrepareStartupTerminalAsync", source);
     }
 }

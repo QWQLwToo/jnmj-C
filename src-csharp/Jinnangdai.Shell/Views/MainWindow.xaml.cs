@@ -153,6 +153,8 @@ public sealed partial class MainWindow : Window
     private readonly HashSet<Task> _pendingTabCloses = new();
     private TabModel? _activeTab;
     private SettingsWindow? _settingsWindow;
+    private static SettingsWindow? _sharedSettingsWindow;
+    private static MainWindow? _settingsOwner;
     private int _nextTabId = 1;
     private string _pendingSaveEntry = "guanfu";
     private TabModel? _pendingSaveTab;
@@ -161,6 +163,7 @@ public sealed partial class MainWindow : Window
     private bool _closingRequested, _nativeCloseReady;
     private bool _minimized;
     private bool _layoutQueued;
+    private bool _viewportRefreshRunning, _viewportRefreshPending;
     private string? _windowStateSignature;
     private readonly CancellationTokenSource _windowLifetime = new();
     private DispatcherTimer? _uiLatencyTimer;
@@ -415,7 +418,13 @@ public sealed partial class MainWindow : Window
             DisposeTab(tab);
         }
         _tabs.Clear();
-        _settingsWindow?.CloseFromOwner();
+        if (!LiveWindows.Any(window => !window._closed)) _sharedSettingsWindow?.CloseFromOwner();
+        else if (ReferenceEquals(_settingsOwner, this))
+        {
+            _settingsOwner = LiveWindows.LastOrDefault(window => !window._closed);
+            _sharedSettingsWindow?.SetRuntimePageContext(_settingsOwner?._activeTab is { } active ? _settingsOwner.PageId(active) : null);
+        }
+        _settingsWindow = null;
     }
 
     private void OnPerformanceSettingsChanged() => DispatcherQueue.TryEnqueue(ApplyResourcePolicies);
@@ -446,9 +455,41 @@ public sealed partial class MainWindow : Window
             BtnBack.Visibility = BtnForward.Visibility = BtnTabList.Visibility = BtnMuteAll.Visibility = visibility;
             MainTabView.Resources["TabViewItemMinWidth"] = compact ? 120.0 : 212.0;
             FitOverlayCards();
+            QueueGameViewportRefresh();
             string state = $"presenter={AppWindow.Presenter.Kind}; state={(AppWindow.Presenter as Microsoft.UI.Windowing.OverlappedPresenter)?.State}; width={ShellRoot.ActualWidth:0.0}; height={ShellRoot.ActualHeight:0.0}; dpi={ShellRoot.XamlRoot?.RasterizationScale:0.00}";
             if (state != _windowStateSignature) { _windowStateSignature = state; DiagnosticLog.Write("window-state", state); }
         });
+    }
+
+    // One in-flight native bridge call, latest-size wins. DOM resize remains
+    // the primary path; this also covers WinUI composition/DPI restoration.
+    private async void QueueGameViewportRefresh()
+    {
+        if (_closed || _settings.Current.GameViewportMode == GameViewportMode.Disabled) return;
+        _viewportRefreshPending = true;
+        if (_viewportRefreshRunning) return;
+        _viewportRefreshRunning = true;
+        try
+        {
+            while (!_closed && _viewportRefreshPending)
+            {
+                _viewportRefreshPending = false;
+                var tab = _activeTab;
+                if (tab == null || tab.Closed) continue;
+                var view = tab.WebView;
+                string script = CoreApp.Current!.Injector.BuildGameViewportRefreshScript();
+                if (view.CoreWebView2 is { } core && IsGameUrl(core.Source))
+                    await core.ExecuteScriptAsync(script);
+                foreach (var frame in tab.FrameUrls.Keys.ToArray())
+                {
+                    if (_closed || tab.Closed || !ReferenceEquals(view, tab.WebView) || !ReferenceEquals(tab, _activeTab)) break;
+                    if (!tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var url) || !IsGameUrl(url)) continue;
+                    await frame.ExecuteScriptAsync(script);
+                }
+            }
+        }
+        catch (Exception ex) { DiagnosticLog.Write("viewport-refresh", ex.GetType().Name, level: DiagnosticLevel.Warning); }
+        finally { _viewportRefreshRunning = false; }
     }
 
     private void SampleUiLatency(object? sender, object args)
@@ -791,7 +832,7 @@ public sealed partial class MainWindow : Window
             int slot = tab.Slot;
             CloseTab(tab, createReplacement: false);
             var newWin = new MainWindow(_core, entry, provider, slot);
-            newWin.Activate();
+            _ = newWin.ShowPreparedAsync();
             if (_tabs.Count == 0) RequestWindowClose();
         }
     }
@@ -957,7 +998,7 @@ public sealed partial class MainWindow : Window
         chipFlyout.Items.Add(webFlyout); tab.HeaderChannelFlyout = chipFlyout; chipButton.Click += (_, _) => chipFlyout.ShowAt(chipButton);
         sound.Click += (_, _) => SetTabMuted(tab, !tab.Muted);
         var tabContextFlyout = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
-        var itemDualWin = new MenuFlyoutItem { Text = "在独立新窗口打开此账号 (另起双开)", Icon = new FontIcon { Glyph = "\uE78B" } }; itemDualWin.Click += (_, _) => { var newWin = new MainWindow(_core, tab.EntryId, tab.ProviderId); newWin.Activate(); }; tabContextFlyout.Items.Add(itemDualWin);
+        var itemDualWin = new MenuFlyoutItem { Text = "在独立新窗口打开此账号 (另起双开)", Icon = new FontIcon { Glyph = "\uE78B" } }; itemDualWin.Click += (_, _) => { var newWin = new MainWindow(_core, tab.EntryId, tab.ProviderId); _ = newWin.ShowPreparedAsync(); }; tabContextFlyout.Items.Add(itemDualWin);
         var itemReload = new MenuFlyoutItem { Text = "重新加载此标签页", Icon = new FontIcon { Glyph = "\uE72C" } }; itemReload.Click += (_, _) => QueueTabReload(tab); tabContextFlyout.Items.Add(itemReload);
         var itemClose = new MenuFlyoutItem { Text = "关闭此标签页", Icon = new FontIcon { Glyph = "\uE711" } }; itemClose.Click += (_, _) => CloseTab(tab); tabContextFlyout.Items.Add(itemClose);
         tab.HeaderContextFlyout = tabContextFlyout; tab.TabItem.ContextFlyout = tabContextFlyout; tab.TabItem.Header = headerGrid;
@@ -1916,7 +1957,7 @@ public sealed partial class MainWindow : Window
                 {
                     "success" => OperationResult.Success, "failure" => OperationResult.Failure, _ => OperationResult.Accepted
                 };
-                DiagnosticLog.RecordOperation(owner, action, result, description, (RootTab(tab) ?? tab).DisplaySlot);
+                DiagnosticLog.RecordOperation(owner, action, result, description, (RootTab(tab) ?? tab).DisplaySlot, Field("operationId"));
             }
             else if (type == "runtime-version-report")
             {
@@ -2449,7 +2490,8 @@ public sealed partial class MainWindow : Window
         if (MainTabView.SelectedItem is TabViewItem selectedItem && selectedItem.Tag is TabModel tab)
         {
             _activeTab = tab;
-            _settingsWindow?.SetRuntimePageContext(PageId(tab));
+            QueueGameViewportRefresh();
+            if (ReferenceEquals(_settingsOwner, this)) _settingsWindow?.SetRuntimePageContext(PageId(tab));
             if (_webSheetTab != null && !ReferenceEquals(RootTab(_webSheetTab), tab)) CloseWebSheet();
             _popups.RefreshPresentation();
             BroadcastBattleBackground();
@@ -3091,23 +3133,26 @@ public sealed partial class MainWindow : Window
 
     private SettingsWindow GetSettingsWindow(bool prepareOnly, bool startup = false)
     {
-        if (_settingsWindow == null)
+        _settingsOwner = this;
+        if (_sharedSettingsWindow == null)
         {
             var settingsWindow = new SettingsWindow();
-            _settingsWindow = settingsWindow;
-            settingsWindow.RequestSwitchActiveTabChannel += OnRequestSwitchActiveTab;
+            _sharedSettingsWindow = settingsWindow;
+            settingsWindow.RequestSwitchActiveTabChannel += (entry, logout) => _settingsOwner?.OnRequestSwitchActiveTab(entry, logout);
             settingsWindow.Closed += (_, _) =>
             {
-                settingsWindow.RequestSwitchActiveTabChannel -= OnRequestSwitchActiveTab;
-                if (ReferenceEquals(_settingsWindow, settingsWindow)) _settingsWindow = null;
+                foreach (var window in LiveWindows)
+                    if (ReferenceEquals(window._settingsWindow, settingsWindow)) window._settingsWindow = null;
+                if (ReferenceEquals(_sharedSettingsWindow, settingsWindow)) _sharedSettingsWindow = null;
             };
 
-            _settingsWindow.RequestOpenAccountInNewTab += (entryId, account) =>
+            settingsWindow.RequestOpenAccountInNewTab += (entryId, account) =>
             {
-                CreateNewTab(entryId, null, account);
+                _settingsOwner?.CreateNewTab(entryId, null, account);
             };
         }
 
+        _settingsWindow = _sharedSettingsWindow;
         _settingsWindow.SetRuntimePageContext(_activeTab == null ? null : PageId(_activeTab));
         if (prepareOnly) _settingsWindow.PrepareHeroOpen(startup);
         else _settingsWindow.ShowHeroSettings();

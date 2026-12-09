@@ -19,14 +19,16 @@ public sealed class LoginProtocolTests
             start.ArgumentList.Add("--unhandled-rejections=strict"); start.ArgumentList.Add(file);
             using var process = Process.Start(start)!;
             var stdout = process.StandardOutput.ReadToEndAsync(); var stderr = process.StandardError.ReadToEndAsync();
+            string? inputFailure = null;
             try
             {
-                await process.StandardInput.WriteAsync(payload["unified-login.user.js"]).WaitAsync(TimeSpan.FromSeconds(10));
-                process.StandardInput.Close();
+                try { await process.StandardInput.WriteAsync(payload["unified-login.user.js"]).WaitAsync(TimeSpan.FromSeconds(10)); }
+                catch (IOException error) { inputFailure = error.Message; }
+                try { process.StandardInput.Close(); } catch (IOException) { }
                 await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(60));
             }
             catch (TimeoutException) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); throw; }
-            Assert.True(process.ExitCode == 0, await stderr + await stdout);
+            Assert.True(process.ExitCode == 0 && inputFailure == null, "stdin=" + inputFailure + "\n" + await stderr + await stdout);
         }
         finally { File.Delete(file); }
     }

@@ -21,14 +21,14 @@ function harness(gm = () => { throw new Error('unexpected request'); }) {
   const tail = "if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount, {once: true});";
   assert.ok(source.includes(tail));
   vm.runInNewContext(source.replace(tail, `Object.assign(exports, {
-    sleep, webURL, applyWebResult, takeWebState, webStates,
+    sleep, webURL, webFinish, cancelWebAuthorization, applyWebResult, takeWebState, webStates, CHANNEL_PROVIDERS, authExpiry, lifecycle, lifecycleLog, sessionSnapshot,
     expireWebState() { webDeadline = 0; },
     Cookies, hash33, uniqueParams, callback, proxy, validateGrant, isProxy, parseURL,
     QQ_HOSTS, prepare, prepareWX, wxPollResult, wxCallback, exchange, transport, clearAttempt, diagnostics,
     oppoSDKHeaders, oppoGameCredentials, exchangeOppoGameAccount, exchangeOppoGrant,
     md5, biliSigned, biliQRURL, encodeBiliQR, prepareBili, validateBiliAuth, BILI_CONFIG,
     steamSigned, steamQRURL, steamOAuthCallback, prepareSteam, prepareSteamSession, steamAPI, validateSteamGrant, validateSteamAuth,
-    steamCheckpoint, restoreSteamCheckpoint, STEAM_PENDING_KEY, authorizeSteam,
+    steamCheckpoint, restoreSteamCheckpoint, STEAM_PENDING_KEY, authorizeSteam, steamRequest,
     xiaomiRequest, xiaomiChallenge, prepareXiaomi, waitForXiaomi, xiaomiCallback, xiaomiCipher, xiaomiJSON, xiaomiGameCredentials,
     vivoURL, vivoRequest, vivoCipher, vivoWeb, prepareVivo, waitForVivo, vivoAccountChoice, exchangeVivo, authorizeVivo,
     huaweiURL, huaweiText, huaweiRequest, huaweiCallbackParams, huaweiCode, huaweiIdentity, authorizeHuawei, exchangeHuawei,
@@ -54,6 +54,37 @@ const sessionStateSize = h => [...h.storage.keys()].filter(key => key !== LIFECY
 const lifecycleEvents = h => h.storage.get(LIFECYCLE_KEY)?.events || [];
 const sessionState = h => [...h.storage].filter(([key]) => key !== LIFECYCLE_KEY);
 const plain = value => JSON.parse(JSON.stringify(value)); // vm objects have another realm's prototypes
+test('provider registry and safe projection preserve modes without credentials', () => {
+  const h = harness(), a = h.setup();
+  assert.equal(Object.keys(h.CHANNEL_PROVIDERS).length, 9);
+  assert.equal(Object.isFrozen(h.CHANNEL_PROVIDERS), true);
+  assert.deepEqual(plain(h.CHANNEL_PROVIDERS.steam.modes), ['qr', 'web']);
+  assert.deepEqual(plain(h.CHANNEL_PROVIDERS.wx.modes), ['qr']);
+  a.provider = 'steam'; a.generation = 12; a.steam = {access_token: 'fixture-private-token'};
+  a.account = 'fixture-private-account'; a.qr = 'fixture-private-qr';
+  const snapshot = h.sessionSnapshot('正在获取二维码');
+  assert.equal(snapshot.generation, 12); assert.equal(snapshot.providerId, 'steam');
+  assert.equal(snapshot.progress, null); assert.equal(snapshot.canCancel, true);
+  assert.equal(JSON.stringify(snapshot).includes('fixture-private'), false);
+  assert.equal(h.sessionSnapshot('https://private.test/token').message, '');
+});
+test('session expiry never inherits the QR deadline or invents a server lease', () => {
+  const h = harness();
+  for (const provider of Object.keys(h.CHANNEL_PROVIDERS)) assert.equal(h.authExpiry({provider, expires: Date.now() + 1234}), null);
+  assert.equal(h.authExpiry({provider: 'bilibili', bili: {expires: 12345}}), 12345000);
+  assert.equal(h.authExpiry({provider: 'steam', steam: {expires: 0}}), null);
+  assert.equal(h.authExpiry({provider: 'qq', wegame: {atExpires: 321}}), 321);
+});
+test('legacy lifecycle identities and malformed envelope fields are removed on the next event', () => {
+  const h = harness();
+  h.storage.set(LIFECYCLE_KEY, {v: 1, seq: 'fixture-private', account: 'fixture-private', dropped: -8,
+    events: [null, {type: 'session.saved', account: 'fixture-private', savedId: 'fixture-private', reason: 'https://private.test/token'}]});
+  h.lifecycle('restore.none');
+  const log = h.storage.get(LIFECYCLE_KEY);
+  assert.equal(log.seq, 1); assert.equal(log.dropped, 0);
+  assert.equal(JSON.stringify(log).includes('fixture-private'), false);
+  assert.equal(JSON.stringify(log).includes('private.test'), false);
+});
 function loadResponse(details, body, extra = {}) {
   queueMicrotask(() => details.onload({status: 200, finalUrl: details.url, responseText: body,
     responseHeaders: '', ...extra}));
@@ -761,6 +792,22 @@ test('Steam Community session setup still fails when redirect or cookie visibili
     assert.equal(calls, headers ? 2 : 1);
   }
 });
+test('Steam transport isolates cookies per attempt and ignores callbacks after cancellation', async () => {
+  let captured;
+  const h = harness(d => { captured = d; return {abort() {}}; });
+  const a = h.setup(); a.state = 'a'.repeat(32);
+  const pending = h.steamRequest(a, 'steam_session', 'https://steamcommunity.com/oauth/loginform/');
+  assert.equal(captured.anonymous, true);
+  assert.equal(captured.cookieScope, a.state);
+  [...a.requests][0]();
+  await assert.rejects(pending, /REQUEST_CANCELLED/);
+  captured.onload({status: 200, finalUrl: captured.url, responseText: 'late response',
+    responseHeaders: 'Set-Cookie: sessionid=late-cookie; Path=/; Secure'});
+  assert.equal(a.cookies.header(captured.url), '');
+  assert.equal(a.requests.size, 0);
+  h.clearAttempt();
+});
+
 test('Steam independent QR keeps client ids as strings without first requesting Community', async () => {
   const calls = [], id = '2680247938130677005';
   const h = harness(d => {
@@ -1460,23 +1507,23 @@ test('lifecycle log records save, renewal, overwrite and logout with durations a
   const events = lifecycleEvents(h);
   assert.deepEqual(events.map(e => e.type),
     ['session.saved', 'session.renewed', 'session.overwritten', 'session.saved', 'logout', 'session.forgotten']);
-  assert.equal(events[0].account, 'first-account');
+  assert.equal(events[0].account, undefined);
   assert.ok(events[1].expiresAt > events[0].expiresAt);
-  assert.equal(events[2].account, 'first-account'); assert.equal(events[2].byAccount, 'second-account');
+  assert.equal(events[2].account, undefined); assert.equal(events[2].byAccount, undefined);
   assert.ok(events[2].ageMs >= 0);
-  assert.equal(events[4].account, 'second-account'); assert.equal(events[4].serverRevoked, false);
+  assert.equal(events[4].account, undefined); assert.equal(events[4].serverRevoked, false);
   assert.equal(events[5].reason, 'LOGOUT');
   assert.equal(h.remembered(), null); assert.equal(events.length, 6, 'forget keeps the history');
   const persisted = JSON.stringify(h.storage.get(LIFECYCLE_KEY));
-  for (const secret of ['secret-token', 'secret-refresh', 'open-1', 'open-2']) assert.equal(persisted.includes(secret), false);
+  for (const secret of ['secret-token', 'secret-refresh', 'open-1', 'open-2', 'first-account', 'second-account', a.savedId]) assert.equal(persisted.includes(secret), false);
 });
-test('lifecycle log records account and server expiry for channel logins', () => {
+test('lifecycle log records server expiry without account identity for channel logins', () => {
   const h = harness(), a = h.setup();
   a.provider = 'huawei'; a.account = 'hw-game-account';
   a.huawei = {auth: {uid: 'hw-owner', session: 'hw-access', expires: Date.now() + 3600000}, gameUID: 'hw-game'};
   h.remember(a);
   const [saved] = lifecycleEvents(h);
-  assert.equal(saved.type, 'session.saved'); assert.equal(saved.account, 'hw-game-account');
+  assert.equal(saved.type, 'session.saved'); assert.equal(saved.account, undefined);
   assert.equal(saved.expiresAt, a.huawei.auth.expires);
   assert.equal(JSON.stringify(saved).includes('hw-access'), false);
 });
@@ -1506,7 +1553,7 @@ test('lifecycle log marks game entry, one-use handoff and reload bounce', () => 
   const events = lifecycleEvents(h).slice(1);
   assert.deepEqual(events.map(e => [e.type, e.result ?? null]),
     [['game.enter', null], ['game.handoff', 'ok'], ['game.handoff', 'missing'], ['game.reload_bounced', null]]);
-  assert.equal(events[0].account, 'game-account'); assert.equal(events[3].savedId, a.savedId);
+  assert.equal(events[0].account, undefined); assert.equal(events[3].savedId, undefined);
   assert.equal(JSON.stringify(events).includes('token-value'), false);
 });
 test('a reload restores a saved Vivo account through AnySDK without another scan', async () => {
@@ -1606,6 +1653,50 @@ test('web state is replaced across providers and rejects an unrelated callback',
   await h.webURL('xiaomi'); await h.webURL('steam');
   assert.equal(h.webStates.has('xiaomi'), false);
   assert.throws(() => h.applyWebResult(a, 'steam', {href: 'https://10th-ly-login.sanguosha.com/steam/oauth/callback.html#state=foreign&access_token=secret'}), /STEAM_STATE_MISMATCH/);
+});
+
+test('web authorization reports a safe provider-scoped failure and can retry', async () => {
+  const h = harness(d => { queueMicrotask(() => d.onerror({})); return {abort() {}}; });
+  h.setup();
+  await assert.rejects(h.webURL('qq', 41), /NETWORK_ERROR/);
+  const failed = h.sessionSnapshot();
+  assert.equal(failed.phase, 'failed'); assert.equal(failed.providerId, 'qq');
+  assert.equal(failed.stage, 'web_login'); assert.equal(failed.errorCode, 'NETWORK_ERROR');
+  assert.doesNotMatch(JSON.stringify(failed), /qq\.com|state|token/);
+
+  const retry = await h.webURL('steam', 42);
+  assert.match(retry, /^https:\/\/steamcommunity\.com\/oauth\/login/);
+  const working = h.sessionSnapshot();
+  assert.equal(working.phase, 'working'); assert.equal(working.providerId, 'steam');
+  assert.equal(working.canCancel, true); assert.equal(working.errorCode, null);
+  h.cancelWebAuthorization(42);
+  assert.equal(h.sessionSnapshot().phase, 'idle');
+});
+
+test('web authorization cancellation aborts pending fetch and late completion cannot replace a newer request', async () => {
+  let captured = null, aborted = 0;
+  const h = harness(d => { captured = d; return {abort() { aborted++; queueMicrotask(() => d.onabort({})); }}; });
+  h.setup();
+  const pending = h.webURL('qq', 51);
+  while (!captured) await new Promise(resolve => setTimeout(resolve, 1));
+  const replacement = await h.webURL('steam', 52);
+  assert.match(replacement, /^https:\/\/steamcommunity\.com\/oauth\/login/);
+  await assert.rejects(pending, /REQUEST_CANCELLED/);
+  assert.equal(aborted, 1);
+  const current = h.sessionSnapshot();
+  assert.equal(current.providerId, 'steam'); assert.equal(current.phase, 'working');
+  assert.equal(h.cancelWebAuthorization(51), false);
+  h.cancelWebAuthorization(52);
+  assert.equal(h.sessionSnapshot().phase, 'idle');
+});
+
+test('web callback must carry the active authorization request id', async () => {
+  const h = harness();
+  h.setup(); await h.webURL('steam', 61);
+  assert.throws(() => h.webFinish('steam', {}, 60), /WEB_RESULT_INVALID/);
+  const current = h.sessionSnapshot();
+  assert.equal(current.phase, 'working'); assert.equal(current.providerId, 'steam');
+  h.cancelWebAuthorization(61);
 });
 
 

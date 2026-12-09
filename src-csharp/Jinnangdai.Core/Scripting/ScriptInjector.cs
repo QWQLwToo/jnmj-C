@@ -397,6 +397,7 @@ public class ScriptInjector
     const gmDocumentId = crypto.randomUUID();
     let activeLoginRequestId = 0;
     let activeLoginRequestProvider = '';
+    let activeWebUrlRequestId = 0;
 
     window.chrome.webview.addEventListener('message', function(event) {
         const msg = event.data;
@@ -430,6 +431,7 @@ public class ScriptInjector
             } finally { gmCallbacks.delete(msg.reqId); }
         } else if (msg.type === 'jnd-login-start') {
             window.__JND_LAST_QR_DATA_URL = '';
+            activeWebUrlRequestId = 0;
             activeLoginRequestId = Number(msg.requestId) || 0;
             activeLoginRequestProvider = String(msg.provider || '');
             if (typeof window.__JND_START_LOGIN_REQUEST === 'function') {
@@ -439,6 +441,10 @@ public class ScriptInjector
                 window.__JND_PENDING_LOGIN_PROVIDER = activeLoginRequestProvider;
             }
         } else if (msg.type === 'jnd-login-cancel') {
+            if (!msg.requestId || Number(msg.requestId) === activeWebUrlRequestId) {
+                try { window.__JND_UNIFIED_LOGIN?.cancelWeb?.(Number(msg.requestId) || 0); } catch (_) {}
+                activeWebUrlRequestId = 0;
+            }
             if (!msg.requestId || Number(msg.requestId) === activeLoginRequestId) {
                 activeLoginRequestId = 0;
                 activeLoginRequestProvider = '';
@@ -463,9 +469,12 @@ public class ScriptInjector
         } else if (msg.type === 'jnd-login-web-url' || msg.type === 'jnd-login-get-web-url') {
             const provider = msg.provider;
             const reqId = msg.reqId || msg.requestId || 0;
+            activeWebUrlRequestId = Number(reqId) || 0;
+            window.__JND_SET_WEB_SESSION_REQUEST?.({ provider, requestId: Number(reqId) || 0 });
             if (window.__JND_UNIFIED_LOGIN && typeof window.__JND_UNIFIED_LOGIN.webURL === 'function') {
-                Promise.resolve().then(() => window.__JND_UNIFIED_LOGIN.webURL(provider))
+                Promise.resolve().then(() => window.__JND_UNIFIED_LOGIN.webURL(provider, Number(reqId) || 0))
                     .then(url => {
+                        window.__JND_NOTIFY_LOGIN_SESSION?.();
                         window.chrome.webview.postMessage({
                             type: 'jnd-login-web-url-result',
                             slot: " + slot + @",
@@ -475,6 +484,7 @@ public class ScriptInjector
                             error: null
                         });
                     }, err => {
+                        window.__JND_NOTIFY_LOGIN_SESSION?.();
                         window.chrome.webview.postMessage({
                             type: 'jnd-login-web-url-result',
                             slot: " + slot + @",
@@ -497,13 +507,15 @@ public class ScriptInjector
         } else if (msg.type === 'jnd-login-web-finish') {
             const provider = msg.provider;
             const result = msg.web || msg.result || {};
+            const webRequestId = activeWebUrlRequestId;
+            activeWebUrlRequestId = 0;
             activeLoginRequestId = Number(msg.requestId) || activeLoginRequestId;
             activeLoginRequestProvider = String(provider || activeLoginRequestProvider || '');
             if (typeof window.__JND_SET_LOGIN_REQUEST === 'function') {
                 window.__JND_SET_LOGIN_REQUEST({ provider: activeLoginRequestProvider, requestId: activeLoginRequestId });
             }
             if (window.__JND_UNIFIED_LOGIN && typeof window.__JND_UNIFIED_LOGIN.webFinish === 'function') {
-                try { window.__JND_UNIFIED_LOGIN.webFinish(provider, result); } catch (_) {}
+                try { window.__JND_UNIFIED_LOGIN.webFinish(provider, result, webRequestId); } catch (_) {}
             }
         } else if (msg.type === 'jnd-landing-game-started') {
             window.__JND_STOP_LANDING_FIT?.();
@@ -702,6 +714,31 @@ public class ScriptInjector
             let draining = false;
             let accepting = false;
             let revision = 0;
+            let lastSessionKey = '';
+            let sessionRequest = null;
+            let sessionScope = 'login';
+
+            function postSession(session) {
+                if (!sessionRequest || !session || typeof session !== 'object') return;
+                if (session.providerId && session.providerId !== sessionRequest.provider) return;
+                // Construct, never spread, the ordinary UI DTO. QR and secrets
+                // remain exclusively on their existing restricted channels.
+                const safe = {
+                    schemaVersion: 1, generation: Number.isSafeInteger(session.generation) ? session.generation : 0,
+                    providerId: session.providerId || null,
+                    phase: ['idle', 'working', 'ready', 'failed'].includes(session.phase) ? session.phase : 'failed',
+                    stage: /^[a-z_0-9-]{0,64}$/.test(session.stage || '') ? session.stage || '' : '',
+                    progress: null, canCancel: session.canCancel === true, canRetry: session.canRetry === true,
+                    errorCode: /^[A-Z][A-Z_0-9-]{0,79}$/.test(session.errorCode || '') ? session.errorCode : null,
+                    message: session.phase === 'failed' ? '登录未完成，请重试' : session.phase === 'ready' ? '登录成功' : session.phase === 'working' ? '正在登录' : ''
+                };
+                const key = JSON.stringify(safe);
+                if (key === lastSessionKey) return;
+                lastSessionKey = key;
+                try { window.chrome.webview.postMessage({type: 'jnd-login-session', slot: " + slot + @",
+                    requestScope: sessionScope, requestId: sessionRequest.requestId, requestProvider: sessionRequest.provider,
+                    documentGeneration: Number(window.__JND_BRIDGE_GENERATION) || 0, session: safe}); } catch (_) {}
+            }
 
             function postState(state) {
                 if (!accepting || !currentRequest || !state || typeof state !== 'object') return;
@@ -753,6 +790,9 @@ public class ScriptInjector
                         if (ownRevision !== revision) continue;
 
                         currentRequest = request;
+                        sessionRequest = request;
+                        sessionScope = 'login';
+                        lastSessionKey = '';
                         activeLoginRequestId = request.requestId;
                         activeLoginRequestProvider = request.provider;
                         accepting = true;
@@ -788,13 +828,29 @@ public class ScriptInjector
                 if (requestId && currentRequest && Number(requestId) !== currentRequest.requestId) return;
                 revision++;
                 pendingRequest = null;
-                accepting = false;
                 try { window.__JND_UNIFIED_LOGIN?.cancel?.(); } catch (_) {}
+                postSession(window.__JND_UNIFIED_LOGIN?.getSession?.());
+                accepting = false;
+                currentRequest = null;
+                if (!requestId || sessionRequest?.requestId === Number(requestId)) { sessionRequest = null; sessionScope = 'login'; }
+            };
+            window.__JND_SET_WEB_SESSION_REQUEST = function(request) {
+                if (!request || !Number.isInteger(request.requestId) || request.requestId <= 0 || typeof request.provider !== 'string') return;
+                sessionRequest = request;
+                sessionScope = 'web';
+                lastSessionKey = '';
+                postSession(window.__JND_UNIFIED_LOGIN?.getSession?.());
+            };
+            window.__JND_NOTIFY_LOGIN_SESSION = function() {
+                postSession(window.__JND_UNIFIED_LOGIN?.getSession?.());
             };
             window.__JND_SET_LOGIN_REQUEST = function(request) {
                 revision++;
                 pendingRequest = null;
                 currentRequest = request;
+                sessionRequest = request;
+                sessionScope = 'login';
+                lastSessionKey = '';
                 activeLoginRequestId = request.requestId;
                 activeLoginRequestProvider = request.provider;
                 accepting = Boolean(request.requestId && request.provider);
@@ -824,11 +880,15 @@ public class ScriptInjector
                         });
                     } catch (_) {}
                 }
+                if (typeof bridge.subscribeSession === 'function') {
+                    try { unsubscribeSession = bridge.subscribeSession(postSession); } catch (_) {}
+                }
 
                 if (typeof bridge.get === 'function') {
                     stateTimer = setInterval(function() {
                         try {
                             const s = bridge.get();
+                            postSession(bridge.getSession?.());
                             if (s) {
                                 const qrVal = s.qr || window.__JND_LAST_QR_DATA_URL || '';
                                 const key = String(s.stage || '') + '|' + qrVal + '|' + (s.error ? (s.error.code || '') : '');
@@ -850,11 +910,11 @@ public class ScriptInjector
                 return true;
             }
 
-            let unsubscribe = null, stateTimer = null;
+            let unsubscribe = null, unsubscribeSession = null, stateTimer = null;
             addEventListener('pagehide', () => {
-                revision++; pendingRequest = null; accepting = false;
+                revision++; pendingRequest = null; accepting = false; currentRequest = null; sessionRequest = null; sessionScope = 'login';
                 clearInterval(timer); clearInterval(stateTimer);
-                try { if (typeof unsubscribe === 'function') unsubscribe(); bridgeCancel(); } catch (_) {}
+                try { if (typeof unsubscribe === 'function') unsubscribe(); if (typeof unsubscribeSession === 'function') unsubscribeSession(); bridgeCancel(); } catch (_) {}
             }, { once: true });
             function bridgeCancel() { window.__JND_UNIFIED_LOGIN?.cancel?.(); }
             let tries = 0;
@@ -1111,6 +1171,9 @@ public class ScriptInjector
     return mode;
 }})();";
     }
+
+    public string BuildGameViewportRefreshScript() =>
+        "window.__JND_GAME_VIEWPORT_FIT_CONTROLLER?.refresh?.();";
 
     public string BuildGameViewportHandlesScript(bool visible) =>
         "(function(){const visible=" + JsonSerializer.Serialize(visible) +

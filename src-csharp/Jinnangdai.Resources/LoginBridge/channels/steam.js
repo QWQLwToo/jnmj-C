@@ -15,11 +15,13 @@
       a.requests.add(cancel);
       try {
         handle = GM_xmlhttpRequest({method: body === undefined ? 'GET' : 'POST', url,
-          timeout: 25000, nocache: true, responseType: 'text', cookie: a.cookies.header(url),
+          timeout: 25000, nocache: true, anonymous: true, cookieScope: a.state,
+          responseType: 'text', cookie: a.cookies.header(url),
           ...(manual ? {redirect: 'manual'} : {}),
           headers: {Accept: '*/*', 'Content-Type': 'application/x-www-form-urlencoded'},
           data: body === undefined ? undefined : new URLSearchParams(body).toString(),
           onload: r => {
+            if (done) return;
             try {
               active(a); parseURL(r.finalUrl || url, STEAM_HOSTS, stage);
               assert(r.status >= 200 && r.status < (manual ? 400 : 300), 'HTTP_' + r.status, stage);

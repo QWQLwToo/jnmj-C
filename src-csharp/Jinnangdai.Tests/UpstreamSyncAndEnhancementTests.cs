@@ -99,13 +99,13 @@ public class UpstreamSyncAndEnhancementTests
     {
         string raw = "https://web.sanguosha.com/api/login?token=super_secret_token_123&slot=1&app=sgs#frag";
         string redacted = LoginRecorder.RedactUrl(raw);
-        Assert.Equal("https://web.sanguosha.com/api/login?token&slot&app", redacted);
+        Assert.Equal("https://web.sanguosha.com", redacted);
         Assert.DoesNotContain("super_secret_token_123", redacted);
 
         LoginRecorder.Record("req_test_1", "POST", raw, 200, new[] { "Authorization: Bearer xyz", "Content-Type: application/json" });
         var evidence = LoginRecorder.TakeEvidence();
         Assert.NotEmpty(evidence);
-        var last = evidence.Single(item => item.ReqId == "req_test_1");
+        var last = evidence.Single(item => item.ReqId == LoginRecorder.CorrelationId("req_test_1"));
         Assert.Equal("POST", last.Method);
         Assert.Contains("authorization", last.RequestHeaders);
         Assert.Equal(200, last.Status);

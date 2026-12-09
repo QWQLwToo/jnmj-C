@@ -101,7 +101,7 @@ public class NavigationAndQrPolicyTests
         using var client = new HttpClient(new RedirectHandler());
         var host = new GmRequestHost(client);
         string result = await host.ExecuteRequestAsync("test", "{\"url\":\"https://web.sanguosha.com/start\",\"redirect\":\"follow\"}", new System.Collections.Generic.List<string> { "sanguosha.com" });
-        Assert.Contains("not in @connect whitelist", result);
+        Assert.Contains("\"errorCode\":\"redirect_host_denied\"", result);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class NavigationAndQrPolicyTests
         var host = new GmRequestHost(client);
         using var result = System.Text.Json.JsonDocument.Parse(await host.ExecuteRequestAsync("tls", "{\"url\":\"https://sh-sgs.net/test\"}"));
         Assert.Equal("error", result.RootElement.GetProperty("kind").GetString());
-        Assert.Contains("certificate", result.RootElement.GetProperty("error").GetString());
+        Assert.Equal("tls_validation_failed", result.RootElement.GetProperty("errorCode").GetString());
     }
 
     [Theory]

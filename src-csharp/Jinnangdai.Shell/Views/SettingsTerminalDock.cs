@@ -15,6 +15,8 @@ internal sealed class SettingsTerminalDock : IDisposable
     private readonly Action<bool> _changed;
     private readonly nint _ownerHandle;
     private bool _disposed, _syncing, _preparing;
+    private Task? _preparation;
+    private readonly CancellationTokenSource _preparationLifetime = new();
     internal bool IsExpanded { get; private set; }
     internal bool IsVisible => !_disposed && _window.AppWindow.IsVisible;
     internal Window Window => _window;
@@ -58,14 +60,26 @@ internal sealed class SettingsTerminalDock : IDisposable
         Synchronize();
     }
 
-    internal async Task PrepareAsync(Task painted)
+    internal Task PrepareAsync(Task painted, CancellationToken cancellation = default)
     {
-        if (IsExpanded || painted.IsCompletedSuccessfully) return;
+        if (cancellation.IsCancellationRequested) return Task.FromCanceled(cancellation);
+        if (_disposed || painted.IsCompletedSuccessfully) return Task.CompletedTask;
+        if (_preparation is { IsCompleted: false }) return _preparation.WaitAsync(cancellation);
+        return _preparation = PrepareCoreAsync(painted, cancellation);
+    }
+
+    private async Task PrepareCoreAsync(Task painted, CancellationToken cancellation)
+    {
+        using var pending = CancellationTokenSource.CreateLinkedTokenSource(cancellation, _preparationLifetime.Token);
         _preparing = true;
-        _window.AppWindow.MoveAndResize(new(-20000, -20000, 800, 320));
-        _panel.Visibility = Visibility.Visible;
-        _window.AppWindow.Show(false);
-        try { await painted; }
+        try
+        {
+            _window.AppWindow.MoveAndResize(new(-20000, -20000, 64, 64));
+            _panel.Visibility = Visibility.Visible;
+            if (_panel is Helpers.HeroWebSurface hero) hero.SetHostVisible(true);
+            _window.AppWindow.Show(false);
+            await painted.WaitAsync(pending.Token);
+        }
         finally { _preparing = false; Synchronize(); }
     }
 
@@ -99,12 +113,18 @@ internal sealed class SettingsTerminalDock : IDisposable
             if (_window.AppWindow.Position != new PointInt32(rectangle.X, rectangle.Y) || _window.AppWindow.Size != new SizeInt32(rectangle.Width, rectangle.Height))
                 _window.AppWindow.MoveAndResize(rectangle);
             _panel.Visibility = Visibility.Visible;
+            if (_panel is Helpers.HeroWebSurface hero) hero.SetHostVisible(true);
             if (!_window.AppWindow.IsVisible) _window.AppWindow.Show(false);
         }
         finally { _syncing = false; }
     }
 
-    private void Hide() { _panel.Visibility = Visibility.Collapsed; if (_window.AppWindow.IsVisible) _window.AppWindow.Hide(); }
+    private void Hide()
+    {
+        _panel.Visibility = Visibility.Collapsed;
+        if (_panel is Helpers.HeroWebSurface hero) hero.SetHostVisible(false);
+        if (_window.AppWindow.IsVisible) _window.AppWindow.Hide();
+    }
     private void OnOwnerChanged(AppWindow sender, AppWindowChangedEventArgs args) => Synchronize();
     private void OnDockChanged(AppWindow sender, AppWindowChangedEventArgs args)
     { if (IsExpanded && (args.DidPositionChange || args.DidSizeChange)) Synchronize(); }
@@ -116,6 +136,7 @@ internal sealed class SettingsTerminalDock : IDisposable
     {
         if (_disposed) return;
         _disposed = true; IsExpanded = false;
+        _preparationLifetime.Cancel(); _preparationLifetime.Dispose();
         _owner.AppWindow.Changed -= OnOwnerChanged; _owner.Activated -= OnOwnerActivated;
         _window.AppWindow.Closing -= OnClosing;
         _window.AppWindow.Changed -= OnDockChanged;

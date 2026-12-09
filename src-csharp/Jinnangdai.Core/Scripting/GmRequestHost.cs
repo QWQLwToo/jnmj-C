@@ -12,16 +12,19 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jinnangdai.Core.Logging;
 using Jinnangdai.Common.Diagnostics;
+using Jinnangdai.Core.Services;
 
 namespace Jinnangdai.Core.Scripting;
 
 public class GmRequestHost : IDisposable
 {
     private readonly HttpClient _client;
+    private readonly IDirectedTransport _transport;
     private readonly CancellationTokenSource _lifetime = new();
     private int _disposed;
     public void AbortAll() { foreach (string key in _pending.Keys) AbortRequest(key); }
     public void AbortPrefix(string prefix) { foreach (string key in _pending.Keys) if (key.StartsWith(prefix, StringComparison.Ordinal)) AbortRequest(key); }
+    public IDirectedTransport Transport => _transport;
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
@@ -49,15 +52,6 @@ public class GmRequestHost : IDisposable
     }
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _pending = new();
     public int PendingRequestCount => _pending.Count;
-
-    private static readonly string[] SteamBootstrapIps =
-    [
-        "23.202.152.218",
-        "23.222.49.49",
-        "23.62.176.223",
-        "23.34.124.241",
-        "23.197.161.19"
-    ];
 
     private static readonly HashSet<string> PermanentAllowedHosts = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -125,21 +119,33 @@ public class GmRequestHost : IDisposable
     };
 
     public GmRequestHost()
-        : this(CreateDefaultClient())
+        : this(new DirectedTransport())
+    {
+    }
+
+    public GmRequestHost(IDirectedTransport transport)
+        : this(CreateDefaultClient(transport), transport)
     {
     }
 
     internal GmRequestHost(HttpClient client)
+        : this(client, new DirectedTransport())
+    {
+    }
+
+    internal GmRequestHost(HttpClient client, IDirectedTransport transport)
     {
         _client = client;
+        _transport = transport;
         _client.Timeout = Timeout.InfiniteTimeSpan;
         _client.MaxResponseContentBufferSize = 24 * 1024 * 1024;
     }
 
-    private static HttpClient CreateDefaultClient()
+    private static HttpClient CreateDefaultClient(IDirectedTransport transport)
     {
         var handler = new SocketsHttpHandler
         {
+            UseProxy = false,
             UseCookies = false,
             AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.All,
@@ -147,38 +153,11 @@ public class GmRequestHost : IDisposable
             {
                 string host = context.DnsEndPoint.Host;
                 int port = context.DnsEndPoint.Port;
-
-                if (host.Equals("steamcommunity.com", StringComparison.OrdinalIgnoreCase) ||
-                    host.Equals("api.steampowered.com", StringComparison.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-                        using var quickCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                        quickCts.CancelAfter(2000);
-                        await socket.ConnectAsync(host, port, quickCts.Token);
-                        return new NetworkStream(socket, ownsSocket: true);
-                    }
-                    catch
-                    {
-                        foreach (var ip in SteamBootstrapIps)
-                        {
-                            try
-                            {
-                                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-                                using var ipCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                                ipCts.CancelAfter(2500);
-                                await socket.ConnectAsync(IPAddress.Parse(ip), port, ipCts.Token);
-                                return new NetworkStream(socket, ownsSocket: true);
-                            }
-                            catch { }
-                        }
-                    }
-                }
-
-                var defaultSocket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-                await defaultSocket.ConnectAsync(context.DnsEndPoint, cancellationToken);
-                return new NetworkStream(defaultSocket, ownsSocket: true);
+                DirectedTrafficPurpose purpose = IsSteamHost(host)
+                    ? DirectedTrafficPurpose.SteamAuthentication
+                    : DirectedTrafficPurpose.ChannelAuthentication;
+                return await transport.OpenConnectionAsync(host, port, purpose,
+                    DirectedRouteMode.PreferApprovedRelay, cancellationToken).ConfigureAwait(false);
             }
         };
 
@@ -187,6 +166,12 @@ public class GmRequestHost : IDisposable
             Timeout = Timeout.InfiniteTimeSpan
         };
     }
+
+    private static bool IsSteamHost(string host) =>
+        host.Equals("steamcommunity.com", StringComparison.OrdinalIgnoreCase) ||
+        host.EndsWith(".steamcommunity.com", StringComparison.OrdinalIgnoreCase) ||
+        host.Equals("steampowered.com", StringComparison.OrdinalIgnoreCase) ||
+        host.EndsWith(".steampowered.com", StringComparison.OrdinalIgnoreCase);
 
     public static string SanitizeHeaderValue(string? val)
     {
@@ -231,15 +216,25 @@ public class GmRequestHost : IDisposable
     public async Task<string> ExecuteRequestAsync(string reqId, string requestJson, List<string>? connects = null, bool declaredOnly = false)
     {
         if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic)
+        {
+            ChannelRuntimeEvents.RequestCompleted(Guid.NewGuid().ToString("N"), "failure", "diagnostic_blocked");
             return JsonSerializer.Serialize(new { error = "隔离诊断已阻止外部网络请求。", status = 0 });
+        }
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         if (!_pending.TryAdd(reqId, cts))
+        {
+            ChannelRuntimeEvents.RequestCompleted(Guid.NewGuid().ToString("N"), "failure", "duplicate_request");
             return JsonSerializer.Serialize(new { kind = "error", status = 0, error = "Duplicate request ID" });
+        }
+        string operationId = Guid.NewGuid().ToString("N");
+        ChannelRuntimeEvents.RequestStarted(operationId);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
 
         string method = "GET";
         string urlStr = "";
         HttpResponseMessage? response = null;
+        string operationResult = "failure";
+        string operationError = "request_failed";
 
         try
         {
@@ -258,13 +253,17 @@ public class GmRequestHost : IDisposable
 
             // WeChat's long poll explicitly requests 65 seconds. The request deadline
             // owns timeouts; HttpClient must not cancel it first at 60 seconds.
-            deadline.CancelAfter(Math.Clamp(timeoutMs > 0 ? timeoutMs : 20000, 1, 70000));
+            // Xiaomi's official QR long poll can span five minutes; the script
+            // still bounds it by the current attempt's actual deadline.
+            deadline.CancelAfter(Math.Clamp(timeoutMs > 0 ? timeoutMs : 20000, 1, 315000));
 
             if (!Uri.TryCreate(urlStr, UriKind.Absolute, out var currentUri) ||
-                (currentUri.Scheme != Uri.UriSchemeHttp && currentUri.Scheme != Uri.UriSchemeHttps))
+                (currentUri.Scheme != Uri.UriSchemeHttp && currentUri.Scheme != Uri.UriSchemeHttps) ||
+                !string.IsNullOrEmpty(currentUri.UserInfo))
             {
-                LoginRecorder.Record(reqId, method, urlStr, 0, error: "Invalid absolute URL");
-                return JsonSerializer.Serialize(new { kind = "error", error = "Invalid absolute URL: " + urlStr });
+                operationError = "invalid_url";
+                LoginRecorder.Record(reqId, method, urlStr, 0, error: "invalid_url");
+                return JsonSerializer.Serialize(new { kind = "error", error = "Invalid absolute URL", errorCode = "invalid_url" });
             }
 
             string currentMethod = method.ToUpperInvariant();
@@ -281,8 +280,9 @@ public class GmRequestHost : IDisposable
             {
                 if (!(declaredOnly ? DeclaredHostAllowed(currentUri.Host, connects) : HostAllowed(currentUri.Host, connects)))
                 {
-                    LoginRecorder.Record(reqId, method, currentUri.ToString(), 0, error: $"Host {currentUri.Host} not in whitelist");
-                    return JsonSerializer.Serialize(new { kind = "error", error = $"Host {currentUri.Host} not in @connect whitelist" });
+                    operationError = "host_not_allowed";
+                    LoginRecorder.Record(reqId, method, currentUri.ToString(), 0, error: "host_not_allowed");
+                    return JsonSerializer.Serialize(new { kind = "error", error = "Request host is not allowed", errorCode = "host_not_allowed" });
                 }
 
                 using var request = new HttpRequestMessage(new HttpMethod(currentMethod), currentUri);
@@ -344,7 +344,7 @@ public class GmRequestHost : IDisposable
                     }
                 }
 
-                response = await _client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token);
+                response = await _client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false);
                 // Manual redirect callers bind the exact URL, including escaped
                 // query bytes. Uri.ToString() unescapes them and breaks that check.
                 finalUrl = isManualRedirect ? urlStr : response.RequestMessage?.RequestUri?.AbsoluteUri ?? currentUri.AbsoluteUri;
@@ -364,14 +364,24 @@ public class GmRequestHost : IDisposable
                 if (!isManualRedirect && (statusCode is 301 or 302 or 303 or 307 or 308) && response.Headers.Location != null)
                 {
                     var nextUri = new Uri(currentUri, response.Headers.Location);
+                    bool originChanged = currentUri.Scheme != nextUri.Scheme || currentUri.Host != nextUri.Host || currentUri.Port != nextUri.Port;
+                    if (!string.IsNullOrEmpty(nextUri.UserInfo) ||
+                        currentUri.Scheme == Uri.UriSchemeHttps && nextUri.Scheme != Uri.UriSchemeHttps ||
+                        originChanged && statusCode is 307 or 308 && currentData != null)
+                    {
+                        operationError = "redirect_credentials_denied";
+                        return JsonSerializer.Serialize(new { kind = "error", error = "redirect_credentials_denied", errorCode = "redirect_credentials_denied" });
+                    }
                     if (!string.Equals(nextUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
                         !string.Equals(nextUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
                     {
+                        operationError = "redirect_scheme_denied";
                         return JsonSerializer.Serialize(new { kind = "error", error = "Redirect target scheme is not allowed" });
                     }
                     if (!(declaredOnly ? DeclaredHostAllowed(nextUri.Host, connects) : HostAllowed(nextUri.Host, connects)))
                     {
-                        return JsonSerializer.Serialize(new { kind = "error", error = $"Redirect target host {nextUri.Host} not in @connect whitelist" });
+                        operationError = "redirect_host_denied";
+                        return JsonSerializer.Serialize(new { kind = "error", error = "Redirect target host is not allowed", errorCode = "redirect_host_denied" });
                     }
                     if (statusCode is 301 or 302 or 303)
                     {
@@ -382,6 +392,7 @@ public class GmRequestHost : IDisposable
                     response = null;
                     if (hop == maxHops - 1)
                     {
+                        operationError = "redirect_limit";
                         return JsonSerializer.Serialize(new { kind = "error", error = "Redirect limit exceeded" });
                     }
                     currentUri = nextUri;
@@ -393,6 +404,7 @@ public class GmRequestHost : IDisposable
 
             if (response == null)
             {
+                operationError = "no_response";
                 LoginRecorder.Record(reqId, method, urlStr, 0, reqHeaders: reqHeaderNames, error: "No response received");
                 return JsonSerializer.Serialize(new { kind = "error", error = "No response received" });
             }
@@ -421,15 +433,18 @@ public class GmRequestHost : IDisposable
             if (string.Equals(responseType, "arraybuffer", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(responseType, "blob", StringComparison.OrdinalIgnoreCase))
             {
-                byte[] raw = await response.Content.ReadAsByteArrayAsync(deadline.Token);
+                byte[] raw = await response.Content.ReadAsByteArrayAsync(deadline.Token).ConfigureAwait(false);
                 base64 = Convert.ToBase64String(raw);
             }
             else
             {
-                responseText = await response.Content.ReadAsStringAsync(deadline.Token);
+                responseText = await response.Content.ReadAsStringAsync(deadline.Token).ConfigureAwait(false);
             }
 
             LoginRecorder.Record(reqId, method, urlStr, (int)response.StatusCode, reqHeaders: reqHeaderNames, resHeaders: headersList);
+
+            operationResult = response.IsSuccessStatusCode ? "success" : "failure";
+            operationError = response.IsSuccessStatusCode ? "" : "http_error";
 
             return JsonSerializer.Serialize(new
             {
@@ -445,18 +460,25 @@ public class GmRequestHost : IDisposable
         catch (OperationCanceledException)
         {
             string kind = cts.IsCancellationRequested ? "abort" : "timeout";
-            LoginRecorder.Record(reqId, method, urlStr, 0, error: kind);
-            return JsonSerializer.Serialize(new { kind, status = 0 });
+            string errorCode = cts.IsCancellationRequested ? "request_cancelled" : "request_timeout";
+            operationResult = cts.IsCancellationRequested ? "cancelled" : "failure";
+            operationError = errorCode;
+            LoginRecorder.Record(reqId, method, urlStr, 0, error: errorCode);
+            return JsonSerializer.Serialize(new { kind, status = 0, errorCode });
         }
         catch (Exception ex)
         {
-            LoginRecorder.Record(reqId, method, urlStr, 0, error: ex.Message);
-            return JsonSerializer.Serialize(new { kind = "error", error = ex.Message });
+            string errorCode = LoginProtocolErrorCode.Classify(ex, cts.IsCancellationRequested);
+            operationResult = errorCode == "request_cancelled" ? "cancelled" : "failure";
+            operationError = errorCode;
+            LoginRecorder.Record(reqId, method, urlStr, 0, error: errorCode);
+            return JsonSerializer.Serialize(new { kind = "error", error = errorCode, errorCode });
         }
         finally
         {
             response?.Dispose();
             ((ICollection<KeyValuePair<string, CancellationTokenSource>>)_pending).Remove(new(reqId, cts));
+            ChannelRuntimeEvents.RequestCompleted(operationId, operationResult, operationError);
         }
     }
 

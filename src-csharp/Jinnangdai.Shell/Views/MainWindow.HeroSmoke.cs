@@ -7,6 +7,58 @@ namespace Jinnangdai.Shell.Views;
 
 public sealed partial class MainWindow
 {
+    internal async Task VerifyHeroLongIdleAsync(List<string> report, string output, int seconds)
+    {
+        if (seconds < 31 || seconds > 900) throw new ArgumentOutOfRangeException(nameof(seconds));
+        var dock = _heroTabs!;
+        await dock.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
+        var samples = new List<object>();
+        HeroWebSurface? firstSurface = null;
+        long firstHandle = 0;
+        async Task MeasureAsync(string phase)
+        {
+            for (int sample = 0; sample < 20; sample++)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                await dock.Core!.ExecuteScriptAsync("document.querySelector('[aria-label=\"更多功能\"]').click()");
+                while (_heroOverlay is not { IsShown: true } ||
+                    await _heroOverlay.Surface.Core!.ExecuteScriptAsync("Boolean(document.querySelector('[role=menuitem]'))") != "true")
+                { if (clock.Elapsed.TotalSeconds > 10) throw new TimeoutException("Long idle menu readiness"); await Task.Delay(5); }
+                var menu = _heroOverlay!;
+                double elapsed = clock.Elapsed.TotalMilliseconds;
+                firstSurface ??= menu.Surface;
+                if (firstHandle == 0) firstHandle = menu.Handle.ToInt64();
+                samples.Add(new { phase, sample, elapsedMs = elapsed,
+                    sameSurface = ReferenceEquals(firstSurface, menu.Surface), sameHwnd = firstHandle == menu.Handle.ToInt64() });
+                File.WriteAllText(Path.Combine(output, "long-idle-samples.json"), JsonSerializer.Serialize(samples, new JsonSerializerOptions { WriteIndented = true }));
+                menu.Dispose(); await Task.Delay(50);
+            }
+            report.Add("LONG_IDLE " + phase + ": 20 production React->bridge menu commands; native visible/DOM-ready latency (not OS input-to-presented-frame)");
+        }
+        await MeasureAsync("before-idle");
+        var started = DateTimeOffset.Now;
+        File.WriteAllText(Path.Combine(output, "long-idle-phase.json"), JsonSerializer.Serialize(new { phase = "waiting", started, seconds, acceleratedTimer = false }));
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
+        bool retained = firstSurface!.Core != null;
+        bool suspended = firstSurface.Core?.IsSuspended == true;
+        await MeasureAsync("after-idle");
+        bool reused = samples.Skip(20).All(sample => JsonSerializer.SerializeToElement(sample).GetProperty("sameSurface").GetBoolean());
+        File.WriteAllText(Path.Combine(output, "long-idle-result.json"), JsonSerializer.Serialize(new {
+            started, completed = DateTimeOffset.Now, seconds, retained, suspended, reused,
+            timerAccelerated = false, forcedGc = false, memoryTrim = false,
+            classification = "Actual WinUI/WebView2/production React, isolated two-tab smoke; no real game/network. DOM click through production bridge to HWND-visible/DOM-ready, NOT OS input-to-visible-frame or all-control performance certification."
+        }, new JsonSerializerOptions { WriteIndented = true }));
+        report.Add($"LONG_IDLE seconds={seconds}; retained={retained}; suspended={suspended}; reused={reused}");
+        // The control run deliberately records the old cold-cache behavior.
+        if (Environment.GetEnvironmentVariable("JND_HERO_LONG_IDLE_EXPECT_WARM") == "1" && (!retained || !suspended || !reused))
+            throw new InvalidOperationException("Long-idle menu lost its prepared/suspended host");
+        await dock.Core!.ExecuteScriptAsync("document.querySelector('[aria-label=\"全局静音\"]').click()");
+        var muteWait = System.Diagnostics.Stopwatch.StartNew();
+        while (await dock.Core.ExecuteScriptAsync("Boolean(document.querySelector('[aria-label=\"取消全局静音\"]'))") != "true")
+        { if (muteWait.Elapsed.TotalSeconds > 5) throw new TimeoutException("Long idle top button"); await Task.Delay(5); }
+        report.Add("LONG_IDLE global mute still routes after wait; DOM-ready=" + muteWait.Elapsed.TotalMilliseconds + "ms (not physical latency)");
+    }
+
     internal async Task VerifyHeroMotionAsync(List<string> report, string output)
     {
         var dock = _heroTabs!;
@@ -33,6 +85,10 @@ public sealed partial class MainWindow
             string text = JsonSerializer.Serialize(label);
             await menu.Surface.Core!.ExecuteScriptAsync("[...document.querySelectorAll('[role=menuitem]')].find(item => item.textContent.includes(" + text + ")).click()");
         }
+        Activate();
+        var activationChanges = new List<bool>();
+        void OnActivation(bool active) => activationChanges.Add(active);
+        _mainDock!.ActiveChanged += OnActivation;
         await Evaluate("window.dockBeforeMenu=document.querySelector('.dock-frame'); document.querySelectorAll('.tab-channel')[1].click()");
         var menu = await WaitForMenuAsync("快捷扫码登录");
         if (await Evaluate("window.dockBeforeMenu===document.querySelector('.dock-frame') && document.querySelector('[role=tab]').getAttribute('aria-selected')==='true'") != "true")
@@ -46,6 +102,10 @@ public sealed partial class MainWindow
         await WaitAsync(async () => await menu.Surface.Core!.ExecuteScriptAsync("(()=>{const r=document.querySelector('.dock-menu-popover').getBoundingClientRect();return r.width<=innerWidth && r.bottom<=innerHeight+1})()") == "true", "Menu bounds");
         var region = JsonDocument.Parse(await menu.Surface.Core!.ExecuteScriptAsync("document.querySelector('.dock-menu-popover').getBoundingClientRect().toJSON()"));
         using (region) HeroNativeSmoke.CheckRegion(menu, region.RootElement);
+        _mainDock.ActiveChanged -= OnActivation;
+        if (!_mainDock.Active || activationChanges.Contains(false))
+            throw new InvalidOperationException("Owned channel menu deactivated the title bar: " + JsonSerializer.Serialize(activationChanges));
+        report.Add("CAPTION owned channel/QR/official-web forwards/back: no inactive native transition; count=" + activationChanges.Count);
         menu.Dispose();
         Activate();
         await Evaluate("document.querySelectorAll('[role=tab]')[1].click()");

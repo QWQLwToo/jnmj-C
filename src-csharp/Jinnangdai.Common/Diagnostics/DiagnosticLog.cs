@@ -7,9 +7,13 @@ namespace Jinnangdai.Common.Diagnostics;
 
 public static class DiagnosticLog
 {
-    private static readonly object Gate = new();
     private static readonly RuntimeOutputBuffer Output = new();
+    private static readonly DiagnosticFileSink FileSink = new();
     private static int _consoleCaptured;
+    internal static DateTimeOffset SessionStartedUtc { get; } = DateTimeOffset.UtcNow;
+    internal static long SessionStartedTimestamp { get; } = System.Diagnostics.Stopwatch.GetTimestamp();
+    public static long DroppedFileEvents => FileSink.Dropped;
+    public static long FailedFileEvents => FileSink.Failed;
     public static void CaptureConsole()
     {
         if (Interlocked.Exchange(ref _consoleCaptured, 1) != 0) return;
@@ -19,11 +23,13 @@ public static class DiagnosticLog
     internal static long OutputSequence => Output.LatestSequence;
     internal static RuntimeOperationCounts OperationCounts => Output.OperationCounts;
     internal static RuntimeOutputBatch ReadOutput(long cursor, int limit = 200) => Output.ReadAfter(cursor, limit);
+    public static IReadOnlyList<RuntimeEvent> ReadEvents(long cursor, int limit = 200) => Output.ReadEventsAfter(cursor, limit);
+    public static Task ShutdownAsync() => FileSink.CompleteAsync();
     public static string DirectoryPath => Path.Combine(Runtime.ClientLaunchContext.Current.LocalRoot, "logs");
     private static string FatalMarker => Path.Combine(DirectoryPath, "last-failure.txt");
     public static string? PreviousFailure { get; private set; }
     public static Runtime.RunState? PreviousAbnormalRun { get; set; }
-    private static readonly DateTimeOffset SessionStarted = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset SessionStarted = SessionStartedUtc;
     public static void Initialize()
     {
         try { if (File.Exists(FatalMarker)) { PreviousFailure = File.ReadAllText(FatalMarker); File.Delete(FatalMarker); } } catch { }
@@ -38,6 +44,8 @@ public static class DiagnosticLog
     }
     internal static string Redact(string message)
     {
+        // Bound regex work as well as retention. One producer cannot monopolize a writer.
+        if (message.Length > 16000) message = message[..16000];
         string result = Regex.Replace(message, @"https?://[^\s\""'<>]+", "[url]", RegexOptions.IgnoreCase);
         result = Regex.Replace(result, @"(?i)""(password|passwd|[\w-]*token|secret|cookie|authorization|account|userId|openId|unionId|credential)""\s*:\s*""(?:\\.|[^""\\])*""", "\"$1\":\"[redacted]\"");
         result = Regex.Replace(result, @"(?i)(authorization|cookie)\s*[=:][^\r\n]*", "$1=[redacted]");
@@ -49,7 +57,7 @@ public static class DiagnosticLog
         => WriteCore(category, message, fatal, level);
 
     internal static void RecordOperation(OperationSource source, string action, OperationResult result,
-        string description, int? displaySlot = null)
+        string description, int? displaySlot = null, string? operationId = null, bool count = true)
     {
         var level = result switch
         {
@@ -57,37 +65,67 @@ public static class DiagnosticLog
             OperationResult.Failure => DiagnosticLevel.Warning,
             _ => DiagnosticLevel.Info
         };
-        WriteCore("operation", description, false, level, new(source, Redact(action), result, displaySlot));
+        string id = operationId is { Length: > 0 and <= 96 } && operationId.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or ':' or '_')
+            ? operationId : Guid.NewGuid().ToString("N");
+        string safeAction = action is not null && Regex.IsMatch(action, @"^[\w.-]{1,100}$") ? action : "operation";
+        string phase = result == OperationResult.Accepted ? "accepted" : "completed";
+        WriteCore("operation", description, false, level, new(source, safeAction, result, displaySlot, id, count, 0, phase,
+            result == OperationResult.Failure ? "operation.failed" : null));
+    }
+
+    public static void PublishOperation(string source, string action, string phase, string result,
+        string? operationId, long generation, string? errorCode, int? displaySlot, string description)
+    {
+        OperationSource operationSource = source switch
+        {
+            "client" => OperationSource.Client,
+            "daxiaochao" => OperationSource.Daxiaochao,
+            "jinnangdai" => OperationSource.Jinnangdai,
+            "channel-protocol" => OperationSource.ChannelProtocol,
+            _ => throw new ArgumentException("Unknown runtime event source.", nameof(source))
+        };
+        OperationResult operationResult = result.ToLowerInvariant() switch
+        {
+            "accepted" => OperationResult.Accepted,
+            "success" => OperationResult.Success,
+            "failure" => OperationResult.Failure,
+            "cancelled" => OperationResult.Cancelled,
+            "started" => OperationResult.Accepted,
+            _ => throw new ArgumentException("Unknown runtime event result.", nameof(result))
+        };
+        if (string.IsNullOrWhiteSpace(action) || !Regex.IsMatch(action, @"^[\w.-]{1,100}$")) throw new ArgumentException("Runtime event action must be a safe identifier.", nameof(action));
+        if (string.IsNullOrWhiteSpace(phase) || !Regex.IsMatch(phase, @"^[A-Za-z][A-Za-z0-9.-]{0,31}$")) throw new ArgumentException("Runtime event phase must be a safe identifier.", nameof(phase));
+        string? safeError = null;
+        if (operationResult == OperationResult.Failure)
+        {
+            if (errorCode == null || !Regex.IsMatch(errorCode, @"^[\w.-]{1,64}$")) throw new ArgumentException("Failure events require a safe error code.", nameof(errorCode));
+            safeError = errorCode;
+        }
+        string? safeId = operationId is { Length: > 0 and <= 100 } && Regex.IsMatch(operationId, @"^[\w.:-]+$")
+            ? operationId : null;
+        var level = operationResult switch
+        {
+            OperationResult.Success => DiagnosticLevel.Success,
+            OperationResult.Failure => DiagnosticLevel.Warning,
+            _ => DiagnosticLevel.Info
+        };
+        bool count = phase.Equals("started", StringComparison.OrdinalIgnoreCase) || operationResult == OperationResult.Accepted;
+        WriteCore("operation", description, false, level,
+            new(operationSource, action, operationResult, displaySlot, safeId, count, Math.Max(0, generation),
+                phase.ToLowerInvariant(), safeError));
     }
 
     private static void WriteCore(string category, string message, bool fatal, DiagnosticLevel level, RuntimeOperation? operation = null)
     {
-        lock (Gate)
-        {
-            if (fatal || category.Contains("failure", StringComparison.OrdinalIgnoreCase) || category.Contains("fatal", StringComparison.OrdinalIgnoreCase)) level = DiagnosticLevel.Error;
-            var item = Output.Append(category, message, level, operation);
-            try
-            {
-                Directory.CreateDirectory(DirectoryPath);
-                string path = Path.Combine(DirectoryPath, "client.log");
-                string metadata = operation == null ? "" : $" [{operation.Source}/{operation.Action}/{operation.Result}" +
-                    (operation.DisplaySlot is { } slot ? $" · {slot}]" : "]");
-                string entry = $"{item.Time:O} [{item.Category}] [pid={Environment.ProcessId}; session={Runtime.ClientLaunchContext.Current.SessionId}] [{item.Level}]{metadata} {item.Message}{Environment.NewLine}";
-                if (new FileInfo(path) is { Exists: true, Length: > 2 * 1024 * 1024 - 20000 })
-                {
-                    File.Delete(path + ".4");
-                    for (int i = 3; i >= 1; i--) if (File.Exists(path + "." + i)) File.Move(path + "." + i, path + "." + (i + 1), true);
-                    File.Move(path, path + ".1", true);
-                }
-                File.AppendAllText(path, entry, Encoding.UTF8);
-                if (fatal) File.WriteAllText(FatalMarker, entry, Encoding.UTF8);
-            }
-            catch { /* Diagnostics must work on a best-effort basis. */ }
-        }
+        if (fatal || category.Contains("failure", StringComparison.OrdinalIgnoreCase) || category.Contains("fatal", StringComparison.OrdinalIgnoreCase)) level = DiagnosticLevel.Error;
+        var item = Output.Append(category, message, level, operation);
+        string metadata = operation == null ? "" : $" [{operation.Source}/{operation.Action}/{operation.Result}; operation={operation.OperationId}" +
+            (operation.DisplaySlot is { } slot ? $" · {slot}]" : "]");
+        string entry = $"{item.Time:O} [{item.Category}] [pid={Environment.ProcessId}; session={Runtime.ClientLaunchContext.Current.SessionId}] [{item.Level}]{metadata} {item.Message}{Environment.NewLine}";
+        FileSink.TryWrite(entry, fatal);
     }
     public static string Export()
     {
-        lock (Gate)
         {
             string folder = Path.Combine(Runtime.ClientLaunchContext.Current.LocalRoot, "diagnostics");
             Directory.CreateDirectory(folder);
