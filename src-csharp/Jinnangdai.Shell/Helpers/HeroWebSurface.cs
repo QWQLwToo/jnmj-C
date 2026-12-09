@@ -15,6 +15,7 @@ internal sealed class HeroWebSurface : Grid, IDisposable
     internal const string Origin = "https://shell.jinnang.local";
     private readonly WebView2 _view = new();
     private readonly string _surface;
+    private readonly string? _initialTheme;
     private bool _disposed, _initialized;
     private readonly ResponseStreamRegistry _responses = new();
     private readonly Border _placeholder;
@@ -72,16 +73,16 @@ internal sealed class HeroWebSurface : Grid, IDisposable
     internal event Action<JsonElement>? Message;
     internal event Action<string>? Failed;
     internal event Action? Painted;
-    internal HeroWebSurface(string surface)
+    internal HeroWebSurface(string surface, string? initialTheme = null)
     {
         _surface = surface;
+        _initialTheme = initialTheme;
         Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("ui-surface-created", $"surface={surface}; instance={_instanceId}");
         _view.DefaultBackgroundColor = Windows.UI.Color.FromArgb(0, 0, 0, 0);
         _view.Opacity = 0;
         Children.Add(_view);
         _placeholder = new Border { Background = HeroTheme.Brush("HeroBackground"),
-            Child = new TextBlock { Text = surface == "tabs" ? "锦囊妙计 · 正在准备标签…" : "正在准备界面…",
-                Foreground = HeroTheme.Brush("HeroTextSecondary"), Margin = new Thickness(24, 18, 24, 0) }, IsHitTestVisible = false };
+            Child = UiBootPresentation.Create(surface), IsHitTestVisible = false };
         Children.Add(_placeholder);
         Failed += message => _firstPaint.TrySetException(new InvalidOperationException(message));
         Loaded += OnLoaded;
@@ -111,7 +112,8 @@ internal sealed class HeroWebSurface : Grid, IDisposable
             core.PermissionRequested += OnPermission;
             core.WebMessageReceived += OnMessage;
             core.ProcessFailed += OnProcessFailed;
-            core.Navigate(Origin + "/index.html?surface=" + _surface + "&theme=" + Uri.EscapeDataString(SettingsService.Instance.Current.UiThemeMode));
+            string theme = _initialTheme ?? SettingsService.Instance.Current.UiThemeMode;
+            core.Navigate(Origin + "/index.html?surface=" + _surface + "&theme=" + Uri.EscapeDataString(theme));
         }
         catch (Exception ex) { if (!_disposed) Failed?.Invoke(ex.Message); }
     }

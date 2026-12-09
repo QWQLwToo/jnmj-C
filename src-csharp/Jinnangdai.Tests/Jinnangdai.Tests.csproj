@@ -21,10 +21,12 @@
     <EmbeddedResource Include="Fixtures\unified-login.cjs" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml" LogicalName="ThemeContracts.App.xaml" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml.cs" LogicalName="StartupContracts.App.xaml.cs" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\Views\StartupSplash.cs" LogicalName="StartupContracts.StartupSplash.cs" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\Views\MainWindow.HeroUI.cs" LogicalName="StartupContracts.MainWindow.HeroUI.cs" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\Views\Settings*.cs" LogicalName="ThemeContracts.%(Filename)%(Extension)" />
     <Compile Include="..\Jinnangdai.Shell\Updater\OverwriteUpdater.cs" Link="Updater\OverwriteUpdater.cs" />
     <Compile Include="..\Jinnangdai.Shell\Helpers\EventSubscriptions.cs" Link="Lifecycle\EventSubscriptions.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\StartupCoordinator.cs" Link="Lifecycle\StartupCoordinator.cs" />
     <Compile Include="..\Jinnangdai.Shell\Helpers\BackgroundMediaProbe.cs" Link="Media\BackgroundMediaProbe.cs" />
     <Compile Include="..\Jinnangdai.SetupHost\SetupOperations.cs" Link="Installation\SetupOperations.cs" />
   </ItemGroup>

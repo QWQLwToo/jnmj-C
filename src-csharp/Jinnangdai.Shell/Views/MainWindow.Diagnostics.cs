@@ -8,14 +8,24 @@ namespace Jinnangdai.Shell.Views;
 
 public sealed partial class MainWindow
 {
+    internal static RuntimeSlotSnapshot CaptureRuntimeSlotSnapshot(MainWindow? window = null)
+    {
+        var windows = LiveWindows.Where(candidate => !candidate._closed).ToArray();
+        var tabs = windows.SelectMany(candidate => candidate._tabs).Where(tab => !tab.Closed)
+            .Select(tab => RootTab(tab) ?? tab).Distinct().ToArray();
+        var scopedWindow = _settingsOwner is { _closed: false } owner ? owner : window is { _closed: false } ? window : windows.LastOrDefault();
+        int windowSlots = scopedWindow?._tabs.Where(tab => !tab.Closed).Select(tab => RootTab(tab) ?? tab).Distinct().Count() ?? 0;
+        return RuntimeSlotSnapshotStore.Publish(tabs.Length, windowSlots,
+            tabs.Count(tab => !tab.Loaded && tab.FailureMessage == null), tabs.Count(tab => tab.FailureMessage != null));
+    }
+
     internal static string RuntimeStatusSummary()
     {
+        var snapshot = CaptureRuntimeSlotSnapshot();
         var tabs = LiveWindows.Where(w => !w._closed).SelectMany(w => w._tabs).Where(t => !t.Closed).ToArray();
-        if (tabs.Length == 0) return "当前没有游戏页面";
-        int loading = tabs.Count(t => !t.Loaded && t.FailureMessage == null);
-        int failures = tabs.Count(t => t.FailureMessage != null);
         int pending = tabs.Sum(t => t.GmRequests.PendingRequestCount + t.CustomRequests.Values.Sum(h => h.PendingRequestCount));
-        return $"{tabs.Length} 个卡槽 · {loading} 个加载中 · {failures} 个页面异常 · {pending} 个通信请求处理中";
+        return snapshot.ActiveSlotCount == 0 ? "当前没有游戏卡槽" :
+            $"{snapshot.ActiveSlotCount} 个卡槽 · 本窗口 {snapshot.WindowSlotCount} 个 · {snapshot.LoadingCount} 个加载中 · {snapshot.FailedCount} 个页面异常 · {pending} 个通信请求处理中";
     }
 
     internal async Task RunDiagnosticScenarioAsync()
@@ -24,11 +34,11 @@ public sealed partial class MainWindow
         if (_heroTabs?.FirstPaint.IsCompletedSuccessfully != true || !_firstBrowserReady.Task.IsCompletedSuccessfully)
             throw new IOException("主窗口显示前，标题栏和浏览器应已完成准备。");
         bool settingsTerminalPrepared = _settingsWindow?.StartupSurfacesPainted == true;
-        bool updatePrepared = ClientUpdateWindows.Current?.FirstPaint.IsCompletedSuccessfully == true;
-        bool preparedWindowsHidden = _settingsWindow?.AppWindow.IsVisible == false && ClientUpdateWindows.Current?.AppWindow.IsVisible == false;
+        bool updatePrepared = ClientUpdateWindows.Current == null; // Optional view intentionally deferred.
+        bool preparedWindowsHidden = _settingsWindow?.AppWindow.IsVisible == false && updatePrepared;
         if (!settingsTerminalPrepared || !updatePrepared || !preparedWindowsHidden)
-            throw new IOException("本地设置、终端和更新窗口应已准备并隐藏。");
-        DiagnosticLog.Write("startup-stage", "local-surfaces-painted; settings-terminal-update=prepared-hidden");
+            throw new IOException("本地设置与终端应已准备并隐藏；非关键更新视图不得提前创建。");
+        DiagnosticLog.Write("startup-stage", "local-surfaces-painted; settings-terminal=prepared-hidden; update=deferred");
         await _startupRestore.WaitAsync(TimeSpan.FromSeconds(30));
         int restoredTabs = _tabs.Count(t => t.RestoreRequested);
         int Number(string key, int fallback) => int.TryParse(Environment.GetEnvironmentVariable(key), out int value) ? value : fallback;
@@ -157,7 +167,7 @@ public sealed partial class MainWindow
             splashReadyMs = StartupHandoffMilliseconds,
             runtime = _tabs[0].BrowserEnvironment?.BrowserVersionString, gpu = Core.CoreApp.Current?.HardwareAccelerationEnabled,
             settingsTerminalPrepared, updatePrepared, preparedWindowsHidden,
-            startupSurfacePolicy = "main-menu-settings-terminal-update-ready; shared-warm-settings; hidden-ui-refresh-stopped"
+            startupSurfacePolicy = "main-menu-settings-terminal-ready; update-deferred; shared-warm-settings; hidden-ui-refresh-stopped"
         }));
     }
 
