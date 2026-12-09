@@ -228,25 +228,46 @@ public class GitHubUpdateService
         string? expectedSha256 = null,
         long? expectedLength = null)
     {
-        if (expectedSha256 != null && (expectedSha256.Length != 64 || !expectedSha256.All(Uri.IsHexDigit)))
-            throw new InvalidDataException("更新摘要格式无效");
-        if (expectedLength is <= 0 or > 1024L * 1024 * 1024) throw new InvalidDataException("更新预期大小无效");
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromMinutes(5));
+        string operationId = Guid.NewGuid().ToString("N");
+        ChannelRuntimeEvents.DownloadStarted(operationId);
+        string result = "failure", errorCode = "download_failed";
         try
         {
-            return await DownloadAttemptAsync(_httpClient, downloadUrl, targetDirectory, fileName, progress,
-                deadline.Token, transferProgress, expectedSha256, expectedLength).ConfigureAwait(false);
+            if (expectedSha256 != null && (expectedSha256.Length != 64 || !expectedSha256.All(Uri.IsHexDigit)))
+                throw new InvalidDataException("更新摘要格式无效");
+            if (expectedLength is <= 0 or > 1024L * 1024 * 1024) throw new InvalidDataException("更新预期大小无效");
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(TimeSpan.FromMinutes(5));
+            try
+            {
+                string path = await DownloadAttemptAsync(_httpClient, downloadUrl, targetDirectory, fileName, progress,
+                    deadline.Token, transferProgress, expectedSha256, expectedLength).ConfigureAwait(false);
+                result = "success"; errorCode = "";
+                return path;
+            }
+            catch (Exception ex) when (_allowDirectRetry && !deadline.IsCancellationRequested &&
+                (ex is HttpRequestException { StatusCode: null } or IOException or OperationCanceledException) && ex is not InvalidDataException)
+            {
+                // GET restarts from the original official URL with an independent
+                // partial file. No byte ranges or proxy-provided digest are trusted.
+                using var direct = _fallbackClient == null ? CreateDirectClient() : null;
+                string path = await DownloadAttemptAsync(_fallbackClient ?? direct!, downloadUrl, targetDirectory, fileName, progress,
+                    deadline.Token, transferProgress, expectedSha256, expectedLength).ConfigureAwait(false);
+                result = "success"; errorCode = "";
+                return path;
+            }
         }
-        catch (Exception ex) when (_allowDirectRetry && !deadline.IsCancellationRequested &&
-            (ex is HttpRequestException { StatusCode: null } or IOException or OperationCanceledException) && ex is not InvalidDataException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // GET restarts from the original official URL with an independent
-            // partial file. No byte ranges or proxy-provided digest are trusted.
-            using var direct = _fallbackClient == null ? CreateDirectClient() : null;
-            return await DownloadAttemptAsync(_fallbackClient ?? direct!, downloadUrl, targetDirectory, fileName, progress,
-                deadline.Token, transferProgress, expectedSha256, expectedLength).ConfigureAwait(false);
+            result = "cancelled"; errorCode = "request_cancelled";
+            throw;
         }
+        catch (Exception ex)
+        {
+            errorCode = ex is InvalidDataException ? "integrity_failed" : LoginProtocolErrorCode.Classify(ex, false);
+            throw;
+        }
+        finally { ChannelRuntimeEvents.DownloadCompleted(operationId, result, errorCode); }
     }
 
     private HttpClient CreateDirectClient()

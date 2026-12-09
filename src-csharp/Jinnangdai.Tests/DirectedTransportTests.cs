@@ -9,6 +9,7 @@ using System.Text.Json;
 using Jinnangdai.Core.Scripting;
 using Jinnangdai.Core.Services;
 using Jinnangdai.Core.Logging;
+using Jinnangdai.Common.Diagnostics;
 using Xunit;
 
 namespace Jinnangdai.Tests;
@@ -86,16 +87,18 @@ public sealed class DirectedTransportTests
     {
         var probe = new TcpListener(IPAddress.Loopback, 0); probe.Start();
         int port = ((IPEndPoint)probe.LocalEndpoint).Port; probe.Stop();
-        // Windows may take seconds for each refusal; cancelled connects give a
-        // bounded, deterministic exercise of the same socket-owner finally path.
+        // Observe the socket owner directly: process-wide handle counts also
+        // include unrelated runtime handles and are noisy under a full test run.
+        var sockets = new List<Socket>();
+        Socket CreateSocket() { var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true }; sockets.Add(socket); return socket; }
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
-        for (int i = 0; i < 20; i++) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DirectedTransport.ConnectDirectAsync("127.0.0.1", port, cancelled.Token));
-        using var process = Process.GetCurrentProcess(); process.Refresh(); int before = process.HandleCount;
+        for (int i = 0; i < 20; i++) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DirectedTransport.ConnectDirectAsync("127.0.0.1", port, cancelled.Token, CreateSocket));
+        Assert.All(sockets, socket => Assert.True(socket.SafeHandle.IsClosed));
         var clock = Stopwatch.StartNew();
-        for (int i = 0; i < 200; i++) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DirectedTransport.ConnectDirectAsync("127.0.0.1", port, cancelled.Token));
-        await Assert.ThrowsAnyAsync<SocketException>(() => DirectedTransport.ConnectDirectAsync("127.0.0.1", port, default));
-        process.Refresh(); int after = process.HandleCount;
-        Assert.True(after - before <= 8, $"loopback refused connections: handles {before}->{after}");
+        for (int i = 0; i < 200; i++) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DirectedTransport.ConnectDirectAsync("127.0.0.1", port, cancelled.Token, CreateSocket));
+        await Assert.ThrowsAnyAsync<SocketException>(() => DirectedTransport.ConnectDirectAsync("127.0.0.1", port, default, CreateSocket));
+        Assert.Equal(221, sockets.Count);
+        Assert.All(sockets, socket => Assert.True(socket.SafeHandle.IsClosed));
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(15));
     }
 
@@ -112,6 +115,31 @@ public sealed class DirectedTransportTests
         string failed = await host.ExecuteRequestAsync("owned", "{\"url\":\"https://steamcommunity.com/test\"}");
         Assert.DoesNotContain("private-cookie", failed);
         Assert.Contains("tls_validation_failed", failed); Assert.Equal(0, host.PendingRequestCount);
+    }
+
+    [Fact]
+    public async Task ChannelRequestLifecycleUsesPairedSafeEventsForSuccessAndDenial()
+    {
+        long cursor = DiagnosticLog.OutputSequence;
+        using var host = new GmRequestHost(new HttpClient(new SuccessHandler()));
+        string success = await host.ExecuteRequestAsync("safe", "{\"url\":\"https://steamcommunity.com/private-path?token=fixture-secret\"}");
+        string denied = await host.ExecuteRequestAsync("denied", "{\"url\":\"https://attacker.example/private-path?token=fixture-secret\"}");
+        Assert.Contains("\"kind\":\"load\"", success);
+        Assert.Contains("host_not_allowed", denied);
+
+        var events = DiagnosticLog.ReadEvents(cursor, 1000).Where(e => e.Action == "channel.request").ToArray();
+        var starts = events.Where(e => e.Phase == "request-start").ToArray();
+        Assert.Equal(2, starts.Length);
+        foreach (var start in starts)
+        {
+            var completion = Assert.Single(events, e => e.OperationId == start.OperationId && e.Phase == "request-complete");
+            Assert.Equal(start.Generation, completion.Generation);
+            Assert.Equal("channel-protocol", start.Source);
+        }
+        Assert.Contains(events, e => e.Phase == "request-complete" && e.Result == "failure" && e.ErrorCode == "host_not_allowed");
+        string serialized = System.Text.Json.JsonSerializer.Serialize(events);
+        Assert.DoesNotContain("fixture-secret", serialized);
+        Assert.DoesNotContain("private-path", serialized);
     }
 
     [Fact]
@@ -155,6 +183,7 @@ public sealed class DirectedTransportTests
     [Fact]
     public async Task MidStreamFailureRestartsAtOfficialUrlAndVerifiesBeforeReplacingFile()
     {
+        long cursor = DiagnosticLog.OutputSequence;
         string folder = Path.Combine(Path.GetTempPath(), "jnd-channel-download-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder); string target = Path.Combine(folder, "fixture.zip"); File.WriteAllText(target, "previous");
         var fallback = new DownloadHandler("good");
@@ -165,9 +194,15 @@ public sealed class DirectedTransportTests
             string file = await service.DownloadAssetAsync("https://github.com/fixture.zip", folder, expectedSha256: hash, expectedLength: 4);
             Assert.Equal("good", File.ReadAllText(file)); Assert.Equal(1, fallback.Calls);
             Assert.Equal("https://github.com/fixture.zip", fallback.Url); Assert.Empty(Directory.GetFiles(folder, "*.partial"));
+            var successfulDownload = DiagnosticLog.ReadEvents(cursor, 1000).Where(e => e.Action == "github.download").ToArray();
+            var successStart = Assert.Single(successfulDownload, e => e.Phase == "download-start");
+            var successEnd = Assert.Single(successfulDownload, e => e.OperationId == successStart.OperationId && e.Phase == "download-complete");
+            Assert.Equal("success", successEnd.Result);
             var invalid = new GitHubUpdateService(new HttpClient(new DownloadHandler("evil")));
             await Assert.ThrowsAsync<InvalidDataException>(() => invalid.DownloadAssetAsync("https://github.com/fixture.zip", folder, expectedSha256: hash));
             Assert.Equal("good", File.ReadAllText(target)); Assert.Empty(Directory.GetFiles(folder, "*.partial"));
+            var allDownloads = DiagnosticLog.ReadEvents(cursor, 1000).Where(e => e.Action == "github.download").ToArray();
+            Assert.Contains(allDownloads, e => e.Phase == "download-complete" && e.Result == "failure" && e.ErrorCode == "integrity_failed");
         }
         finally { Directory.Delete(folder, true); }
     }
@@ -199,6 +234,11 @@ public sealed class DirectedTransportTests
             if (Fail) throw new HttpRequestException("private-cookie", new AuthenticationException("private-cookie"));
             Started.TrySetResult(); await Task.Delay(Timeout.Infinite, token); return new(HttpStatusCode.OK);
         }
+    }
+    private sealed class SuccessHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("fixture-ok"), RequestMessage = request });
     }
     private sealed class DownloadHandler(string body) : HttpMessageHandler
     {

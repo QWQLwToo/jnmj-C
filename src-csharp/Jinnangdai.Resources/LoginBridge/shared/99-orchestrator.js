@@ -496,31 +496,97 @@
   const WEB_PROVIDERS = new Set(WEB_CHANNEL_PROVIDER_IDS);
   const webStates = new Map();
   let webDeadline = 0;
+  function notifyWebSession() {
+    try { window.__JND_NOTIFY_LOGIN_SESSION?.(); } catch (_) {}
+  }
+  function retireWebAuthorization(keepState = false) {
+    const authorization = webAuthorization;
+    webAuthorization = null;
+    if (authorization) {
+      authorization.cancelled = true;
+      clearTimeout(authorization.expiryTimer);
+      for (const cancel of [...authorization.requests]) cancel();
+    }
+    if (!keepState) { webStates.clear(); webDeadline = 0; }
+  }
+  function activeWebAuthorization(authorization) {
+    assert(authorization && webAuthorization === authorization && !authorization.cancelled,
+      'REQUEST_CANCELLED', 'web_login');
+  }
+  function cancelWebAuthorization(requestId = 0) {
+    if (requestId && webAuthorization?.requestId !== Number(requestId)) return false;
+    retireWebAuthorization(false); microError = null; notifyWebSession(); return true;
+  }
   function takeWebState(provider) {
     const state = webStates.get(provider); webStates.delete(provider);
     assert(state && Date.now() < webDeadline, 'WEB_RESULT_INVALID', provider + '_web');
     return state;
   }
   // 只为拿 QQ 电脑版登录页地址发一次请求：不挂在扫码尝试上（出错后尝试可能已清掉），只允许 QQ 域名
-  function webFetchText(url, hosts) {
+  function webFetchText(url, hosts, authorization) {
     parseURL(url, hosts, 'web_login');
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(failure('REQUEST_TIMEOUT', 'web_login')), 15000);
-      GM_xmlhttpRequest({method: 'GET', url, timeout: 15000,
-        onload: r => { clearTimeout(timer); r.status >= 200 && r.status < 300 ? resolve(r.responseText || '') : reject(failure('HTTP_' + r.status, 'web_login')); },
-        onerror: () => { clearTimeout(timer); reject(failure('NETWORK_ERROR', 'web_login')); },
-        ontimeout: () => { clearTimeout(timer); reject(failure('REQUEST_TIMEOUT', 'web_login')); }});
+      let settled = false, handle = null;
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true; clearTimeout(timer); authorization.requests.delete(cancel);
+        error ? reject(error) : resolve(value);
+      };
+      const cancel = () => { try { handle?.abort?.(); } catch (_) {} finish(failure('REQUEST_CANCELLED', 'web_login')); };
+      const timer = setTimeout(() => finish(failure('REQUEST_TIMEOUT', 'web_login')), 15000);
+      authorization.requests.add(cancel);
+      try {
+        activeWebAuthorization(authorization);
+        handle = GM_xmlhttpRequest({method: 'GET', url, timeout: 15000,
+          onload: r => r.status >= 200 && r.status < 300 ? finish(null, r.responseText || '') : finish(failure('HTTP_' + r.status, 'web_login')),
+          onerror: () => finish(failure('NETWORK_ERROR', 'web_login')),
+          ontimeout: () => finish(failure('REQUEST_TIMEOUT', 'web_login')),
+          onabort: () => finish(failure('REQUEST_CANCELLED', 'web_login'))});
+        if (settled) { try { handle?.abort?.(); } catch (_) {} }
+      } catch (_) { finish(failure('NETWORK_ERROR', 'web_login')); }
     });
   }
-  async function webURL(provider) {
+  async function webURL(provider, requestId = 0) {
     assert(WEB_PROVIDERS.has(provider), 'PROVIDER_UNAVAILABLE', 'web_login');
-    webStates.clear(); webDeadline = Date.now() + 10 * 60 * 1000;
+    retireWebAuthorization(false);
+    microError = null;
+    const authorization = {generation: ++attemptGeneration, provider, stage: 'web_login',
+      requestId: Number.isSafeInteger(Number(requestId)) && Number(requestId) > 0 ? Number(requestId) : 0,
+      requests: new Set(), cancelled: false, expiryTimer: null};
+    webAuthorization = authorization;
+    webDeadline = Date.now() + 10 * 60 * 1000;
+    authorization.expiryTimer = setTimeout(() => {
+      if (webAuthorization !== authorization) return;
+      webAuthorization = null; authorization.cancelled = true;
+      for (const cancel of [...authorization.requests]) cancel();
+      webStates.clear(); webDeadline = 0;
+      microError = {code: 'WEB_RESULT_INVALID', stage: 'web_login', provider}; notifyWebSession();
+    }, 10 * 60 * 1000);
+    authorization.expiryTimer?.unref?.();
+    notifyWebSession();
+    try {
+      const result = await buildWebURL(provider, authorization);
+      activeWebAuthorization(authorization);
+      authorization.stage = 'web_authorized'; notifyWebSession();
+      return result;
+    } catch (error) {
+      if (webAuthorization === authorization && !authorization.cancelled) {
+        const code = /^[A-Z][A-Z_0-9-]{0,79}$/.test(error?.message || '') ? error.message : 'WEB_URL_FAILED';
+        microError = {code, stage: error?.stage || 'web_login', provider};
+        authorization.stage = microError.stage; notifyWebSession();
+      }
+      throw error;
+    }
+  }
+  async function buildWebURL(provider, authorization) {
+    activeWebAuthorization(authorization);
     // QQ：openmobile 授权页本身是手机页（会唤起手机 QQ）；取它内嵌的 ptlogin 登录页，关掉强制二维码＝账号密码登录。h5sig 不覆盖 force_qr（实测）
     if (provider === 'qq') {
       const state = random(); webStates.set('qq', state);
       const html = await webFetchText(queryURL('https://openmobile.qq.com/oauth2.0/m_authorize', {client_id: QQ_APP, scope: 'get_simple_userinfo',
         response_type: 'token', redirect_uri: 'auth://tauth.qq.com/', display: 'mobile', style: 'qr', pf: 'openmobile_android', isadd: '1',
-        cancel_display: '1', switch: '1', compat_v: '1', state}), QQ_HOSTS);
+        cancel_display: '1', switch: '1', compat_v: '1', state}), QQ_HOSTS, authorization);
+      activeWebAuthorization(authorization);
       const match = /var\s+src\s*=\s*"([^"\n]+)"/.exec(html); assert(match, 'QQ_AUTH_PAGE_CHANGED', 'web_login');
       const u = parseURL(decodeJS(match[1]), QQ_HOSTS, 'web_login');
       assert(u.hostname === 'xui.ptlogin2.qq.com' && u.pathname === '/cgi-bin/xlogin' && u.searchParams.get('pt_3rd_aid') === QQ_APP &&
@@ -533,6 +599,7 @@
       const state = random(), verifier = random() + random(), nonce = random();
       webStates.set('huawei', {state, verifier, nonce});
       const challenge = huaweiBase64URL(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+      activeWebAuthorization(authorization);
       return queryURL(HUAWEI_AUTH + '/oauth2/v3/authorize', {access_type: 'offline', response_type: 'code', client_id: HUAWEI_APP,
         ui_locales: 'zh-CN', redirect_uri: HUAWEI_CALLBACK, state, scope: 'openid profile', nonce, include_granted_scopes: 'true',
         code_challenge_method: 'S256', code_challenge: challenge});
@@ -599,9 +666,15 @@
       a.vivo = {uid, session, username: ''};
     }
   }
-  async function start(provider = 'qq', web = null, fresh = false) {
+  async function start(provider = 'qq', web = null, fresh = false, webAuthorizationOwner = null) {
     assert(Object.hasOwn(CHANNEL_PROVIDERS, provider), 'PROVIDER_UNAVAILABLE', 'setup');
     if (busy) return;
+    if (webAuthorizationOwner) {
+      activeWebAuthorization(webAuthorizationOwner);
+      assert(webAuthorizationOwner.provider === provider, 'WEB_RESULT_INVALID', provider + '_web');
+      clearTimeout(webAuthorizationOwner.expiryTimer); webAuthorizationOwner.expiryTimer = null;
+      webAuthorizationOwner.stage = 'web_callback';
+    } else retireWebAuthorization(false);
     if (!fresh && !web && !attempt && remembered()?.provider === provider) { await resume(); return; }
     if (middle && (attempt?.provider || 'qq') === provider && attempt?.grant && Date.now() < attempt.grantExpires) {
       middle.node.scrollIntoView({block: 'center'}); return;
@@ -616,6 +689,9 @@
         assert(!disposed, 'PAGE_CLOSED', 'setup');
         attempt = {generation: ++attemptGeneration, state: random(), provider, device: random(), expires: Date.now() + (provider === 'xiaomi' ? 300000 : 180000),
           stage: 'setup', cookies: new Cookies(), requests: new Set()};
+        // Once the callback starts a real channel attempt, its generation owns
+        // the UI projection instead of the temporary web-sheet generation.
+        if (webAuthorizationOwner) retireWebAuthorization(true);
         if (web) applyWebResult(attempt, provider, web);
         else if (provider === 'steam') restoreSteamCheckpoint(attempt);
       }
@@ -635,12 +711,24 @@
       if (mine && attempt !== mine) return;
       invalidateOnError(attempt, error);
       hideQR(attempt); errorUI(error);
+      if (webAuthorizationOwner && webAuthorization === webAuthorizationOwner && !webAuthorizationOwner.cancelled) {
+        microError = {code: error?.message || 'LOGIN_FLOW_FAILED', stage: error?.stage || 'setup', provider};
+      }
       if (!attempt?.redirect && !attempt?.qq && !attempt?.wxCode && !attempt?.wegame && !attempt?.bili && !attempt?.biliChallenge &&
         !attempt?.steamChallenge && !attempt?.steamWeb && !attempt?.steam && !attempt?.oppoQid && !attempt?.oppoConfirmed &&
         !attempt?.oppoCode && !attempt?.oppoAccount && !attempt?.oppo && !attempt?.xiaomiChallenge &&
         !attempt?.xiaomiLocation && !attempt?.xiaomiCode && !attempt?.xiaomiOAuth && !attempt?.xiaomi &&
         !attempt?.vivoQR && !attempt?.vivoConfirmed && !attempt?.vivo && !attempt?.huawei && !attempt?.honor) clearAttempt();
     } finally { unlock(); busy = false; setProvidersBusy(false); }
+  }
+  function webFinish(provider, result, requestId = 0) {
+    const authorization = webAuthorization;
+    activeWebAuthorization(authorization);
+    assert(authorization.provider === provider &&
+      (!requestId || !authorization.requestId || authorization.requestId === Number(requestId)),
+      'WEB_RESULT_INVALID', provider + '_web');
+    microError = null;
+    return start(provider, result, false, authorization);
   }
   function mount() {
     if (document.getElementById('jnd-wegame-login')) {
@@ -703,7 +791,7 @@
       if (attempt && Date.now() >= attempt.expires) { errorUI(failure('ATTEMPT_EXPIRED', attempt.stage)); forget(attempt, 'ATTEMPT_EXPIRED'); restoreMiddle(); clearAttempt(); }
     }, 1000);
     window.addEventListener('pagehide', () => {
-      disposed = true; clearInterval(expiryTimer); clearAttempt();
+      disposed = true; clearInterval(expiryTimer); retireWebAuthorization(false); clearAttempt();
     }, {once: true});
     const oldHandoff = GM_getValue(HANDOFF_KEY, null);
     if (oldHandoff && oldHandoff.expires <= Date.now()) GM_deleteValue(HANDOFF_KEY);
@@ -788,7 +876,7 @@
         start(provider) {
           // A user QR request always starts a fresh authorization transaction.
           // Automatic restoration stays in resume(), separate from QR retries.
-          microError = null; restoreMiddle(); clearAttempt();
+          retireWebAuthorization(false); microError = null; restoreMiddle(); clearAttempt();
           const p = start(provider, null, true); notify(); return Promise.resolve(p).finally(notify);
         },
         async resume(provider) {
@@ -799,8 +887,12 @@
         },
         webProviders: Object.freeze([...WEB_PROVIDERS]),
         webURL,
-        webFinish(provider, result) { microError = null; const p = start(provider, result); notify(); return Promise.resolve(p).finally(notify); },
-        cancel() { microError = null; restoreMiddle(); clearAttempt(); ui.output.textContent = ''; notify(); },
+        webFinish(provider, result, requestId) {
+          const p = webFinish(provider, result, requestId); notify();
+          return Promise.resolve(p).finally(notify);
+        },
+        cancelWeb: cancelWebAuthorization,
+        cancel() { retireWebAuthorization(false); microError = null; restoreMiddle(); clearAttempt(); ui.output.textContent = ''; notify(); },
         get: snapshot,
         getSession: () => sessionSnapshot(humanText()),
         subscribeSession(listener) {

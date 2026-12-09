@@ -101,7 +101,7 @@ public class NavigationAndQrPolicyTests
         using var client = new HttpClient(new RedirectHandler());
         var host = new GmRequestHost(client);
         string result = await host.ExecuteRequestAsync("test", "{\"url\":\"https://web.sanguosha.com/start\",\"redirect\":\"follow\"}", new System.Collections.Generic.List<string> { "sanguosha.com" });
-        Assert.Contains("not in @connect whitelist", result);
+        Assert.Contains("\"errorCode\":\"redirect_host_denied\"", result);
     }
 
     [Fact]

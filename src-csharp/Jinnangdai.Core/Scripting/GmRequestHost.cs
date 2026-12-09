@@ -216,15 +216,25 @@ public class GmRequestHost : IDisposable
     public async Task<string> ExecuteRequestAsync(string reqId, string requestJson, List<string>? connects = null, bool declaredOnly = false)
     {
         if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic)
+        {
+            ChannelRuntimeEvents.RequestCompleted(Guid.NewGuid().ToString("N"), "failure", "diagnostic_blocked");
             return JsonSerializer.Serialize(new { error = "隔离诊断已阻止外部网络请求。", status = 0 });
+        }
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         if (!_pending.TryAdd(reqId, cts))
+        {
+            ChannelRuntimeEvents.RequestCompleted(Guid.NewGuid().ToString("N"), "failure", "duplicate_request");
             return JsonSerializer.Serialize(new { kind = "error", status = 0, error = "Duplicate request ID" });
+        }
+        string operationId = Guid.NewGuid().ToString("N");
+        ChannelRuntimeEvents.RequestStarted(operationId);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
 
         string method = "GET";
         string urlStr = "";
         HttpResponseMessage? response = null;
+        string operationResult = "failure";
+        string operationError = "request_failed";
 
         try
         {
@@ -251,6 +261,7 @@ public class GmRequestHost : IDisposable
                 (currentUri.Scheme != Uri.UriSchemeHttp && currentUri.Scheme != Uri.UriSchemeHttps) ||
                 !string.IsNullOrEmpty(currentUri.UserInfo))
             {
+                operationError = "invalid_url";
                 LoginRecorder.Record(reqId, method, urlStr, 0, error: "invalid_url");
                 return JsonSerializer.Serialize(new { kind = "error", error = "Invalid absolute URL", errorCode = "invalid_url" });
             }
@@ -269,8 +280,9 @@ public class GmRequestHost : IDisposable
             {
                 if (!(declaredOnly ? DeclaredHostAllowed(currentUri.Host, connects) : HostAllowed(currentUri.Host, connects)))
                 {
-                    LoginRecorder.Record(reqId, method, currentUri.ToString(), 0, error: $"Host {currentUri.Host} not in whitelist");
-                    return JsonSerializer.Serialize(new { kind = "error", error = $"Host {currentUri.Host} not in @connect whitelist" });
+                    operationError = "host_not_allowed";
+                    LoginRecorder.Record(reqId, method, currentUri.ToString(), 0, error: "host_not_allowed");
+                    return JsonSerializer.Serialize(new { kind = "error", error = "Request host is not allowed", errorCode = "host_not_allowed" });
                 }
 
                 using var request = new HttpRequestMessage(new HttpMethod(currentMethod), currentUri);
@@ -356,15 +368,20 @@ public class GmRequestHost : IDisposable
                     if (!string.IsNullOrEmpty(nextUri.UserInfo) ||
                         currentUri.Scheme == Uri.UriSchemeHttps && nextUri.Scheme != Uri.UriSchemeHttps ||
                         originChanged && statusCode is 307 or 308 && currentData != null)
+                    {
+                        operationError = "redirect_credentials_denied";
                         return JsonSerializer.Serialize(new { kind = "error", error = "redirect_credentials_denied", errorCode = "redirect_credentials_denied" });
+                    }
                     if (!string.Equals(nextUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
                         !string.Equals(nextUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
                     {
+                        operationError = "redirect_scheme_denied";
                         return JsonSerializer.Serialize(new { kind = "error", error = "Redirect target scheme is not allowed" });
                     }
                     if (!(declaredOnly ? DeclaredHostAllowed(nextUri.Host, connects) : HostAllowed(nextUri.Host, connects)))
                     {
-                        return JsonSerializer.Serialize(new { kind = "error", error = $"Redirect target host {nextUri.Host} not in @connect whitelist" });
+                        operationError = "redirect_host_denied";
+                        return JsonSerializer.Serialize(new { kind = "error", error = "Redirect target host is not allowed", errorCode = "redirect_host_denied" });
                     }
                     if (statusCode is 301 or 302 or 303)
                     {
@@ -375,6 +392,7 @@ public class GmRequestHost : IDisposable
                     response = null;
                     if (hop == maxHops - 1)
                     {
+                        operationError = "redirect_limit";
                         return JsonSerializer.Serialize(new { kind = "error", error = "Redirect limit exceeded" });
                     }
                     currentUri = nextUri;
@@ -386,6 +404,7 @@ public class GmRequestHost : IDisposable
 
             if (response == null)
             {
+                operationError = "no_response";
                 LoginRecorder.Record(reqId, method, urlStr, 0, reqHeaders: reqHeaderNames, error: "No response received");
                 return JsonSerializer.Serialize(new { kind = "error", error = "No response received" });
             }
@@ -424,6 +443,9 @@ public class GmRequestHost : IDisposable
 
             LoginRecorder.Record(reqId, method, urlStr, (int)response.StatusCode, reqHeaders: reqHeaderNames, resHeaders: headersList);
 
+            operationResult = response.IsSuccessStatusCode ? "success" : "failure";
+            operationError = response.IsSuccessStatusCode ? "" : "http_error";
+
             return JsonSerializer.Serialize(new
             {
                 kind = "load",
@@ -439,12 +461,16 @@ public class GmRequestHost : IDisposable
         {
             string kind = cts.IsCancellationRequested ? "abort" : "timeout";
             string errorCode = cts.IsCancellationRequested ? "request_cancelled" : "request_timeout";
+            operationResult = cts.IsCancellationRequested ? "cancelled" : "failure";
+            operationError = errorCode;
             LoginRecorder.Record(reqId, method, urlStr, 0, error: errorCode);
             return JsonSerializer.Serialize(new { kind, status = 0, errorCode });
         }
         catch (Exception ex)
         {
             string errorCode = LoginProtocolErrorCode.Classify(ex, cts.IsCancellationRequested);
+            operationResult = errorCode == "request_cancelled" ? "cancelled" : "failure";
+            operationError = errorCode;
             LoginRecorder.Record(reqId, method, urlStr, 0, error: errorCode);
             return JsonSerializer.Serialize(new { kind = "error", error = errorCode, errorCode });
         }
@@ -452,6 +478,7 @@ public class GmRequestHost : IDisposable
         {
             response?.Dispose();
             ((ICollection<KeyValuePair<string, CancellationTokenSource>>)_pending).Remove(new(reqId, cts));
+            ChannelRuntimeEvents.RequestCompleted(operationId, operationResult, operationError);
         }
     }
 

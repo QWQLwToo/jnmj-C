@@ -185,14 +185,15 @@
   // existing provider controls in the host UI.
   const WEB_CHANNEL_PROVIDER_IDS = Object.freeze(['steam', 'oppo', 'vivo', 'xiaomi', 'qq', 'huawei', 'honor']);
   function sessionSnapshot(message = '') {
-    const candidateStage = microError?.stage || attempt?.stage || '';
+    const current = webAuthorization || attempt;
+    const candidateStage = microError?.stage || current?.stage || '';
     const stage = /^[a-z_0-9-]{1,64}$/.test(candidateStage) ? candidateStage : '';
-    const provider = attempt?.provider || microError?.provider;
+    const provider = current?.provider || microError?.provider;
     const errorCode = /^[A-Z][A-Z_0-9-]{0,79}$/.test(microError?.code || '') ? microError.code : null;
-    return Object.freeze({schemaVersion: 1, generation: attempt?.generation || attemptGeneration,
+    return Object.freeze({schemaVersion: 1, generation: current?.generation || attemptGeneration,
       providerId: Object.hasOwn(CHANNEL_PROVIDERS, provider || '') ? provider : null,
-      phase: errorCode ? 'failed' : !attempt ? 'idle' : busy ? 'working' : attempt.stage === 'ready' ? 'ready' : 'idle',
-      stage, progress: null, canCancel: !!attempt, canRetry: !busy && !!errorCode, errorCode,
+      phase: errorCode ? 'failed' : !current ? 'idle' : busy || current === webAuthorization ? 'working' : current.stage === 'ready' ? 'ready' : 'idle',
+      stage, progress: null, canCancel: !!current, canRetry: !busy && !!errorCode, errorCode,
       // Only caller-supplied static, human-readable text; no exception/response.
       message: message.length <= 100 && !/https?:|[\r\n]/.test(message) ? message : ''});
   }
@@ -1019,7 +1020,7 @@
   }
 
   const diagnostics = [];
-  let attempt = null, busy = false, disposed = false, attemptGeneration = 0;
+  let attempt = null, webAuthorization = null, busy = false, disposed = false, attemptGeneration = 0;
   let middle = null, ui = null, releaseLock = null;
   let microError = null; // 微端桥用：最近一次失败的 {code, stage}，start／cancel 时清空
   function record(stage, started, status, code) {

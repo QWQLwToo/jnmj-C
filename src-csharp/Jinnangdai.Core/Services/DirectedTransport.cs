@@ -7,6 +7,7 @@ using System.Security.Authentication;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Jinnangdai.Common.Diagnostics;
 
 namespace Jinnangdai.Core.Services;
 
@@ -218,13 +219,17 @@ public sealed class DirectedTransport : IDirectedTransport
         };
     }
 
-    internal static async Task<System.IO.Stream> ConnectDirectAsync(string host, int port, CancellationToken cancellationToken)
+    internal static Task<System.IO.Stream> ConnectDirectAsync(string host, int port, CancellationToken cancellationToken) =>
+        ConnectDirectAsync(host, port, cancellationToken, static () => new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true });
+
+    internal static async Task<System.IO.Stream> ConnectDirectAsync(
+        string host, int port, CancellationToken cancellationToken, Func<Socket> socketFactory)
     {
         // Socket.ConnectAsync resolves a fresh address set and handles both IP
         // families. One owner releases it on every unsuccessful path.
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(8));
-        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        var socket = socketFactory();
         bool transferred = false;
         try
         {
@@ -238,6 +243,7 @@ public sealed class DirectedTransport : IDirectedTransport
 
     private void Publish(DirectedRouteSnapshot snapshot)
     {
+        ChannelRuntimeEvents.RouteChanged(snapshot);
         try { RouteChanged?.Invoke(snapshot); }
         catch { /* Observability listeners cannot fail a network request. */ }
     }
