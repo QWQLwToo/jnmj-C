@@ -28,6 +28,12 @@ internal static class ClientUpdateWindows
         _window ??= new ClientUpdateWindow(Session);
         _window.ShowProgress(activationSource);
     }
+    internal static Task PrepareAsync(CancellationToken cancellation)
+    {
+        if (_stopping) return Task.CompletedTask;
+        _window ??= new ClientUpdateWindow(Session);
+        return _window.PrepareAsync(cancellation);
+    }
     internal static async Task ShutdownAsync()
     {
         _stopping = true;

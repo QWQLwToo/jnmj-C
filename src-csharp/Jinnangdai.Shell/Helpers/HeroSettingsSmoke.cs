@@ -76,24 +76,73 @@ internal static class HeroSettingsSmoke
             }
             if (Environment.GetEnvironmentVariable("JND_HERO_PREPARED_ONLY") == "1")
             {
+                // Keep an owner alive when replacing standalone settings; WinUI
+                // shuts down the dispatcher after its final HWND closes.
+                main = new MainWindow(smokeOnly: true); main.SetSmokeTabs(2);
+                main.AppWindow.Move(new(-20000, -20000)); main.AppWindow.Show(false);
+                var mainTabs = (HeroWebSurface)typeof(MainWindow).GetField("_heroTabs", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main)!;
+                var mainShow = main.ShowPreparedAsync();
+                await mainTabs.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
+                if (mainShow.IsCompleted) throw new Exception("Main show ignored pending browser readiness");
+                await main.ShowPreparedAsync(); // repeated intent joins, does not allocate or activate early
+                var browserReady = (TaskCompletionSource)typeof(MainWindow).GetField("_firstBrowserReady", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main)!;
+                browserReady.TrySetResult();
+                await mainShow.WaitAsync(TimeSpan.FromSeconds(5));
+                report.Add("MAIN explicit show waits for both tabs and controlled browser readiness; repeated open creates no second gate. Browser readiness is injected; real game loading is not certified.");
                 window = new SettingsWindow(); window.PrepareHeroOpen();
                 var preparedOnly = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                // Explicit intent while the first paint is guaranteed pending:
+                // stale speculative expiration must not close this HWND.
+                if (preparedOnly.FirstPaint.IsCompleted) throw new Exception("Cold settings fixture already painted");
+                window.ShowHeroSettings();
+                typeof(SettingsWindow).GetMethod("OnHeroPrepareExpired", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [null, new object()]);
+                if ((bool)typeof(SettingsWindow).GetField("_closed", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!)
+                    throw new Exception("Stale expiry retired explicit open before FirstPaint");
                 var preparedWait = System.Diagnostics.Stopwatch.StartNew();
                 while (preparedOnly.Core == null || await preparedOnly.Core.ExecuteScriptAsync("Boolean(document.querySelector('.setting-card'))") != "true")
                 { if (preparedWait.Elapsed.TotalSeconds > 10) throw new Exception("Prepared-only settings timeout"); await Task.Delay(25); }
                 window.ShowHeroSettings();
-                await HeroNativeSmoke.DragAsync(window, preparedOnly);
+                await preparedOnly.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
+                for (int attempt = 0; !window.AppWindow.IsShownInSwitchers && attempt < 100; attempt++) await Task.Delay(25);
+                // This mode checks preloading/resource ownership only. Physical
+                // caption dragging remains in the full native interaction run.
+                if (preparedOnly.Core!.IsSuspended) throw new Exception("Intent-prepared settings did not resume on show");
                 typeof(SettingsWindow).GetMethod("OnHeroPrepareExpired", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [null, new object()]);
                 if (!window.AppWindow.IsVisible || preparedOnly.Core == null) throw new Exception("Stale cache timer closed visible settings");
-                window.Close();
+                await HeroPreloadSmoke.VerifyTerminalAsync(window, report);
+                report.Add("SETTINGS deterministic cold explicit intent before FirstPaint survives stale speculative expiry; repeated open joins the same surface.");
+                window.CloseFromOwner();
                 window = new SettingsWindow(); window.PrepareHeroOpen(startup: true);
                 var cached = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
-                var expiry = (DispatcherTimer)typeof(SettingsWindow).GetField("_heroPrepareExpiry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
-                if (expiry.Interval != TimeSpan.FromSeconds(20)) throw new Exception("Startup settings cache is unbounded");
-                expiry.Stop(); expiry.Interval = TimeSpan.FromMilliseconds(100); expiry.Start();
-                await Task.Delay(350);
-                if (cached.Core != null) throw new Exception("Startup settings cache did not release its WebView");
-                report.Add("PREPARED startup settings: 20s expiry configured; accelerated timer released WebView");
+                await cached.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
+                window.CompleteStartupPreparation();
+                var suspendWait = System.Diagnostics.Stopwatch.StartNew();
+                while (cached.Core?.IsSuspended != true && suspendWait.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(50);
+                if (window.AppWindow.IsVisible || cached.Core == null || !cached.Core.IsSuspended)
+                    throw new Exception("Startup settings must retain a hidden, suspended prepared WebView");
+                typeof(SettingsWindow).GetMethod("OnHeroPrepareExpired", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [null, new object()]);
+                if (cached.Core == null) throw new Exception("Stale speculative expiry discarded startup settings");
+                window.ShowHeroSettings();
+                if (!window.AppWindow.IsVisible || cached.Core.IsSuspended) throw new Exception("Prepared settings failed to resume");
+                window.CloseFromOwner();
+                if (cached.Core != null) throw new Exception("Owner exit did not release prepared settings");
+                window = null;
+                report.Add("PREPARED startup settings: hidden/suspended; stale expiry ignored; same surface resumes; owner exit releases WebView");
+                var getSettings = typeof(MainWindow).GetMethod("GetSettingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var shared = (SettingsWindow)getSettings.Invoke(main, [false, false])!;
+                await shared.WaitForHeroPaintAsync().WaitAsync(TimeSpan.FromSeconds(25));
+                var sharedSurface = (HeroWebSurface)typeof(SettingsWindow).GetField("_heroSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(shared)!;
+                var second = new MainWindow(smokeOnly: true); second.SetSmokeTabs(2);
+                second.AppWindow.Move(new(-20000, -20000)); second.AppWindow.Show(false);
+                var first = main; main = second;
+                if (!ReferenceEquals(shared, getSettings.Invoke(second, [false, false]))) throw new Exception("Multiple main windows allocated duplicate settings");
+                first.Close();
+                if (sharedSurface.Core == null) throw new Exception("Closing the previous settings owner discarded the shared surface");
+                shared.CloseFromOwner();
+                if (sharedSurface.Core != null) throw new Exception("Explicit shared settings close retained its core");
+                report.Add("SHARED two main windows reuse one settings HWND; previous owner close retains it; explicit final release disposes core");
+                await HeroPreloadSmoke.VerifySplashAsync(report, output);
+                await HeroPreloadSmoke.VerifyUpdateAsync(report);
                 report.Add("PREPARED_ONLY_PASSED"); return;
             }
             if (Environment.GetEnvironmentVariable("JND_HERO_MOTION_ONLY") == "1")
@@ -105,6 +154,13 @@ internal static class HeroSettingsSmoke
                 main.Activate();
                 await main.VerifyHeroMotionAsync(report, output);
                 report.Add("HERO_MOTION_PASSED"); return;
+            }
+            if (int.TryParse(Environment.GetEnvironmentVariable("JND_HERO_LONG_IDLE_SECONDS"), out int longIdleSeconds))
+            {
+                main = new MainWindow(smokeOnly: true); main.SetSmokeTabs(2);
+                main.AppWindow.MoveAndResize(new(40, 40, 1500, 900)); main.Activate();
+                await main.VerifyHeroLongIdleAsync(report, output, longIdleSeconds);
+                report.Add("LONG_IDLE_PASSED"); return;
             }
             var vault = new CredentialStore(Path.Combine(root, "vault.json"));
             vault.Set("guanfu", "private-account-fixture", "private-password-fixture", "锦囊测试昵称", "fixture-uid", verified: true);
@@ -146,10 +202,16 @@ internal static class HeroSettingsSmoke
             await Wait("document.querySelector('.setting-card')");
             report.Add("READY real HeroUI Card + Pro Sidebar");
             await Wait("document.querySelector('.window-dock .caption-controls button')");
-            if (!(await Eval("document.querySelectorAll('.dock-mark').length===1 && !document.querySelector('.brand img,.page-icon,.sidebar__menu-icon')")).GetBoolean()) throw new Exception("Settings contains duplicate decorative icons");
+            if (!(await Eval("document.querySelectorAll('.dock-mark').length===1 && !document.querySelector('.brand img,.page-icon') && [...document.querySelectorAll('.settings-sidebar .sidebar__menu-item')].every(n=>n.querySelectorAll('.sidebar__menu-icon').length<=1)")).GetBoolean()) throw new Exception("Settings contains duplicate decorative icons");
+            report.Add("BRANDING one dock logo; no repeated page/brand logo; each Pro sidebar category has at most one navigation icon");
             report.Add("DOCK settings: Pro Navbar and HeroUI caption controls ready; cold=" + coldSettings.ElapsedMilliseconds + "ms");
-            await HeroNativeSmoke.DragAsync(window, surface);
-            report.Add("DRAG actual OS mouse press/move/release moved settings HWND");
+            bool settingsOnly = Environment.GetEnvironmentVariable("JND_HERO_SETTINGS_ONLY") == "1";
+            if (!settingsOnly)
+            {
+                await HeroNativeSmoke.DragAsync(window, surface);
+                report.Add("DRAG actual OS mouse press/move/release moved settings HWND");
+            }
+            else report.Add("DRAG_UNVERIFIED settings-only run uses CDP/DOM input, not physical caption dragging");
             var monitor = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(window.AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
             window.AppWindow.MoveAndResize(new(monitor.X + 20, monitor.Y + 20, Math.Min(monitor.Width - 40, 1800), Math.Min(monitor.Height - 40, 1000)));
             await Task.Delay(200); await Capture("settings-general");
@@ -285,6 +347,9 @@ internal static class HeroSettingsSmoke
             await Click("运行终端"); await Wait("document.querySelector('.terminal')");
             window.AppWindow.MoveAndResize(new(display.X + 40, display.Y + 20, Math.Min(display.Width - 80, 1120), Math.Min(480, display.Height / 3)));
             await Wait("document.querySelector('.settings-frame')?.dataset.terminal==='docked'");
+            // AppWindow.IsVisible also describes the offscreen 64x64 preheater;
+            // join real readiness before measuring the final DWM placement.
+            await window.PrepareHeroTerminalAsync().WaitAsync(TimeSpan.FromSeconds(25));
             await Task.Delay(200);
             var terminalDock = (SettingsTerminalDock)typeof(SettingsWindow).GetField("_statusDock", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
             var ownerBox = SettingsTerminalDock.VisibleBounds(window); var terminalBox = SettingsTerminalDock.VisibleBounds(terminalDock.Window);
@@ -329,7 +394,8 @@ internal static class HeroSettingsSmoke
             var tabWait = System.Diagnostics.Stopwatch.StartNew();
             while ((await TabEval("document.querySelectorAll('[role=tab]').length===3")).ValueKind != JsonValueKind.True)
             { if (tabWait.Elapsed.TotalSeconds > 20) throw new Exception("Hero tabs not rendered"); await Task.Delay(100); }
-            window.Close(); await Task.Delay(150); window = null;
+            if (settingsOnly) { report.Add("SETTINGS_ONLY_PASSED"); return; }
+            window.CloseFromOwner(); await Task.Delay(150); window = null;
             if (surface.Core != null) throw new Exception("Settings WebView not disposed on close");
             main.SetSmokeTabs(1); await Task.Delay(100);
             await HeroNativeSmoke.DragAsync(main, mainSurface,
@@ -570,7 +636,7 @@ internal static class HeroSettingsSmoke
             // The More menu above opened settings. Close that window before
             // checking preparation of a fresh, never-shown settings window.
             var settingsField = typeof(MainWindow).GetField("_settingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            ((SettingsWindow?)settingsField.GetValue(main))?.Close();
+            ((SettingsWindow?)settingsField.GetValue(main))?.CloseFromOwner();
             await Task.Delay(100);
             await TabEval("(()=>{const n=document.querySelector('[aria-label=\"客户端设置\"]');n.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));n.dispatchEvent(new MouseEvent('mouseenter',{bubbles:true}));})()");
             // Exercise the native prepare/show path independently of hover timing.
@@ -585,7 +651,7 @@ internal static class HeroSettingsSmoke
             await TabEval("document.querySelector('[aria-label=\"客户端设置\"]').click()");
             while (prepared.AppWindow.Position.X < -10000) { if (showWatch.Elapsed.TotalSeconds > 5) throw new Exception("Settings click did not reveal prepared window"); await Task.Delay(10); }
             report.Add("LATENCY prepared-settings-show=" + showWatch.ElapsedMilliseconds + "ms; preparation=" + prepareWatch.ElapsedMilliseconds + "ms");
-            await HeroNativeSmoke.DragAsync(prepared, preparedSurface); prepared.Close();
+            await HeroNativeSmoke.DragAsync(prepared, preparedSurface); prepared.CloseFromOwner();
             report.Add("DRAG prepared settings: actual OS mouse moved HWND");
             typeof(MainWindow).GetMethod("OpenSettingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, [true]);
             var expiredSettings = (SettingsWindow)settingsField.GetValue(main)!;
@@ -608,15 +674,16 @@ internal static class HeroSettingsSmoke
             lifetimeMenu.Dispose();
             var popupHost = typeof(HeroOverlayWindow).GetField("_host", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(lifetimeMenu)!;
             var menuExpiry = (DispatcherTimer)popupHost.GetType().GetField("_expiry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(popupHost)!;
-            if (menuExpiry.Interval != TimeSpan.FromSeconds(30)) throw new Exception("Popup host cache lifetime is unbounded");
-            menuExpiry.Stop(); menuExpiry.Interval = TimeSpan.FromMilliseconds(100); menuExpiry.Start();
+            if (menuExpiry.IsEnabled || !(bool)popupHost.GetType().GetField("_keepPrepared", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(popupHost)!) throw new Exception("Used menu is not retained warm");
+            // Simulate only a stale expiry callback, not elapsed long-idle time.
+            popupHost.GetType().GetMethod("OnExpiry", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(popupHost, [null, new object()]);
             await Task.Delay(300);
-            if (lifetimeSurface.Core != null) throw new Exception("Idle popup host did not dispose on expiry");
+            if (lifetimeSurface.Core?.IsSuspended != true) throw new Exception("Stale expiry discarded used menu or failed to suspend");
             var ownerMenu = await OpenTimed("owner-close-menu", "快捷扫码登录", "document.querySelector('.tab-channel').click()");
             var ownerMenuSurface = ownerMenu.Surface;
             ownerMenu.Dispose(); main.Close(); await Task.Delay(150);
             if (ownerMenuSurface.Core != null || mainSurface.Core != null) throw new Exception("Owner close retained a pooled WebView");
-            report.Add("LIFETIME popup 30s expiry configured; actual timer and owner-close disposal passed");
+            report.Add("LIFETIME used popup retains one suspended host; stale expiry ignored; owner-close disposes core; elapsed long idle checked separately");
             report.Add("HERO_SETTINGS_PASSED");
         }
         catch (Exception ex) { report.Add("HERO_SETTINGS_FAILED " + ex); Environment.ExitCode = 1; }
@@ -624,7 +691,7 @@ internal static class HeroSettingsSmoke
         {
             restorePointer?.Invoke();
             await File.WriteAllLinesAsync(Path.Combine(output, "result.txt"), report);
-            main?.Close(); window?.Close(); Application.Current.Exit();
+            main?.Close(); window?.CloseFromOwner(); Application.Current.Exit();
         }
     }
 }

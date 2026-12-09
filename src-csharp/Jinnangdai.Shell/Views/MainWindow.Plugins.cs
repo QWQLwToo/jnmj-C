@@ -36,7 +36,7 @@ public sealed partial class MainWindow
     private void PublishPages()
     {
         foreach (var tab in _tabs.Where(t => !t.Closed))
-            PluginWorkspace.Current.Register(PageId(tab), $"标签 {tab.Slot} · {(string.IsNullOrWhiteSpace(tab.Nick) ? "未登录" : tab.Nick)} · {Jinnangdai.Core.Entries.EntriesManager.GetChipLabel(tab.EntryId, tab.ProviderId)}", tab == _activeTab);
+            PluginWorkspace.Current.Register(PageId(tab), $"卡槽 {tab.DisplaySlot} · {(string.IsNullOrWhiteSpace(tab.Nick) ? "未登录" : tab.Nick)} · {Jinnangdai.Core.Entries.EntriesManager.GetChipLabel(tab.EntryId, tab.ProviderId)}", tab == _activeTab);
     }
 
     private void OnPluginCommand(PluginPageCommand command) => DispatcherQueue.TryEnqueue(async () =>
@@ -172,7 +172,7 @@ public sealed partial class MainWindow
             await Task.Delay(TimeSpan.FromSeconds(10), token);
             if (!tab.Closed && tab.NavigationId == navigation && !tab.Loaded) ShowStorageWarning($"账号 {tab.Slot} 加载较慢，正在等待网络响应；游戏不会自动重载。");
             await Task.Delay(TimeSpan.FromSeconds(20), token);
-            if (!tab.Closed && tab.NavigationId == navigation && !tab.Loaded) ShowStorageWarning($"账号 {tab.Slot} 已等待 30 秒。可继续等待、导出诊断，或从标签右键菜单手动重载。");
+            if (!tab.Closed && tab.NavigationId == navigation && !tab.Loaded) ShowStorageWarning($"卡槽 {tab.DisplaySlot} 已等待 30 秒。可继续等待、导出诊断，或从标签右键菜单手动重载。");
         }
         catch (OperationCanceledException) { }
         finally { DiagnosticLog.Write("navigation-time", $"slot={tab.Slot}; elapsedMs={started.ElapsedMilliseconds}; completed={tab.Loaded}"); }

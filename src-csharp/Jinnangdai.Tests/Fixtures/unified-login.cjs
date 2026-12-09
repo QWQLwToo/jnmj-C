@@ -28,7 +28,7 @@ function harness(gm = () => { throw new Error('unexpected request'); }) {
     oppoSDKHeaders, oppoGameCredentials, exchangeOppoGameAccount, exchangeOppoGrant,
     md5, biliSigned, biliQRURL, encodeBiliQR, prepareBili, validateBiliAuth, BILI_CONFIG,
     steamSigned, steamQRURL, steamOAuthCallback, prepareSteam, prepareSteamSession, steamAPI, validateSteamGrant, validateSteamAuth,
-    steamCheckpoint, restoreSteamCheckpoint, STEAM_PENDING_KEY, authorizeSteam,
+    steamCheckpoint, restoreSteamCheckpoint, STEAM_PENDING_KEY, authorizeSteam, steamRequest,
     xiaomiRequest, xiaomiChallenge, prepareXiaomi, waitForXiaomi, xiaomiCallback, xiaomiCipher, xiaomiJSON, xiaomiGameCredentials,
     vivoURL, vivoRequest, vivoCipher, vivoWeb, prepareVivo, waitForVivo, vivoAccountChoice, exchangeVivo, authorizeVivo,
     huaweiURL, huaweiText, huaweiRequest, huaweiCallbackParams, huaweiCode, huaweiIdentity, authorizeHuawei, exchangeHuawei,
@@ -761,6 +761,22 @@ test('Steam Community session setup still fails when redirect or cookie visibili
     assert.equal(calls, headers ? 2 : 1);
   }
 });
+test('Steam transport isolates cookies per attempt and ignores callbacks after cancellation', async () => {
+  let captured;
+  const h = harness(d => { captured = d; return {abort() {}}; });
+  const a = h.setup(); a.state = 'a'.repeat(32);
+  const pending = h.steamRequest(a, 'steam_session', 'https://steamcommunity.com/oauth/loginform/');
+  assert.equal(captured.anonymous, true);
+  assert.equal(captured.cookieScope, a.state);
+  [...a.requests][0]();
+  await assert.rejects(pending, /REQUEST_CANCELLED/);
+  captured.onload({status: 200, finalUrl: captured.url, responseText: 'late response',
+    responseHeaders: 'Set-Cookie: sessionid=late-cookie; Path=/; Secure'});
+  assert.equal(a.cookies.header(captured.url), '');
+  assert.equal(a.requests.size, 0);
+  h.clearAttempt();
+});
+
 test('Steam independent QR keeps client ids as strings without first requesting Community', async () => {
   const calls = [], id = '2680247938130677005';
   const h = harness(d => {

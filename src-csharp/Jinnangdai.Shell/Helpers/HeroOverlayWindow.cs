@@ -10,8 +10,9 @@ namespace Jinnangdai.Shell.Helpers;
 
 internal sealed record HeroMenuItem(string id, string text, bool selected = false, bool danger = false, string? group = null, bool disabled = false, bool submenu = false, string? icon = null);
 
-// A popup lease. Its host is reusable for 30 seconds, with at most one idle host
-// per owner. The HWND region follows the actual HeroUI surfaces, not their canvas.
+// One popup host per owner: unused speculative preparations expire after 30s;
+// startup/actually-used menus remain suspended and reusable until owner exit.
+// The HWND region follows the actual HeroUI surfaces, not their canvas.
 internal sealed class HeroOverlayWindow : IDisposable
 {
     private static readonly ConditionalWeakTable<Window, Host> IdleHosts = new();
@@ -50,7 +51,7 @@ internal sealed class HeroOverlayWindow : IDisposable
         if (!IdleHosts.TryGetValue(owner, out var host)) throw new InvalidOperationException("菜单初始化失败。");
         host.KeepPrepared();
         await host.Surface.FirstPaint;
-        if (!host.Disposed) host.Window.AppWindow.Hide();
+        if (!host.Disposed) { host.Window.AppWindow.Hide(); host.Surface.SetHostVisible(false); }
     }
 #if DEBUG
     internal static object DescribeIdleHost(Window owner, HeroWebSurface? expected)
@@ -271,13 +272,16 @@ internal sealed class HeroOverlayWindow : IDisposable
             Surface.Failed += _ => { _current?.Dispose(); Dispose(); };
             Window.Activated += OnActivated; owner.Closed += OnOwnerClosed;
             _expiry.Tick += OnExpiry;
-            Conceal(); Window.AppWindow.MoveAndResize(new(-20000, -20000, 540, 900)); Window.AppWindow.Show(false);
+            Conceal(); Window.AppWindow.MoveAndResize(new(-20000, -20000, 64, 64)); Window.AppWindow.Show(false);
         }
         internal void Attach(HeroOverlayWindow current, int width, int height)
         {
-            // Startup preparation lasts only until the first real lease. Once
-            // used, the host returns to the normal bounded idle-cache policy.
-            _keepPrepared = false; _expiry.Stop(); _current = current; Conceal();
+            // Expiring a used menu forced runtime/React initialization on the
+            // next click after a long idle. Retain ONE warm, suspended host per
+            // owner, not one per menu/page. Tooltip-only speculation still expires.
+            _keepPrepared |= current.Interactive;
+            _expiry.Stop(); _current = current; Conceal();
+            Surface.SetHostVisible(true);
             Window.AppWindow.MoveAndResize(new(-20000, -20000, width, height)); Window.AppWindow.Show(false);
         }
         internal void Detach(HeroOverlayWindow current)
@@ -285,8 +289,10 @@ internal sealed class HeroOverlayWindow : IDisposable
             if (_current != current) return;
             UpdateActivationTrace.Record("menu.detach.before", Window, _owner);
             _current = null; Conceal(); Window.AppWindow.Hide();
+            Window.AppWindow.Resize(new(64, 64));
             UpdateActivationTrace.Record("menu.detach.after", Window, _owner);
             if (Ready) Surface.Post(new { type = "state", overlay = (object?)null, toast = (object?)null });
+            Surface.SetHostVisible(false);
         }
         private void Conceal()
         {
@@ -312,7 +318,8 @@ internal sealed class HeroOverlayWindow : IDisposable
         private void OnOwnerClosed(object sender, WindowEventArgs args) { _current?.Dispose(); Dispose(); }
         internal void KeepPrepared() { _keepPrepared = true; _expiry.Stop(); }
         internal void StartExpiry() { if (!_keepPrepared) _expiry.Start(); }
-        private void OnExpiry(object? sender, object args) => Dispose();
+        private void OnExpiry(object? sender, object args)
+        { if (!_keepPrepared && _current == null) Dispose(); }
         public void Dispose()
         {
             if (Disposed) return; Disposed = true;

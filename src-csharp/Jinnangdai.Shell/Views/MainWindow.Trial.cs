@@ -41,7 +41,7 @@ public sealed partial class MainWindow
         Add("恢复最近关闭的账号", () => ShowRecoverySearch(BtnMore));
         Add("重新加载此标签页", () => { if (target is { Closed: false }) QueueTabReload(target); }, target != null);
         Add(target?.Muted == true ? "取消此标签静音" : "静音此标签", () => { if (target is { Closed: false }) SetTabMuted(target, !target.Muted); }, target != null);
-        Add("在新窗口打开同一渠道", () => { if (target is { Closed: false }) new MainWindow(_core, target.EntryId, target.ProviderId).Activate(); }, target != null);
+        Add("在新窗口打开同一渠道", () => { if (target is { Closed: false }) _ = new MainWindow(_core, target.EntryId, target.ProviderId).ShowPreparedAsync(); }, target != null);
         Add("关闭此标签页", () => { if (target is { Closed: false }) CloseTab(target); }, target != null);
         menu.Items.Add(new MenuFlyoutSeparator());
         Add("切换全屏 (F11)", ToggleFullScreen);

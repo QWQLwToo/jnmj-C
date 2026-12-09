@@ -28,6 +28,7 @@ internal sealed class WindowDockController : IDisposable
     internal bool Enabled { get; private set; }
     internal bool Maximized => _window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized };
     internal bool Active { get; private set; } = true;
+    internal event Action<bool>? ActiveChanged;
 
     internal WindowDockController(Window window, Action close, Action changed)
     {
@@ -37,7 +38,6 @@ internal sealed class WindowDockController : IDisposable
         if (!SetWindowSubclass(_handle, _subclass, 1, 0))
             throw new InvalidOperationException("Unable to attach the window command bridge.");
         window.AppWindow.Changed += OnChanged;
-        window.Activated += OnActivated;
     }
     internal void Enable(bool enabled)
     {
@@ -53,10 +53,28 @@ internal sealed class WindowDockController : IDisposable
         if (_maximized == maximized) return;
         _maximized = maximized; _changed();
     }
-    private void OnActivated(object sender, WindowActivatedEventArgs args)
+    private void SetActive(bool active)
     {
-        Active = args.WindowActivationState != WindowActivationState.Deactivated;
+        if (Active == active) return;
+        Active = active;
+        ActiveChanged?.Invoke(active);
         _changed();
+    }
+
+    private bool IsInCaptionGroup(nint destination)
+    {
+        // GA_ROOTOWNER follows GetParent, which skips the owner of an owned
+        // WS_OVERLAPPED window. WinUI tool windows are not necessarily WS_POPUP.
+        // Follow GW_OWNER explicitly, bounded against stale/cyclic handles.
+        destination = GetAncestor(destination, 2);
+        for (int depth = 0; destination != 0 && depth < 32; depth++)
+        {
+            if (destination == _handle) return true;
+            nint owner = GetWindow(destination, 4);
+            if (owner == destination) break;
+            destination = owner;
+        }
+        return false;
     }
 
     internal bool Handle(string? action, JsonElement data = default)
@@ -127,6 +145,20 @@ internal sealed class WindowDockController : IDisposable
     }
     private nint WindowProcedure(nint hwnd, uint message, nint wParam, nint lParam, nuint id, nint data)
     {
+        // WM_ACTIVATE names the destination even while the foreground HWND is
+        // still changing. An owned tool/menu belongs to the same caption group.
+        // WM_ACTIVATEAPP also reaches this window when an active owned tool
+        // loses the application focus, so the caption cannot remain stale.
+        if (message == 0x0006)
+        {
+            UpdateActivationTrace.Record("dock.wm-activate", _window, detail: $"state={(uint)wParam & 0xffff}; destination={lParam}; destinationOwner={GetWindow(lParam, 4)}; captionGroup={IsInCaptionGroup(lParam)}");
+            SetActive(((uint)wParam & 0xffff) != 0 || IsInCaptionGroup(lParam));
+        }
+        else if (message == 0x001C && wParam == 0)
+        {
+            UpdateActivationTrace.Record("dock.wm-activateapp", _window, detail: $"active=false; destinationThread={lParam}");
+            SetActive(false);
+        }
         const uint WmSysCommand = 0x0112;
         const uint ScKeyMenu = 0xF100;
         if (Enabled && message == WmSysCommand && ((uint)wParam & 0xfff0) == ScKeyMenu &&
@@ -195,7 +227,8 @@ internal sealed class WindowDockController : IDisposable
         if (_focusRestoreTimer != null)
         { _focusRestoreTimer.Stop(); _focusRestoreTimer.Tick -= OnFocusRestore; _focusRestoreTimer = null; }
         _captionSource?.ClearRegionRects(NonClientRegionKind.Caption); _captionSource = null; _captionLayout = [];
-        _window.AppWindow.Changed -= OnChanged; _window.Activated -= OnActivated;
+        _window.AppWindow.Changed -= OnChanged;
+        ActiveChanged = null;
     }
 
     [StructLayout(LayoutKind.Sequential)] private struct ScreenPoint { public int X, Y; }
@@ -210,6 +243,8 @@ internal sealed class WindowDockController : IDisposable
     [DllImport("user32.dll")] private static extern nint GetFocus();
     [DllImport("user32.dll")] private static extern nint SetFocus(nint hwnd);
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern nint GetAncestor(nint hwnd, uint flags);
+    [DllImport("user32.dll")] private static extern nint GetWindow(nint hwnd, uint command);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool PostMessage(nint hwnd, uint message, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern nint GetSystemMenu(nint hwnd, bool revert);

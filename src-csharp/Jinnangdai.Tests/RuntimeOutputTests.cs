@@ -56,6 +56,20 @@ public sealed class RuntimeOutputTests
     }
 
     [Fact]
+    public void BusinessLifecycleCountsOnceButRetainsAllStages()
+    {
+        var output = new RuntimeOutputBuffer(3);
+        output.Append("operation", "started", DiagnosticLevel.Info, new(OperationSource.Client, "update.check", OperationResult.Accepted, null, "check-1"));
+        output.Append("operation", "replay", DiagnosticLevel.Info, new(OperationSource.Client, "update.check", OperationResult.Accepted, null, "check-1"));
+        output.Append("operation", "completed", DiagnosticLevel.Success, new(OperationSource.Client, "update.check", OperationResult.Success, null, "check-1", false));
+        Assert.Equal(3, output.ReadAfter(0).Entries.Length);
+        Assert.Equal(1, output.OperationCounts.total);
+        for (int i = 0; i < 2100; i++) output.Append("operation", "action", DiagnosticLevel.Info, new(OperationSource.Daxiaochao, "control", OperationResult.Accepted, 1, "control-" + i));
+        output.Append("operation", "late lifecycle", DiagnosticLevel.Success, new(OperationSource.Client, "update.check", OperationResult.Success, null, "check-1", false));
+        Assert.Equal(2101, output.OperationCounts.total);
+    }
+
+    [Fact]
     public async Task ConcurrentWritersProduceOrderedUniqueBoundedOutput()
     {
         var output = new RuntimeOutputBuffer(128);

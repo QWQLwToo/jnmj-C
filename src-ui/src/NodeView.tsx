@@ -139,7 +139,7 @@ export const NodeView = memo(function NodeView({
             <Select.Value />
             <Select.Indicator />
           </Select.Trigger>
-          <Select.Popover>
+          <Select.Popover className="shell-choice-popover" placement="bottom start" containerPadding={8} offset={6}>
             <ListBox>
               {node.options?.map((o, i) => (
                 <ListBox.Item id={String(i)} textValue={o} key={i}>
