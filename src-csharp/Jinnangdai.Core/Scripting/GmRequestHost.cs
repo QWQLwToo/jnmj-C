@@ -119,7 +119,7 @@ public class GmRequestHost : IDisposable
     };
 
     public GmRequestHost()
-        : this(new DirectedTransport())
+        : this(DirectedTransport.Shared)
     {
     }
 
@@ -129,7 +129,7 @@ public class GmRequestHost : IDisposable
     }
 
     internal GmRequestHost(HttpClient client)
-        : this(client, new DirectedTransport())
+        : this(client, DirectedTransport.Shared)
     {
     }
 

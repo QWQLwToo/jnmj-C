@@ -8,7 +8,7 @@
 - 增加 Web 授权状态 DTO 与请求作用域。授权 URL 准备、失败重试、取消、十分钟失效和回调均绑定 generation / requestId；取消底层 pending fetch，不能让旧回调覆盖新授权。
 - 统一 GM 渠道请求、GitHub 更新下载和定向网络路由的安全运行事件；只记录固定描述、类别化错误、随机 operation ID，不保存 URL、查询参数、响应、Cookie、授权码或账号。
 - 定向 TLS passthrough 的目标域名精确匹配，按用途区分 Steam 认证与 GitHub 更新，只允许 443；禁用系统代理继承、不更改系统代理/DNS/hosts/证书、不提升权限。传输 seam、失败冷却、直接连接回退和下载 SHA-256/长度校验有实现与离线回归。
-- **真实 Steam 登录/注册和 GitHub 更新加速尚未交付**：没有用户批准的 relay 地址、运营者、认证、隐私/费用条款或授权带宽；且账号 WebView CONNECT 的生产路由尚未接通。当前不得宣传“加速已启用”。不复用 SteamTools GPL 代码或未经许可的节点。
+- **真实 Steam 登录/注册和 GitHub 更新加速尚未交付**：本次返工已将隔离 Steam 授权 WebView 的生产 CONNECT 路由接入共享 `DirectedTransport`，但没有用户批准的 relay 地址、运营者、认证、隐私/费用条款或授权带宽，所以应用当前仍直连，不能宣传“加速已启用”。不复用 SteamTools GPL 代码或未经许可的节点。返工代码和离线测试见 `CONNECT-REWORK.md`。
 
 ## 登录渠道行为对照
 
@@ -77,7 +77,7 @@ jnd-login-session = {
 ## 定向网络与更新包边界
 
 - D5 批准边界：进程内、指定用途、指定精确域名的 TLS 字节转发；官方 WebView TLS/SNI/证书校验保持原样。不开系统代理、hosts/DNS、CA 注入、驱动/VPN、管理员权限，也不自动配置网络。
-- Steam 目标集合限认证所需的精确 Steam 官方主机，GitHub 更新仅限实现中列出的 GitHub 官方下载/更新主机，端口固定 443。普通页面和无关窗口不得等待该路由。
+- Steam 目标集合限 `steamcommunity.com`、`steampowered.com`、`steamstatic.com` 官方域及其子域；GitHub 更新限实现中列出的 GitHub 官方下载/更新主机，端口固定 443。授权 WebView 内其他渠道主机必须通过既有授权主机策略，并且强制走 direct-only；游戏和普通窗口不共享该 WebView 环境。
 - Relay 不可用时冷却后直接 TLS 连接；请求取消不得改走直连重试。下载取消、哈希/长度失败不重试、不替换旧文件；网络失败仅从原始官方地址受限重试一次。重定向重新验证协议与主机白名单。
 - `OverwriteUpdater` 将签名信任流程提供的期望 SHA-256 传给下载服务；下载服务在 staging 前比对长度（若提供）与 SHA-256。可信签名包的真实证书/分发回归仍受测试签名材料缺失而跳过。
 - SteamTools 研究锁定在方案所记的 `BeyondDimension/SteamTools` 提交 `8a4a2b32831b8e16c0d6f4ca83fafb344d955669`。所读上游展示 YARP 本地反代及 DNS/hosts/系统代理/VPN/仅代理/PAC 多种路由；上游根许可 GPL-3.0。所审依赖的声明许可证包含 MIT、Apache-2.0、BSD-3-Clause、GPL/LGPL 选项；完整递归 SBOM/再分发义务未完成核实，故没有引入其包、驱动、代码或分发物。源链接与逐项研究见先前方案文档 `docs/experience-foundation-plan/PROPOSAL.md` §9。
@@ -91,6 +91,7 @@ jnd-login-session = {
 - Kettu 浏览器打开 `http://127.0.0.1:5197` 的只读假网络 fixture：QQ Web URL 请求模拟网络失败投影为 `failed/web_login/NETWORK_ERROR`；随后 Steam Web URL 生成显示 `working/web_authorized`；取消后为 `idle`。仅有本机 loopback 页面和桥脚本两条请求，无 console errors。它没有连接外网授权、也没有验证 WebView/真实登录。
 - 句柄回归经 UI 分支报告的全进程句柄差值偶发 +9 后，改为逐个断言被测 `Socket.SafeHandle.IsClosed`：221 个被取消/拒绝的连接均关闭，15 秒上限保留；用例独立 1/1 通过、全套再次 790/790 非跳过项通过。仅此结论，不推断长时进程泄漏验收完成。
 - `dotnet build ...Jinnangdai.Shell.csproj -p:Platform=x64 -c Release` 的 Core、Resources 与 Vite/TypeScript 产物阶段成功，最终 Shell 打包失败：本机 Windows App SDK 1.7 的 `Microsoft.Build.Packaging.Pri.Tasks.dll` 不存在，MSB4062 `ExpandPriContent`。需在具备兼容 Windows 桌面构建工具的宿主复建。
+- 返工后 x64 `Jinnangdai.Tests`：824 通过、2 跳过、0 失败；新增 `SteamWebViewConnectProxyTests` 11/11 通过。VS `MSBuild.exe` 的 x64 Debug Shell 构建通过（0 警告/错误）。直接 `dotnet build` 仍因其绑定的 Windows App SDK PRI 任务程序集缺失而停止（MSB4062）；没有跳过 PRI 任务。
 - 登录/更新加速网络状态恢复、真实签名下载、安全更新替换、Steam 实际网页登录/扫码/注册/入局，真实多渠道会话、证书链、真实下载完整性均待验。自动化协议测试不等同这些验收。
 
 ## 主工作区隔离与分支归属

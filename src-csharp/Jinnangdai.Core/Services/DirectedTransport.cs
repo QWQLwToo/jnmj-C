@@ -63,10 +63,12 @@ public interface IDirectedTransport
 /// </summary>
 public sealed class DirectedTransport : IDirectedTransport
 {
+    /// <summary>One application transport shared by channel requests, Steam WebView CONNECT, and GitHub updates.</summary>
+    public static DirectedTransport Shared { get; } = new();
+
     private static readonly HashSet<string> SteamHosts = new(StringComparer.OrdinalIgnoreCase)
     {
-        "steamcommunity.com", "api.steampowered.com", "login.steampowered.com",
-        "store.steampowered.com", "help.steampowered.com"
+        "steamcommunity.com", "steampowered.com", "steamstatic.com"
     };
     private static readonly HashSet<string> GitHubHosts = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -108,7 +110,8 @@ public sealed class DirectedTransport : IDirectedTransport
         if (port != 443 || string.IsNullOrWhiteSpace(host)) return false;
         return purpose switch
         {
-            DirectedTrafficPurpose.SteamAuthentication => SteamHosts.Contains(host),
+            DirectedTrafficPurpose.SteamAuthentication => SteamHosts.Any(root =>
+                host.Equals(root, StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + root, StringComparison.OrdinalIgnoreCase)),
             DirectedTrafficPurpose.GitHubUpdate => GitHubHosts.Contains(host),
             _ => false
         };

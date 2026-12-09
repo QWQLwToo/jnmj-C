@@ -18,6 +18,10 @@ internal sealed class WebViewEnvironmentManager : IWebViewEnvironmentManager
     internal static WebViewEnvironmentManager Shared { get; } = new();
     private Task<CoreWebView2Environment>? _environment;
     private CoreWebView2Environment? _current;
+    private Task<CoreWebView2Environment>? _steamAuthenticationEnvironment;
+    private CoreWebView2Environment? _currentSteamAuthenticationEnvironment;
+    private CoreWebView2Environment? _retiredSteamAuthenticationEnvironment;
+    private SteamWebViewConnectProxy? _steamConnectProxy;
     private CoreWebView2Environment? _retired, _recoverySource;
     private Task<CoreWebView2Environment>? _recovery;
     internal event Func<CoreWebView2Environment, Task>? PreparingRecovery;
@@ -63,6 +67,8 @@ internal sealed class WebViewEnvironmentManager : IWebViewEnvironmentManager
     }
     internal Task<CoreWebView2Environment> RecoverAsync(CoreWebView2Environment failed)
     {
+        if (ReferenceEquals(_currentSteamAuthenticationEnvironment, failed) || ReferenceEquals(_retiredSteamAuthenticationEnvironment, failed))
+            return RecoverSteamAuthenticationAsync(failed);
         // Share an in-flight/successful recovery, but let an explicit retry
         // recover from a transient failure in controller cleanup or creation.
         if (ReferenceEquals(_recoverySource, failed) && _recovery != null && !_recovery.IsFaulted && !_recovery.IsCanceled) return _recovery;
@@ -84,16 +90,93 @@ internal sealed class WebViewEnvironmentManager : IWebViewEnvironmentManager
         => await InitializeProfileAsync(view, BrowserProfilePolicy.ProfileName(slot));
 
     public async Task InitializeLoginAsync(WebView2 view, AuthorizationAttempt attempt)
-        => await InitializeProfileAsync(view, attempt.ProfileName, inPrivate: true);
+    {
+        if (attempt.Provider.Equals("steam", StringComparison.OrdinalIgnoreCase))
+        {
+            var environment = await GetSteamAuthenticationEnvironmentAsync();
+            await InitializeProfileAsync(view, attempt.ProfileName, inPrivate: true, selectedEnvironment: environment);
+            AttachSteamProxyAuthentication(view.CoreWebView2);
+            return;
+        }
+        await InitializeProfileAsync(view, attempt.ProfileName, inPrivate: true);
+    }
 
     internal Task InitializeShellAsync(WebView2 view) => InitializeProfileAsync(view, "shell-ui", inPrivate: true);
 
-    private async Task InitializeProfileAsync(WebView2 view, string profile, bool inPrivate = false)
+    private async Task InitializeProfileAsync(WebView2 view, string profile, bool inPrivate = false, CoreWebView2Environment? selectedEnvironment = null)
     {
-        var environment = await GetEnvironmentAsync();
+        var environment = selectedEnvironment ?? await GetEnvironmentAsync();
         var options = environment.CreateCoreWebView2ControllerOptions();
         options.ProfileName = profile;
         options.IsInPrivateModeEnabled = inPrivate;
         await view.EnsureCoreWebView2Async(environment, options);
+    }
+
+    private async Task<CoreWebView2Environment> GetSteamAuthenticationEnvironmentAsync()
+    {
+        var task = _steamAuthenticationEnvironment ??= CreateSteamAuthenticationEnvironmentAsync();
+        try { return await task; }
+        catch
+        {
+            if (ReferenceEquals(_steamAuthenticationEnvironment, task)) _steamAuthenticationEnvironment = null;
+            throw;
+        }
+    }
+
+    private async Task<CoreWebView2Environment> CreateSteamAuthenticationEnvironmentAsync()
+    {
+        var transport = CoreApp.Current?.GmRequests.Transport ?? throw new InvalidOperationException("Channel transport is not initialized.");
+        _steamConnectProxy ??= await SteamWebViewConnectProxy.StartAsync(transport);
+        string profileRoot = Path.Combine(Profiles.UserDataFolder, "steam-auth");
+        Directory.CreateDirectory(profileRoot);
+        string arguments = BrowserProfilePolicy.OnlineBrowserArguments + " --disable-component-update --disable-features=Translate,OptimizationHints " +
+            _steamConnectProxy.BrowserArguments +
+            ((_gpuEnabled ?? Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DiagnosticGpu ??
+                (!Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Compatibility &&
+                (CoreApp.Current?.HardwareAccelerationEnabled ?? SettingsService.Instance.Current.HardwareAccelerationEnabled))) == false ? " --disable-gpu" : "") +
+            (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic ? " --disable-background-networking" : "");
+        var options = new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = arguments };
+        var environment = await CoreWebView2Environment.CreateWithOptionsAsync(_runtimeFolder, profileRoot, options);
+        _currentSteamAuthenticationEnvironment = environment;
+        _retiredSteamAuthenticationEnvironment = null;
+        environment.BrowserProcessExited += (_, _) => InvalidateSteamAuthentication(environment);
+        return environment;
+    }
+
+    private void InvalidateSteamAuthentication(CoreWebView2Environment failed)
+    {
+        if (!ReferenceEquals(_currentSteamAuthenticationEnvironment, failed)) return;
+        _currentSteamAuthenticationEnvironment = null;
+        _steamAuthenticationEnvironment = null;
+        _retiredSteamAuthenticationEnvironment = failed;
+    }
+
+    private Task<CoreWebView2Environment> RecoverSteamAuthenticationAsync(CoreWebView2Environment failed)
+    {
+        if (!ReferenceEquals(_currentSteamAuthenticationEnvironment, failed) && !ReferenceEquals(_retiredSteamAuthenticationEnvironment, failed))
+            return GetSteamAuthenticationEnvironmentAsync();
+        InvalidateSteamAuthentication(failed);
+        return _steamAuthenticationEnvironment = RecoverSteamAuthenticationCoreAsync(failed);
+    }
+
+    private async Task<CoreWebView2Environment> RecoverSteamAuthenticationCoreAsync(CoreWebView2Environment failed)
+    {
+        await Task.Yield();
+        var participants = PreparingRecovery?.GetInvocationList().Cast<Func<CoreWebView2Environment, Task>>().ToArray() ?? [];
+        await Task.WhenAll(participants.Select(participant => participant(failed)));
+        return await CreateSteamAuthenticationEnvironmentAsync();
+    }
+
+    private void AttachSteamProxyAuthentication(CoreWebView2? core)
+    {
+        var proxy = _steamConnectProxy;
+        if (core == null || proxy == null) return;
+        Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2BasicAuthenticationRequestedEventArgs> handler = (_, args) =>
+        {
+            if (proxy.TryProvideProxyCredentials(args.Uri, args.Challenge,
+                (username, password) => { args.Response.UserName = username; args.Response.Password = password; })) return;
+            args.Cancel = true;
+        };
+        core.BasicAuthenticationRequested += handler;
     }
 }

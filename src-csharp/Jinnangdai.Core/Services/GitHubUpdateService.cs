@@ -41,7 +41,7 @@ public class GitHubUpdateService
 
     public GitHubUpdateService(HttpClient? httpClient = null, IDirectedTransport? directedTransport = null)
     {
-        var transport = directedTransport ?? new DirectedTransport();
+        var transport = directedTransport ?? DirectedTransport.Shared;
         _transport = transport;
         _allowDirectRetry = httpClient == null || directedTransport != null;
         _httpClient = httpClient ?? new HttpClient(transport is DirectedTransport routed
