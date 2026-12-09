@@ -1,12 +1,10 @@
+  const CHANNEL_ADAPTERS = Object.freeze({
+    vivo: exchangeVivo, huawei: exchangeHuawei, honor: exchangeHonor, xiaomi: exchangeXiaomi,
+    steam: exchangeSteam, bilibili: exchangeBili, oppo: exchangeOppo
+  });
   async function exchange(a) {
     active(a);
-    if (a.provider === 'vivo') return exchangeVivo(a);
-    if (a.provider === 'huawei') return exchangeHuawei(a);
-    if (a.provider === 'honor') return exchangeHonor(a);
-    if (a.provider === 'xiaomi') return exchangeXiaomi(a);
-    if (a.provider === 'steam') return exchangeSteam(a);
-    if (a.provider === 'bilibili') return exchangeBili(a);
-    if (a.provider === 'oppo') return exchangeOppo(a);
+    if (Object.hasOwn(CHANNEL_ADAPTERS, a.provider)) return CHANNEL_ADAPTERS[a.provider](a);
     if (a.provider === 'wx' && !a.wegame && !a.wxCode) {
       if (!a.wxUUID) await prepareWX(a);
       await waitForWX(a);
@@ -174,7 +172,7 @@
         ct: a.wegame.ct || '', atExpires: a.wegame.atExpires || 0}};
     GM_setValue(SESSION_KEY, {v: 2, provider: a.provider || 'qq', id: a.savedId, created: a.created,
       account: a.account, device: a.device, ...auth});
-    const expiresAt = authExpiry(auth);
+    const expiresAt = authExpiry({provider: a.provider || 'qq', ...auth});
     if (fresh || previous?.id !== a.savedId) lifecycle('session.saved', {...sessionFacts(a), expiresAt});
     else if (authExpiry(previous) !== expiresAt) lifecycle('session.renewed', {...sessionFacts(a), expiresAt});
     delete a.qq; delete a.wxCode; delete a.wxUUID; delete a.wegameResponse;
@@ -217,7 +215,7 @@
     try {
       await acquireLock();
       assert(!disposed, 'PAGE_CLOSED', 'restore');
-      attempt = {state: random(), provider: saved.provider, savedId: saved.id, created: saved.created,
+      attempt = {generation: ++attemptGeneration, state: random(), provider: saved.provider, savedId: saved.id, created: saved.created,
         expires: Infinity, device: saved.device, account: saved.account,
         wegame: saved.wegame, bili: saved.bili, steam: saved.steam, oppo: saved.oppo,
         xiaomi: saved.xiaomi, vivo: saved.vivo, huawei: saved.huawei, honor: saved.honor, stage: 'restore', cookies: new Cookies(), requests: new Set()};
@@ -263,7 +261,7 @@
     const code = /^[A-Z][A-Z_0-9-]*$/.test(error?.message || '') ? error.message : 'LOGIN_FLOW_FAILED';
     const stage = /^[a-z_]+$/.test(error?.stage || '') ? error.stage : attempt?.stage || 'setup';
     const detail = {error: code, stage, version: VERSION};
-    microError = {code, stage};
+    microError = {code, stage, provider: attempt?.provider || null};
     lifecycle('error', {code, stage, provider: attempt?.provider || null});
     const request = error.requestDiagnostic || (attempt?.provider === 'honor' ? attempt.requestDiagnostic : null);
     if (request) detail.request = request;
@@ -495,7 +493,7 @@
   // 网页登录（作者 10-21：OPPO／vivo／Steam 扫码卡上的「使用网页登录」）：官方登录页由壳在同一账号容器的浮层里打开，
   // 走完后壳把结果交回来（Steam 回调地址、OPPO 回调 code、vivo 选定子账号后写下的两个 Cookie），从这里接上扫码之后的同一条换取链。
   const HONOR_WEB_CALLBACK = 'hms://redirect_url';
-  const WEB_PROVIDERS = new Set(['steam', 'oppo', 'vivo', 'xiaomi', 'qq', 'huawei', 'honor']);
+  const WEB_PROVIDERS = new Set(WEB_CHANNEL_PROVIDER_IDS);
   const webStates = new Map();
   let webDeadline = 0;
   function takeWebState(provider) {
@@ -602,7 +600,7 @@
     }
   }
   async function start(provider = 'qq', web = null, fresh = false) {
-    assert(['qq', 'wx', 'bilibili', 'steam', 'oppo', 'xiaomi', 'vivo', 'huawei', 'honor'].includes(provider), 'PROVIDER_UNAVAILABLE', 'setup');
+    assert(Object.hasOwn(CHANNEL_PROVIDERS, provider), 'PROVIDER_UNAVAILABLE', 'setup');
     if (busy) return;
     if (!fresh && !web && !attempt && remembered()?.provider === provider) { await resume(); return; }
     if (middle && (attempt?.provider || 'qq') === provider && attempt?.grant && Date.now() < attempt.grantExpires) {
@@ -616,7 +614,7 @@
         if (attempt?.renewalFailed && attempt.provider === provider) forget(attempt, 'RENEWAL_FAILED_RESCAN');
         restoreMiddle(); clearAttempt(); await acquireLock();
         assert(!disposed, 'PAGE_CLOSED', 'setup');
-        attempt = {state: random(), provider, device: random(), expires: Date.now() + (provider === 'xiaomi' ? 300000 : 180000),
+        attempt = {generation: ++attemptGeneration, state: random(), provider, device: random(), expires: Date.now() + (provider === 'xiaomi' ? 300000 : 180000),
           stage: 'setup', cookies: new Cookies(), requests: new Set()};
         if (web) applyWebResult(attempt, provider, web);
         else if (provider === 'steam') restoreSteamCheckpoint(attempt);
@@ -715,7 +713,7 @@
     // 浮动面板里的 JSON 诊断只留在面板和 console，不进壳。
     if (page.__JND_HOST?.kind === 'micro') {
       host.style.display = 'none';
-      const listeners = new Set();
+      const listeners = new Set(), sessionListeners = new Set();
       let qrData = '', qrSource = '', qrOwner = null;
       const ERROR_TEXT = {
         LOGIN_CANCELLED: '已取消', OTHER_TAB_ACTIVE: '另一个窗口正在登录，请先完成或关闭它',
@@ -739,9 +737,14 @@
         if (!ui.screen.hidden && qrData) return '请用手机扫码';
         return '正在获取二维码…';
       };
-      const snapshot = () => ({busy, provider: attempt?.provider || null, stage: attempt?.stage || '',
+      const snapshot = () => ({schemaVersion: 1, generation: attempt?.generation || attemptGeneration,
+        canCancel: !!attempt, canRetry: !busy && !!microError,
+        busy, provider: attempt?.provider || null, stage: attempt?.stage || '',
         qr: ui.screen.hidden || qrOwner !== attempt ? '' : qrData, text: humanText(), error: microError ? {...microError} : null});
-      const notify = () => { const s = snapshot(); for (const l of [...listeners]) { try { l(s); } catch (_) {} } };
+      const notify = () => {
+        const s = snapshot(); for (const l of [...listeners]) { try { l(s); } catch (_) {} }
+        const safe = sessionSnapshot(humanText()); for (const l of [...sessionListeners]) { try { l(safe); } catch (_) {} }
+      };
       const refreshQr = async () => {
         const src = ui.screen.hidden ? '' : ui.screen.getAttribute('src') || '';
         const owner = attempt;
@@ -780,7 +783,8 @@
         // In-page widgets (OPPO captcha / identify) live under the shell's QR card
         // and must be able to force a projection update on their own.
         notify,
-        providers: Object.freeze(['qq', 'wx', 'steam', 'oppo', 'vivo', 'huawei', 'honor', 'xiaomi', 'bilibili']),
+        providers: CHANNEL_PROVIDER_IDS,
+        providerDescriptors: CHANNEL_PROVIDERS,
         start(provider) {
           // A user QR request always starts a fresh authorization transaction.
           // Automatic restoration stays in resume(), separate from QR retries.
@@ -798,6 +802,11 @@
         webFinish(provider, result) { microError = null; const p = start(provider, result); notify(); return Promise.resolve(p).finally(notify); },
         cancel() { microError = null; restoreMiddle(); clearAttempt(); ui.output.textContent = ''; notify(); },
         get: snapshot,
+        getSession: () => sessionSnapshot(humanText()),
+        subscribeSession(listener) {
+          sessionListeners.add(listener); try { listener(sessionSnapshot(humanText())); } catch (_) {}
+          return () => sessionListeners.delete(listener);
+        },
         subscribe(listener) { listeners.add(listener); try { listener(snapshot()); } catch (_) {} return () => listeners.delete(listener); },
       });
     }

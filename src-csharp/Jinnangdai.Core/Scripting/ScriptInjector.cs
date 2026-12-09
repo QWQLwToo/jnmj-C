@@ -702,6 +702,29 @@ public class ScriptInjector
             let draining = false;
             let accepting = false;
             let revision = 0;
+            let lastSessionKey = '';
+
+            function postSession(session) {
+                if (!accepting || !currentRequest || !session || typeof session !== 'object') return;
+                if (session.providerId && session.providerId !== currentRequest.provider) return;
+                // Construct, never spread, the ordinary UI DTO. QR and secrets
+                // remain exclusively on their existing restricted channels.
+                const safe = {
+                    schemaVersion: 1, generation: Number.isSafeInteger(session.generation) ? session.generation : 0,
+                    providerId: session.providerId || null,
+                    phase: ['idle', 'working', 'ready', 'failed'].includes(session.phase) ? session.phase : 'failed',
+                    stage: /^[a-z_0-9-]{0,64}$/.test(session.stage || '') ? session.stage || '' : '',
+                    progress: null, canCancel: session.canCancel === true, canRetry: session.canRetry === true,
+                    errorCode: /^[A-Z][A-Z_0-9-]{0,79}$/.test(session.errorCode || '') ? session.errorCode : null,
+                    message: session.phase === 'failed' ? '登录未完成，请重试' : session.phase === 'ready' ? '登录成功' : session.phase === 'working' ? '正在登录' : ''
+                };
+                const key = JSON.stringify(safe);
+                if (key === lastSessionKey) return;
+                lastSessionKey = key;
+                try { window.chrome.webview.postMessage({type: 'jnd-login-session', slot: " + slot + @",
+                    requestId: currentRequest.requestId, requestProvider: currentRequest.provider,
+                    documentGeneration: Number(window.__JND_BRIDGE_GENERATION) || 0, session: safe}); } catch (_) {}
+            }
 
             function postState(state) {
                 if (!accepting || !currentRequest || !state || typeof state !== 'object') return;
@@ -753,6 +776,7 @@ public class ScriptInjector
                         if (ownRevision !== revision) continue;
 
                         currentRequest = request;
+                        lastSessionKey = '';
                         activeLoginRequestId = request.requestId;
                         activeLoginRequestProvider = request.provider;
                         accepting = true;
@@ -788,13 +812,15 @@ public class ScriptInjector
                 if (requestId && currentRequest && Number(requestId) !== currentRequest.requestId) return;
                 revision++;
                 pendingRequest = null;
-                accepting = false;
                 try { window.__JND_UNIFIED_LOGIN?.cancel?.(); } catch (_) {}
+                postSession(window.__JND_UNIFIED_LOGIN?.getSession?.());
+                accepting = false;
             };
             window.__JND_SET_LOGIN_REQUEST = function(request) {
                 revision++;
                 pendingRequest = null;
                 currentRequest = request;
+                lastSessionKey = '';
                 activeLoginRequestId = request.requestId;
                 activeLoginRequestProvider = request.provider;
                 accepting = Boolean(request.requestId && request.provider);
@@ -824,11 +850,15 @@ public class ScriptInjector
                         });
                     } catch (_) {}
                 }
+                if (typeof bridge.subscribeSession === 'function') {
+                    try { unsubscribeSession = bridge.subscribeSession(postSession); } catch (_) {}
+                }
 
                 if (typeof bridge.get === 'function') {
                     stateTimer = setInterval(function() {
                         try {
                             const s = bridge.get();
+                            postSession(bridge.getSession?.());
                             if (s) {
                                 const qrVal = s.qr || window.__JND_LAST_QR_DATA_URL || '';
                                 const key = String(s.stage || '') + '|' + qrVal + '|' + (s.error ? (s.error.code || '') : '');
@@ -850,11 +880,11 @@ public class ScriptInjector
                 return true;
             }
 
-            let unsubscribe = null, stateTimer = null;
+            let unsubscribe = null, unsubscribeSession = null, stateTimer = null;
             addEventListener('pagehide', () => {
                 revision++; pendingRequest = null; accepting = false;
                 clearInterval(timer); clearInterval(stateTimer);
-                try { if (typeof unsubscribe === 'function') unsubscribe(); bridgeCancel(); } catch (_) {}
+                try { if (typeof unsubscribe === 'function') unsubscribe(); if (typeof unsubscribeSession === 'function') unsubscribeSession(); bridgeCancel(); } catch (_) {}
             }, { once: true });
             function bridgeCancel() { window.__JND_UNIFIED_LOGIN?.cancel?.(); }
             let tries = 0;

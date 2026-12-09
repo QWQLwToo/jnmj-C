@@ -21,7 +21,7 @@ function harness(gm = () => { throw new Error('unexpected request'); }) {
   const tail = "if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount, {once: true});";
   assert.ok(source.includes(tail));
   vm.runInNewContext(source.replace(tail, `Object.assign(exports, {
-    sleep, webURL, applyWebResult, takeWebState, webStates,
+    sleep, webURL, applyWebResult, takeWebState, webStates, CHANNEL_PROVIDERS, authExpiry, lifecycle, lifecycleLog, sessionSnapshot,
     expireWebState() { webDeadline = 0; },
     Cookies, hash33, uniqueParams, callback, proxy, validateGrant, isProxy, parseURL,
     QQ_HOSTS, prepare, prepareWX, wxPollResult, wxCallback, exchange, transport, clearAttempt, diagnostics,
@@ -54,6 +54,37 @@ const sessionStateSize = h => [...h.storage.keys()].filter(key => key !== LIFECY
 const lifecycleEvents = h => h.storage.get(LIFECYCLE_KEY)?.events || [];
 const sessionState = h => [...h.storage].filter(([key]) => key !== LIFECYCLE_KEY);
 const plain = value => JSON.parse(JSON.stringify(value)); // vm objects have another realm's prototypes
+test('provider registry and safe projection preserve modes without credentials', () => {
+  const h = harness(), a = h.setup();
+  assert.equal(Object.keys(h.CHANNEL_PROVIDERS).length, 9);
+  assert.equal(Object.isFrozen(h.CHANNEL_PROVIDERS), true);
+  assert.deepEqual(plain(h.CHANNEL_PROVIDERS.steam.modes), ['qr', 'web']);
+  assert.deepEqual(plain(h.CHANNEL_PROVIDERS.wx.modes), ['qr']);
+  a.provider = 'steam'; a.generation = 12; a.steam = {access_token: 'fixture-private-token'};
+  a.account = 'fixture-private-account'; a.qr = 'fixture-private-qr';
+  const snapshot = h.sessionSnapshot('正在获取二维码');
+  assert.equal(snapshot.generation, 12); assert.equal(snapshot.providerId, 'steam');
+  assert.equal(snapshot.progress, null); assert.equal(snapshot.canCancel, true);
+  assert.equal(JSON.stringify(snapshot).includes('fixture-private'), false);
+  assert.equal(h.sessionSnapshot('https://private.test/token').message, '');
+});
+test('session expiry never inherits the QR deadline or invents a server lease', () => {
+  const h = harness();
+  for (const provider of Object.keys(h.CHANNEL_PROVIDERS)) assert.equal(h.authExpiry({provider, expires: Date.now() + 1234}), null);
+  assert.equal(h.authExpiry({provider: 'bilibili', bili: {expires: 12345}}), 12345000);
+  assert.equal(h.authExpiry({provider: 'steam', steam: {expires: 0}}), null);
+  assert.equal(h.authExpiry({provider: 'qq', wegame: {atExpires: 321}}), 321);
+});
+test('legacy lifecycle identities and malformed envelope fields are removed on the next event', () => {
+  const h = harness();
+  h.storage.set(LIFECYCLE_KEY, {v: 1, seq: 'fixture-private', account: 'fixture-private', dropped: -8,
+    events: [null, {type: 'session.saved', account: 'fixture-private', savedId: 'fixture-private', reason: 'https://private.test/token'}]});
+  h.lifecycle('restore.none');
+  const log = h.storage.get(LIFECYCLE_KEY);
+  assert.equal(log.seq, 1); assert.equal(log.dropped, 0);
+  assert.equal(JSON.stringify(log).includes('fixture-private'), false);
+  assert.equal(JSON.stringify(log).includes('private.test'), false);
+});
 function loadResponse(details, body, extra = {}) {
   queueMicrotask(() => details.onload({status: 200, finalUrl: details.url, responseText: body,
     responseHeaders: '', ...extra}));
@@ -1476,23 +1507,23 @@ test('lifecycle log records save, renewal, overwrite and logout with durations a
   const events = lifecycleEvents(h);
   assert.deepEqual(events.map(e => e.type),
     ['session.saved', 'session.renewed', 'session.overwritten', 'session.saved', 'logout', 'session.forgotten']);
-  assert.equal(events[0].account, 'first-account');
+  assert.equal(events[0].account, undefined);
   assert.ok(events[1].expiresAt > events[0].expiresAt);
-  assert.equal(events[2].account, 'first-account'); assert.equal(events[2].byAccount, 'second-account');
+  assert.equal(events[2].account, undefined); assert.equal(events[2].byAccount, undefined);
   assert.ok(events[2].ageMs >= 0);
-  assert.equal(events[4].account, 'second-account'); assert.equal(events[4].serverRevoked, false);
+  assert.equal(events[4].account, undefined); assert.equal(events[4].serverRevoked, false);
   assert.equal(events[5].reason, 'LOGOUT');
   assert.equal(h.remembered(), null); assert.equal(events.length, 6, 'forget keeps the history');
   const persisted = JSON.stringify(h.storage.get(LIFECYCLE_KEY));
-  for (const secret of ['secret-token', 'secret-refresh', 'open-1', 'open-2']) assert.equal(persisted.includes(secret), false);
+  for (const secret of ['secret-token', 'secret-refresh', 'open-1', 'open-2', 'first-account', 'second-account', a.savedId]) assert.equal(persisted.includes(secret), false);
 });
-test('lifecycle log records account and server expiry for channel logins', () => {
+test('lifecycle log records server expiry without account identity for channel logins', () => {
   const h = harness(), a = h.setup();
   a.provider = 'huawei'; a.account = 'hw-game-account';
   a.huawei = {auth: {uid: 'hw-owner', session: 'hw-access', expires: Date.now() + 3600000}, gameUID: 'hw-game'};
   h.remember(a);
   const [saved] = lifecycleEvents(h);
-  assert.equal(saved.type, 'session.saved'); assert.equal(saved.account, 'hw-game-account');
+  assert.equal(saved.type, 'session.saved'); assert.equal(saved.account, undefined);
   assert.equal(saved.expiresAt, a.huawei.auth.expires);
   assert.equal(JSON.stringify(saved).includes('hw-access'), false);
 });
@@ -1522,7 +1553,7 @@ test('lifecycle log marks game entry, one-use handoff and reload bounce', () => 
   const events = lifecycleEvents(h).slice(1);
   assert.deepEqual(events.map(e => [e.type, e.result ?? null]),
     [['game.enter', null], ['game.handoff', 'ok'], ['game.handoff', 'missing'], ['game.reload_bounced', null]]);
-  assert.equal(events[0].account, 'game-account'); assert.equal(events[3].savedId, a.savedId);
+  assert.equal(events[0].account, undefined); assert.equal(events[3].savedId, undefined);
   assert.equal(JSON.stringify(events).includes('token-value'), false);
 });
 test('a reload restores a saved Vivo account through AnySDK without another scan', async () => {

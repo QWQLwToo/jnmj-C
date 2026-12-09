@@ -2,9 +2,11 @@ namespace Jinnangdai.Core.Services;
 
 public sealed class AuthorizationAttempt(int slot, string provider, int request, ViewLifetimeContext.Stamp document) : IDisposable
 {
+    private static long _nextGeneration;
     public int Slot { get; } = slot;
     public string Provider { get; } = provider;
     public int Request { get; } = request;
+    public long Generation { get; } = Interlocked.Increment(ref _nextGeneration);
     public ViewLifetimeContext.Stamp Document { get; } = document;
     public string ProfileName { get; } = $"auth-{slot}-{Guid.NewGuid():N}";
     private readonly CancellationTokenSource _cancellation = new();
