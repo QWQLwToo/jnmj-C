@@ -19,6 +19,7 @@ internal sealed class DiagnosticFileSink
     private long _failed;
 
     internal DiagnosticFileSink() => _worker = Task.Run(DrainAsync);
+    internal DiagnosticFileSink(Task worker) => _worker = worker ?? throw new ArgumentNullException(nameof(worker));
     internal long Dropped => Interlocked.Read(ref _dropped);
     internal long Failed => Interlocked.Read(ref _failed);
 
@@ -33,7 +34,7 @@ internal sealed class DiagnosticFileSink
     internal async Task CompleteAsync(TimeSpan? timeout = null)
     {
         _queue.Writer.TryComplete();
-        try { await _worker.WaitAsync(timeout ?? TimeSpan.FromSeconds(5)); }
+        try { await _worker.WaitAsync(timeout ?? TimeSpan.FromSeconds(5)).ConfigureAwait(false); }
         catch (TimeoutException) { }
     }
 
