@@ -15,6 +15,7 @@ public class GmStorageHost
     private readonly string _storageRoot;
     private readonly ConcurrentDictionary<string, Dictionary<string, object?>> _caches = new();
     private readonly Dictionary<string, DurableJsonFile<Dictionary<string, object?>>> _files = new();
+    private readonly HashSet<string> _secureMigrationComplete = new();
     private readonly object _lock = new();
     private readonly System.Threading.SemaphoreSlim _writes = new(1, 1);
     public string? LastPersistenceError { get; private set; }
@@ -71,19 +72,34 @@ public class GmStorageHost
                 ?? throw new InvalidDataException("插件存储不能为空。"));
             _files[key] = file;
             _caches[key] = file.Read(() => new());
-            // Upgrade the old authorization checkpoint in place. Both durable
-            // copies become encrypted; ordinary plugin values keep their format.
-            if (scriptId == "unified-login" && _caches[key].TryGetValue(SessionKey, out var legacy) && legacy != null && !IsProtected(legacy))
-            {
-                var encrypted = new Dictionary<string, object?>(_caches[key]) { [SessionKey] = ProtectSession(legacy) };
-                file.Write(encrypted); file.Write(encrypted); _caches[key] = encrypted;
-            }
         }
         if (file.Health == StorageHealth.Blocked)
         {
             LastPersistenceError = file.Error;
             throw new IOException($"槽位 {slot} 的插件存储读取失败，已保留原文件：{file.Error}");
         }
+        // Retry incomplete migrations on every access, not just first load.
+        // A former writer may have encrypted the primary but left plaintext in
+        // its backup. Do not expose an authorization until both copies are safe.
+        if (scriptId == "unified-login" && !_secureMigrationComplete.Contains(key))
+        {
+            var encrypted = new Dictionary<string, object?>(_caches[key]);
+            bool changed = false;
+            foreach (string sensitiveKey in SensitiveKeys)
+            {
+                if (!encrypted.TryGetValue(sensitiveKey, out var legacy) || legacy == null || IsProtected(legacy)) continue;
+                encrypted[sensitiveKey] = ProtectSession(legacy);
+                changed = true;
+            }
+            if (changed || HasPlaintextBackup(file.Path))
+            {
+                Save(slot, scriptId, encrypted);
+                _caches[key] = encrypted; // first write is already authoritative
+                Save(slot, scriptId, encrypted);
+            }
+            _secureMigrationComplete.Add(key);
+        }
+        RemoveExpiredCheckpoints(slot, scriptId, _caches[key]);
         return _caches[key];
     }
 
@@ -106,7 +122,7 @@ public class GmStorageHost
         {
             var store = GetStore(slot, scriptId);
             store.TryGetValue(propKey, out var old);
-            var next = new Dictionary<string, object?>(store) { [propKey] = scriptId == "unified-login" && propKey == SessionKey && value != null ? ProtectSession(value) : value };
+            var next = new Dictionary<string, object?>(store) { [propKey] = IsSensitive(scriptId, propKey) && value != null ? ProtectSession(value) : value };
             Save(slot, scriptId, next);
             _caches[GetKey(slot, scriptId)] = next;
             change = new(slot, scriptId, propKey, ReadValue(scriptId, propKey, old), value, false, source);
@@ -125,7 +141,10 @@ public class GmStorageHost
                 var next = new Dictionary<string, object?>(store);
                 next.Remove(propKey);
                 Save(slot, scriptId, next);
+                // Logout/one-use consumption must not leave a recoverable old
+                // credential in the durable backup.
                 _caches[GetKey(slot, scriptId)] = next;
+                if (IsSensitive(scriptId, propKey)) Save(slot, scriptId, next);
                 change = new(slot, scriptId, propKey, ReadValue(scriptId, propKey, old), null, true, source);
             }
         }
@@ -169,6 +188,15 @@ public class GmStorageHost
     }
 
     private const string SessionKey = "wegame.qq.session.v1";
+    private static readonly string[] SensitiveKeys = [SessionKey, "unified.steam.pending.v1", "wegame.qq.handoff.v1"];
+    private static bool IsSensitive(string scriptId, string key) => scriptId == "unified-login" && Array.IndexOf(SensitiveKeys, key) >= 0;
+    private static bool HasPlaintextBackup(string path)
+    {
+        if (!File.Exists(path + ".bak")) return false;
+        using var backup = JsonDocument.Parse(File.ReadAllText(path + ".bak"));
+        return SensitiveKeys.Any(key => backup.RootElement.TryGetProperty(key, out var value) &&
+            value.ValueKind != JsonValueKind.Null && !IsProtected(value));
+    }
     private static bool IsProtected(object value) => JsonSerializer.SerializeToElement(value) is var json &&
         json.ValueKind == JsonValueKind.Object && json.TryGetProperty("$jndDpapi", out _);
     private static object ProtectSession(object value)
@@ -179,7 +207,7 @@ public class GmStorageHost
     }
     private object? ReadValue(string scriptId, string key, object? value)
     {
-        if (scriptId != "unified-login" || key != SessionKey || value == null || !IsProtected(value)) return value;
+        if (!IsSensitive(scriptId, key) || value == null || !IsProtected(value)) return value;
         try
         {
             byte[] plain = ProtectedData.Unprotect(Convert.FromBase64String(JsonSerializer.SerializeToElement(value).GetProperty("$jndDpapi").GetString()!), null, DataProtectionScope.CurrentUser);
@@ -188,6 +216,30 @@ public class GmStorageHost
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException or JsonException or InvalidOperationException)
         { LastPersistenceError = "渠道授权无法解密，原密文已保留，请重新登录。"; return null; }
+    }
+
+    private void RemoveExpiredCheckpoints(int slot, string scriptId, Dictionary<string, object?> store)
+    {
+        if (scriptId != "unified-login") return;
+        Dictionary<string, object?>? next = null;
+        foreach (string key in SensitiveKeys)
+        {
+            if (key == SessionKey || !store.TryGetValue(key, out var value)) continue;
+            var checkpoint = JsonSerializer.SerializeToElement(ReadValue(scriptId, key, value));
+            if (checkpoint.ValueKind != JsonValueKind.Object || !checkpoint.TryGetProperty("expires", out var expires) ||
+                !expires.TryGetInt64(out long deadline) || deadline <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+            {
+                // Unreadable ciphertext is retained for explicit recovery; it
+                // is not evidence that this user's valid checkpoint expired.
+                if (checkpoint.ValueKind == JsonValueKind.Null && value != null && IsProtected(value)) continue;
+                next ??= new(store);
+                next.Remove(key);
+            }
+        }
+        if (next == null) return;
+        Save(slot, scriptId, next);
+        _caches[GetKey(slot, scriptId)] = next;
+        Save(slot, scriptId, next);
     }
 
     private void Save(int slot, string scriptId, Dictionary<string, object?> store)

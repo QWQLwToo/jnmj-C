@@ -195,7 +195,7 @@ public class NavigationAndQrPolicyTests
         var host = new GmRequestHost(client);
         using var result = System.Text.Json.JsonDocument.Parse(await host.ExecuteRequestAsync("tls", "{\"url\":\"https://sh-sgs.net/test\"}"));
         Assert.Equal("error", result.RootElement.GetProperty("kind").GetString());
-        Assert.Contains("certificate", result.RootElement.GetProperty("error").GetString());
+        Assert.Equal("tls_validation_failed", result.RootElement.GetProperty("errorCode").GetString());
     }
 
     [Theory]

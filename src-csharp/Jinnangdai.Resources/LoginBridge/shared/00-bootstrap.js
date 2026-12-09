@@ -162,18 +162,62 @@
   // Lifecycle audit log: what this login manager saved, restored, entered and
   // forgot, and when. Kept in private storage across reloads and separate from
   // SESSION_KEY, so logout and forget never erase the history. Enumerated
-  // fields and account names only: no tokens, cookies, grants or codes.
+  // fields only: no account names, saved IDs, tokens, cookies, grants or codes.
   const LIFECYCLE_KEY = 'unified.lifecycle.v1';
   const LIFECYCLE_MAX = 500;
   const LIFECYCLE_EVENT = 'jnd:unified-login-lifecycle';
+  // The registry is the compatibility contract for the UI and session layer.
+  // Expiry fields are vendor/server values; local QR/attempt deadlines are not
+  // reported as account-session expiry. New channels add one adapter entry here.
+  const CHANNEL_PROVIDERS = Object.freeze({
+    qq: Object.freeze({modes: Object.freeze(['qr', 'web']), session: 'wegame', expiry: 'wegame.atExpires', refresh: 'official-wegame-refresh', logout: 'local-only'}),
+    wx: Object.freeze({modes: Object.freeze(['qr']), session: 'wegame', expiry: 'wegame.atExpires', refresh: 'official-wegame-refresh', logout: 'local-only'}),
+    steam: Object.freeze({modes: Object.freeze(['qr', 'web']), session: 'steam', expiry: 'steam.expires', refresh: 'official-steam-validation', logout: 'local-only'}),
+    oppo: Object.freeze({modes: Object.freeze(['qr', 'web']), session: 'oppo', expiry: null, refresh: 'official-session-validation', logout: 'local-only'}),
+    vivo: Object.freeze({modes: Object.freeze(['qr', 'web']), session: 'vivo', expiry: null, refresh: 'official-any-sdk-validation', logout: 'local-only'}),
+    huawei: Object.freeze({modes: Object.freeze(['qr', 'web']), session: 'huawei.auth', expiry: 'huawei.auth.expires', refresh: 'official-oauth-validation', logout: 'local-only'}),
+    honor: Object.freeze({modes: Object.freeze(['qr', 'web']), session: 'honor.auth', expiry: 'honor.auth.expires', refresh: 'official-token-validation', logout: 'local-only'}),
+    xiaomi: Object.freeze({modes: Object.freeze(['qr', 'web']), session: 'xiaomi', expiry: null, refresh: 'official-any-sdk-validation', logout: 'local-only'}),
+    bilibili: Object.freeze({modes: Object.freeze(['qr']), session: 'bili', expiry: 'bili.expires-seconds', refresh: 'official-token-validation', logout: 'local-only'})
+  });
+  const CHANNEL_PROVIDER_IDS = Object.freeze(Object.keys(CHANNEL_PROVIDERS));
+  // Keep the established web-sheet order so adding a descriptor cannot move
+  // existing provider controls in the host UI.
+  const WEB_CHANNEL_PROVIDER_IDS = Object.freeze(['steam', 'oppo', 'vivo', 'xiaomi', 'qq', 'huawei', 'honor']);
+  function sessionSnapshot(message = '') {
+    const candidateStage = microError?.stage || attempt?.stage || '';
+    const stage = /^[a-z_0-9-]{1,64}$/.test(candidateStage) ? candidateStage : '';
+    const provider = attempt?.provider || microError?.provider;
+    const errorCode = /^[A-Z][A-Z_0-9-]{0,79}$/.test(microError?.code || '') ? microError.code : null;
+    return Object.freeze({schemaVersion: 1, generation: attempt?.generation || attemptGeneration,
+      providerId: Object.hasOwn(CHANNEL_PROVIDERS, provider || '') ? provider : null,
+      phase: errorCode ? 'failed' : !attempt ? 'idle' : busy ? 'working' : attempt.stage === 'ready' ? 'ready' : 'idle',
+      stage, progress: null, canCancel: !!attempt, canRetry: !busy && !!errorCode, errorCode,
+      // Only caller-supplied static, human-readable text; no exception/response.
+      message: message.length <= 100 && !/https?:|[\r\n]/.test(message) ? message : ''});
+  }
   function lifecycleLog() {
     const log = GM_getValue(LIFECYCLE_KEY, null);
-    return log && Array.isArray(log.events) ? log : {v: 1, seq: 0, dropped: 0, events: []};
+    return log && Array.isArray(log.events) ? {v: 1, seq: Number.isSafeInteger(log.seq) && log.seq >= 0 ? log.seq : 0,
+      dropped: Number.isSafeInteger(log.dropped) && log.dropped >= 0 ? log.dropped : 0,
+      events: log.events.slice(-LIFECYCLE_MAX).map(safeLifecycleEvent)} : {v: 1, seq: 0, dropped: 0, events: []};
+  }
+  function safeLifecycleEvent(data) {
+    const event = {};
+    if (!data || typeof data !== 'object') return event;
+    for (const key of ['seq', 't', 'ageMs', 'expiresAt']) {
+      if (data[key] === null || Number.isFinite(data[key])) event[key] = data[key];
+    }
+    for (const key of ['version', 'type', 'provider', 'byProvider', 'code', 'reason', 'stage', 'result']) {
+      if (typeof data[key] === 'string' && data[key].length <= 80 && /^[A-Za-z0-9_.-]+$/.test(data[key])) event[key] = data[key];
+    }
+    if (typeof data.serverRevoked === 'boolean') event.serverRevoked = data.serverRevoked;
+    return event;
   }
   function lifecycle(type, data = {}) {
     try {
       const log = lifecycleLog();
-      const event = {seq: ++log.seq, t: Date.now(), version: VERSION, page: location.pathname, type, ...data};
+      const event = safeLifecycleEvent({seq: ++log.seq, t: Date.now(), version: VERSION, type, ...data});
       log.events.push(event);
       if (log.events.length > LIFECYCLE_MAX) log.dropped += log.events.splice(0, log.events.length - LIFECYCLE_MAX).length;
       GM_setValue(LIFECYCLE_KEY, log);
@@ -194,20 +238,21 @@
   }
   function sessionAge(created) { return Number.isFinite(created) ? Date.now() - created : null; }
   function authExpiry(a) {
-    const at = Number(a?.wegame?.atExpires);
-    if (at > 0) return at;
-    const bili = Number(a?.bili?.expires);
-    if (bili > 0) return bili * 1000;
-    const steam = Number(a?.steam?.expires);
-    if (steam > 0) return steam;
-    const channel = Number(a?.huawei?.auth?.expires || a?.honor?.auth?.expires);
-    if (channel > 0) return channel;
-    const marker = Number(a?.expires);
-    return Number.isFinite(marker) && marker > 0 ? marker : null;
+    const descriptor = CHANNEL_PROVIDERS[a?.provider || 'qq'];
+    if (!descriptor?.expiry) return null;
+    let value;
+    switch (descriptor.expiry) {
+      case 'wegame.atExpires': value = Number(a?.wegame?.atExpires); break;
+      case 'steam.expires': value = Number(a?.steam?.expires); break;
+      case 'huawei.auth.expires': value = Number(a?.huawei?.auth?.expires); break;
+      case 'honor.auth.expires': value = Number(a?.honor?.auth?.expires); break;
+      case 'bili.expires-seconds': value = Number(a?.bili?.expires) * 1000; break;
+      default: return null;
+    }
+    return Number.isFinite(value) && value > 0 ? value : null;
   }
   function sessionFacts(a) {
-    return {provider: a?.provider || 'qq', account: a?.account ?? null,
-      savedId: a?.savedId ?? a?.id ?? null, ageMs: sessionAge(a?.created)};
+    return {provider: a?.provider || 'qq', ageMs: sessionAge(a?.created)};
   }
   if (bridgeTarget()) {
     bridgeTarget().addEventListener(LIFECYCLE_EVENT + '-request', () => {
@@ -974,7 +1019,7 @@
   }
 
   const diagnostics = [];
-  let attempt = null, busy = false, disposed = false;
+  let attempt = null, busy = false, disposed = false, attemptGeneration = 0;
   let middle = null, ui = null, releaseLock = null;
   let microError = null; // 微端桥用：最近一次失败的 {code, stage}，start／cancel 时清空
   function record(stage, started, status, code) {

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,10 +35,29 @@ public class GitHubUpdateService
     public const string DefaultRepo = "jinnangmiaoji";
 
     private readonly HttpClient _httpClient;
+    private readonly IDirectedTransport _transport;
+    private readonly bool _allowDirectRetry;
+    private readonly HttpClient? _fallbackClient;
 
-    public GitHubUpdateService(HttpClient? httpClient = null)
+    public GitHubUpdateService(HttpClient? httpClient = null, IDirectedTransport? directedTransport = null)
     {
-        _httpClient = httpClient ?? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        var transport = directedTransport ?? new DirectedTransport();
+        _transport = transport;
+        _allowDirectRetry = httpClient == null || directedTransport != null;
+        _httpClient = httpClient ?? new HttpClient(transport is DirectedTransport routed
+            ? routed.CreateHandler(DirectedTrafficPurpose.GitHubUpdate)
+            : new SocketsHttpHandler
+            {
+                UseProxy = false,
+                UseCookies = false,
+                AllowAutoRedirect = false,
+                ConnectCallback = async (context, cancellationToken) => await transport.OpenConnectionAsync(
+                    context.DnsEndPoint.Host,
+                    context.DnsEndPoint.Port,
+                    DirectedTrafficPurpose.GitHubUpdate,
+                    DirectedRouteMode.PreferApprovedRelay,
+                    cancellationToken).ConfigureAwait(false)
+            })
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
@@ -46,6 +66,12 @@ public class GitHubUpdateService
         {
             _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Jinnangdai-Client/1.0 (Windows NT 10.0; Win64; x64)");
         }
+    }
+
+    internal GitHubUpdateService(HttpClient primary, HttpClient fallback) : this(primary)
+    {
+        _fallbackClient = fallback;
+        _allowDirectRetry = true;
     }
 
     public Task<GitHubUpdateResult> CheckForUpdatesAsync(
@@ -94,13 +120,13 @@ public class GitHubUpdateService
                 string url = $"https://api.github.com/repos/{owner}/{repo}/releases?per_page=100&page={page++}";
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
                 req.Headers.Accept.ParseAdd("application/vnd.github+json");
-                using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode)
                 {
                     result.ErrorMessage = $"GitHub API 响应失败: {resp.StatusCode}";
                     return result;
                 }
-                string json = await resp.Content.ReadAsStringAsync(cancellationToken);
+                string json = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                 using var doc = JsonDocument.Parse(json);
                 if (doc.RootElement.ValueKind != JsonValueKind.Array)
                 {
@@ -145,7 +171,7 @@ public class GitHubUpdateService
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            result.ErrorMessage = ex.Message;
+            result.ErrorMessage = "检查更新失败：" + LoginProtocolErrorCode.Classify(ex, false);
         }
 
         return result;
@@ -198,7 +224,49 @@ public class GitHubUpdateService
         string? fileName = null,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default,
-        IProgress<UpdateDownloadProgress>? transferProgress = null)
+        IProgress<UpdateDownloadProgress>? transferProgress = null,
+        string? expectedSha256 = null,
+        long? expectedLength = null)
+    {
+        if (expectedSha256 != null && (expectedSha256.Length != 64 || !expectedSha256.All(Uri.IsHexDigit)))
+            throw new InvalidDataException("更新摘要格式无效");
+        if (expectedLength is <= 0 or > 1024L * 1024 * 1024) throw new InvalidDataException("更新预期大小无效");
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromMinutes(5));
+        try
+        {
+            return await DownloadAttemptAsync(_httpClient, downloadUrl, targetDirectory, fileName, progress,
+                deadline.Token, transferProgress, expectedSha256, expectedLength).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (_allowDirectRetry && !deadline.IsCancellationRequested &&
+            (ex is HttpRequestException { StatusCode: null } or IOException or OperationCanceledException) && ex is not InvalidDataException)
+        {
+            // GET restarts from the original official URL with an independent
+            // partial file. No byte ranges or proxy-provided digest are trusted.
+            using var direct = _fallbackClient == null ? CreateDirectClient() : null;
+            return await DownloadAttemptAsync(_fallbackClient ?? direct!, downloadUrl, targetDirectory, fileName, progress,
+                deadline.Token, transferProgress, expectedSha256, expectedLength).ConfigureAwait(false);
+        }
+    }
+
+    private HttpClient CreateDirectClient()
+    {
+        var client = new HttpClient(new SocketsHttpHandler
+        {
+            UseProxy = false,
+            UseCookies = false,
+            AllowAutoRedirect = false,
+            ConnectCallback = async (context, token) => await _transport.OpenConnectionAsync(context.DnsEndPoint.Host,
+                context.DnsEndPoint.Port, DirectedTrafficPurpose.GitHubUpdate, DirectedRouteMode.DirectOnly, token).ConfigureAwait(false)
+        }) { Timeout = TimeSpan.FromSeconds(30) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Jinnangdai-Client/1.0 (Windows NT 10.0; Win64; x64)");
+        return client;
+    }
+
+    private static async Task<string> DownloadAttemptAsync(
+        HttpClient client, string downloadUrl, string targetDirectory, string? fileName, IProgress<int>? progress,
+        CancellationToken cancellationToken, IProgress<UpdateDownloadProgress>? transferProgress,
+        string? expectedSha256, long? expectedLength)
     {
         if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var target) || !IsDownloadUri(target))
             throw new InvalidDataException("更新下载地址必须是受支持的 GitHub HTTPS 地址");
@@ -216,20 +284,21 @@ public class GitHubUpdateService
         {
             for (int hop = 0; ; hop++)
             {
-                if (hop > 5) throw new HttpRequestException("更新下载重定向次数过多");
-                response = await _httpClient.GetAsync(target, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
-                if (response.RequestMessage?.RequestUri is { } final && !IsDownloadUri(final)) throw new HttpRequestException("更新被重定向到不支持的地址");
+                if (hop > 5) throw new HttpRequestException("更新下载重定向次数过多", null, System.Net.HttpStatusCode.BadRequest);
+                response = await client.GetAsync(target, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
+                if (response.RequestMessage?.RequestUri is { } final && !IsDownloadUri(final)) throw new HttpRequestException("更新被重定向到不支持的地址", null, System.Net.HttpStatusCode.BadRequest);
                 if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308)) break;
-                var location = response.Headers.Location ?? throw new HttpRequestException("更新重定向缺少地址");
+                var location = response.Headers.Location ?? throw new HttpRequestException("更新重定向缺少地址", null, System.Net.HttpStatusCode.BadRequest);
                 target = new Uri(target, location);
-                if (!IsDownloadUri(target)) throw new HttpRequestException("更新被重定向到不支持的地址");
+                if (!IsDownloadUri(target)) throw new HttpRequestException("更新被重定向到不支持的地址", null, System.Net.HttpStatusCode.BadRequest);
                 response.Dispose(); response = null;
             }
             response.EnsureSuccessStatusCode();
             long expected = response.Content.Headers.ContentLength ?? -1;
             const long limit = 1024L * 1024 * 1024;
             if (expected == 0 || expected > limit) throw new InvalidDataException("更新文件大小无效");
-            using var source = await response.Content.ReadAsStreamAsync(deadline.Token);
+            if (expectedLength.HasValue && expected >= 0 && expectedLength != expected) throw new InvalidDataException("更新文件大小与官方元数据不一致");
+            using var source = await response.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
             long received = 0;
             var clock = Stopwatch.StartNew();
             long lastReport = 0;
@@ -238,11 +307,11 @@ public class GitHubUpdateService
             {
                 byte[] buffer = new byte[81920];
                 int read;
-                while ((read = await source.ReadAsync(buffer.AsMemory(), deadline.Token)) > 0)
+                while ((read = await source.ReadAsync(buffer.AsMemory(), deadline.Token).ConfigureAwait(false)) > 0)
                 {
                     received += read;
                     if (received > limit) throw new InvalidDataException("更新文件超过大小限制");
-                    await destination.WriteAsync(buffer.AsMemory(0, read), deadline.Token);
+                    await destination.WriteAsync(buffer.AsMemory(0, read), deadline.Token).ConfigureAwait(false);
                     if (expected > 0) progress?.Report((int)Math.Min(99, received * 100 / expected));
                     if (clock.ElapsedMilliseconds - lastReport >= 100)
                     {
@@ -252,8 +321,17 @@ public class GitHubUpdateService
                     }
                 }
                 if (received == 0 || (expected >= 0 && expected != received)) throw new InvalidDataException("更新文件下载不完整，请重试");
-                await destination.FlushAsync(deadline.Token);
+                if (expectedLength.HasValue && received != expectedLength) throw new InvalidDataException("更新文件大小与官方元数据不一致");
+                await destination.FlushAsync(deadline.Token).ConfigureAwait(false);
             }
+            if (expectedSha256 != null)
+            {
+                await using var verification = File.OpenRead(temporary);
+                byte[] digest = await SHA256.HashDataAsync(verification, deadline.Token).ConfigureAwait(false);
+                if (!CryptographicOperations.FixedTimeEquals(digest, Convert.FromHexString(expectedSha256)))
+                    throw new InvalidDataException("更新文件 SHA-256 与官方元数据不一致");
+            }
+            deadline.Token.ThrowIfCancellationRequested();
             File.Move(temporary, savePath, true);
             progress?.Report(100);
             transferProgress?.Report(new(100, received, expected > 0 ? expected : null, received / Math.Max(.001, clock.Elapsed.TotalSeconds)));
@@ -262,7 +340,7 @@ public class GitHubUpdateService
         finally { response?.Dispose(); try { File.Delete(temporary); } catch { } }
     }
 
-    private static bool IsDownloadUri(Uri uri) => uri.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(uri.UserInfo) &&
+    private static bool IsDownloadUri(Uri uri) => uri.Scheme == Uri.UriSchemeHttps && uri.Port == 443 && string.IsNullOrEmpty(uri.UserInfo) &&
         uri.Host is "github.com" or "api.github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com" or "github-releases.githubusercontent.com";
 
     public static void LaunchInstallerAndExit(string installerPath, bool silent = true)
