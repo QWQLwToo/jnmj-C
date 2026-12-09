@@ -1,0 +1,15 @@
+﻿{
+    "pid":  22548,
+    "exitCode":  0,
+    "tooltipOnly":  false,
+    "preparedOnly":  false,
+    "motionOnly":  true,
+    "settingsOnly":  false,
+    "longIdleSeconds":  0,
+    "expectWarmMenu":  false,
+    "useLauncher":  false,
+    "shortPath":  false,
+    "sourceBinary":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-60cc7086\\artifacts\\ui-step4-supplement-ui-final-r6",
+    "binary":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-60cc7086\\artifacts\\ui-step4-supplement-ui-final-r6\\Jinnangdai.Client.exe",
+    "clientSha256":  "497E839F42E655F1137B1F123587CCEF0A7A89D8686D76A880F4DA1C66D8C545"
+}

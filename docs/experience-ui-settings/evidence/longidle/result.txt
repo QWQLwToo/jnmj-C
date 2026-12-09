@@ -1,0 +1,5 @@
+LONG_IDLE before-idle: 20 production React->bridge menu commands; native visible/DOM-ready latency (not OS input-to-presented-frame)
+LONG_IDLE after-idle: 20 production React->bridge menu commands; native visible/DOM-ready latency (not OS input-to-presented-frame)
+LONG_IDLE seconds=600; retained=True; suspended=True; reused=True
+LONG_IDLE global mute still routes after wait; DOM-ready=3.6092ms (not physical latency)
+LONG_IDLE_PASSED

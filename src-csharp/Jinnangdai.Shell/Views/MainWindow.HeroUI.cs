@@ -64,7 +64,7 @@ public sealed partial class MainWindow
             ShellRoot.RowDefinitions[0].Height = new GridLength(48); ShellRoot.RowDefinitions[0].MinHeight = 48;
         };
         _settings.SettingsChanged += OnHeroTabSettingsChanged;
-        MainTabView.SelectionChanged += (_, _) => _heroOverlay?.Dispose();
+        MainTabView.SelectionChanged += (_, _) => _heroOverlay?.DismissForOwnerChange();
         Closed += (_, _) => { _heroOverlay?.Dispose(); _heroNotifications?.Dispose(); _settings.SettingsChanged -= OnHeroTabSettingsChanged; _mainDock?.Dispose(); _mainDock = null; _heroTabs?.Dispose(); _heroTabs = null; };
     }
     private void OnHeroTabSettingsChanged(ShellSettings settings)
@@ -82,8 +82,12 @@ public sealed partial class MainWindow
     {
         if (_closed || !_heroTabsReady) return;
         SynchronizeHeroMainState();
+        var slotSnapshot = MainWindow.CaptureRuntimeSlotSnapshot(this);
+        _sharedSettingsWindow?.SetRuntimeSlotSnapshot(slotSnapshot);
         _heroTabs?.Post(new { type = "state", theme = _settings.Current.UiThemeMode, animations = _settings.Current.UiAnimationsEnabled,
             main = _heroMainState,
+            authSession = HeroAuthSession(_activeTab),
+            slotSnapshot,
             dockEnabled = _mainDock?.Enabled == true, windowMaximized = _mainDock?.Maximized == true,
             windowActive = _mainDock?.Active != false,
             openOverlayToken = _heroOverlay?.Interactive == true ? _heroOverlay.Token : null,
@@ -242,7 +246,8 @@ public sealed partial class MainWindow
             }
             if (key.StartsWith("entry:", StringComparison.Ordinal) || key.StartsWith("qr:", StringComparison.Ordinal) || key.StartsWith("web:", StringComparison.Ordinal))
             {
-                MainTabView.SelectedItem = tab.TabItem;
+                if (!ReferenceEquals(MainTabView.SelectedItem, tab.TabItem))
+                    MainTabView.SelectedItem = tab.TabItem;
                 DiagnosticLog.RecordOperation(OperationSource.Client, "channel.switch", OperationResult.Accepted, "切换登录渠道", tab.DisplaySlot);
             }
             if (key.StartsWith("entry:", StringComparison.Ordinal)) SwitchTabEntry(tab, key[6..]);

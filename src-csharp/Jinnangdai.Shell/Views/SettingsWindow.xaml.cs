@@ -94,36 +94,48 @@ public sealed partial class SettingsWindow : Window
     public event Action<string, string>? RequestOpenAccountInNewTab;
     public event Action<string, bool>? RequestSwitchActiveTabChannel;
 
-    public SettingsWindow() : this(null, null, null) { }
+    public SettingsWindow() : this(null, null, null, null) { }
+    internal SettingsWindow(Window placementOwner) : this(null, null, null, placementOwner) { }
     internal SettingsWindow(CredentialStore? credentials, PluginStore? plugins, MarketplaceInstallStore? marketplace)
+        : this(credentials, plugins, marketplace, null) { }
+    private SettingsWindow(CredentialStore? credentials, PluginStore? plugins, MarketplaceInstallStore? marketplace, Window? placementOwner)
     {
         _credentials = credentials ?? CoreApp.Current?.Credentials ?? new();
         _plugins = plugins ?? CoreApp.Current?.Plugins ?? new();
         _marketplace = marketplace ?? CoreApp.Current?.Marketplace ?? new();
         this.InitializeComponent();
         InitializeSettingsShell();
+        Activated += OnSettingsWindowActivated;
         AppThemeService.Register(this);
         try
         {
-            var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(
+            var windowId = placementOwner?.AppWindow.Id ?? Microsoft.UI.Win32Interop.GetWindowIdFromWindow(
                 WinRT.Interop.WindowNative.GetWindowHandle(this));
             var displayArea = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
-                windowId, Microsoft.UI.Windowing.DisplayAreaFallback.Primary);
+                windowId, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
 
             if (displayArea != null)
             {
                 var workArea = displayArea.WorkArea;
-                double scale = Math.Max(1, GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0);
-                int width = Math.Min((int)(workArea.Width * .85), (int)Math.Round(DefaultLogicalWidth * scale));
-                int height = Math.Min((int)(workArea.Height * .85), (int)Math.Round(DefaultLogicalHeight * scale));
-                int posX = workArea.X + (workArea.Width - width) / 2;
-                int posY = workArea.Y + (workArea.Height - height) / 2;
+                nint dpiHandle = placementOwner == null
+                    ? WinRT.Interop.WindowNative.GetWindowHandle(this)
+                    : WinRT.Interop.WindowNative.GetWindowHandle(placementOwner);
+                double scale = Math.Max(1, GetDpiForWindow(dpiHandle) / 96.0);
+                int width = Math.Min((int)Math.Floor(workArea.Width * .85), (int)Math.Round(DefaultLogicalWidth * scale));
+                int height = Math.Min((int)Math.Floor(workArea.Height * .85), (int)Math.Round(DefaultLogicalHeight * scale));
+                int posX = placementOwner == null ? workArea.X + (workArea.Width - width) / 2
+                    : Math.Clamp(placementOwner.AppWindow.Position.X + (placementOwner.AppWindow.Size.Width - width) / 2, workArea.X, workArea.X + workArea.Width - width);
+                int posY = placementOwner == null ? workArea.Y + (workArea.Height - height) / 2
+                    : Math.Clamp(placementOwner.AppWindow.Position.Y + (placementOwner.AppWindow.Size.Height - height) / 2, workArea.Y, workArea.Y + workArea.Height - height);
 
                 this.AppWindow?.MoveAndResize(new Windows.Graphics.RectInt32(posX, posY, width, height));
             }
             else
             {
-                double scale = Math.Max(1, GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0);
+                nint dpiHandle = placementOwner == null
+                    ? WinRT.Interop.WindowNative.GetWindowHandle(this)
+                    : WinRT.Interop.WindowNative.GetWindowHandle(placementOwner);
+                double scale = Math.Max(1, GetDpiForWindow(dpiHandle) / 96.0);
                 this.AppWindow?.Resize(new Windows.Graphics.SizeInt32(
                     (int)Math.Round(DefaultLogicalWidth * scale),
                     (int)Math.Round(DefaultLogicalHeight * scale)));
@@ -149,6 +161,7 @@ public sealed partial class SettingsWindow : Window
         if (_builtInUpdates != null) _builtInUpdates.StateChanged += OnBuiltInUpdateStateChanged;
         this.Closed += (_, _) =>
         {
+            Activated -= OnSettingsWindowActivated;
             _closed = true;
             CloseHeroSettings();
             StopSaveStatusTimer();

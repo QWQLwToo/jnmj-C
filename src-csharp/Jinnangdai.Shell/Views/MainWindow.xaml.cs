@@ -39,6 +39,7 @@ public sealed partial class MainWindow : Window
     private static readonly SemaphoreSlim WindowCloseGate = new(1, 1);
     private class TabModel
     {
+        public AuthSessionProjection AuthPresentation { get; } = new();
         public string? SavedAccount { get; set; }
         public bool CredentialLoginRequested { get; set; }
         public bool ResumeAuthorizationRequested { get; set; }
@@ -1371,7 +1372,7 @@ public sealed partial class MainWindow : Window
                         tab.PendingLoginProvider = null;
                         tab.LastQrState = null;
                         tab.LastQrError = null;
-                        if (_activeTab == tab) QrLoginOverlay.Visibility = Visibility.Collapsed;
+                        if (_activeTab == tab) SetLoginOverlayVisibility(QrLoginOverlay, false);
                     }
 
                     // 1. 安全沙箱：阻断非标准网页外部协议 (cmd:, ms-settings: 等)
@@ -1880,6 +1881,12 @@ public sealed partial class MainWindow : Window
                         OnLoginBridgeReady(tab);
                 });
             }
+            else if (type == "jnd-login-session")
+            {
+                if (frame != null || !IsLoginBridgeUrl(source) || !IsSameDocument() ||
+                    !IsLoginBridgeUrl(tab.WebView.CoreWebView2?.Source)) return;
+                AcceptHeroAuthSession(tab, root);
+            }
             else if (type == "jnd-login-state")
             {
                 if (!IsLoginBridgeUrl(source)) return;
@@ -2189,7 +2196,7 @@ public sealed partial class MainWindow : Window
 
         TxtQrStage.Text = "正在获取二维码";
         TxtQrSubStage.Text = "正在连接扫码授权网关...";
-        QrLoginOverlay.Visibility = Visibility.Visible;
+        SetLoginOverlayVisibility(QrLoginOverlay, true);
         BtnCancelQr.Focus(FocusState.Programmatic);
     }
 
@@ -2224,12 +2231,12 @@ public sealed partial class MainWindow : Window
         if (stage is "ready" or "done" or "logged_in")
         {
             tab.LastQrState = null;
-            QrLoginOverlay.Visibility = Visibility.Collapsed;
+            SetLoginOverlayVisibility(QrLoginOverlay, false);
             return;
         }
 
         // 2. 确保弹窗可见
-        QrLoginOverlay.Visibility = Visibility.Visible;
+        SetLoginOverlayVisibility(QrLoginOverlay, true);
 
         // 3. 更新标题与品牌图标
         if (!string.IsNullOrEmpty(provider))
@@ -2361,7 +2368,7 @@ public sealed partial class MainWindow : Window
 
     private void BtnCancelQr_Click(object sender, RoutedEventArgs e)
     {
-        QrLoginOverlay.Visibility = Visibility.Collapsed;
+        SetLoginOverlayVisibility(QrLoginOverlay, false);
         if (_activeTab != null)
         {
             DiscardCredentialCandidate(_activeTab);
@@ -2515,7 +2522,7 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                QrLoginOverlay.Visibility = Visibility.Collapsed;
+                SetLoginOverlayVisibility(QrLoginOverlay, false);
             }
 
             if (tab.FailureMessage is { } failure)
@@ -2714,7 +2721,7 @@ public sealed partial class MainWindow : Window
                 tab.LoginStartedFor = 0;
                 tab.LastQrState = null;
                 tab.QrRenderVersion++;
-                if (_activeTab == tab) QrLoginOverlay.Visibility = Visibility.Collapsed;
+                if (_activeTab == tab) SetLoginOverlayVisibility(QrLoginOverlay, false);
             }
         };
         Windows.Foundation.TypedEventHandler<CoreWebView2Frame, CoreWebView2DOMContentLoadedEventArgs> onDOMContentLoaded = async (s, e) =>
@@ -3136,7 +3143,7 @@ public sealed partial class MainWindow : Window
         _settingsOwner = this;
         if (_sharedSettingsWindow == null)
         {
-            var settingsWindow = new SettingsWindow();
+            var settingsWindow = new SettingsWindow(this);
             _sharedSettingsWindow = settingsWindow;
             settingsWindow.RequestSwitchActiveTabChannel += (entry, logout) => _settingsOwner?.OnRequestSwitchActiveTab(entry, logout);
             settingsWindow.Closed += (_, _) =>
@@ -3153,6 +3160,7 @@ public sealed partial class MainWindow : Window
         }
 
         _settingsWindow = _sharedSettingsWindow;
+        _settingsWindow.SetRuntimeSlotSnapshot(CaptureRuntimeSlotSnapshot(this));
         _settingsWindow.SetRuntimePageContext(_activeTab == null ? null : PageId(_activeTab));
         if (prepareOnly) _settingsWindow.PrepareHeroOpen(startup);
         else _settingsWindow.ShowHeroSettings();
@@ -3275,7 +3283,7 @@ public sealed partial class MainWindow : Window
         DiagnosticLog.RecordOperation(OperationSource.Client, "login.qr", OperationResult.Failure, $"扫码登录失败：{reason}", tab.DisplaySlot);
         if (!string.IsNullOrWhiteSpace(detail)) reason = $"{reason}: {detail}";
         if (_activeTab != tab) return;
-        QrLoginOverlay.Visibility = Visibility.Visible;
+        SetLoginOverlayVisibility(QrLoginOverlay, true);
         QrLoadingPanel.Visibility = Visibility.Collapsed;
         ImgQrCode.Visibility = Visibility.Collapsed;
         QrConfirmedPanel.Visibility = Visibility.Collapsed;
@@ -3300,7 +3308,7 @@ public sealed partial class MainWindow : Window
         TxtWebSheetLoadingMsg.Text = "正在获取官方安全授权链接...";
         BtnWebSheetRetry.Visibility = Visibility.Collapsed;
         WebSheetWebView.Visibility = Visibility.Collapsed;
-        WebSheetOverlay.Visibility = Visibility.Visible;
+        SetLoginOverlayVisibility(WebSheetOverlay, true);
         _popups.RefreshPresentation();
         BroadcastBattleBackground();
         BtnCloseWebSheet.Focus(FocusState.Programmatic);
@@ -3546,7 +3554,7 @@ public sealed partial class MainWindow : Window
         _webSheetInitialized = false;
         if (_webSheetTab != null) _webSheetTab.ActiveWebUrlRequestId = 0;
         _vivoCookieTimer?.Stop(); _vivoCookieTimer = null;
-        WebSheetOverlay.Visibility = Visibility.Collapsed;
+        SetLoginOverlayVisibility(WebSheetOverlay, false);
         _popups.RefreshPresentation();
         BroadcastBattleBackground();
         _webSheetTab = null; _webSheetProvider = null;

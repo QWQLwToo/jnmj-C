@@ -131,9 +131,14 @@ internal static class HeroNativeSmoke
         nint handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
         window.Activate();
         SetForegroundWindow(handle);
-        using var position = JsonDocument.Parse(await surface.Core!.ExecuteScriptAsync(pointScript));
+        string result = await surface.Core!.ExecuteScriptAsync(pointScript);
+        using var position = JsonDocument.Parse(result);
+        if (position.RootElement.ValueKind != JsonValueKind.Object ||
+            !position.RootElement.TryGetProperty("x", out var x) || !x.TryGetDouble(out double logicalX) ||
+            !position.RootElement.TryGetProperty("y", out var y) || !y.TryGetDouble(out double logicalY))
+            throw new InvalidOperationException("Isolated native click target returned no finite point: " + result);
         double scale = GetDpiForWindow(handle) / 96.0;
-        var point = new Point { X = (int)(position.RootElement.GetProperty("x").GetDouble() * scale), Y = (int)(position.RootElement.GetProperty("y").GetDouble() * scale) };
+        var point = new Point { X = (int)(logicalX * scale), Y = (int)(logicalY * scale) };
         ClientToScreen(handle, ref point);
         await Task.Run(() =>
         {

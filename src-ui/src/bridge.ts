@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { readStartupSnapshot, type StartupSnapshot } from "./startup";
 export type Node = {
   id: string;
   kind: string;
@@ -45,6 +46,10 @@ export type State = {
   persistencePhase?: string;
   busyAction?: string | null;
   splash?: { stage: string; completed: number; total: number; phase: string; modules?: string[]; retrying?: boolean; error?: string };
+  startup?: StartupSnapshot;
+  slotSnapshot?: { sequence: number; activeSlotCount: number; windowSlotCount: number; loadingCount: number; failedCount: number };
+  authSession?: { schemaVersion: number; generation: number; providerId: string; phase: "idle" | "working" | "ready" | "failed";
+    stage: string; progress: null; canCancel: boolean; canRetry: boolean; errorCode: string | null; message: string } | null;
   updatePresentation?: number;
   update?: { revision: number; phase: string; channel: number; progress: number; message: string;
     version?: string; notes?: string; installer?: boolean; hasOffer: boolean; failedAction?: string | null;
@@ -58,6 +63,7 @@ export type State = {
   marketEnabled: boolean;
   status: string;
   terminal: string;
+  terminalRevision?: number;
   terminalView?: { query: string; source?: string; paused: boolean; errors: boolean; follow: boolean };
   pages: { id: string; title: string }[];
   tabs: {
@@ -136,8 +142,19 @@ type OperationCounts = { total: number; client: number; daxiaochao: number; jinn
 let counts: OperationCounts = { total: 0, client: 0, daxiaochao: 0, jinnangdai: 0 };
 const countListeners = new Set<() => void>();
 window.chrome?.webview?.addEventListener("message", (e) => {
-  if (e.data?.type === "state") {
-    state = { ...state, ...e.data };
+  if (e.data?.type === "startup") {
+    const startup = readStartupSnapshot(e.data, state.startup?.generation);
+    if (!startup) return;
+    state = { ...state, type: "state", startup,
+      theme: typeof e.data.theme === "string" ? e.data.theme : state.theme,
+      animations: typeof e.data.animations === "boolean" ? e.data.animations : state.animations };
+    listeners.forEach((l) => l());
+  } else if (e.data?.type === "state") {
+    const { startup: rawStartup, ...fields } = e.data as Record<string, unknown>;
+    const startup = rawStartup === undefined ? undefined : readStartupSnapshot(rawStartup, state.startup?.generation);
+    // Keep the ordinary state contract intact, while validating the optional
+    // startup snapshot with the same generation gate as type:"startup".
+    state = { ...state, ...fields, type: "state", ...(startup ? { startup } : {}) } as State;
     listeners.forEach((l) => l());
   } else if (e.data?.type === "toast") {
     pendingNotices = [...pendingNotices, { text: String(e.data.text || ""), error: Boolean(e.data.error) }].slice(-3);
@@ -195,7 +212,7 @@ export function takeNotices() {
   clearToast();
   return notices;
 }
-export function useSurfaceReady() {
+export function useSurfaceReady(reportPainted = true) {
   const host = useHost();
   const reduceMotion = useReducedMotion(host.animations);
   useEffect(() => { send("ready"); }, []);
@@ -210,11 +227,11 @@ export function useSurfaceReady() {
     return () => media.removeEventListener("change", apply);
   }, [host.type, host.theme, host.animations, reduceMotion]);
   useEffect(() => {
-    if (host.type !== "state") return;
+    if (!reportPainted || host.type !== "state") return;
     let second = 0;
     const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => send("painted")); });
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
-  }, [host.type, host.overlay?.id]);
+  }, [host.type, host.overlay?.id, reportPainted]);
 }
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -230,11 +247,15 @@ export function useReducedMotion(animations: boolean) {
   return !animations || reduced;
 }
 export function openOverlay(kind: string, element: Element, data: Record<string, unknown> = {}) {
-  if (element instanceof HTMLElement && element.matches("[data-menu-trigger]")) {
+  // React Aria's PressEvent.target may be the Chip text or chevron inside a
+  // menu button. Always measure and restore focus to the owning trigger.
+  const trigger = element.closest<HTMLElement>("[data-menu-trigger]") ??
+    (element instanceof HTMLElement ? element : null);
+  if (trigger?.matches("[data-menu-trigger]")) {
     document.querySelector("[data-return-focus]")?.removeAttribute("data-return-focus");
-    element.setAttribute("data-return-focus", "");
+    trigger.setAttribute("data-return-focus", "");
   }
-  const bounds = element.getBoundingClientRect();
+  const bounds = (trigger ?? element).getBoundingClientRect();
   send("overlay.open", { kind, x: bounds.left, y: bounds.bottom + 3, token: `${kind}:${data.id ?? data.token ?? "dock"}`, ...data });
 }
 
