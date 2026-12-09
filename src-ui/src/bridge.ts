@@ -44,6 +44,7 @@ export type State = {
   savedAt?: string | null;
   persistencePhase?: string;
   busyAction?: string | null;
+  splash?: { stage: string; completed: number; total: number; phase: string; modules?: string[]; retrying?: boolean; error?: string };
   updatePresentation?: number;
   update?: { revision: number; phase: string; channel: number; progress: number; message: string;
     version?: string; notes?: string; installer?: boolean; hasOffer: boolean; failedAction?: string | null;

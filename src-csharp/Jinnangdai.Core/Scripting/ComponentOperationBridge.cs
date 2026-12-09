@@ -10,7 +10,8 @@ internal static class ComponentOperationBridge
         const controls = 'button, [role="button"], [role="switch"], [role="tab"], [role="menuitem"], a, input, select, textarea, [onclick]';
         const pouch = '#jnd-dot, #jnd-panel, [id^="jnd-"][role="dialog"], .jnd-modal';
         const cheatSheet = '#bgDiv, #createIframe, #seatUI, #rogueUI, #cusBGDiv, #dxc-streak-overlay, .ac-tooltip, #competitor-enemy-player-info';
-        const report = (source, action) => window.chrome?.webview?.postMessage({type:'jnd-component-operation', documentToken:token, source, action});
+        let sequence = 0;
+        const report = (source, action) => window.chrome?.webview?.postMessage({type:'jnd-component-operation', documentToken:token, operationId:token+':'+(++sequence), source, action});
         const onAction = event => {
             if (!event.isTrusted || window.__JND_COMPONENT_OPERATIONS_TOKEN !== token) return;
             const path = event.composedPath().filter(node => node instanceof Element);

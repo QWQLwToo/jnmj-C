@@ -19,7 +19,7 @@ export function ViewportSettings() {
     <Card.Content className="setting-controls">
       <Select aria-label="显示模式" selectedKey={String(viewport.mode)} onSelectionChange={(key) => send("viewport.mode", { value: Number(key) })}>
         <Label>显示模式</Label><Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
-        <Select.Popover><ListBox>{["无", "智能匹配", "手动调整"].map((label, i) => <ListBox.Item id={String(i)} key={i} textValue={label}>{label}<ListBox.ItemIndicator /></ListBox.Item>)}</ListBox></Select.Popover>
+        <Select.Popover className="shell-choice-popover" placement="bottom start" containerPadding={8} offset={6}><ListBox>{["无", "智能匹配", "手动调整"].map((label, i) => <ListBox.Item id={String(i)} key={i} textValue={label}>{label}<ListBox.ItemIndicator /></ListBox.Item>)}</ListBox></Select.Popover>
       </Select>
       {viewport.mode === 2 && <div className="viewport-manual">
         <Slider aria-label="画面缩放" minValue={25} maxValue={150} step={1} value={percent}

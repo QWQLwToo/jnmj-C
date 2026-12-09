@@ -1112,6 +1112,9 @@ public class ScriptInjector
 }})();";
     }
 
+    public string BuildGameViewportRefreshScript() =>
+        "window.__JND_GAME_VIEWPORT_FIT_CONTROLLER?.refresh?.();";
+
     public string BuildGameViewportHandlesScript(bool visible) =>
         "(function(){const visible=" + JsonSerializer.Serialize(visible) +
         ";window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE=visible;window.__JND_GAME_VIEWPORT_FIT_CONTROLLER?.setHandlesVisible?.(visible);})();";

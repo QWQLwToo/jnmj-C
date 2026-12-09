@@ -12,7 +12,8 @@ internal sealed record RuntimeOutput(long Sequence, DateTimeOffset Time, string 
 internal sealed record RuntimeOutputBatch(RuntimeOutput[] Entries, long Cursor, long Dropped);
 internal enum OperationSource { Client, Daxiaochao, Jinnangdai }
 internal enum OperationResult { Accepted, Success, Cancelled, Failure }
-internal sealed record RuntimeOperation(OperationSource Source, string Action, OperationResult Result, int? DisplaySlot);
+internal sealed record RuntimeOperation(OperationSource Source, string Action, OperationResult Result, int? DisplaySlot,
+    string? OperationId = null, bool Count = true);
 internal sealed record RuntimeOperationCounts(long total, long client, long daxiaochao, long jinnangdai);
 
 // Readers own cursors. Neither a slow UI nor a closed settings window retains callbacks or blocks writers.
@@ -23,6 +24,8 @@ internal sealed class RuntimeOutputBuffer(int capacity = 1000)
     private readonly int _capacity = Math.Clamp(capacity, 1, 2000);
     private long _sequence;
     private long _clientOperations, _daxiaochaoOperations, _jinnangdaiOperations;
+    private readonly HashSet<(OperationSource, string)> _counted = [];
+    private readonly Queue<(OperationSource, string)> _countedOrder = new();
     internal long LatestSequence { get { lock (_gate) return _sequence; } }
     internal RuntimeOperationCounts OperationCounts
     {
@@ -35,7 +38,17 @@ internal sealed class RuntimeOutputBuffer(int capacity = 1000)
         {
             var entry = new RuntimeOutput(++_sequence, DateTimeOffset.Now, DiagnosticLog.Redact(category).Replace('\n', ' '), DiagnosticLog.Redact(message), level)
             { Operation = operation };
-            switch (operation?.Source)
+            bool count = operation?.Count == true;
+            if (count && operation?.OperationId is { } id)
+            {
+                var key = (operation.Source, id);
+                count = _counted.Add(key);
+                if (count) _countedOrder.Enqueue(key);
+                // Bounded replay protection; lifecycle follow-ups explicitly
+                // set Count=false, even when their IDs leave this recent set.
+                while (_countedOrder.Count > 2000) _counted.Remove(_countedOrder.Dequeue());
+            }
+            switch (count ? operation?.Source : null)
             {
                 case OperationSource.Client: _clientOperations++; break;
                 case OperationSource.Daxiaochao: _daxiaochaoOperations++; break;

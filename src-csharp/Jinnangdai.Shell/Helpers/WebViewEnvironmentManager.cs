@@ -42,7 +42,9 @@ internal sealed class WebViewEnvironmentManager : IWebViewEnvironmentManager
         var options = new CoreWebView2EnvironmentOptions
         {
             AdditionalBrowserArguments = BrowserProfilePolicy.OnlineBrowserArguments + " --disable-component-update --disable-features=Translate,OptimizationHints" +
-                ((_gpuEnabled ?? CoreApp.Current?.HardwareAccelerationEnabled) == false ? " --disable-gpu" : "") +
+                ((_gpuEnabled ?? Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DiagnosticGpu ??
+                    (!Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Compatibility &&
+                    (CoreApp.Current?.HardwareAccelerationEnabled ?? SettingsService.Instance.Current.HardwareAccelerationEnabled))) == false ? " --disable-gpu" : "") +
                 (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic ? " --disable-background-networking --proxy-server=127.0.0.1:9 --proxy-bypass-list=<-loopback>" : "")
         };
         var environment = await CoreWebView2Environment.CreateWithOptionsAsync(_runtimeFolder, Profiles.UserDataFolder, options);

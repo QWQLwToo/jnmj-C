@@ -61,11 +61,35 @@ const url = surface => `http://127.0.0.1:${port}/interaction-fixture.html?surfac
    await page.getByRole('button',{name:'第一项 隔离选项',exact:true}).click();
    await page.getByRole('option',{name:'第二项',exact:true}).click();
    assert.equal(await page.evaluate(()=>window.__fixture.state.nodes[1].children[2].value),1);
+   await page.locator('.shell-choice-popover').waitFor({state:'detached'});
+   await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-haspopup')==='listbox');
    const input=page.locator('.number-field__input');
    await input.fill('9999');await input.press('Tab'); assert.equal(await input.inputValue(),'150');
    await input.fill('');await input.press('Tab'); assert.equal(await input.inputValue(),'150');
    const slider=page.getByRole('slider',{name:'隔离滑块',exact:true});await slider.focus();await slider.press('ArrowRight');
    assert.equal(await slider.inputValue(),'101');
+ });
+ await check('select-60-reopen-escape-resize-focus-cycles',async()=>{
+   const sizes=[];
+   for(const width of [1280,683,480]){
+     await page.setViewportSize({width,height:760});
+     const trigger=page.locator('.setting-select [aria-haspopup=listbox]');
+     for(let cycle=0;cycle<20;cycle++){
+       await trigger.click();
+       const popover=page.locator('.shell-choice-popover');await popover.waitFor();
+       const rect=await popover.boundingBox();
+       assert.ok(rect.x>=-1 && rect.x+rect.width<=width+1 && rect.y>=-1 && rect.y+rect.height<=761,JSON.stringify({width,cycle,rect}));
+       assert.equal(await popover.evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+       if(cycle%2) await page.keyboard.press('Escape');
+       else await page.getByRole('option',{name:cycle%4?'第一项':'第二项',exact:true}).click();
+       await popover.waitFor({state:'detached'});
+       await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-haspopup')==='listbox');
+       assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+     }
+     sizes.push({width,cycles:20,selectionAndEscape:true,focusReturned:true});
+   }
+   await page.setViewportSize({width:1280,height:900});
+   return {sizes,realNativeDpi:false,physicalInputToFrame:false};
  });
  await check('modal-50-open-cancel-focus-cycles',async()=>{
    const button=page.getByRole('button',{name:'打开隔离确认',exact:true});

@@ -71,6 +71,32 @@ public class UpdatePackageTrustTests
         }
         finally { Directory.Delete(install,true); if(Directory.Exists(stage))Directory.Delete(stage,true); }
     }
+    [Fact]
+    public async Task StageRetirementDeletesOnlyThisSessionAndPreservesHandoff()
+    {
+        var updater = new OverwriteUpdater();
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        string stage = (string)typeof(OverwriteUpdater).GetField("_stagingDir", flags)!.GetValue(updater)!;
+        string neighbor = stage + "-other-session";
+        Directory.CreateDirectory(stage); Directory.CreateDirectory(neighbor);
+        File.WriteAllText(Path.Combine(stage, "owned.partial"), "controlled temporary fixture");
+        File.WriteAllText(Path.Combine(neighbor, "keep.txt"), "unrelated controlled fixture");
+        try
+        {
+            typeof(OverwriteUpdater).GetField("_handedOff", flags)!.SetValue(updater, true);
+            await ((IClientUpdateBackend)updater).DiscardAsync();
+            Assert.True(File.Exists(Path.Combine(stage, "owned.partial")));
+            typeof(OverwriteUpdater).GetField("_handedOff", flags)!.SetValue(updater, false);
+            await ((IClientUpdateBackend)updater).DiscardAsync();
+            Assert.False(Directory.Exists(stage)); Assert.True(File.Exists(Path.Combine(neighbor, "keep.txt")));
+            await ((IClientUpdateBackend)updater).DiscardAsync();
+        }
+        finally
+        {
+            if (Directory.Exists(stage)) Directory.Delete(stage, true);
+            Directory.Delete(neighbor, true);
+        }
+    }
     private sealed class BytesHandler(byte[] bytes) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)

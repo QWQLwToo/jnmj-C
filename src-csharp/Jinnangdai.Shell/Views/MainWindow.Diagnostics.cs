@@ -23,13 +23,12 @@ public sealed partial class MainWindow
         if (!ClientLaunchContext.Current.Diagnostic) throw new InvalidOperationException("仅隔离诊断允许执行。");
         if (_heroTabs?.FirstPaint.IsCompletedSuccessfully != true || !_firstBrowserReady.Task.IsCompletedSuccessfully)
             throw new IOException("主窗口显示前，标题栏和浏览器应已完成准备。");
-        // Assert the new production policy, not just the absence of a paint wait.
-        // This isolated, input-free startup must not construct optional settings
-        // (and therefore its terminal) behind the splash.
-        bool optionalSettingsAbsentAtHandoff = _settingsWindow == null;
-        if (!optionalSettingsAbsentAtHandoff)
-            throw new IOException("无输入的隔离启动不应提前创建设置或终端。");
-        DiagnosticLog.Write("startup-stage", "required-surfaces-painted; optional-settings-terminal=not-created");
+        bool settingsTerminalPrepared = _settingsWindow?.StartupSurfacesPainted == true;
+        bool updatePrepared = ClientUpdateWindows.Current?.FirstPaint.IsCompletedSuccessfully == true;
+        bool preparedWindowsHidden = _settingsWindow?.AppWindow.IsVisible == false && ClientUpdateWindows.Current?.AppWindow.IsVisible == false;
+        if (!settingsTerminalPrepared || !updatePrepared || !preparedWindowsHidden)
+            throw new IOException("本地设置、终端和更新窗口应已准备并隐藏。");
+        DiagnosticLog.Write("startup-stage", "local-surfaces-painted; settings-terminal-update=prepared-hidden");
         await _startupRestore.WaitAsync(TimeSpan.FromSeconds(30));
         int restoredTabs = _tabs.Count(t => t.RestoreRequested);
         int Number(string key, int fallback) => int.TryParse(Environment.GetEnvironmentVariable(key), out int value) ? value : fallback;
@@ -155,8 +154,10 @@ public sealed partial class MainWindow
             passed = true, pid = Environment.ProcessId, ClientLaunchContext.Current.SessionId, count, restoredTabs,
             displaySlots = _tabs.Select(tab => tab.DisplaySlot).ToArray(), cycles, frameCycles, windowCycles, seconds,
             startupMs = _startupMilliseconds, _processFailures, _recoveries, reopenCount,
+            splashReadyMs = StartupHandoffMilliseconds,
             runtime = _tabs[0].BrowserEnvironment?.BrowserVersionString, gpu = Core.CoreApp.Current?.HardwareAccelerationEnabled,
-            optionalSettingsAbsentAtHandoff, startupSurfacePolicy = "main-and-menu-ready; settings-on-intent; terminal-on-expand"
+            settingsTerminalPrepared, updatePrepared, preparedWindowsHidden,
+            startupSurfacePolicy = "main-menu-settings-terminal-update-ready; shared-warm-settings; hidden-ui-refresh-stopped"
         }));
     }
 

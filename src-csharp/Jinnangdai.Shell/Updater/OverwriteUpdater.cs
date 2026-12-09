@@ -31,6 +31,7 @@ public class OverwriteUpdater : IClientUpdateBackend
     private readonly string _installDir;
     private readonly string _stagingDir;
     private string? _stagedPath, _stagedHash;
+    private bool _handedOff;
 
     public OverwriteUpdater(string? installDir = null, GitHubUpdateService? gitHubService = null)
     {
@@ -131,6 +132,7 @@ public class OverwriteUpdater : IClientUpdateBackend
         if (!string.IsNullOrEmpty(installerPath) && installerPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(installerPath))
         {
             GitHubUpdateService.LaunchInstallerAndExit(installerPath, silent: false);
+            _handedOff = true;
             return;
         }
 
@@ -185,8 +187,39 @@ exit
 
         cancellationToken.ThrowIfCancellationRequested();
         if (Process.Start(psi) == null) throw new InvalidOperationException("覆盖更新进程未能启动，请重试。");
+        _handedOff = true;
         _ = Jinnangdai.Common.Runtime.ClientShutdown.RequestAsync();
     }
+
+    Task IClientUpdateBackend.DiscardAsync() => Task.Run(() =>
+    {
+        if (_handedOff) return; // Installer/portable worker still owns these files.
+        _stagedPath = _stagedHash = null;
+        string root = Path.GetFullPath(_stagingDir);
+        string parent = Path.GetFullPath(Path.Combine(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.LocalRoot, "staging"));
+        if (!string.Equals(Path.GetDirectoryName(root), parent, StringComparison.OrdinalIgnoreCase) ||
+            !Path.GetFileName(root).StartsWith("session-" + Environment.ProcessId + "-", StringComparison.Ordinal))
+            throw new InvalidDataException("更新暂存目录归属无效。");
+        if (!Directory.Exists(root)) return;
+        // Validate the entire tree before removing anything. Unknown links are
+        // preserved for diagnosis; no glob or process-wide staging sweep.
+        string? ancestor = root;
+        while (ancestor != null)
+        {
+            if ((File.GetAttributes(ancestor) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("更新暂存目录不能包含链接。");
+            ancestor = Path.GetDirectoryName(ancestor);
+        }
+        var pending = new Stack<string>(); pending.Push(root);
+        while (pending.TryPop(out string? folder))
+        foreach (string item in Directory.EnumerateFileSystemEntries(folder))
+        {
+            var attributes = File.GetAttributes(item);
+            if ((attributes & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException("更新暂存目录不能包含链接。");
+            if ((attributes & FileAttributes.Directory) != 0) pending.Push(item);
+        }
+        Directory.Delete(root, recursive: true);
+    });
 
     async Task<ClientUpdateCheck> IClientUpdateBackend.CheckAsync(ClientUpdateChannel channel, CancellationToken token)
     {

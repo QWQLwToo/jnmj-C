@@ -17,7 +17,7 @@ internal static class UpdateActivationTrace
 #if DEBUG || UPDATE_WINDOW_SMOKE
         try
         {
-            if (!Environment.GetCommandLineArgs().Contains("--update-window-smoke")) return;
+            if (!Environment.GetCommandLineArgs().Any(arg => arg is "--update-window-smoke" or "--hero-settings-smoke")) return;
             string root = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot;
             if (!File.Exists(Path.Combine(root, ".diagnostic-sandbox"))) return;
             nint Hwnd(Window? value) => value == null ? 0 : WinRT.Interop.WindowNative.GetWindowHandle(value);
