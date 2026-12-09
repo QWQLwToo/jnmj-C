@@ -1,5 +1,6 @@
 #if DEBUG
 using Jinnangdai.Common.Models;
+using Jinnangdai.Common.Runtime;
 using Jinnangdai.Core.Services;
 using Jinnangdai.Shell.Views;
 using System.Reflection;
@@ -81,61 +82,118 @@ internal static class HeroPreloadSmoke
         var splash = new StartupSplash();
         bool closed = false;
         splash.Closed += (_, _) => closed = true;
+        var coordinator = new StartupCoordinator();
+        var order = new List<string>();
+        coordinator.Register(new("first", "模块一已准备", [], context => { order.Add("first"); context.Report(StartupReadiness.SurfaceReady); return Task.CompletedTask; }));
+        coordinator.Register(new("second", "模块二已准备", ["first"], context => { order.Add("second"); context.Report(StartupReadiness.SurfaceReady); return Task.CompletedTask; }));
+        splash.SetStartupSnapshots(coordinator.Generation, coordinator.Snapshot);
         splash.AppWindow.Move(new(-20000, -20000)); splash.AppWindow.Show(false);
-        await splash.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
-        var core = splash.SmokeSurface.Core ?? throw new InvalidOperationException("Splash HeroUI WebView not ready");
-        async Task Until(string script, string stage)
-        {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            while (await core.ExecuteScriptAsync(script) != "true")
-            { if (watch.Elapsed > TimeSpan.FromSeconds(15)) throw new TimeoutException(stage); await Task.Delay(30); }
-        }
-        async Task Capture(string name)
-        {
-            var state = await core.ExecuteScriptAsync("({text:document.body.innerText,active:document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent||'',modules:[...document.querySelectorAll('.startup-modules li')].map(x=>x.textContent)})");
-            File.WriteAllText(Path.Combine(output, name + ".json"), state);
-        }
         try
         {
+            // The first host snapshot must precede the first paint acknowledgement;
+            // this is the same ordering used by App.StartAsync.
+            await splash.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
+            var core = splash.SmokeSurface.Core ?? throw new InvalidOperationException("Splash HeroUI WebView not ready");
+            async Task Until(string script, string stage)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                while (await core.ExecuteScriptAsync(script) != "true")
+                { if (watch.Elapsed > TimeSpan.FromSeconds(15)) throw new TimeoutException(stage); await Task.Delay(30); }
+            }
+            async Task Capture(string name)
+            {
+                var state = await core.ExecuteScriptAsync("({text:document.body.innerText,active:document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent||'',modules:[...document.querySelectorAll('.startup-modules li')].map(x=>x.textContent)})");
+                File.WriteAllText(Path.Combine(output, name + ".json"), state);
+            }
             await Task.Delay(100);
-            var coordinator = new StartupCoordinator();
-            var order = new List<string>();
-            coordinator.Add("first", "模块一已准备", _ => { order.Add("first"); return Task.CompletedTask; });
-            coordinator.Add("second", "模块二已准备", _ => { order.Add("second"); return Task.CompletedTask; }, "first");
-            splash.SetModules(coordinator.Labels);
-            await coordinator.RunAsync(splash, CancellationToken.None);
+            await coordinator.RunAsync(CancellationToken.None, snapshots => splash.SetStartupSnapshots(coordinator.Generation, snapshots));
             if (!order.SequenceEqual(["first", "second"])) throw new Exception("Splash module dependency order");
-            await Until("document.body.innerText.includes('2 / 2')", "Splash HeroUI completion counter");
             await Until("document.querySelectorAll('.startup-modules li').length===2 && document.querySelector('.startup-modules').textContent.includes('模块一已准备')", "Splash registry modules");
             await Until("document.querySelector('.startup-heading img')?.naturalWidth>0", "Splash bundled brand image");
             await Capture("splash-ready");
-            try { coordinator.Add("first", "重复模块", _ => Task.CompletedTask); throw new Exception("Duplicate module accepted"); }
-            catch (ArgumentException) { }
+            try { coordinator.Register(new("first", "重复模块", [], _ => Task.CompletedTask)); throw new Exception("Duplicate module accepted"); }
+            catch (InvalidOperationException) { }
             var cancelled = new StartupCoordinator();
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-            cancelled.Add("not-run", "已取消", _ => throw new Exception("Cancelled module ran"));
-            try { await cancelled.RunAsync(splash, cancellation.Token); throw new Exception("Startup ignored cancellation"); }
+            cancelled.Register(new("not-run", "已取消", [], _ => throw new Exception("Cancelled module ran")));
+            try { await cancelled.RunAsync(cancellation.Token); throw new Exception("Startup ignored cancellation"); }
             catch (OperationCanceledException) { }
             var failure = new StartupCoordinator();
-            failure.Add("controlled-failure", "受控初始化失败", _ => throw new IOException("isolated fixture failure"));
-            try { await failure.RunAsync(splash, CancellationToken.None); throw new Exception("Startup hid module error"); }
+            failure.Register(new("controlled-failure", "受控初始化失败", [], _ => throw new IOException("isolated fixture failure")));
+            try { await failure.RunAsync(CancellationToken.None, snapshots => splash.SetStartupSnapshots(failure.Generation, snapshots)); throw new Exception("Startup hid module error"); }
             catch (IOException) { }
-            splash.ShowFailure(false); await Task.Delay(100);
+            splash.SetStartupSnapshots(failure.Generation, failure.Snapshot);
+            splash.ShowFailure("startup.module.failed"); await Task.Delay(100);
             await Until("document.body.innerText.includes('初始化未完成')", "Splash HeroUI failure");
             string failedText = await core.ExecuteScriptAsync("document.body.innerText");
-            splash.ShowFailure(false);
+            splash.ShowFailure("startup.module.failed");
             await Until("document.body.innerText.includes('初始化未完成')", "Repeated Splash HeroUI failure");
             string repeatedText = await core.ExecuteScriptAsync("document.body.innerText");
             if (repeatedText != failedText) throw new Exception("Repeated splash error changed HeroUI content");
+
+            static async Task ExpectStartupCode(Func<Task> run, string code)
+            {
+                try { await run(); throw new Exception("Startup scenario unexpectedly succeeded: " + code); }
+                catch (StartupModuleException error) when (error.Code == code) { }
+                catch (TimeoutException) when (code == "startup.module.timeout") { }
+            }
+            var missingDependency = new StartupCoordinator();
+            missingDependency.Register(new("dependent", "缺失依赖验证", ["unregistered"], _ => Task.CompletedTask));
+            await ExpectStartupCode(() => missingDependency.RunAsync(CancellationToken.None), "startup.dependency.missing");
+            if (missingDependency.Snapshot.Any(item => item.Phase != StartupReadiness.Failed)) throw new Exception("Missing dependency did not fail closed");
+
+            var cycle = new StartupCoordinator();
+            cycle.Register(new("cycle-a", "循环依赖A", ["cycle-b"], _ => Task.CompletedTask));
+            cycle.Register(new("cycle-b", "循环依赖B", ["cycle-a"], _ => Task.CompletedTask));
+            await ExpectStartupCode(() => cycle.RunAsync(CancellationToken.None), "startup.dependency.cycle");
+
+            int retries = 0; bool observedRetry = false;
+            var retry = new StartupCoordinator();
+            retry.ModuleChanged += snapshot => observedRetry |= snapshot.Phase == StartupReadiness.Retrying;
+            retry.Register(new("retry-once", "瞬时故障恢复", [], context =>
+            {
+                if (Interlocked.Increment(ref retries) == 1) throw new IOException("controlled transient failure");
+                context.Report(StartupReadiness.ResourcesWarm, .75);
+                return Task.CompletedTask;
+            }, StartupReadiness.ResourcesWarm, TimeSpan.FromSeconds(2), Retries: 1));
+            await retry.RunAsync(CancellationToken.None);
+            if (retries != 2 || !observedRetry || retry.Snapshot.Single().Phase != StartupReadiness.ResourcesWarm || retry.Snapshot.Single().Progress != 1)
+                throw new Exception("Startup retry/readiness lifecycle contract");
+
+            var falseReady = new StartupCoordinator();
+            falseReady.Register(new("false-ready", "不允许自动就绪", [], _ => Task.CompletedTask));
+            await ExpectStartupCode(() => falseReady.RunAsync(CancellationToken.None), "startup.readiness.missing");
+
+            int unresponsiveStarts = 0;
+            StartupModuleContext? expiredContext = null;
+            var unresponsiveTask = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var unresponsive = new StartupCoordinator();
+            unresponsive.Register(new("unresponsive", "超时后拒绝迟到回写", [], context =>
+            { Interlocked.Increment(ref unresponsiveStarts); expiredContext = context; return unresponsiveTask.Task; },
+                StartupReadiness.SurfaceReady, TimeSpan.FromMilliseconds(100), Retries: 2));
+            await ExpectStartupCode(() => unresponsive.RunAsync(CancellationToken.None), "startup.timeout.unresponsive");
+            expiredContext!.Report(StartupReadiness.Interactive);
+            unresponsiveTask.TrySetResult();
+            if (unresponsiveStarts != 1 || unresponsive.Snapshot.Single().Phase != StartupReadiness.Failed)
+                throw new Exception("Unresponsive module retried or wrote stale readiness after timeout");
+
+            var responsiveTimeout = new StartupCoordinator();
+            responsiveTimeout.Register(new("responsive-timeout", "可取消超时", [], context => Task.Delay(Timeout.Infinite, context.CancellationToken),
+                StartupReadiness.ResourcesWarm, TimeSpan.FromMilliseconds(50)));
+            await ExpectStartupCode(() => responsiveTimeout.RunAsync(CancellationToken.None), "startup.module.timeout");
+
             string retryFocus = await core.ExecuteScriptAsync("document.activeElement?.textContent === '以兼容模式重试'");
             if (retryFocus != "true")
                 throw new Exception("Splash failure retry focus");
             await Capture("splash-failure");
-            splash.ShowStage("受控超时", 1, 2); splash.ShowFailure(true);
-            await Until("document.body.innerText.includes('初始化超时')", "Splash HeroUI timeout");
+            splash.ShowFailure("startup.module.timeout");
+            await Until("document.body.innerText.includes('启动模块响应超时')", "Splash HeroUI timeout");
             await Capture("splash-timeout");
-            // Registry growth and long labels must remain usable in a small viewport.
-            splash.SetModules(Enumerable.Range(0, 12).Select(i => "扩展模块" + i + new string('X', 80)).ToArray());
+            // Registry growth and unknown module IDs must remain usable in a small viewport.
+            var expanded = new StartupCoordinator();
+            for (int index = 0; index < 12; index++)
+                expanded.Register(new("extension-" + index + new string('x', 80), "扩展模块", [], _ => Task.CompletedTask));
+            splash.SetStartupSnapshots(expanded.Generation, expanded.Snapshot);
             splash.AppWindow.Resize(new(390, 300));
             await Until("document.querySelectorAll('.startup-modules li').length===12", "Splash extended registry");
             await Until("(()=>{const s=document.querySelector('.startup-splash');return s.scrollHeight>s.clientHeight && document.documentElement.scrollWidth<=innerWidth})()", "Splash scroll without horizontal overflow");

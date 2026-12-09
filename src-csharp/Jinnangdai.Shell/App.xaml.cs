@@ -9,9 +9,20 @@ namespace Jinnangdai.Shell;
 
 public partial class App : Application
 {
-    private readonly ICoreApp _core;
+    private ICoreApp _core;
+    private readonly Func<ICoreApp>? _loadCore;
     private readonly Action? _initializeCore;
     private MainWindow? _mainWindow;
+    private Helpers.StartupCoordinator? _startupCoordinator;
+    internal int StartupGeneration => _startupCoordinator?.Generation ?? 0;
+    internal bool ReportModulePhase(string moduleId, int generation, Jinnangdai.Common.Runtime.StartupReadiness phase)
+        => _startupCoordinator?.ReportModulePhase(moduleId, generation, phase) == true;
+
+    public App(Func<ICoreApp> loadCore, Action<ICoreApp> initializeCore) : this(null!)
+    {
+        _loadCore = loadCore;
+        _initializeCore = () => initializeCore(_core);
+    }
 
     public App(ICoreApp core, Action? initializeCore = null)
     {
@@ -81,12 +92,35 @@ public partial class App : Application
             return;
         }
 #endif
-        if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.RecoveryOnly)
+        _ = BootstrapAsync();
+    }
+
+    private async Task BootstrapAsync()
+    {
+        var boot = new Helpers.EarlyBootWindow();
+        bool handedOff = false;
+        boot.Closed += (_, _) => { if (!handedOff) Exit(); };
+        try
         {
-            OpenRecovery();
-            return;
+            await boot.PresentAsync();
+            if (_loadCore != null) _core = await Task.Run(_loadCore);
+            if (boot.IsClosed) return;
+            if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.RecoveryOnly) OpenRecovery();
+            else
+            {
+                var painted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _ = StartAsync(painted);
+                await painted.Task.WaitAsync(TimeSpan.FromSeconds(35));
+            }
+            handedOff = true;
+            boot.Close();
         }
-        _ = StartAsync();
+        catch (Exception error)
+        {
+            DiagnosticLog.Write("startup-bootstrap-failure", error.GetType().Name, fatal: true);
+            Environment.ExitCode = 1;
+            if (!boot.IsClosed) boot.ShowFailure();
+        }
     }
 
     private static void OpenRecovery()
@@ -96,17 +130,23 @@ public partial class App : Application
         Helpers.PrimaryInstanceCoordinator.Bind(recovery.DispatcherQueue, recovery.Activate);
     }
 
-    private async Task StartAsync()
+    private async Task StartAsync(TaskCompletionSource? bootHandoff = null)
     {
         var startupClock = System.Diagnostics.Stopwatch.StartNew();
         var launch = Jinnangdai.Common.Runtime.ClientLaunchContext.Current;
         var splash = new StartupSplash();
         var lifetime = new CancellationTokenSource();
+        var startupStopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         bool handedOff = false;
-        splash.Closed += (_, _) =>
+        splash.Closed += async (_, _) =>
         {
             if (handedOff) { lifetime.Dispose(); return; }
             lifetime.Cancel();
+            await startupStopped.Task;
+            try { Program.SessionCache?.Dispose(); Program.SessionCache = null; }
+            catch (Exception error) { DiagnosticLog.Write("startup-cache-cleanup", error.GetType().Name); }
+            Program.RunState?.Complete();
+            await DiagnosticLog.ShutdownAsync();
             lifetime.Dispose();
             if (launch.Diagnostic) Environment.ExitCode = 1;
             Exit();
@@ -120,29 +160,65 @@ public partial class App : Application
         else splash.Activate();
         Helpers.PrimaryInstanceCoordinator.Bind(splash.DispatcherQueue, () => splash.Activate());
         Windows.Graphics.RectInt32 bounds = default;
-        var startup = new Helpers.StartupCoordinator();
-        startup.Add("initialize-core", "正在初始化客户端", token => Task.Run(() => _initializeCore?.Invoke(), token));
-        startup.Add("create-main-window", "正在准备主窗口和浏览器", async token =>
+        var startup = _startupCoordinator = new Helpers.StartupCoordinator();
+        startup.Register(new("session-cache", "临时缓存与运行环境", [], context =>
         {
-            if (Jinnangdai.Core.Services.SettingsService.Instance.ReadHealth == Jinnangdai.Common.Storage.StorageHealth.Blocked) return;
+            Program.SessionCache ??= Jinnangdai.Common.Runtime.SessionCacheManager.Initialize(
+                Jinnangdai.Common.Security.RuntimeCachePreparer.InstallationDirectory, launch.SessionId);
+            context.Report(Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm);
+            return Task.CompletedTask;
+        }, Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm));
+        startup.Register(new("initialize-core", "初始化客户端", ["session-cache"], async context =>
+        {
+            await Task.Run(() => _initializeCore?.Invoke(), context.CancellationToken);
+            splash.ApplyInitializedTheme();
+            context.Report(Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm);
+        }, Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm));
+        startup.Register(new("create-main-window", "准备主窗口和浏览器", ["initialize-core"], async context =>
+        {
+            if (Jinnangdai.Core.Services.SettingsService.Instance.ReadHealth == Jinnangdai.Common.Storage.StorageHealth.Blocked)
+                throw new Helpers.StartupModuleException("startup.storage.blocked", "create-main-window");
             var main = _mainWindow = new MainWindow(_core);
+            main.Closed += (_, _) =>
+            {
+                if (handedOff && !launch.Diagnostic && MainWindow.LiveWindows.Count == 0)
+                    _ = Helpers.ClientRestart.ShutdownAsync();
+            };
             var appWindow = main.AppWindow;
             bounds = new(appWindow.Position.X, appWindow.Position.Y, appWindow.Size.Width, appWindow.Size.Height);
             appWindow.IsShownInSwitchers = false;
             appWindow.Move(new(-20000, -20000));
             appWindow.Show(false);
-            await main.PrepareStartupMainAsync().WaitAsync(token);
-        }, "initialize-core");
-        startup.Add("prepare-menus", "正在准备菜单和登录界面", token => _mainWindow is { } main ? Helpers.HeroOverlayWindow.PrepareStartupAsync(main).WaitAsync(token) : Task.CompletedTask, "create-main-window");
-        startup.Add("prepare-settings", "正在准备设置窗口", token => _mainWindow?.PrepareStartupSettingsAsync(token) ?? Task.CompletedTask, "create-main-window");
-        startup.Add("prepare-terminal", "正在准备运行终端", token => _mainWindow?.PrepareStartupTerminalAsync(token) ?? Task.CompletedTask, "prepare-settings");
-        startup.Add("prepare-update", "正在准备更新窗口", token => _mainWindow is { } main ? Helpers.ClientUpdateWindows.PrepareAsync(token) : Task.CompletedTask, "create-main-window");
-        splash.SetModules(startup.Labels);
+            await main.PrepareStartupMainAsync().WaitAsync(context.CancellationToken);
+            context.Report(Jinnangdai.Common.Runtime.StartupReadiness.SurfaceReady);
+        }));
+        startup.Register(new("menus-auth-ui", "菜单与登录界面", ["create-main-window"], async context =>
+        {
+            if (_mainWindow is { } main) await Helpers.HeroOverlayWindow.PrepareStartupAsync(main).WaitAsync(context.CancellationToken);
+            context.Report(Jinnangdai.Common.Runtime.StartupReadiness.SurfaceReady);
+        }));
+        startup.Register(new("settings-surface", "设置窗口", ["create-main-window"], async context =>
+        {
+            await (_mainWindow?.PrepareStartupSettingsAsync(context.CancellationToken) ?? Task.CompletedTask);
+            context.Report(Jinnangdai.Common.Runtime.StartupReadiness.SurfaceReady);
+        }));
+        startup.Register(new("terminal-surface", "运行终端", ["settings-surface"], async context =>
+        {
+            await (_mainWindow?.PrepareStartupTerminalAsync(context.CancellationToken) ?? Task.CompletedTask);
+            context.Report(Jinnangdai.Common.Runtime.StartupReadiness.SurfaceReady);
+        }));
+        // Update networking is deferred until after the main surface handoff. Its
+        // local update state is already available; a second renderer is optional.
+        splash.SetStartupSnapshots(startup.Generation, startup.Snapshot);
+        void PublishModule(Jinnangdai.Common.Runtime.StartupModuleSnapshot _) =>
+            splash.DispatcherQueue.TryEnqueue(() => splash.SetStartupSnapshots(startup.Generation, startup.Snapshot));
+        startup.ModuleChanged += PublishModule;
         try
         {
             // The visible startup UI itself is bundled HeroUI, not a native mock.
             await splash.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30), lifetime.Token);
-            await startup.RunAsync(splash, lifetime.Token);
+            bootHandoff?.TrySetResult();
+            await startup.RunAsync(lifetime.Token, snapshots => splash.SetStartupSnapshots(startup.Generation, snapshots));
             if (_mainWindow is { } main)
             {
                 main.CompleteStartupPreparation();
@@ -151,7 +227,8 @@ public partial class App : Application
                 main.AppWindow.Hide();
                 main.AppWindow.MoveAndResize(bounds);
                 main.AppWindow.IsShownInSwitchers = true;
-                main.Activate();
+                await main.ActivateAndWaitForStartupInteractiveAsync(lifetime.Token);
+                startup.MarkInteractive("create-main-window");
                 Helpers.PrimaryInstanceCoordinator.Bind(main.DispatcherQueue, () => (MainWindow.LiveWindows.LastOrDefault() ?? main).Activate());
                 if (launch.Diagnostic) _ = Helpers.ReleaseStartupFixture.ExerciseAsync(main);
             }
@@ -159,7 +236,11 @@ public partial class App : Application
             handedOff = true;
             splash.Close();
         }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
+            if (_mainWindow is { } cancelledMain) await cancelledMain.CloseForRestartAsync();
+            _mainWindow = null;
+        }
         catch (Exception ex)
         {
             DiagnosticLog.Write("launch", ex.ToString(), fatal: true);
@@ -171,7 +252,9 @@ public partial class App : Application
             if (lifetime.IsCancellationRequested) return;
             _mainWindow = null;
             if (launch.Diagnostic) splash.Close();
-            else splash.ShowFailure(ex is TimeoutException);
+            else splash.ShowFailure(ex is Helpers.StartupModuleException moduleError ? moduleError.Code : ex is TimeoutException ? "startup.module.timeout" : "startup.module.failed");
+            bootHandoff?.TrySetResult();
         }
+        finally { startup.ModuleChanged -= PublishModule; startupStopped.TrySetResult(); bootHandoff?.TrySetResult(); }
     }
 }

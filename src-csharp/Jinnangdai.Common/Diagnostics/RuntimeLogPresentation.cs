@@ -33,7 +33,7 @@ internal static class RuntimeLogPresentation
                     if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty("WorkingSet", out _) || !document.RootElement.TryGetProperty("ProcessCount", out _))
                         return "资源采样数据不完整，可在技术详情中查看原始记录。";
                     var sample = JsonSerializer.Deserialize<PerformanceSample>(raw);
-                    if (sample != null) return $"资源采样：{sample.TabCount} 个卡槽，{sample.ProcessCount} 个进程；内存 {sample.WorkingSet / 1048576.0:0.0} MB；自动恢复 {sample.Recoveries} 次，进程异常 {sample.ProcessFailures} 次。";
+                    if (sample != null) return $"资源采样：{sample.TabCount} 个卡槽，{sample.ProcessCount} 个进程；内存 {sample.WorkingSet / 1048576.0:0.0} MB；句柄 {sample.HandleCount}，线程 {sample.ThreadCount}；自动恢复 {sample.Recoveries} 次，进程异常 {sample.ProcessFailures} 次。";
                 }
                 catch (JsonException) { }
                 return "资源采样未完成，可在技术详情中查看原因。";
