@@ -1,8 +1,47 @@
 # 锦囊妙计整体改造｜集成复测与独立评审
 
-日期：2026-12-09；第 2 轮独立评审。评审工作树：`kettu/edesktopjinnangmiaojijinnangmiaoj`；本轮产品候选 HEAD `b592a6951ce54fc71c246606982446ebda59c7ed`。三个实现分支的合并提交均在候选提交链中；本轮只更新评审材料与复测工具，未修改产品实现。
+日期：2026-12-10；第 3 轮独立评审。评审工作树：`kettu/edesktopjinnangmiaojijinnangmiaoj`；本轮产品候选 HEAD `bc0b1212ee6bf231e589a63fec87bf86600d76b3`。三个实现分支的交付都在候选提交链中。本轮只更新评审材料，未修改产品实现。第 3 轮现状见下文；后续第 2 轮章节保留为历史证据。
 
-## 结论
+## 第 3 轮结论
+
+**不通过整体验收；本次路由至“渠道协议与定向加速”分支补交真实加速与回退验证。** U 已完成第 2 轮退回的两项视觉要求及 Escape 稳定性回归；本轮没有新的 U 代码缺陷。N 仍未接通生产 Steam 登录 WebView CONNECT relay，且无获批 relay 可做真实 Steam/GitHub 加速与下载回退验收。N 处理后，A 仍须补齐匹配 Release 资源趋势、启动/恢复和 `.tmp` 退出清理验收，不能跳过。
+
+### 第 3 轮十二项需求—改动—证据—缺口矩阵
+
+| # | 范围 / 责任分支 | 第 3 轮结论与证据 | 缺口与后续归属 |
+|---|---|---|---|
+| 1 | Splash 预热与就绪（A/U） | 模块 DAG、真实阶段 UI、就绪/失败/超时界面及首开/复用 smoke 已集成；本轮浏览器打开真实注册表投影的失败状态。部分通过。 | 冷/热启动、真实资源故障重试、生产恢复待验。A。 |
+| 2 | 渠道/扫码/网页授权过渡（U/N） | 既有同 HWND 前进/返回与取消 smoke 通过；扫码加载 UI 本轮复看。部分通过。 | 真实渠道授权与物理输入到呈现帧待验。U/N 与兼容桌面环境。 |
+| 3 | 标题栏/设置下拉、定位/动画/DPI（U） | 390/1120 宽度 × 动画开关共 20/20 次 Escape 在 500ms 内关闭并回焦点；14 个渠道/provider 图标通过 DLL 白名单资源路线。Kettu 390×844 菜单夹具已查看。视觉返工通过。 | 100/125/150/200% 与混合 DPI、负坐标/任务栏边缘、物理键盘仍待桌面验收。 |
+| 4 | 卡槽统一计数（A/U） | 共用 `RuntimeSlotSnapshot` 与 sequence 契约已集成，前序测试通过。部分通过。 | 双窗口、拆窗、失败、关闭/恢复的真实连续计数待验。A/U。 |
+| 5 | 全操作事件记录（A/U/N） | 既有 `operationId` 配对返工复测覆盖 12 组设置/插件/凭据/小抄/锦囊袋成功、失败和取消；当前 C# 817 项中 815 通过。部分通过。 | 完整生产事件源、脱敏、有界/慢盘压力与远端业务结果仍待逐项验收。A/U/N。 |
+| 6 | 渠道协议及 Steam/GitHub 加速（N） | 会话 scope/generation、取消/错误恢复、TLS 目标约束、直连回退及摘要校验代码已审查；没有批准 relay，生产 WebView CONNECT 未接。**未交付真实定向加速。** | Steam 登录/注册和 GitHub 更新的真实加速、完整性、失败回退、网络恢复及 21 入口真实使用待验。N。 |
+| 7 | 设置功能与窗口布局（U） | SettingsOnly 与操作配对记录已交付；浏览器设置/下拉夹具可复看。部分通过。 | 真实权限弹窗、后端、媒体/文件故障恢复和物理操作待验。U/验收环境。 |
+| 8 | 10 分钟交互及资源趋势（A/U） | 前序候选自然运行 600 秒，复用同一 Surface/HWND；仅为 Debug 隔离数据。 | 约 10.4→604.6 秒进程树 Private 451.1→774.3 MiB、working set 735.3→854.7 MiB、句柄 5001→6339、线程 329→387；缺批准的匹配 B1/C Release 基线，A 须复测并解释。 |
+| 9 | HeroUI Splash 状态、重试（A/U） | Kettu 浏览器失败夹具显示真实模块状态、错误、兼容模式重试与退出；U 交付的实际 WebView 帧证据覆盖 loading 位置。部分通过。 | 生产进程冷启动无空白、注入真实资源失败后的重试/恢复待验。A/U。 |
+| 10 | 设置/主窗口/终端重开恢复（A/U） | 同 surface 复用、设置/终端准备、更新窗复开与挂起恢复 smoke 通过。部分通过。 | 生产候选实际关开、进程重启和异常恢复多轮待验。A/U。 |
+| 11 | 内存与受限 `.tmp` 生命周期（A） | lease、安装/用户隔离、ACL/容量、孤儿回收代码已审查；Payload 摘要一致。运行验收未通过/未完成。 | 16GB 与多实例、磁盘满/拒写、正常退出删除自身缓存、异常退出回收及匹配 Release 资源门槛待验。A。 |
+| 12 | 模块中枢与生命周期/事件接口（A/U/N） | DAG、generation、进度/取消/超时/重试和统一事件契约已集成；U 改动复用现有接口。代码集成通过，运行面部分通过。 | 跨窗口失败恢复、扩展模块与高频事件压力须结合 A/U/N 后续实机验收。 |
+
+### 本轮复核记录
+
+- 候选 HEAD 为 `bc0b1212ee6bf231e589a63fec87bf86600d76b3`；U 交付的 `evidence/round3/identity.json` 所列 413 个文件字节数和 SHA-256 均与当前工作树相符。当前工作区在本轮改文件前干净。
+- `npm --prefix src-ui run build` 成功；启动契约 Node 测试 14/14 通过；x64 Release C# 回归 817 项：815 通过、0 失败、2 个可信签名下载测试因缺非生产签名材料跳过。
+- 当前宿主 `dotnet build ...Jinnangdai.Shell.csproj -c Release -p:Platform=x64 --no-restore` 因缺少 Windows App SDK `Microsoft.Build.Packaging.Pri.Tasks.dll` 在 MSB4062 失败；本机没有 Visual Studio MSBuild。U 的同源封印记录了 VS MSBuild 18.10.1 的 x64 Debug/Release 成功日志（0 警告/错误），但本轮宿主无法重跑 Shell build，没有绕过 PRI 任务。
+- 两项 WinUI Payload 与根目录 `csharp-components.lock.json` 逐字节匹配：runtime 9,897,872 bytes / `082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f`；daxiaochao 351,650 bytes / `1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6`。锁未修改。
+- Kettu 浏览器实际打开了隔离 Vite 页面：扫码加载动画 6 帧样本旋转角变化约 5.16 rad，矩阵平移为 0，图标中心相对固定槽中心最大偏差 0.000014 CSS px；动画关闭后无活动动画、中心偏差 0.000024 px。渠道菜单 14 个 `/site-icons/{key}` 图像请求均为 200，14/14 解码；Splash 失败页可见模块状态、错误/重试/退出。浏览器夹具控制台没有 error；另有一条既存 HeroUI `PressResponder` 开发 warning，尚未定位，不影响本轮这两项视觉验收。
+- U 的实际 WinUI/WebView2 帧报告覆盖主加载、扫码、网页登录、小页面 × motion 开/关 8 格，每格超过 1.1 秒，SVG 中心与固定槽位偏差不超过 0.5 CSS px；Escape 4 格各 5 次，共 20/20 在固定 500ms 内关闭并回焦点。两项均未使用物理键盘。
+- 本机应用清单没有锦囊妙计候选窗口；Kettu 目标列表只有本地 QWQ，没有可用的远程兼容宿主。没有物理键盘、多 DPI/混合屏、16GB 基线机、真实账号、获批 relay 或可信非生产签名安装包。本轮不能把浏览器/隔离 smoke 等同桌面和完整渠道验收。
+
+### 缺陷归属与顺序
+
+1. **本轮 U 已通过新增视觉返工**：统一 loading 指示器中心旋转、DLL 图标映射/回退及 Escape/焦点矩阵有代码与实测证据。本轮不退回 U。
+2. **当前路由 N（渠道协议与定向加速）**：接通获批 relay 的生产 WebView CONNECT 路由，逐项验证 Steam/GitHub 直连/加速、下载摘要、失败回退及网络恢复；缺 relay 授权时保持未交付，禁止系统代理/DNS/证书/hosts/权限绕行。
+3. **N 完成后路由 A（启动中枢与运行优化）**：按批准的 B1/C Release 基线验证资源趋势、冷/热启动、恢复重试及 `.tmp` 正常/异常退出回收；真实设备/账号缺失须保持待验。
+
+本轮没有发布、上传或覆盖正式安装输出。
+
+## 第 2 轮结论
 
 **不通过整体验收；本次退回“HeroUI交互与设置完善”分支处理新增视觉要求，并确定性复核下拉关闭动画。** 上轮退回的组件操作结果配对已由 U 补齐并通过定向回归。N 的真实定向加速仍未交付，A 的运行资源趋势和启动/缓存验收证据仍未满足批准基线；这些后续阻断不因本轮 U 返工而豁免。三个分支的有效实现与测试可复用，返工仅处理归属项。
 
@@ -17,7 +56,7 @@
 - 本机桌面应用清单中没有锦囊妙计候选窗口，因此本轮无法执行物理键盘或实际桌面控件验收；浏览器夹具与 HWND 隔离 smoke 只作补充证据。
 - 依赖/许可复核：合并范围内未发现新增产品 NuGet/npm 包、包锁或 SteamTools/YARP/WinDivert 源码引用；`Jinnangdai.Tests.csproj` 的差异仅将现有宿主文件纳入测试资源/编译。渠道交接锁定的 SteamTools 提交根许可证为 GPL-3.0，且没有复制其代码或二进制。由于未引入其依赖，未见新增许可分发阻断；上游完整递归 SBOM 与各传递依赖许可证仍按 N 交接记录保持未核实。
 
-## 12 项需求—改动—证据—缺口矩阵
+## 第 2 轮十二项需求—改动—证据—缺口矩阵
 
 | # | 改动/责任分支 | 当前证据与评审状态 | 缺口及后续归属 |
 |---|---|---|---|
@@ -43,7 +82,7 @@
 | 所有页面加载指示器应绕自身中心自动旋转，不应一边旋转一边产生位置漂移 | Kettu QR 加载夹具当前 HeroUI Spinner 为 `spin`，两个采样时点 transform 平移分量为 0；Splash 使用进度条和模块状态，未显示位移型 loading icon。用户指出的生产画面问题在夹具里未复现，因此不能当作已修复或否定。 | 盘点 Splash、主/设置/终端、扫码/网页登录、更新等所有加载态；统一中心旋转且固定布局位置，检查动画过程中元素中心坐标稳定。补覆盖 motion on/off 和各实际页面的可复核视觉/自动回归；不得将进度条、淡入误作旋转 Spinner。 |
 | 标签栏渠道下拉项显示相应品牌 Logo，静态资源由 DLL 加载 | 当前标签 trigger 只显示“官服”等文字与箭头；native menu DTO 没有品牌资源字段，Web fallback 对 `entry:`/`qr:`/`web:` 显示 Globe/QR 通用图标；Assets DLL 只公开 LoadingLogo。 | 为所有已注册渠道/授权 provider 加入准确映射；静态 Logo 打入 `Jinnangdai.Assets.dll` 并由资源 API/白名单 DTO 读取，不依赖远端图或复制静态文件到 `.tmp`。验证菜单、退回页、缺失资源 fallback、主题/缩放下清晰度，并记录资产来源/许可。 |
 
-## 缺陷归属与返工顺序
+## 第 2 轮缺陷归属与返工顺序
 
 1. **当前路由：U（HeroUI交互与设置完善）**。处理两项新增人工视觉要求：盘点并修复各页面 loading 动画的位置漂移；在渠道下拉为每种渠道/provider 展示品牌 Logo，并通过 DLL 静态资源加载。另用稳定的动画开启/关闭用例确定性复核需求 3 的 Escape/焦点关闭结果。需求 5 的操作结果配对已通过本轮复核，不需重复返工；复用原有布局、Splash 和事件交付。
 2. **之后必须路由：N（渠道协议与定向加速）**。补齐获批 relay 后的生产 WebView CONNECT 路由、Steam/GitHub 真实加速/直连回退/完整性验证；未获授权 relay 前，将加速保持为未交付并待授权，不可改系统代理、证书、hosts/DNS 或权限来绕开。
@@ -51,7 +90,7 @@
 
 此三项处理和必需真实环境验收全部满足后，才重新评审并提交最终用户验收；本次没有发布、上传或覆盖正式安装输出。
 
-## 可复核记录
+## 第 2 轮可复核记录
 
 - 构建与测试日志：`integration-release-build.log`、`artifacts/integration-review-r2/tests-debug/review-r2-debug.trx`、`docs/experience-ui-settings/evidence/rework/identity.json`、`artifacts/ui-events-review-r2/report/operation-events.json`、`docs/channel-network/STEP-HANDOFF.md`。
 - 第 2 轮 600 秒资源/桥接采样：`artifacts/integrated-review-r2-longidle/report/long-idle-result.json`、`long-idle-samples.json`、`resource-samples.json`、`result.txt`；启动命令为 `scripts/Run-IntegrationLongIdle.ps1`，启动摘要为 `artifacts/integrated-review-r2-longidle/launch-result.json`。
