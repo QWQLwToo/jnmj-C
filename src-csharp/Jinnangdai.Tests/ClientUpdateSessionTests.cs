@@ -8,14 +8,17 @@ public class ClientUpdateSessionTests
 {
     private sealed class Backend : IClientUpdateBackend
     {
-        public int Checks, Downloads, Installs;
+        public int Checks, Downloads, Installs, Discards;
         public TaskCompletionSource? CheckGate, DownloadGate, InstallGate;
+        public TaskCompletionSource? DiscardGate;
+        public TaskCompletionSource CheckStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public IProgress<UpdateDownloadProgress>? Progress;
         public bool FailCheck, FailDownload, FailInstall, NoOffer, DelayedCancellation;
         public static ClientUpdateOffer Offer = new("v99.0.0", "https://github.com/fixture.exe", new string('A', 64), "fixture", true);
         public async Task<ClientUpdateCheck> CheckAsync(ClientUpdateChannel channel, CancellationToken token)
         {
             Interlocked.Increment(ref Checks);
+            CheckStarted.TrySetResult();
             if (CheckGate != null) await CheckGate.Task.WaitAsync(token);
             if (FailCheck) throw new IOException("fixture offline");
             return new(NoOffer ? null : Offer, NoOffer ? "current" : "available");
@@ -39,13 +42,18 @@ public class ClientUpdateSessionTests
             if (InstallGate != null) await InstallGate.Task.WaitAsync(token);
             if (FailInstall) throw new IOException("fixture launch denied");
         }
+        public async Task DiscardAsync()
+        {
+            Interlocked.Increment(ref Discards);
+            if (DiscardGate != null) await DiscardGate.Task;
+        }
     }
     [Fact]
     public async Task ConcurrentChecksReserveOneWorkerAndRejectStaleRevision()
     {
         var backend = new Backend { CheckGate = new() }; var session = new ClientUpdateSession(backend);
         var work = Enumerable.Range(0, 50).Select(_ => Task.Run(() => session.CheckAsync(0))).ToArray();
-        await Task.Delay(80); Assert.Equal("checking", session.Snapshot.Phase);
+        await backend.CheckStarted.Task.WaitAsync(TimeSpan.FromSeconds(5)); Assert.Equal("checking", session.Snapshot.Phase);
         Assert.Equal(1, backend.Checks); Assert.False(session.SetChannel(ClientUpdateChannel.Dev, session.Snapshot.Revision));
         backend.CheckGate.SetResult(); await Task.WhenAll(work);
         Assert.Equal("available", session.Snapshot.Phase);
@@ -187,5 +195,30 @@ public class ClientUpdateSessionTests
         Assert.True(session.Snapshot.Indeterminate); Assert.Equal(81920, session.Snapshot.DownloadedBytes);
         Assert.Null(session.Snapshot.TotalBytes); Assert.Equal(40960, session.Snapshot.BytesPerSecond);
         Assert.Equal(0, session.Snapshot.Progress); Assert.True(session.CancelDownload(revision)); await work;
+    }
+    [Fact]
+    public async Task ExitWaitsForOwnedStageCleanupAndRejectsNewWork()
+    {
+        var backend = new Backend(); var session = new ClientUpdateSession(backend);
+        await session.CheckAsync(0); await session.DownloadAsync(session.Snapshot.Revision);
+        int before = backend.Discards;
+        backend.DiscardGate = new();
+        var stop = session.StopAsync();
+        Assert.False(stop.IsCompleted); Assert.Equal(before + 1, backend.Discards);
+        Assert.Same(stop, session.CheckAsync(session.Snapshot.Revision));
+        Assert.Same(stop, session.StopAsync());
+        backend.DiscardGate.SetResult(); await stop;
+        Assert.Equal("stopped", session.Snapshot.Phase);
+    }
+    [Fact]
+    public async Task HiddenViewsDoNotDiscardTheStageButNewCheckDoes()
+    {
+        var backend = new Backend(); var session = new ClientUpdateSession(backend);
+        await session.CheckAsync(0); await session.DownloadAsync(session.Snapshot.Revision);
+        int before = backend.Discards;
+        Action view = () => { }; session.Changed += view; session.Changed -= view;
+        Assert.Equal(before, backend.Discards);
+        await session.CheckAsync(session.Snapshot.Revision);
+        Assert.Equal(before + 1, backend.Discards);
     }
 }

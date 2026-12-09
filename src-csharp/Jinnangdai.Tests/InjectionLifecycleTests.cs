@@ -452,6 +452,9 @@ public class GameViewportScriptTests
     [InlineData("mode-lifecycle")]
     [InlineData("laya-container")]
     [InlineData("handle-visibility")]
+    [InlineData("engine-style-resize")]
+    [InlineData("quality-budget")]
+    [InlineData("canonical-css")]
     public async Task FitsActualContentAndMaintainsInteraction(string scenario)
     {
         var start = new ProcessStartInfo("node")
@@ -487,7 +490,7 @@ public class GameViewportScriptTests
                 return new Proxy({
                     getPropertyValue: k => values.get(k)?.[0] || '',
                     getPropertyPriority: k => values.get(k)?.[1] || '',
-                    setProperty(k,v,p) { writes++; values.set(k,[v,p || '']); },
+                    setProperty(k,v,p) { writes++; if(data.scenario==='canonical-css' && /^(left|top|width|height)$/.test(k) && /^-?[\d.]+px$/.test(v)) v=Number.parseFloat(v).toFixed(3).replace(/\.?0+$/,'')+'px'; values.set(k,[v,p || '']); },
                     removeProperty(k) { writes++; values.delete(k); }
                 }, { get: (t,k) => k in t ? t[k] : values.get(k)?.[0] || '',
                     set(t,k,v) { writes++; values.set(k,[v,'']); return true; } });
@@ -670,6 +673,47 @@ public class GameViewportScriptTests
                 assert.equal([...timers.values()].filter(t=>!t.interval).length,0);flush();assert.equal(writes,count);
                 dock={contains:()=>false,getBoundingClientRect:()=>({left:960,right:1200,top:0,width:240,height:800})};
                 mutationCallback([{target:dock,attributeName:'style'}]);flush();assertFit();close(rect().width,960);
+            } else if (data.scenario === 'engine-style-resize') {
+                c.innerWidth=1000; c.innerHeight=600; Object.assign(area,{width:1000,height:600});
+                send('resize'); flush(); assertFit();
+                const fitted=canvas.style.getPropertyValue('width');
+                canvas.style.setProperty('width','2000px','');
+                mutationCallback([{target:canvas,attributeName:'style'}]); flush();
+                assert.equal(canvas.style.getPropertyValue('width'),fitted,'engine overwrite must settle without the 250ms poll');
+                const count=ctl.fitCount;
+                mutationCallback([{target:canvas,attributeName:'style'}]); flush();
+                assert.equal(ctl.fitCount,count,'our own writes must not cause another fit');
+                ctl.setMode('Disabled'); flush();
+                assert.equal(canvas.style.getPropertyValue('width'),'2000px');
+                assert.equal(canvas.style.getPropertyPriority('width'),'','restore the engine-owned priority');
+            } else if (data.scenario === 'canonical-css') {
+                game.x=233.333333;game.y=212.123456;
+                ctl.refresh();flush();
+                const count=ctl.fitCount;
+                mutationCallback([{target:canvas,attributeName:'style'}]);flush();
+                assert.equal(ctl.fitCount,count,'canonical CSS is still our own write');
+                ctl.setMode('Disabled');flush();
+                assert.equal(canvas.style.getPropertyValue('left'),'0px');
+                assert.equal(canvas.style.getPropertyPriority('left'),'');
+                assert.equal(canvas.style.getPropertyValue('clip-path'),'none');
+            } else if (data.scenario === 'quality-budget') {
+                let qualityCalls=0;
+                stage.scaleMode='showall'; stage.useRetinalCanvas=false;
+                stage.setScreenSize=(w,h)=>{qualityCalls++;canvas.width=w;canvas.height=h;};
+                c.devicePixelRatio=1.2499999701976776;c.innerWidth=1200;c.innerHeight=800;
+                ctl.refresh();flush();
+                assert.equal(canvas.width,1500,'fractional Chromium DPR rounds to a physical pixel');
+                assert.equal(canvas.height,1000);
+                c.innerWidth=714;c.innerHeight=586;ctl.refresh();flush();
+                assert.equal(canvas.width,893,'fractional DPR must not move a half-pixel boundary');
+                assert.equal(canvas.height,733);
+                c.devicePixelRatio=4;c.innerWidth=7680;c.innerHeight=4320;
+                ctl.refresh(); flush();
+                assert(canvas.width*canvas.height<=8300000,'backing buffer pixel budget');
+                assert(canvas.width/c.innerWidth<=2,'no unnecessary supersampling');
+                const firstCalls=qualityCalls;for(let i=0;i<20;i++){poll();ctl.refresh();flush();}
+                assert.equal(qualityCalls,firstCalls,'stable quality does not reallocate');
+                ctl.setMode('Disabled');flush();assert.equal(stage.useRetinalCanvas,false);
             } else if (data.scenario === 'source-resize') {
                 canvas.width=4000; canvas.height=2800; poll(); assertFit();
                 stage.width=2400; stage.height=1600; game.x=400; game.y=350; poll(); assertFit();

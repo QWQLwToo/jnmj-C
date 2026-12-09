@@ -21,12 +21,14 @@ public sealed partial class SettingsWindow
     private readonly Jinnangdai.Common.Presentation.UiOperationGate _heroOperations = new();
     private readonly Queue<(string Text, bool Error)> _heroPendingToasts = new();
     private bool _heroReady, _heroTerminalInline, _heroTerminalOpen;
+    private int _heroTerminalOpenRevision;
     private Windows.Graphics.RectInt32? _heroPreparedBounds;
     private DispatcherTimer? _heroPrepareExpiry;
     private EventHandler<object>? _heroPrepareTick;
     private CancellationTokenSource? _heroPrepareCancellation;
     private int _heroPrepareLease;
     private bool _keepPrepared;
+    private bool _heroShowPending;
     internal bool StartupSurfacesPainted => _heroSettings?.FirstPaint.IsCompletedSuccessfully == true &&
         _heroTerminalSurface?.FirstPaint.IsCompletedSuccessfully == true;
     internal Task WaitForHeroPaintAsync() => _heroSettings!.FirstPaint;
@@ -36,8 +38,19 @@ public sealed partial class SettingsWindow
         _keepPrepared |= startup;
         _heroPreparedBounds = new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
         AppWindow.IsShownInSwitchers = false;
-        AppWindow.Move(new(-20000, -20000)); AppWindow.Show(false);
-        ArmHeroPrepareExpiry();
+        // Initialize the DOM, not a full-size offscreen swap chain. Preserve the
+        // actual user bounds for first show; hidden preparation needs no pixels.
+        AppWindow.MoveAndResize(new(-20000, -20000, 64, 64)); AppWindow.Show(false);
+        if (!startup) ArmHeroPrepareExpiry();
+    }
+    internal void CompleteStartupPreparation()
+    {
+        if (_closed || _heroPreparedBounds == null) return;
+        AppWindow.Hide();
+        AppWindow.IsShownInSwitchers = false;
+        _heroRefreshTimer?.Stop();
+        UpdateHeroTerminalPlacement();
+        _heroSettings?.SetHostVisible(false);
     }
     private void ArmHeroPrepareExpiry()
     {
@@ -72,17 +85,54 @@ public sealed partial class SettingsWindow
     }
     private void TryExpireHeroPreparation(int lease)
     {
-        if (_closed || lease != _heroPrepareLease) return;
+        if (_closed || _keepPrepared || lease != _heroPrepareLease) return;
         _heroPrepareExpiry?.Stop();
-        // A warm startup/closed settings view is a bounded cache, not a permanent WebView pair.
-        // Visible settings must never be closed by an old warm-up lease.
+        // Only speculative, never-opened preparations expire. Startup and
+        // explicitly opened settings stay warm until the last main window exits.
         if (_heroPreparedBounds != null || !AppWindow.IsVisible) CloseFromOwner();
     }
     internal void ShowHeroSettings()
     {
-        // A visible settings window becomes a bounded warm cache. Repeated
-        // close/open gestures release transient work but reuse one HWND/WebView;
-        // the existing 20-second expiry still performs the real close.
+        if (_closed) return;
+        if (_heroSettings?.FirstPaint.IsCompletedSuccessfully != true)
+        {
+            // Direct/secondary-window opens share the startup readiness gate.
+            // Repeated clicks join one pending show, never allocate another view.
+            if (_heroShowPending) return;
+            // This is an explicit user-open intent, not speculative prewarming.
+            // Mark it before awaiting FirstPaint so the expiry timer and the
+            // AppWindow closing handler cannot retire the surface underneath
+            // the pending show (the previous race made the next open show
+            // "preparing" again and could dispose the WebView).
+            _keepPrepared = true;
+            _heroPrepareLease++;
+            _heroPrepareExpiry?.Stop();
+            _heroPrepareCancellation?.Cancel();
+            _heroPrepareCancellation?.Dispose();
+            _heroPrepareCancellation = null;
+            _heroShowPending = true;
+            PrepareHeroOpen(startup: true);
+            _ = ShowHeroSettingsWhenReadyAsync();
+            return;
+        }
+        ShowHeroSettingsCore();
+    }
+    private async Task ShowHeroSettingsWhenReadyAsync()
+    {
+        try { await WaitForHeroPaintAsync().WaitAsync(TimeSpan.FromSeconds(30), _lifetime.Token); }
+        catch (OperationCanceledException) { return; }
+        catch (Exception error)
+        {
+            DiagnosticLog.Write("settings-first-show", error.GetType().Name);
+            // Existing native failure/retry UI must remain reachable.
+        }
+        finally { _heroShowPending = false; }
+        if (!_closed) ShowHeroSettingsCore();
+    }
+    private void ShowHeroSettingsCore()
+    {
+        // Reuse the process-wide settings surface; hiding stops UI work but
+        // does not discard the prepared WebViews or make the next open load again.
         _keepPrepared = true;
         _heroPrepareLease++;
         _heroPrepareExpiry?.Stop();
@@ -98,7 +148,10 @@ public sealed partial class SettingsWindow
             AppWindow.Hide();
             AppWindow.MoveAndResize(bounds); AppWindow.IsShownInSwitchers = true;
         }
+        _heroSettings?.SetHostVisible(true);
         Activate();
+        PublishHeroSettings();
+        UpdateHeroTerminalPlacement();
     }
     private long _heroOutputCursor;
     private HeroWebSurface? _heroTerminalSurface;
@@ -130,7 +183,16 @@ public sealed partial class SettingsWindow
             var panel = new StackPanel { Spacing = 16, Margin = new Thickness(32), VerticalAlignment = VerticalAlignment.Center };
             panel.Children.Add(new TextBlock { Text = error, TextWrapping = TextWrapping.Wrap });
             var retry = new Button { Content = "重新打开设置" };
-            retry.Click += (_, _) => { var window = new SettingsWindow(); window.Activate(); CloseFromOwner(); };
+            retry.Click += (_, _) =>
+            {
+                // Reload in the same shared HWND; a detached replacement would
+                // lose account/channel handlers and allow duplicate warm windows.
+                _statusDock?.Dispose(); _statusDock = null;
+                CloseHeroSettings();
+                _heroReady = _heroTerminalReady = _heroTerminalOpen = false;
+                SettingsRoot.Children.Clear();
+                InitializeHeroSettings();
+            };
             panel.Children.Add(retry); SettingsRoot.Children.Add(panel);
         };
         SettingsRoot.Children.Add(_heroSettings);
@@ -156,8 +218,9 @@ public sealed partial class SettingsWindow
         if (!_keepPrepared) { Close(); return; }
         _heroDialogResult?.TrySetResult(ContentDialogResult.None);
         AppWindow.Hide(); AppWindow.IsShownInSwitchers = false;
+        _heroRefreshTimer?.Stop();
+        _heroSettings?.SetHostVisible(false);
         UpdateHeroTerminalPlacement();
-        ArmHeroPrepareExpiry();
     }
     internal void CloseFromOwner()
     {
@@ -168,8 +231,8 @@ public sealed partial class SettingsWindow
     { if (_heroTerminalOpen) UpdateHeroTerminalPlacement(); }
     private void QueueHeroRefresh()
     {
-        if (_closed || !_heroReady || _heroRefreshTimer == null) return;
-        DispatcherQueue.TryEnqueue(() => { if (!_closed) _heroRefreshTimer.Start(); });
+        if (_closed || !_heroReady || _heroRefreshTimer == null || !AppWindow.IsVisible) return;
+        DispatcherQueue.TryEnqueue(() => { if (!_closed && AppWindow.IsVisible) _heroRefreshTimer?.Start(); });
     }
     private async void HandleHeroSettingsMessage(JsonElement message)
     {
@@ -236,7 +299,10 @@ public sealed partial class SettingsWindow
                 case "plugin.apply": await ApplyPluginsAsync(); break;
                 case "settings.retry": _settings.Save(); _credentials.RetryPending(); break;
                 case "terminal.toggle":
+                    int terminalRevision = ++_heroTerminalOpenRevision;
                     _heroTerminalOpen = !_heroTerminalOpen;
+                    if (_heroTerminalOpen) await WaitForHeroTerminalAsync(terminalRevision);
+                    if (_closed || terminalRevision != _heroTerminalOpenRevision) return;
                     UpdateHeroTerminalPlacement(); PublishHeroOutput(true); break;
                 case "terminal.clear":
                     DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Success, "清空终端视图");
@@ -322,7 +388,9 @@ public sealed partial class SettingsWindow
             viewport = _currentSection == "Experimental" ? new { mode = (int)_settings.Current.GameViewportMode,
                 percent = _settings.Current.ExperimentalGameViewportScale * 100, handles = _settings.Current.GameViewportHandlesVisible } : null,
             terminalView = HeroTerminalView(),
-            terminal = !_heroTerminalOpen ? "closed" : _heroTerminalInline ? "inline" : "docked",
+            // A cold/offscreen host is not an opened dock. Do not announce the
+            // visible state until its single preparation/first-paint gate ends.
+            terminal = !_heroTerminalOpen || _heroTerminalSurface?.FirstPaint.IsCompletedSuccessfully != true ? "closed" : _heroTerminalInline ? "inline" : "docked",
             pages = PluginWorkspace.Current.Pages.Select(p => new { id = p.Id, title = p.Title }).ToArray(),
             dialog = _heroDialog == null ? null : new { id = _heroDialogId, title = _heroDialog.Title?.ToString() ?? "", nodes = _heroDialog.Content is FrameworkElement content ? new[] { _heroDialogProjection?.Read(content) }.OfType<SettingsWebProjection.Node>().ToArray() : [],
                 primary = _heroDialog.PrimaryButtonText, secondary = _heroDialog.SecondaryButtonText, close = _heroDialog.CloseButtonText } });
@@ -342,6 +410,7 @@ public sealed partial class SettingsWindow
     private void UpdateHeroTerminalPlacement()
     {
         if (_closed) return;
+        if (_heroTerminalOpen && _heroTerminalSurface?.FirstPaint.IsCompletedSuccessfully != true) return;
         bool oldInline = _heroTerminalInline;
         var display = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
         var work = display?.WorkArea;
@@ -359,10 +428,29 @@ public sealed partial class SettingsWindow
         if (oldInline != _heroTerminalInline) { QueueHeroRefresh(); PublishHeroOutput(true); }
         else PublishHeroOutput();
     }
-    internal Task PrepareHeroTerminalAsync()
+    internal Task PrepareHeroTerminalAsync(CancellationToken cancellation = default)
     {
         EnsureHeroTerminal();
-        return _statusDock!.PrepareAsync(_heroTerminalSurface!.FirstPaint);
+        return _statusDock!.PrepareAsync(_heroTerminalSurface!.FirstPaint, cancellation);
+    }
+    private async Task WaitForHeroTerminalAsync(int revision)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        try { await PrepareHeroTerminalAsync(deadline.Token); }
+        catch (OperationCanceledException)
+        {
+            if (_closed || revision != _heroTerminalOpenRevision) return;
+            _heroTerminalOpen = false;
+            if (!_lifetime.IsCancellationRequested) ShowToast("运行终端准备超时，请重试。", true);
+        }
+        catch (Exception error)
+        {
+            DiagnosticLog.Write("terminal-first-show", error.GetType().Name);
+            if (_closed || revision != _heroTerminalOpenRevision) return;
+            _heroTerminalOpen = false;
+            ShowToast("运行终端暂时无法打开，请重试。", true);
+        }
     }
     private void EnsureHeroTerminal()
     {

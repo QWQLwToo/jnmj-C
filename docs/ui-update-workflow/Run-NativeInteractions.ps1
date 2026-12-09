@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Name, [switch]$TooltipOnly, [switch]$PreparedOnly, [string]$BinaryDirectory, [switch]$UseLauncher, [switch]$ShortPath)
+param([Parameter(Mandatory)][string]$Name, [switch]$TooltipOnly, [switch]$PreparedOnly, [switch]$MotionOnly, [switch]$SettingsOnly, [int]$LongIdleSeconds, [switch]$ExpectWarmMenu, [string]$BinaryDirectory, [switch]$UseLauncher, [switch]$ShortPath)
 $ErrorActionPreference = 'Stop'
 $taskRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if ($Name -notmatch '^ui-step2-[a-zA-Z0-9_-]+$') { throw 'Use a dedicated step2 diagnostic name.' }
@@ -25,11 +25,18 @@ $taskStart.EnvironmentVariables['JND_DATA_ROOT'] = $taskData
 $taskStart.EnvironmentVariables['JND_WEBVIEW_RUNTIME'] = 'C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.43'
 if ($TooltipOnly) { $taskStart.EnvironmentVariables['JND_HERO_TOOLTIP_ONLY'] = '1' }
 if ($PreparedOnly) { $taskStart.EnvironmentVariables['JND_HERO_PREPARED_ONLY'] = '1' }
+if ($MotionOnly) { $taskStart.EnvironmentVariables['JND_HERO_MOTION_ONLY'] = '1' }
+if ($SettingsOnly) { $taskStart.EnvironmentVariables['JND_HERO_SETTINGS_ONLY'] = '1' }
+if ($LongIdleSeconds) {
+    if ($LongIdleSeconds -lt 31 -or $LongIdleSeconds -gt 900) { throw 'Long idle must be 31-900 actual seconds.' }
+    $taskStart.EnvironmentVariables['JND_HERO_LONG_IDLE_SECONDS'] = [string]$LongIdleSeconds
+}
+if ($ExpectWarmMenu) { $taskStart.EnvironmentVariables['JND_HERO_LONG_IDLE_EXPECT_WARM'] = '1' }
 $taskProcess = [Diagnostics.Process]::Start($taskStart)
 Write-Output ('Isolated native test PID=' + $taskProcess.Id)
-if (-not $taskProcess.WaitForExit(180000)) { throw ('Diagnostic timeout; inspect isolated PID ' + $taskProcess.Id) }
-[ordered]@{pid=$taskProcess.Id;exitCode=$taskProcess.ExitCode;tooltipOnly=[bool]$TooltipOnly;preparedOnly=[bool]$PreparedOnly;useLauncher=[bool]$UseLauncher;shortPath=[bool]$ShortPath;sourceBinary=$taskBinary;binary=$taskStart.FileName;clientSha256=(Get-FileHash -LiteralPath (Join-Path $taskBinary 'Jinnangdai.Client.dll') -Algorithm SHA256).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskData 'launch-result.json') -Encoding UTF8
+if (-not $taskProcess.WaitForExit([Math]::Max(180000, ($LongIdleSeconds + 120) * 1000))) { throw ('Diagnostic timeout; inspect isolated PID ' + $taskProcess.Id) }
+[ordered]@{pid=$taskProcess.Id;exitCode=$taskProcess.ExitCode;tooltipOnly=[bool]$TooltipOnly;preparedOnly=[bool]$PreparedOnly;motionOnly=[bool]$MotionOnly;settingsOnly=[bool]$SettingsOnly;longIdleSeconds=$LongIdleSeconds;expectWarmMenu=[bool]$ExpectWarmMenu;useLauncher=[bool]$UseLauncher;shortPath=[bool]$ShortPath;sourceBinary=$taskBinary;binary=$taskStart.FileName;clientSha256=(Get-FileHash -LiteralPath (Join-Path $taskBinary 'Jinnangdai.Client.dll') -Algorithm SHA256).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskData 'launch-result.json') -Encoding UTF8
 $taskReport = Join-Path $taskData 'report/result.txt'
 if (-not (Test-Path -LiteralPath $taskReport)) { throw ('No report; exit=' + $taskProcess.ExitCode) }
 Get-Content -LiteralPath $taskReport -Encoding UTF8
-if ($taskProcess.ExitCode -ne 0 -or (Get-Content -LiteralPath $taskReport -Raw) -notmatch '(HERO_SETTINGS_PASSED|TOOLTIP_ONLY_PASSED|PREPARED_ONLY_PASSED)') { throw ('Native interaction failed; evidence preserved at ' + $taskReport) }
+if ($taskProcess.ExitCode -ne 0 -or (Get-Content -LiteralPath $taskReport -Raw) -notmatch '(HERO_SETTINGS_PASSED|TOOLTIP_ONLY_PASSED|PREPARED_ONLY_PASSED|HERO_MOTION_PASSED|SETTINGS_ONLY_PASSED|LONG_IDLE_PASSED)') { throw ('Native interaction failed; evidence preserved at ' + $taskReport) }

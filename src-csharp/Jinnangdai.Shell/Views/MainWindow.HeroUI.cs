@@ -20,6 +20,26 @@ public sealed partial class MainWindow
     private (double X, double Y)? _heroMenuAnchor;
     private bool _heroTabsReady, _heroTabsQueued;
     internal Task PrepareStartupMainAsync() => Task.WhenAll(_heroTabs!.FirstPaint, _firstBrowserReady.Task);
+    internal Task PrepareStartupSettingsAsync(CancellationToken token) => GetSettingsWindow(true, startup: true).WaitForHeroPaintAsync().WaitAsync(token);
+    internal Task PrepareStartupTerminalAsync(CancellationToken token) => GetSettingsWindow(true, startup: true).PrepareHeroTerminalAsync(token);
+    internal void CompleteStartupPreparation() => _sharedSettingsWindow?.CompleteStartupPreparation();
+    internal long StartupHandoffMilliseconds { get; set; }
+    private bool _preparedShowPending;
+    internal async Task ShowPreparedAsync()
+    {
+        if (_closed || _preparedShowPending) return;
+        if (_heroTabs?.FirstPaint.IsCompletedSuccessfully == true && _firstBrowserReady.Task.IsCompletedSuccessfully) { Activate(); return; }
+        _preparedShowPending = true;
+        var bounds = new Windows.Graphics.RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+        AppWindow.IsShownInSwitchers = false;
+        AppWindow.Move(new(-20000, -20000)); AppWindow.Show(false);
+        try { await PrepareStartupMainAsync().WaitAsync(TimeSpan.FromSeconds(30), _windowLifetime.Token); }
+        catch (OperationCanceledException) when (_windowLifetime.IsCancellationRequested) { return; }
+        catch (Exception error) { DiagnosticLog.Write("main-first-show", error.GetType().Name); }
+        finally { _preparedShowPending = false; }
+        if (_closed) return;
+        AppWindow.Hide(); AppWindow.MoveAndResize(bounds); AppWindow.IsShownInSwitchers = true; Activate();
+    }
     private void InitializeHeroTabs()
     {
         _heroTabs = new("tabs") { Height = 64, VerticalAlignment = VerticalAlignment.Top };
@@ -65,7 +85,7 @@ public sealed partial class MainWindow
         _heroTabs?.Post(new { type = "state", theme = _settings.Current.UiThemeMode, animations = _settings.Current.UiAnimationsEnabled,
             main = _heroMainState,
             dockEnabled = _mainDock?.Enabled == true, windowMaximized = _mainDock?.Maximized == true,
-            windowActive = _mainDock?.Active != false || _heroOverlay?.Interactive == true,
+            windowActive = _mainDock?.Active != false,
             openOverlayToken = _heroOverlay?.Interactive == true ? _heroOverlay.Token : null,
             canGoBack = BtnBack.IsEnabled, canGoForward = BtnForward.IsEnabled, allMuted = _allMuted,
             tabActionLayout = _settings.Current.TabActionLayout,
@@ -151,7 +171,7 @@ public sealed partial class MainWindow
             case "tabs.detach" when tab != null:
                 string entry = tab.EntryId; string? provider = tab.ProviderId; int slot = tab.Slot;
                 CloseTab(tab, createReplacement: false);
-                var window = new MainWindow(_core, entry, provider, slot); window.Activate();
+                var window = new MainWindow(_core, entry, provider, slot); _ = window.ShowPreparedAsync();
                 if (_tabs.Count == 0) RequestWindowClose(); break;
             case "tabs.shortcut":
                 string key = message.TryGetProperty("key", out var k) ? k.GetString() ?? "" : "";

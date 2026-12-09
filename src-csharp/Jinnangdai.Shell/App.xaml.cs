@@ -98,6 +98,7 @@ public partial class App : Application
 
     private async Task StartAsync()
     {
+        var startupClock = System.Diagnostics.Stopwatch.StartNew();
         var launch = Jinnangdai.Common.Runtime.ClientLaunchContext.Current;
         var splash = new StartupSplash();
         var lifetime = new CancellationTokenSource();
@@ -120,8 +121,8 @@ public partial class App : Application
         Helpers.PrimaryInstanceCoordinator.Bind(splash.DispatcherQueue, () => splash.Activate());
         Windows.Graphics.RectInt32 bounds = default;
         var startup = new Helpers.StartupCoordinator();
-        startup.Add("initialize-core", "正在初始化客户端", () => Task.Run(() => _initializeCore?.Invoke()));
-        startup.Add("create-main-window", "正在准备主窗口和浏览器", async () =>
+        startup.Add("initialize-core", "正在初始化客户端", token => Task.Run(() => _initializeCore?.Invoke(), token));
+        startup.Add("create-main-window", "正在准备主窗口和浏览器", async token =>
         {
             if (Jinnangdai.Core.Services.SettingsService.Instance.ReadHealth == Jinnangdai.Common.Storage.StorageHealth.Blocked) return;
             var main = _mainWindow = new MainWindow(_core);
@@ -130,18 +131,23 @@ public partial class App : Application
             appWindow.IsShownInSwitchers = false;
             appWindow.Move(new(-20000, -20000));
             appWindow.Show(false);
-            await main.PrepareStartupMainAsync();
-        });
-        // Settings and its terminal are optional surfaces. Do not allocate their
-        // full-sized WebView composition trees beside the main view at startup.
-        // Settings still prepares on pointer/keyboard intent with a bounded lease;
-        // its terminal is created only when the user expands it.
-        startup.Add("prepare-menus", "正在准备菜单和登录界面", () => _mainWindow is { } main ? Helpers.HeroOverlayWindow.PrepareStartupAsync(main) : Task.CompletedTask);
+            await main.PrepareStartupMainAsync().WaitAsync(token);
+        }, "initialize-core");
+        startup.Add("prepare-menus", "正在准备菜单和登录界面", token => _mainWindow is { } main ? Helpers.HeroOverlayWindow.PrepareStartupAsync(main).WaitAsync(token) : Task.CompletedTask, "create-main-window");
+        startup.Add("prepare-settings", "正在准备设置窗口", token => _mainWindow?.PrepareStartupSettingsAsync(token) ?? Task.CompletedTask, "create-main-window");
+        startup.Add("prepare-terminal", "正在准备运行终端", token => _mainWindow?.PrepareStartupTerminalAsync(token) ?? Task.CompletedTask, "prepare-settings");
+        startup.Add("prepare-update", "正在准备更新窗口", token => _mainWindow is { } main ? Helpers.ClientUpdateWindows.PrepareAsync(token) : Task.CompletedTask, "create-main-window");
+        splash.SetModules(startup.Labels);
         try
         {
+            // The visible startup UI itself is bundled HeroUI, not a native mock.
+            await splash.FirstPaint.WaitAsync(TimeSpan.FromSeconds(30), lifetime.Token);
             await startup.RunAsync(splash, lifetime.Token);
             if (_mainWindow is { } main)
             {
+                main.CompleteStartupPreparation();
+                main.StartupHandoffMilliseconds = startupClock.ElapsedMilliseconds;
+                DiagnosticLog.Write("startup-handoff", $"elapsedMs={main.StartupHandoffMilliseconds}");
                 main.AppWindow.Hide();
                 main.AppWindow.MoveAndResize(bounds);
                 main.AppWindow.IsShownInSwitchers = true;

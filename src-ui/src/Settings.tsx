@@ -1,5 +1,5 @@
 import { WindowDock } from "./WindowDock";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -25,7 +25,7 @@ import {
 import { NodeView } from "./NodeView";
 import { Notifications } from "./Notifications";
 import { ViewportSettings } from "./ViewportSettings";
-const Terminal = lazy(() => import("./Terminal").then(module => ({ default: module.Terminal })));
+import { Terminal } from "./Terminal";
 const sections = [
   {
     id: "General",
@@ -541,7 +541,7 @@ export default function Settings() {
             </Sidebar.Main>
           </Sidebar.Provider>
         </div>
-        {state.terminal === "inline" && <Suspense fallback={<p role="status">正在准备运行终端…</p>}><Terminal /></Suspense>}
+        {state.terminal === "inline" && <Terminal />}
       </div>
       {state.dialog && (
         <Modal

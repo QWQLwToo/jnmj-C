@@ -1,0 +1,205 @@
+#if DEBUG
+using Jinnangdai.Common.Models;
+using Jinnangdai.Core.Services;
+using Jinnangdai.Shell.Views;
+using System.Reflection;
+using System.Text.Json;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
+
+namespace Jinnangdai.Shell.Helpers;
+
+// Real HWND/WebView and production bridge; controlled, network-free backend.
+// No installer, input injection, foreground assertion, memory trim or GC.
+internal static class HeroPreloadSmoke
+{
+    internal static async Task VerifyTerminalAsync(SettingsWindow owner, List<string> report)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var surfaceField = typeof(SettingsWindow).GetField("_heroTerminalSurface", flags)!;
+        if (surfaceField.GetValue(owner) != null) throw new Exception("Terminal was not cold before preparation");
+        // A pre-cancelled preparation must not expose a host or retire another wait.
+        using (var cancelled = new CancellationTokenSource())
+        {
+            cancelled.Cancel();
+            try { await owner.PrepareHeroTerminalAsync(cancelled.Token); throw new Exception("Terminal ignored pre-cancel"); }
+            catch (OperationCanceledException) { }
+        }
+        var first = owner.PrepareHeroTerminalAsync();
+        var second = owner.PrepareHeroTerminalAsync();
+        await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(25));
+        var terminal = (HeroWebSurface)surfaceField.GetValue(owner)!;
+        var dock = (SettingsTerminalDock)typeof(SettingsWindow).GetField("_statusDock", flags)!.GetValue(owner)!;
+        var core = terminal.Core ?? throw new Exception("Cold terminal has no core");
+        int navigations = (int)typeof(HeroWebSurface).GetField("_navigationCount", flags)!.GetValue(terminal)!;
+        if (dock.IsVisible) throw new Exception("Terminal preparation exposed a closed dock");
+        for (int cycle = 0; cycle < 20; cycle++)
+        {
+            dock.SetExpanded(true);
+            await owner.PrepareHeroTerminalAsync();
+            dock.SetExpanded(false);
+        }
+        await Task.Delay(1200);
+        if (!core.IsSuspended || dock.IsVisible) throw new Exception("Hidden terminal did not suspend");
+        dock.SetExpanded(true);
+        if (core.IsSuspended) throw new Exception("Terminal reopen did not resume");
+        if (!ReferenceEquals(terminal, surfaceField.GetValue(owner)) ||
+            navigations != (int)typeof(HeroWebSurface).GetField("_navigationCount", flags)!.GetValue(terminal)!)
+            throw new Exception("Terminal reopen rebuilt or navigated its surface");
+        dock.SetExpanded(false);
+        // Controlled first-paint gate exercises hide/cancel/dispose without a
+        // renderer race or a synthetic timeout; production dock code is used.
+        using (var pendingDock = new SettingsTerminalDock(owner, new Grid(), _ => { }))
+        {
+            var pendingPaint = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var stop = new CancellationTokenSource();
+            var preparation = pendingDock.PrepareAsync(pendingPaint.Task, stop.Token);
+            pendingDock.SetExpanded(true); pendingDock.SetExpanded(false);
+            stop.Cancel();
+            try { await preparation; throw new Exception("Pending terminal ignored cancellation"); }
+            catch (OperationCanceledException) { }
+            if (pendingDock.IsVisible) throw new Exception("Cancelled preparation left terminal visible");
+            var disposal = pendingDock.PrepareAsync(pendingPaint.Task);
+            pendingDock.Dispose();
+            try { await disposal.WaitAsync(TimeSpan.FromSeconds(2)); throw new Exception("Disposed dock left preparation active"); }
+            catch (OperationCanceledException) { }
+        }
+        report.Add("TERMINAL cold pre-cancel, concurrent prepare joins, reopen20 same WebView/navigation count; hidden suspend and resume. Direct production dock calls, not physical input.");
+        report.Add("TERMINAL controlled pending paint: rapid expand/collapse + cancel leaves no visible HWND; dispose cancels pending preparation immediately.");
+    }
+
+    internal static async Task VerifySplashAsync(List<string> report, string output)
+    {
+        var splash = new StartupSplash();
+        bool closed = false;
+        splash.Closed += (_, _) => closed = true;
+        splash.AppWindow.Move(new(-20000, -20000)); splash.AppWindow.Show(false);
+        await splash.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
+        var core = splash.SmokeSurface.Core ?? throw new InvalidOperationException("Splash HeroUI WebView not ready");
+        async Task Until(string script, string stage)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (await core.ExecuteScriptAsync(script) != "true")
+            { if (watch.Elapsed > TimeSpan.FromSeconds(15)) throw new TimeoutException(stage); await Task.Delay(30); }
+        }
+        async Task Capture(string name)
+        {
+            var state = await core.ExecuteScriptAsync("({text:document.body.innerText,active:document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent||'',modules:[...document.querySelectorAll('.startup-modules li')].map(x=>x.textContent)})");
+            File.WriteAllText(Path.Combine(output, name + ".json"), state);
+        }
+        try
+        {
+            await Task.Delay(100);
+            var coordinator = new StartupCoordinator();
+            var order = new List<string>();
+            coordinator.Add("first", "模块一已准备", _ => { order.Add("first"); return Task.CompletedTask; });
+            coordinator.Add("second", "模块二已准备", _ => { order.Add("second"); return Task.CompletedTask; }, "first");
+            splash.SetModules(coordinator.Labels);
+            await coordinator.RunAsync(splash, CancellationToken.None);
+            if (!order.SequenceEqual(["first", "second"])) throw new Exception("Splash module dependency order");
+            await Until("document.body.innerText.includes('2 / 2')", "Splash HeroUI completion counter");
+            await Until("document.querySelectorAll('.startup-modules li').length===2 && document.querySelector('.startup-modules').textContent.includes('模块一已准备')", "Splash registry modules");
+            await Until("document.querySelector('.startup-heading img')?.naturalWidth>0", "Splash bundled brand image");
+            await Capture("splash-ready");
+            try { coordinator.Add("first", "重复模块", _ => Task.CompletedTask); throw new Exception("Duplicate module accepted"); }
+            catch (ArgumentException) { }
+            var cancelled = new StartupCoordinator();
+            using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
+            cancelled.Add("not-run", "已取消", _ => throw new Exception("Cancelled module ran"));
+            try { await cancelled.RunAsync(splash, cancellation.Token); throw new Exception("Startup ignored cancellation"); }
+            catch (OperationCanceledException) { }
+            var failure = new StartupCoordinator();
+            failure.Add("controlled-failure", "受控初始化失败", _ => throw new IOException("isolated fixture failure"));
+            try { await failure.RunAsync(splash, CancellationToken.None); throw new Exception("Startup hid module error"); }
+            catch (IOException) { }
+            splash.ShowFailure(false); await Task.Delay(100);
+            await Until("document.body.innerText.includes('初始化未完成')", "Splash HeroUI failure");
+            string failedText = await core.ExecuteScriptAsync("document.body.innerText");
+            splash.ShowFailure(false);
+            await Until("document.body.innerText.includes('初始化未完成')", "Repeated Splash HeroUI failure");
+            string repeatedText = await core.ExecuteScriptAsync("document.body.innerText");
+            if (repeatedText != failedText) throw new Exception("Repeated splash error changed HeroUI content");
+            string retryFocus = await core.ExecuteScriptAsync("document.activeElement?.textContent === '以兼容模式重试'");
+            if (retryFocus != "true")
+                throw new Exception("Splash failure retry focus");
+            await Capture("splash-failure");
+            splash.ShowStage("受控超时", 1, 2); splash.ShowFailure(true);
+            await Until("document.body.innerText.includes('初始化超时')", "Splash HeroUI timeout");
+            await Capture("splash-timeout");
+            // Registry growth and long labels must remain usable in a small viewport.
+            splash.SetModules(Enumerable.Range(0, 12).Select(i => "扩展模块" + i + new string('X', 80)).ToArray());
+            splash.AppWindow.Resize(new(390, 300));
+            await Until("document.querySelectorAll('.startup-modules li').length===12", "Splash extended registry");
+            await Until("(()=>{const s=document.querySelector('.startup-splash');return s.scrollHeight>s.clientHeight && document.documentElement.scrollWidth<=innerWidth})()", "Splash scroll without horizontal overflow");
+            await Capture("splash-small-timeout");
+            await core.ExecuteScriptAsync("document.querySelector('[aria-label=\"取消启动并退出\"]').click()");
+            await Task.Delay(100);
+            if (!closed) throw new Exception("Splash cancel button did not close HWND");
+            report.Add("SPLASH HeroUI WebView snapshots ready/failure/timeout; registry-driven modules2/12, bundled brand loaded, long-label390x300 scroll/no horizontal overflow; module order/unique ID/pre-cancel/error propagation; retry focus; DOM cancel closes HWND. Restart NOT executed; timeout presentation injected, not 30s deadline measurement; no physical keyboard/screen-reader certification.");
+        }
+        finally { if (!closed) splash.Close(); }
+    }
+
+    private sealed class Backend : IClientUpdateBackend
+    {
+        internal int Downloads, Installs;
+        internal IProgress<UpdateDownloadProgress>? Progress;
+        internal TaskCompletionSource Transfer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<ClientUpdateCheck> CheckAsync(ClientUpdateChannel channel, CancellationToken token)
+            => Task.FromResult(new ClientUpdateCheck(new("v99.0.0", "https://github.com/fixture.exe", new string('A', 64), "isolated fixture", true), "fixture available"));
+        public async Task<string> DownloadAsync(ClientUpdateOffer offer, IProgress<UpdateDownloadProgress> progress, CancellationToken token)
+        {
+            Downloads++; Progress = progress;
+            await Transfer.Task.WaitAsync(token); return "fixture-only.exe";
+        }
+        public Task InstallAsync(ClientUpdateOffer offer, string path, CancellationToken token)
+        { Installs++; throw new InvalidOperationException("No installer may run in this probe"); }
+    }
+    internal static async Task VerifyUpdateAsync(List<string> report)
+    {
+        var backend = new Backend(); var session = new ClientUpdateSession(backend);
+        ClientUpdateWindows.UseSmokeSession(session);
+        await ClientUpdateWindows.PrepareAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(25));
+        var window = ClientUpdateWindows.Current!;
+        var surface = window.SmokeSurface!;
+        async Task Until(Func<bool> condition)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (!condition()) { if (watch.Elapsed > TimeSpan.FromSeconds(5)) throw new TimeoutException("Update preload/suspend/resume"); await Task.Delay(30); }
+        }
+        await Until(() => surface.Core?.IsSuspended == true);
+        if (window.AppWindow.IsVisible) throw new Exception("Update preloading exposed a window");
+        for (int count = 0; count < 50; count++)
+        {
+            ClientUpdateWindows.Show();
+            if (!ReferenceEquals(window, ClientUpdateWindows.Current)) throw new Exception("Reopen duplicated the update HWND");
+        }
+        if (surface.Core!.IsSuspended) throw new Exception("Update did not resume");
+        await session.CheckAsync(session.Snapshot.Revision);
+        var transfer = session.DownloadAsync(session.Snapshot.Revision);
+        backend.Progress!.Report(17);
+        window.HideProgress();
+        await Until(() => surface.Core?.IsSuspended == true);
+        backend.Progress.Report(68);
+        if (session.Snapshot.Progress != 68 || backend.Downloads != 1) throw new Exception("Suspending UI stopped or duplicated background work");
+        ClientUpdateWindows.Show();
+        if (surface.Core.IsSuspended) throw new Exception("Hidden updating surface failed to resume");
+        var ready = System.Diagnostics.Stopwatch.StartNew();
+        while (await surface.Core.ExecuteScriptAsync("document.body.innerText.includes('68%')") != "true")
+        { if (ready.Elapsed > TimeSpan.FromSeconds(5)) throw new Exception("Restored update UI did not show current progress"); await Task.Delay(25); }
+        report.Add("UPDATE preload hidden/suspended; reopen50 same HWND; background17->68 while renderer suspended; resume shows68; resumeMs=" + ready.ElapsedMilliseconds);
+        window.HideProgress();
+        await ClientUpdateWindows.ShutdownAsync(); await transfer;
+        if (surface.Core != null || session.Snapshot.Busy || backend.Installs != 0) throw new Exception("Update exit retained work/core or ran an installer");
+        report.Add("UPDATE actual exit cancels and retires controlled background transfer, disposes core, no installation");
+    }
+}
+#endif

@@ -34,6 +34,7 @@ internal static class SupplementalAcceptanceSmoke
                 await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", JsonSerializer.Serialize(new { type, key, code = key, windowsVirtualKeyCode = code }));
         }
         var main = new MainWindow(smokeOnly: true); main.SetSmokeTabs(2);
+        bool mainClosed = false;
         var work = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(main.AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
         main.AppWindow.MoveAndResize(new(work.X + 40, work.Y + 40, Math.Min(1500, work.Width - 80), Math.Min(900, work.Height - 80)));
         main.Activate(); var dock = Field<HeroWebSurface>(main, "_heroTabs")!;
@@ -66,12 +67,16 @@ internal static class SupplementalAcceptanceSmoke
                 Record("intent-expanded", new { sameSettingsOwner = true, inline, terminalConstructed = terminal != null, terminalRendered = true });
                 await surface.Core.ExecuteScriptAsync("document.querySelector('.caption-close').click()");
                 await Until(() => Task.FromResult(!settings.AppWindow.IsVisible), "intent settings hides");
-                Record("intent-natural-expiry", new { waitSeconds = 25, configuredSeconds = 20, forcedGc = false, trim = false });
+                Record("intent-warm-retention", new { waitSeconds = 25, policy = "opened-settings-remain-warm-hidden-suspended", forcedGc = false, trim = false });
                 await Task.Delay(25000);
-                bool released = Field<SettingsWindow>(main, "_settingsWindow") == null && surface.Core == null && (terminal == null || terminal.Core == null);
-                Record("intent-released", new { settingsOwnerAbsent = Field<SettingsWindow>(main, "_settingsWindow") == null, settingsCoreAbsent = surface.Core == null, terminalCoreAbsent = terminal?.Core == null });
-                if (!released) throw new Exception("Intent surfaces not released by natural cache expiry");
-                report.Add("INTENT pointer prepares settings without terminal; keyboard Enter opens same owner; first terminal expand renders; natural20s lease releases owner and both cores without GC/trim");
+                bool retained = ReferenceEquals(settings, Field<SettingsWindow>(main, "_settingsWindow")) && surface.Core?.IsSuspended == true && (terminal == null || terminal.Core?.IsSuspended == true);
+                Record("intent-retained", new { sameOwner = ReferenceEquals(settings, Field<SettingsWindow>(main, "_settingsWindow")), settingsSuspended = surface.Core?.IsSuspended, terminalSuspended = terminal?.Core?.IsSuspended });
+                if (!retained) throw new Exception("Explicitly opened settings failed warm/suspended retention");
+                settings.ShowHeroSettings();
+                if (surface.Core!.IsSuspended) throw new Exception("Warm settings failed to resume");
+                settings.CloseFromOwner();
+                if (surface.Core != null || terminal?.Core != null) throw new Exception("Owner close retained settings or terminal core");
+                report.Add("INTENT pointer prepares settings without terminal; Enter reuses owner; terminal renders; hidden25s retains suspended cores; reopen resumes; owner close releases without GC/trim");
                 return;
             }
             Record("baseline-idle", new { seconds = 30, mainHwnd = WinRT.Interop.WindowNative.GetWindowHandle(main).ToInt64() });
@@ -138,10 +143,10 @@ internal static class SupplementalAcceptanceSmoke
                 if (await surface.Core.ExecuteScriptAsync("document.activeElement!==document.body && document.contains(document.activeElement)") != "true") throw new Exception("Keyboard focus escaped settings");
                 long hwnd = WinRT.Interop.WindowNative.GetWindowHandle(settings).ToInt64();
                 await surface.Core.ExecuteScriptAsync("document.querySelector('.caption-close').click()");
-                await Until(() => Task.FromResult(!settings.AppWindow.IsVisible && !settings.AppWindow.IsShownInSwitchers && ReferenceEquals(settings, Field<SettingsWindow>(main, "_settingsWindow")) && surface.Core != null), "settings hidden in bounded cache");
+                await Until(() => Task.FromResult(!settings.AppWindow.IsVisible && !settings.AppWindow.IsShownInSwitchers && ReferenceEquals(settings, Field<SettingsWindow>(main, "_settingsWindow")) && surface.Core != null), "settings hidden in warm cache");
                 records.Add(new { at = DateTimeOffset.Now, phase = "cycle", data = new { series, cycle, section, hwnd, elapsedMs = clock.Elapsed.TotalMilliseconds, hidden = true, sameCachedOwner = true, surfaceRetainedUntilExpiry = surface.Core != null, input = "CDP key Enter/Tab; DOM click through production bridge; not physical OS keys", inventory = JsonSerializer.Deserialize<JsonElement>(controls) } });
                 File.WriteAllText(Path.Combine(output, "supplemental.json"), JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true }));
-                report.Add("LIFECYCLE " + series + "/" + cycle + ": More show/dispose + settings open/repeat5/section Enter/Tab3/hide same bounded owner");
+                report.Add("LIFECYCLE " + series + "/" + cycle + ": More show/dispose + settings open/repeat5/section Enter/Tab3/hide same warm owner");
                 await Task.Delay(150);
             }
             Record("recovery-idle-" + series, new { seconds = 60, series, forcedGc = false, memoryTrim = false });
@@ -160,13 +165,19 @@ internal static class SupplementalAcceptanceSmoke
                 settingsKeepPrepared = retainedSettings == null ? null : (bool?)retainedSettings.GetType().GetField("_keepPrepared", Private)!.GetValue(retainedSettings)
             };
             Record("recovery-state-" + series, recoveryState);
-            if (lastMenuSurface?.Core != null || lastSettingsSurface?.Core != null || retainedSettings != null)
-                throw new Exception("Natural 60s recovery retained cached surfaces: " + JsonSerializer.Serialize(recoveryState));
-            Record("recovered-" + series, new { series, settingsReleased = true, popupReleased = true });
-            report.Add("NATURAL series " + series + " 50 cycles +60s: settings owner null and popup cache WebView disposed; no GC/trim");
+            if (lastMenuSurface?.Core?.IsSuspended != true || retainedSettings == null || lastSettingsSurface?.Core?.IsSuspended != true || retainedSettings.AppWindow.IsVisible)
+                throw new Exception("Natural 60s recovery failed warm/suspended settings policy: " + JsonSerializer.Serialize(recoveryState));
+            Record("recovered-" + series, new { series, settingsSuspended = true, popupSuspended = true });
+            report.Add("NATURAL series " + series + " 50 cycles +60s: same hidden settings/menu suspended; one warm menu host per owner; no GC/trim");
             }
+            var finalSettings = Field<SettingsWindow>(main, "_settingsWindow");
+            finalSettings?.CloseFromOwner();
+            if (lastSettingsSurface?.Core != null) throw new Exception("Final owner close retained settings core");
+            main.Close(); mainClosed = true;
+            if (lastMenuSurface?.Core != null) throw new Exception("Final owner close retained menu core");
+            report.Add("EXIT owner close releases retained settings and menu cores");
         }
-        finally { main.Close(); }
+        finally { if (!mainClosed) main.Close(); }
     }
 }
 #endif

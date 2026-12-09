@@ -1,4 +1,5 @@
 using Jinnangdai.Common.Models;
+using Jinnangdai.Common.Diagnostics;
 
 namespace Jinnangdai.Core.Services;
 
@@ -16,6 +17,8 @@ public interface IClientUpdateBackend
     Task<ClientUpdateCheck> CheckAsync(ClientUpdateChannel channel, CancellationToken token);
     Task<string> DownloadAsync(ClientUpdateOffer offer, IProgress<UpdateDownloadProgress> progress, CancellationToken token);
     Task InstallAsync(ClientUpdateOffer offer, string path, CancellationToken token);
+    // Called only after the session has retired its worker, never on hide.
+    Task DiscardAsync() => Task.CompletedTask;
 }
 
 // Owns work independently of any window. Every command, including delayed bridge
@@ -71,14 +74,19 @@ public sealed class ClientUpdateSession
             if (action != "install") _staged = null;
         }
         Changed?.Invoke();
-        _ = RunAsync(action, before, operation, done);
+        string operationId = Guid.NewGuid().ToString("N");
+        DiagnosticLog.RecordOperation(OperationSource.Client, "update." + action, OperationResult.Accepted,
+            action switch { "check" => "开始检查客户端更新", "download" => "开始下载客户端更新", _ => "开始校验并交接更新安装" }, operationId: operationId);
+        _ = RunAsync(action, before, operation, done, operationId);
         return done.Task;
     }
 
-    private async Task RunAsync(string action, ClientUpdateSnapshot before, CancellationTokenSource operation, TaskCompletionSource done)
+    private async Task RunAsync(string action, ClientUpdateSnapshot before, CancellationTokenSource operation, TaskCompletionSource done, string operationId)
     {
         try
         {
+            if (action != "install") await _backend.DiscardAsync().ConfigureAwait(false);
+            operation.Token.ThrowIfCancellationRequested();
             if (action == "check")
             {
                 var result = await _backend.CheckAsync(before.Channel, operation.Token).ConfigureAwait(false);
@@ -104,6 +112,10 @@ public sealed class ClientUpdateSession
         { Finish(operation, "failed", "操作失败：" + ex.Message, action == "check" ? null : before.Offer, action); }
         finally
         {
+            var completed = Snapshot;
+            DiagnosticLog.RecordOperation(OperationSource.Client, "update." + action,
+                completed.Phase == "failed" ? OperationResult.Failure : completed.Phase is "cancelled" or "stopped" ? OperationResult.Cancelled : OperationResult.Success,
+                completed.Message, operationId: operationId, count: false);
             lock (_gate)
             {
                 if (ReferenceEquals(_operation, operation)) _operation = null;
@@ -161,6 +173,7 @@ public sealed class ClientUpdateSession
     public Task StopAsync()
     {
         Task work; bool notify = false;
+        TaskCompletionSource done;
         lock (_gate)
         {
             if (_stopping) return _work;
@@ -169,6 +182,8 @@ public sealed class ClientUpdateSession
             bool hadOperation = _operation != null;
             _operation?.Cancel();
             work = _work;
+            done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _work = done.Task;
             if (!hadOperation)
             {
                 _state = _state with { Revision = _state.Revision + 1, Phase = "stopped", Offer = null,
@@ -177,7 +192,23 @@ public sealed class ClientUpdateSession
             }
         }
         if (notify) Changed?.Invoke();
-        return work;
+        _ = RetireAsync(work, done);
+        return done.Task;
+    }
+    private async Task RetireAsync(Task work, TaskCompletionSource done)
+    {
+        try
+        {
+            await work.ConfigureAwait(false);
+            await _backend.DiscardAsync().ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            // Preserve locked/unknown files and let exit finish. Never broaden
+            // cleanup to another session or an installer already handed off.
+            DiagnosticLog.Write("update-stage-cleanup", error.GetType().Name, level: DiagnosticLevel.Warning);
+        }
+        finally { done.TrySetResult(); }
     }
     private sealed class InlineProgress(Action<UpdateDownloadProgress> report) : IProgress<UpdateDownloadProgress>
     { public void Report(UpdateDownloadProgress value) => report(value); }

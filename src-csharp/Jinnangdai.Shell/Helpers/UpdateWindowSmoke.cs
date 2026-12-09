@@ -104,9 +104,18 @@ internal static class UpdateWindowSmoke
             async Task ClickCore(CoreWebView2 core, string text, string selector = "button")
             {
                 await Until(() => core != null);
-                string point = await core.ExecuteScriptAsync("(()=>{const b=[...document.querySelectorAll(" + JsonSerializer.Serialize(selector) + ")].find(b=>" + (text.Length == 0 ? "true" : "b.textContent.trim()===" + JsonSerializer.Serialize(text)) + ");b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()");
+                // Cold settings first paint can finish before its offscreen
+                // preheater has been resized. Scroll, allow actual layout to
+                // settle, and verify hit-testing before sending pointer input.
+                // No DOM click or retry may substitute for a missing command.
+                string target = "[...document.querySelectorAll(" + JsonSerializer.Serialize(selector) + ")].find(b=>" + (text.Length == 0 ? "true" : "b.textContent.trim()===" + JsonSerializer.Serialize(text)) + ")";
+                await core.ExecuteScriptAsync("(()=>{const b=" + target + ";if(!b)throw Error('Click target missing');b.scrollIntoView({block:'center'});})()");
+                await Task.Delay(100); // compositor/layout settle; final hit test remains mandatory
+                string point = await core.ExecuteScriptAsync("(()=>{const b=" + target + ";const r=b.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,hit:r.width>0&&r.height>0&&b.contains(document.elementFromPoint(x,y)),width:innerWidth,height:innerHeight};})()");
                 lastClickedCore = core; lastClickedText = text; lastClickedSelector = selector; lastClickedPoint = point;
                 using var document = JsonDocument.Parse(point);
+                if (!document.RootElement.GetProperty("hit").GetBoolean())
+                    throw new InvalidOperationException("Native click target is not hit-testable: " + text + "; " + point);
                 double x = document.RootElement.GetProperty("x").GetDouble(), y = document.RootElement.GetProperty("y").GetDouble();
                 if (text == "客户端更新窗口") UpdateActivationTrace.Record("input.update-entry.before");
                 await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mousePressed", x, y, button = "left", clickCount = 1 }));
@@ -257,7 +266,10 @@ internal static class UpdateWindowSmoke
                         firstMain.Activate();
                         await SystemMenuSmoke.PrepareForegroundAsync(firstMain);
                         await ClickCore(firstMain.UpdateSmokeDock.Core!, "", "button[aria-label='客户端设置']");
-                        await Until(() => OwnerSettings()?.AppWindow.IsVisible == true);
+                        await Until(() => OwnerSettings() is { } settings && settings.AppWindow.IsVisible &&
+                            settings.AppWindow.IsShownInSwitchers &&
+                            typeof(SettingsWindow).GetField("_heroPreparedBounds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(settings) == null &&
+                            !(bool)typeof(SettingsWindow).GetField("_heroShowPending", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(settings)!);
                         await OwnerSettings()!.WaitForHeroPaintAsync().WaitAsync(TimeSpan.FromSeconds(30));
                     }
                     await OpenOwnerSettings();
@@ -284,35 +296,40 @@ internal static class UpdateWindowSmoke
                             "actual main entry restores cached settings without a second owner " + repeat);
                         Record("cached-reopen", new { repeat, settingsHwnd = cachedHandle.ToInt64(), updateHwnd = handle.ToInt64(), phase = session.Snapshot.Phase, backend.Downloads, progress = session.Snapshot.Progress });
                     }
-                    // Observe the real 20-second expiry; do not accelerate its timer.
+                    // Observe actual elapsed time beyond speculative expiry. Once
+                    // opened, the shared settings owner stays warm and suspended.
+                    // Only never-opened speculative preparation expires after 20s.
                     await ClickCore(cachedSurface.Core!, "", "button.caption-close");
                     window.HideProgress();
                     var expiry = (DispatcherTimer)typeof(SettingsWindow).GetField("_heroPrepareExpiry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(cached)!;
-                    Check(expiry.Interval == TimeSpan.FromSeconds(20), "settings cache uses actual production 20-second expiry");
+                    Check(expiry.Interval == TimeSpan.FromSeconds(20) && !expiry.IsEnabled,
+                        "explicitly opened settings stops speculative 20-second expiry");
                     var watch = System.Diagnostics.Stopwatch.StartNew();
                     await Task.Delay(TimeSpan.FromSeconds(25));
                     backend.Progress!.Report(76);
-                    Check(cachedClosed && OwnerSettings() == null && cachedSurface.Core == null && !IsWindow(cachedHandle),
-                        "natural settings cache expiry releases owner WebView and HWND");
+                    Check(!cachedClosed && ReferenceEquals(cached, OwnerSettings()) && cachedSurface.Core?.IsSuspended == true && IsWindow(cachedHandle),
+                        "opened settings stays warm and suspended beyond speculative expiry");
                     Check(session.Snapshot.Phase == "downloading" && backend.Downloads == 1 && backend.ActiveDownloads == 1 &&
                         ReferenceEquals(window, ClientUpdateWindows.Current) && IsWindow(handle) && !window.AppWindow.IsVisible,
-                        "natural settings expiry leaves hidden independent update and worker alive");
-                    Record("natural-expiry", new { configuredSeconds = expiry.Interval.TotalSeconds, elapsedMs = watch.Elapsed.TotalMilliseconds,
+                        "warm suspended settings leaves hidden independent update and worker alive");
+                    Record("warm-retention", new { configuredSeconds = expiry.Interval.TotalSeconds, expiryEnabled = expiry.IsEnabled,
+                        elapsedMs = watch.Elapsed.TotalMilliseconds, settingsSuspended = cachedSurface.Core?.IsSuspended,
                         cachedClosed, settingsOwnerNull = OwnerSettings() == null, settingsCoreNull = cachedSurface.Core == null, settingsHwndExists = IsWindow(cachedHandle),
                         updateHwnd = handle.ToInt64(), updateHwndExists = IsWindow(handle), updateVisible = window.AppWindow.IsVisible,
                         phase = session.Snapshot.Phase, backend.Downloads, backend.ActiveDownloads });
                     await OpenOwnerSettings(); var replacement = OwnerSettings()!; var replacementSurface = Surface(replacement);
-                    Check(!ReferenceEquals(cached, replacement), "after natural expiry actual main entry creates fresh settings only");
+                    Check(ReferenceEquals(cached, replacement) && !cachedClosed && !replacementSurface.Core!.IsSuspended,
+                        "after long hide actual main entry resumes same settings HWND and WebView");
                     replacement.NavigateToSection("Updates");
                     await UntilAsync(async () => await replacementSurface.Core!.ExecuteScriptAsync("document.body.innerText.includes('打开独立更新窗口')") == "true");
                     await SystemMenuSmoke.PrepareForegroundAsync(replacement);
                     await ClickCore(replacementSurface.Core!, "打开独立更新窗口"); await WaitText("76%");
                     Check(ReferenceEquals(window, ClientUpdateWindows.Current) && backend.Downloads == 1,
-                        "replacement settings entry restores same update HWND with current progress");
+                        "resumed settings entry restores same update HWND with current progress");
                     replacement.CloseFromOwner();
                     Check(OwnerSettings() == null && replacementSurface.Core == null && backend.ActiveDownloads == 1,
-                        "replacement settings owner disposal does not stop independent download");
-                    Record("replacement-released", new { settingsOwnerNull = OwnerSettings() == null, settingsCoreNull = replacementSurface.Core == null, phase = session.Snapshot.Phase, backend.Downloads, backend.ActiveDownloads });
+                        "settings owner disposal does not stop independent download");
+                    Record("owner-released", new { settingsOwnerNull = OwnerSettings() == null, settingsCoreNull = replacementSurface.Core == null, phase = session.Snapshot.Phase, backend.Downloads, backend.ActiveDownloads });
                     ClientUpdateWindows.Show();
                     await SystemMenuSmoke.VerifyExistingAsync(window, "update-downloading", output);
                     Check(session.Snapshot.Phase == "downloading" && backend.Downloads == 1 && backend.ActiveDownloads == 1 && ReferenceEquals(window, ClientUpdateWindows.Current),

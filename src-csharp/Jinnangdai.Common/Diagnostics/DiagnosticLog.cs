@@ -49,7 +49,7 @@ public static class DiagnosticLog
         => WriteCore(category, message, fatal, level);
 
     internal static void RecordOperation(OperationSource source, string action, OperationResult result,
-        string description, int? displaySlot = null)
+        string description, int? displaySlot = null, string? operationId = null, bool count = true)
     {
         var level = result switch
         {
@@ -57,7 +57,9 @@ public static class DiagnosticLog
             OperationResult.Failure => DiagnosticLevel.Warning,
             _ => DiagnosticLevel.Info
         };
-        WriteCore("operation", description, false, level, new(source, Redact(action), result, displaySlot));
+        string id = operationId is { Length: > 0 and <= 96 } && operationId.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or ':' or '_')
+            ? operationId : Guid.NewGuid().ToString("N");
+        WriteCore("operation", description, false, level, new(source, Redact(action), result, displaySlot, id, count));
     }
 
     private static void WriteCore(string category, string message, bool fatal, DiagnosticLevel level, RuntimeOperation? operation = null)
@@ -70,7 +72,7 @@ public static class DiagnosticLog
             {
                 Directory.CreateDirectory(DirectoryPath);
                 string path = Path.Combine(DirectoryPath, "client.log");
-                string metadata = operation == null ? "" : $" [{operation.Source}/{operation.Action}/{operation.Result}" +
+                string metadata = operation == null ? "" : $" [{operation.Source}/{operation.Action}/{operation.Result}; operation={operation.OperationId}" +
                     (operation.DisplaySlot is { } slot ? $" · {slot}]" : "]");
                 string entry = $"{item.Time:O} [{item.Category}] [pid={Environment.ProcessId}; session={Runtime.ClientLaunchContext.Current.SessionId}] [{item.Level}]{metadata} {item.Message}{Environment.NewLine}";
                 if (new FileInfo(path) is { Exists: true, Length: > 2 * 1024 * 1024 - 20000 })

@@ -15,6 +15,7 @@ let state: State = {
   persistencePhase: "saved", tabs: [1,2,3].map(i=>({id:`tab-${i}`,nick:`隔离账号 ${i}`,channel:"官服",muted:false,active:i===1,slot:i})),
 };
 state.nodes[6].children![2].disabled = true;
+if (surface === "splash") state.splash = { stage: "正在准备设置窗口", completed: 3, total: 6, phase: "loading" };
 state.nodes[7].children![2].children = [{id:"disclosure-text",kind:"text",text:"展开后的说明"}];
 const messages: Record<string, unknown>[] = [];
 const emit = () => callbacks.forEach(callback => callback(new MessageEvent("message",{data: structuredClone(state)})));

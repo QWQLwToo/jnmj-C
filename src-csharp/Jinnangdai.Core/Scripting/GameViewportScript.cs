@@ -39,6 +39,7 @@ internal static class GameViewportScript
             removeOverlay();
             restoreInput();
             const state = controller.state;
+            rememberEngineStyles();
             if (state) for (const name of styleNames) {
                 const original = state.originalStyles[name];
                 if (original.value) state.canvas.style.setProperty(name, original.value, original.priority);
@@ -51,10 +52,24 @@ internal static class GameViewportScript
         const capture = canvas => {
             if (controller.state?.canvas === canvas) return controller.state;
             restore();
-            return controller.state = { canvas,
+            return controller.state = { canvas, appliedStyles: {},
                 originalStyles: Object.fromEntries(styleNames.map(name => [name, {
                     value: canvas.style.getPropertyValue(name), priority: canvas.style.getPropertyPriority(name)
                 }])) };
+        };
+        // Mutation records are delivered after our writes too. Compare final
+        // values, not a time flag: an engine write can occur later in that frame.
+        const rememberEngineStyles = () => {
+            const state = controller.state;
+            if (!state) return false;
+            let changed = false;
+            for (const [name, applied] of Object.entries(state.appliedStyles)) {
+                const value = state.canvas.style.getPropertyValue(name), priority = state.canvas.style.getPropertyPriority(name);
+                if (value === applied.value && priority === applied.priority) continue;
+                state.originalStyles[name] = { value, priority };
+                changed = true;
+            }
+            return changed;
         };
         // Same 1600 x 900 content-layer selection as the built-in small-note plugin,
         // kept here so viewport fitting also works when that plugin is disabled.
@@ -247,9 +262,15 @@ internal static class GameViewportScript
                 restoreQuality();
                 controller.quality = { stage, original: stage.useRetinalCanvas };
             }
-            const ratio = Math.round((window.devicePixelRatio || 1) * 1000) / 1000;
-            const width = Math.round(window.innerWidth * ratio);
-            const height = Math.round(window.innerHeight * ratio);
+            const cssWidth = Math.max(1, window.innerWidth), cssHeight = Math.max(1, window.innerHeight);
+            const deviceRatio = Math.min(2, Math.max(0.25, Math.round((window.devicePixelRatio || 1) * 1e6) / 1e6));
+            const budgetRatio = Math.sqrt(8300000 / (cssWidth * cssHeight));
+            const ratio = Math.min(deviceRatio, budgetRatio);
+            // Chromium can report 125% as 1.24999997. Round to the nearest
+            // physical pixel except when flooring is needed to respect the cap.
+            const quantize = budgetRatio < deviceRatio ? Math.floor : Math.round;
+            const width = Math.max(1, quantize(cssWidth * ratio));
+            const height = Math.max(1, quantize(cssHeight * ratio));
             const key = [width, height, stage.scaleMode].join('|');
             const canvas = controller.state?.canvas;
             if (controller.qualitySignature === key && stage.useRetinalCanvas === true && canvas?.width === width && canvas?.height === height) return;
@@ -283,6 +304,9 @@ internal static class GameViewportScript
             const apply = (name, value) => {
                 if (canvas.style.getPropertyValue(name) !== value || canvas.style.getPropertyPriority(name) !== 'important')
                     canvas.style.setProperty(name, value, 'important');
+                // CSSOM canonicalizes sub-pixel numbers and shorthands. Keep
+                // its actual value, or our own rounded write looks engine-owned.
+                controller.state.appliedStyles[name] = { value: canvas.style.getPropertyValue(name), priority: canvas.style.getPropertyPriority(name) };
             };
             apply('width', width + 'px'); apply('height', height + 'px');
             apply('position', 'absolute'); apply('transform', 'none'); apply('transform-origin', '0px 0px');
@@ -313,11 +337,7 @@ internal static class GameViewportScript
                 fit();
             });
         };
-        const render = () => {
-            if (controller.paused || controller.renderScheduled) return;
-            controller.renderScheduled = true;
-            (window.requestAnimationFrame || (cb => setTimeout(cb, 0)))(() => { controller.renderScheduled = false; fit(); });
-        };
+        const render = () => schedule();
         const updateTimer = () => {
             if (controller.timer !== null) clearInterval(controller.timer);
             mutationObserver.disconnect?.(); resizeObserver?.disconnect?.();
@@ -349,6 +369,8 @@ internal static class GameViewportScript
         controller.getDiagnostics = () => ({ mode: controller.mode, scale: controller.scale,
             handlesVisible: controller.handlesVisible, contentRect: controller.contentRect,
             dpr: window.devicePixelRatio || 1, engineRetinal: controller.quality?.stage.useRetinalCanvas ?? null,
+            qualityPolicy: 'automatic-dpr-max2-8.3mp', scaleMode: window.Laya?.stage?.scaleMode ?? null,
+            canvasCss: (() => { const r = controller.state?.canvas.getBoundingClientRect(); return r ? { left: r.left, top: r.top, width: r.width, height: r.height } : null; })(),
             fitCount: controller.fitCount, viewport: controller.viewport,
             canvasWidth: controller.state?.canvas.width || 0, canvasHeight: controller.state?.canvas.height || 0 });
         controller.refresh = schedule;
@@ -375,7 +397,7 @@ internal static class GameViewportScript
         addEventListener('pagehide', () => {
             finishDrag();
             controller.paused = true;
-            updateTimer(); cancelScheduled(); restore();
+            updateTimer(); cancelScheduled(); restoreQuality(); restore();
             controller.dockNodes = [];
         });
         addEventListener('pageshow', () => { controller.paused = false; controller.dockDirty = true; updateTimer(); schedule(); });
@@ -390,7 +412,7 @@ internal static class GameViewportScript
             // cannot alter canvas/dock geometry and must not restart viewport fitting.
             if (!records || records.some(r => r.target !== editor && !editor?.contains?.(r.target) &&
                 r.target !== controller.overlay && !controller.overlay?.contains?.(r.target) &&
-                (r.target !== controller.state?.canvas || r.attributeName !== 'style'))) invalidate();
+                (r.target !== controller.state?.canvas || r.attributeName !== 'style' || rememberEngineStyles()))) invalidate();
         });
         const resizeObserver = window.ResizeObserver ? new ResizeObserver(invalidate) : null;
         updateTimer();

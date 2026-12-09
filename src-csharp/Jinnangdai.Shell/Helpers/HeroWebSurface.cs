@@ -22,15 +22,60 @@ internal sealed class HeroWebSurface : Grid, IDisposable
     private static UiResourceArchive? SharedResources;
     private static int ResourceUsers;
     private string? _lastState;
+    private bool _hostVisible = true;
+    private int _visibilityRevision;
     private readonly TaskCompletionSource _firstPaint = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly string _instanceId = Guid.NewGuid().ToString("N");
+    private int _navigationCount;
     internal Task FirstPaint => _firstPaint.Task;
     internal CoreWebView2? Core => _disposed ? null : _view.CoreWebView2;
+    internal void SetHostVisible(bool visible)
+    {
+        if (_disposed || _hostVisible == visible) return;
+        _hostVisible = visible;
+        int revision = ++_visibilityRevision;
+        if (visible)
+        {
+            _view.CoreWebView2?.Resume();
+            _view.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            _view.Visibility = Visibility.Collapsed;
+            _ = SuspendHiddenAsync(revision);
+        }
+    }
+    private async Task SuspendHiddenAsync(int revision)
+    {
+        try
+        {
+            // WinUI delays CoreWebView2Controller.IsVisible=false by 200 ms
+            // to avoid a composition flash. XAML Visibility is not that state.
+            // Respect that delay; retry only ERROR_INVALID_STATE, boundedly.
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                await Task.Delay(250);
+                if (_disposed || _hostVisible || revision != _visibilityRevision || Core is not { } core) return;
+                try
+                {
+                    bool suspended = await core.TrySuspendAsync();
+                    if (!_disposed && (_hostVisible || revision != _visibilityRevision)) core.Resume();
+                    Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("ui-resource-policy", $"surface={_surface}; suspended={suspended}; visible={_hostVisible}");
+                    return;
+                }
+                catch (System.Runtime.InteropServices.COMException error) when (error.HResult == unchecked((int)0x8007139F) && attempt < 3) { }
+            }
+        }
+        catch (Exception error) when (error is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        { Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("ui-resource-policy", $"surface={_surface}; suspend={error.GetType().Name}; hresult={error.HResult:X8}"); }
+    }
     internal event Action<JsonElement>? Message;
     internal event Action<string>? Failed;
     internal event Action? Painted;
     internal HeroWebSurface(string surface)
     {
         _surface = surface;
+        Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("ui-surface-created", $"surface={surface}; instance={_instanceId}");
         _view.DefaultBackgroundColor = Windows.UI.Color.FromArgb(0, 0, 0, 0);
         _view.Opacity = 0;
         Children.Add(_view);
@@ -103,7 +148,11 @@ internal sealed class HeroWebSurface : Grid, IDisposable
         uri.Scheme == "https" && uri.Host == "shell.jinnang.local" && uri.IsDefaultPort &&
         uri.AbsolutePath == "/index.html" && uri.UserInfo.Length == 0;
     private void OnNavigation(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
-    { if (!IsTrusted(args.Uri)) args.Cancel = true; }
+    {
+        if (!IsTrusted(args.Uri)) { args.Cancel = true; return; }
+        _navigationCount++;
+        Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("ui-surface-navigation", $"surface={_surface}; instance={_instanceId}; count={_navigationCount}");
+    }
     private void OnNewWindow(CoreWebView2 sender, CoreWebView2NewWindowRequestedEventArgs args) => args.Handled = true;
     private void OnPermission(CoreWebView2 sender, CoreWebView2PermissionRequestedEventArgs args) => args.State = CoreWebView2PermissionState.Deny;
     private void OnProcessFailed(CoreWebView2 sender, CoreWebView2ProcessFailedEventArgs args)
@@ -138,6 +187,7 @@ internal sealed class HeroWebSurface : Grid, IDisposable
     {
         if (_disposed) return;
         _disposed = true; Loaded -= OnLoaded; _firstPaint.TrySetCanceled();
+        Jinnangdai.Common.Diagnostics.DiagnosticLog.Write("ui-surface-disposed", $"surface={_surface}; instance={_instanceId}; navigations={_navigationCount}");
         if (_view.CoreWebView2 is { } core)
         {
             core.NavigationStarting -= OnNavigation; core.NewWindowRequested -= OnNewWindow;

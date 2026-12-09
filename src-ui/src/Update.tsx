@@ -41,7 +41,7 @@ export default function Update() {
           <Select aria-label="更新渠道" value={String(u?.channel ?? 0)} isDisabled={!u || busy || handedOff}
             onChange={key => { if (key != null) command("channel", { channel: Number(key) }); }}>
             <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
-            <Select.Popover><ListBox>{channels.map((name, index) => <ListBox.Item key={index} id={String(index)} textValue={name}>{name}<ListBox.ItemIndicator /></ListBox.Item>)}</ListBox></Select.Popover>
+            <Select.Popover className="shell-choice-popover" placement="bottom start" containerPadding={8} offset={6}><ListBox>{channels.map((name, index) => <ListBox.Item key={index} id={String(index)} textValue={name}>{name}<ListBox.ItemIndicator /></ListBox.Item>)}</ListBox></Select.Popover>
           </Select>
           <p className="update-help">切换渠道后需重新检查。不会自动降级。</p>
         </Card.Content>

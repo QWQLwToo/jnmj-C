@@ -14,6 +14,7 @@ internal sealed class ClientUpdateWindow : Window
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool BringWindowToTop(nint window);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint window);
     private readonly ClientUpdateSession _session;
     private readonly Grid _root = new();
     private readonly WindowDockController _dock;
@@ -23,6 +24,7 @@ internal sealed class ClientUpdateWindow : Window
     private volatile bool _visible;
     private int _refreshQueued;
     private int _presentation;
+    private Windows.Graphics.RectInt32? _preparedBounds;
     internal ClientUpdateSession Session => _session;
     internal Task FirstPaint => _surface?.FirstPaint ?? Task.CompletedTask;
 #if DEBUG || UPDATE_WINDOW_SMOKE
@@ -35,7 +37,8 @@ internal sealed class ClientUpdateWindow : Window
         _session = session; Title = "锦囊妙计 · 客户端更新"; Content = _root;
         AppThemeService.Register(this);
         var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
-        int width = Math.Min(work.Width, 680), height = Math.Min(work.Height, 700);
+        double scale = Math.Max(1, GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0);
+        int width = Math.Min(work.Width, (int)Math.Round(680 * scale)), height = Math.Min(work.Height, (int)Math.Round(700 * scale));
         AppWindow.MoveAndResize(new(work.X + (work.Width - width) / 2, work.Y + (work.Height - height) / 2, width, height));
         string icon = Path.Combine(AppContext.BaseDirectory, "icon.ico"); if (File.Exists(icon)) AppWindow.SetIcon(icon);
         _dock = new(this, HideProgress, QueueRefresh);
@@ -58,6 +61,12 @@ internal sealed class ClientUpdateWindow : Window
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
         _presentation++;
         _visible = true;
+        if (_preparedBounds is { } bounds)
+        {
+            _preparedBounds = null;
+            AppWindow.MoveAndResize(bounds);
+        }
+        _surface?.SetHostVisible(true);
         AppWindow.IsShownInSwitchers = true; Activate();
         UpdateActivationTrace.Record("update.show.after-activate", this, activationSource);
         if (transferForeground)
@@ -69,12 +78,31 @@ internal sealed class ClientUpdateWindow : Window
         Publish();
         UpdateActivationTrace.Record("update.show.after", this, activationSource);
     }
+    internal async Task PrepareAsync(CancellationToken cancellation)
+    {
+        if (_closed || _visible || FirstPaint.IsCompletedSuccessfully) return;
+        _preparedBounds = new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+        AppWindow.IsShownInSwitchers = false;
+        AppWindow.MoveAndResize(new(-20000, -20000, 64, 64));
+        AppWindow.Show(false);
+        try { await FirstPaint.WaitAsync(cancellation); }
+        finally
+        {
+            if (!_closed && !_visible)
+            {
+                AppWindow.Hide();
+                _surface?.SetHostVisible(false);
+                AppWindow.IsShownInSwitchers = false;
+            }
+        }
+    }
     internal void HideProgress()
     {
         UpdateActivationTrace.Record("update.hide.before", this);
         if (_closed) return;
         // No session cancellation, disposal or subscription changes here.
         _visible = false; AppWindow.Hide(); AppWindow.IsShownInSwitchers = false;
+        _surface?.SetHostVisible(false);
         UpdateActivationTrace.Record("update.hide.after", this);
     }
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
