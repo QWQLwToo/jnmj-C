@@ -212,7 +212,7 @@ export function takeNotices() {
   clearToast();
   return notices;
 }
-export function useSurfaceReady() {
+export function useSurfaceReady(reportPainted = true) {
   const host = useHost();
   const reduceMotion = useReducedMotion(host.animations);
   useEffect(() => { send("ready"); }, []);
@@ -227,11 +227,11 @@ export function useSurfaceReady() {
     return () => media.removeEventListener("change", apply);
   }, [host.type, host.theme, host.animations, reduceMotion]);
   useEffect(() => {
-    if (host.type !== "state") return;
+    if (!reportPainted || host.type !== "state") return;
     let second = 0;
     const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => send("painted")); });
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
-  }, [host.type, host.overlay?.id]);
+  }, [host.type, host.overlay?.id, reportPainted]);
 }
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");

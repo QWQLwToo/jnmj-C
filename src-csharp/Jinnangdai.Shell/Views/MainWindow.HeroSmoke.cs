@@ -89,7 +89,12 @@ public sealed partial class MainWindow
         var activationChanges = new List<bool>();
         void OnActivation(bool active) => activationChanges.Add(active);
         _mainDock!.ActiveChanged += OnActivation;
-        await Evaluate("window.dockBeforeMenu=document.querySelector('.dock-frame'); document.querySelectorAll('.tab-channel')[1].click()");
+        await Evaluate("window.dockBeforeMenu=document.querySelector('.dock-frame')");
+        await WaitAsync(async () => await Evaluate("(()=>{const buttons=document.querySelectorAll('.tab-channel');return buttons.length>1&&buttons[1].getBoundingClientRect().width>0&&buttons[1].getBoundingClientRect().height>0})()") == "true",
+            "Channel controls were not visible after first paint");
+        await HeroNativeSmoke.ClickAsync(this, dock,
+            "(()=>{const button=document.querySelectorAll('.tab-channel')[1];if(!button)throw Error('Second tab channel trigger is missing');const r=button.getBoundingClientRect();if(r.width<=0||r.height<=0)throw Error('Second tab channel trigger is not visible');return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+        await WaitAsync(async () => await Evaluate("document.querySelectorAll('.tab-channel')[1]?.getAttribute('aria-expanded')==='true'") == "true", "Native channel trigger was not activated");
         var menu = await WaitForMenuAsync("快捷扫码登录");
         if (await Evaluate("window.dockBeforeMenu===document.querySelector('.dock-frame') && document.querySelector('[role=tab]').getAttribute('aria-selected')==='true'") != "true")
             throw new InvalidOperationException("Opening a channel menu replaced the title bar or changed the selected tab.");

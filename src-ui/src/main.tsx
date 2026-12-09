@@ -24,7 +24,9 @@ const App = surface === "tabs" ? lazy(() => import("./Tabs"))
   : lazy(() => import("./Settings"));
 
 function BootSurface() {
-  useSurfaceReady();
+  // The visible fallback receives progress, but is not the requested surface.
+  // Only the resolved surface may complete the host's FirstPaint readiness.
+  useSurfaceReady(false);
   const host = useHost();
   const reduceMotion = useReducedMotion(host.animations);
   const startup = host.startup;

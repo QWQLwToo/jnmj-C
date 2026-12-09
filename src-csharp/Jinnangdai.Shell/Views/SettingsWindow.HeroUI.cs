@@ -259,7 +259,7 @@ public sealed partial class SettingsWindow
     private void ReportSettingsInteractive()
     {
         if (Application.Current is not App app) return;
-        long generation = app.StartupGeneration;
+        int generation = app.StartupGeneration;
         if (generation <= 0 || generation == _reportedSettingsInteractiveGeneration) return;
         DispatcherQueue.TryEnqueue(() =>
         {
@@ -274,7 +274,7 @@ public sealed partial class SettingsWindow
     private void OnTerminalDockActivatedInteractively()
     {
         if (Application.Current is not App app) return;
-        long generation = app.StartupGeneration;
+        int generation = app.StartupGeneration;
         if (generation <= 0 || generation == _reportedTerminalInteractiveGeneration) return;
         DispatcherQueue.TryEnqueue(() =>
         {
@@ -296,8 +296,9 @@ public sealed partial class SettingsWindow
             !message.TryGetProperty("height", out var paintedHeight) || !paintedHeight.TryGetDouble(out double height) || !double.IsFinite(height) || height <= 0 || height > _heroSettings.ActualHeight + 1) return;
         if (Application.Current is App app && app.StartupGeneration > 0 && _reportedTerminalInteractiveGeneration != app.StartupGeneration)
         {
-            app.ReportModulePhase("terminal-surface", app.StartupGeneration, Jinnangdai.Common.Runtime.StartupReadiness.Interactive);
-            _reportedTerminalInteractiveGeneration = app.StartupGeneration;
+            int generation = app.StartupGeneration;
+            app.ReportModulePhase("terminal-surface", generation, Jinnangdai.Common.Runtime.StartupReadiness.Interactive);
+            _reportedTerminalInteractiveGeneration = generation;
         }
     }
     private void QueueHeroRefresh()

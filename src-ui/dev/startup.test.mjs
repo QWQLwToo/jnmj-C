@@ -1,8 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readStartupSnapshot, startupSummary, startupErrorMessage, startupPhaseLabel } from '../src/startup.ts';
 const module = { moduleId:'settings-surface', generation:4, phase:'resourcesWarm', progress:.5 };
 const snapshot = () => ({ generation:4, retrying:false, modules:[{...module}] });
+
+test('lazy fallback cannot certify the actual surface first paint', () => {
+  const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
+  const bridge = readFileSync(new URL('../src/bridge.ts', import.meta.url), 'utf8');
+  assert.match(main, /function BootSurface\(\)\s*\{[\s\S]*?useSurfaceReady\(false\)/);
+  assert.match(bridge, /useSurfaceReady\(reportPainted = true\)/);
+  assert.match(bridge, /if \(!reportPainted \|\| host.type !== "state"\) return;/);
+});
 test('retired generation cannot replace current startup', () => assert.equal(readStartupSnapshot(snapshot(), 5), null));
 test('readiness target is projected only from known contracts', () => {
   const s = snapshot(); s.modules[0].readyWhen = 'surfaceReady';
