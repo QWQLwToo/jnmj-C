@@ -972,6 +972,8 @@ public class ScriptInjector
             daxiaochaoVersion = snapshot.DaxiaochaoVersion, daxiaochaoSource = snapshot.DaxiaochaoSource, daxiaochaoHash = snapshot.DaxiaochaoHash
         }) + ";");
 
+        sb.AppendLine(ComponentOperationBridge.Install);
+
         sb.AppendLine(@"
 (function() {
     if (!window.__JND_BOOTSTRAP_INITIALIZED) return { ok: false, error: 'BOOTSTRAP_NOT_READY' };
@@ -981,23 +983,26 @@ public class ScriptInjector
     let __jndEnhancementOk = true;
     const errors = [];
     const components = window.__JND_INJECTED_COMPONENTS ||= {};
-    function reportComponent(id, result) {
+    function reportComponent(id, result, operationId) {
         if (!window.__JND_REPORT_TOKEN) return;
         try {
             window.chrome?.webview?.postMessage({ type: 'jnd-component-operation', documentToken: window.__JND_REPORT_TOKEN,
+                schemaVersion: 1, operationId, phase: result === 'accepted' ? 'accepted' : 'completed',
                 source: id === 'runtime' ? 'jinnangdai' : id, action: 'initialize', result });
         } catch (_) {}
     }
     function runComponent(id, execute) {
         if (components[id]) return;
+        const operationId = window.__JND_REPORT_TOKEN + ':init:' + id + ':' + (window.__JND_COMPONENT_INIT_SEQUENCE = (window.__JND_COMPONENT_INIT_SEQUENCE || 0) + 1);
+        reportComponent(id, 'accepted', operationId);
         try {
             execute();
             components[id] = true;
-            reportComponent(id, 'success');
+            reportComponent(id, 'success', operationId);
         } catch (error) {
             __jndEnhancementOk = false;
             errors.push(id + ': ' + String(error?.message || error));
-            reportComponent(id, 'failure');
+            reportComponent(id, 'failure', operationId);
             console.error('[JND-MICRO] ' + id, error);
         }
     }
@@ -1041,7 +1046,6 @@ public class ScriptInjector
         sb.AppendLine(BackgroundBridgeScript.Install);
         sb.AppendLine(LobbyBackgroundBridgeScript.Install);
         sb.AppendLine(GameDiagnosticsScript.Install);
-        sb.AppendLine(ComponentOperationBridge.Install);
 
         // 昵称与身份状态监听桥接
         sb.AppendLine("    const __jndViewportMode = " + JsonSerializer.Serialize(Enum.IsDefined(viewportMode) ? viewportMode.ToString() : "Disabled") + ";");

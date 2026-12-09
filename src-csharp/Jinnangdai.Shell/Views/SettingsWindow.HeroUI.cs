@@ -311,6 +311,18 @@ public sealed partial class SettingsWindow
         if (_closed || !message.TryGetProperty("action", out var actionValue) || actionValue.ValueKind != JsonValueKind.String) return;
         string action = actionValue.GetString()!;
         string Text(string key) => message.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+        string? description = action switch
+        {
+            "navigate" => "切换设置分类", "control" => "操作设置控件", "dialog" => "回应设置弹窗",
+            "account.login" => "从凭据箱发起登录", "account.remove" => "删除已保存凭据",
+            "plugin.toggle" => "切换插件启用状态", "plugin.manage" => "管理插件",
+            "plugin.install" or "plugin.install-url" => "安装插件", "plugin.apply" => "应用插件设置",
+            "settings.retry" => "重试保存", "viewport.mode" or "viewport.scale" or "viewport.handles" => "调整游戏显示设置",
+            "terminal.toggle" => "切换运行终端", "terminal.export" => "导出终端日志",
+            "terminal.clear" => "清空终端视图", "terminal.view" => "更改终端显示选项", _ => null
+        };
+        using var record = description == null ? null : new UiOperationRecord(action, description, Text("operationId"));
+        using var recordScope = record?.Activate();
         bool exclusive = action is "account.remove" or "plugin.manage" or "plugin.install" or "plugin.install-url" or "plugin.apply" or "settings.retry";
         using var operation = exclusive ? _heroOperations.TryBegin(action) : null;
         if (exclusive && operation == null) return;
@@ -331,20 +343,23 @@ public sealed partial class SettingsWindow
                     if (!new[] { "General", "Appearance", "Accounts", "Experimental", "Plugins", "Performance", "Permissions", "Updates", "Experiments" }.Contains(section) || _heroDialog != null) return;
                     NavigateToSection(section); break;
                 case "control":
-                    if (!message.TryGetProperty("value", out var value) || (_heroDialogProjection ?? _heroProjection)?.Apply(Text("id"), value) != true) return;
+                    if (!message.TryGetProperty("value", out var value) || (_heroDialogProjection ?? _heroProjection) is not { } projection ||
+                        !await projection.ApplyAsync(Text("id"), value)) return;
                     break;
                 case "dialog":
                     if (_heroDialogId == null || Text("id") != _heroDialogId) return;
                     _heroDialogResult?.TrySetResult(Text("result") switch { "primary" => ContentDialogResult.Primary, "secondary" => ContentDialogResult.Secondary, _ => ContentDialogResult.None }); break;
                 case "account.login":
                     if (_heroAccounts.TryGetValue(Text("id"), out var selected)) RequestOpenAccountInNewTab?.Invoke(selected.Entry, selected.Account);
+                    else return;
                     break;
                 case "account.remove":
                     if (_heroAccounts.TryGetValue(Text("id"), out var remove))
                     {
                         var confirm = Details("删除保存的凭据", "移除本机保存的这份登录凭据？已打开的游戏继续运行。"); confirm.PrimaryButtonText = "删除"; confirm.CloseButtonText = "取消";
-                        if (await ShowSettingsDialogAsync(confirm) == ContentDialogResult.Primary) _credentials.Remove(remove.Entry, remove.Account);
-                        else { DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Cancelled, "取消删除凭据"); return; }
+                        if (await ShowSettingsDialogAsync(confirm) == ContentDialogResult.Primary)
+                        { if (!_credentials.Remove(remove.Entry, remove.Account)) record?.Fail(); }
+                        else return;
                     }
                     else return;
                     break;
@@ -355,24 +370,32 @@ public sealed partial class SettingsWindow
                         if (id == ShellMarketplacePlugin.Id)
                         { if (!ShellMarketplacePlugin.SetEnabled(_settings, enabled.GetBoolean())) ShowToast("插件市场仅可在 Dev 客户端使用。", true); }
                         else if (_plugins.ListSummaries().Any(p => p.Id == id)) MutatePlugin(() => _plugins.SetEnabled(id, enabled.GetBoolean()));
+                        else return;
                     }
+                    else return;
                     break;
-                case "plugin.manage": if (_plugins.ListSummaries().Any(p => p.Id == Text("id"))) await ManageCustomAsync(Text("id")); break;
+                case "plugin.manage":
+                    if (!_plugins.ListSummaries().Any(p => p.Id == Text("id"))) return;
+                    await ManageCustomAsync(Text("id")); break;
                 case "plugin.install":
                     var file = ScriptFilePicker.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this));
-                    if (file == null) { DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Cancelled, "取消选择插件"); return; }
+                    if (file == null) return;
                     await InstallCustomAsync(file); break;
                 case "plugin.install-url":
                     if (Uri.TryCreate(Text("url"), UriKind.Absolute, out var uri) && uri.Scheme == "https") await InstallCustomAsync(uri.AbsoluteUri);
                     else
                     {
                         ShowToast("请输入有效的 HTTPS 脚本链接。", true);
-                        DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Failure, "插件链接格式无效");
+                        record?.Complete(OperationResult.Failure);
                         return;
                     }
                     break;
                 case "plugin.apply": await ApplyPluginsAsync(); break;
-                case "settings.retry": _settings.Save(); _credentials.RetryPending(); break;
+                case "settings.retry":
+                    bool saved = _settings.Save();
+                    bool credentialsSaved = _credentials.RetryPending();
+                    if (!saved || !credentialsSaved) record?.Fail();
+                    break;
                 case "terminal.toggle":
                     int terminalRevision = ++_heroTerminalOpenRevision;
                     _heroTerminalOpen = !_heroTerminalOpen;
@@ -380,7 +403,6 @@ public sealed partial class SettingsWindow
                     if (_closed || terminalRevision != _heroTerminalOpenRevision) return;
                     UpdateHeroTerminalPlacement(); PublishHeroOutput(true); break;
                 case "terminal.clear":
-                    DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Success, "清空终端视图");
                     _heroOutputCursor = DiagnosticLog.OutputSequence;
                     _heroTerminalHistory.Clear(); PublishHeroOutput(true); break;
                 case "terminal.view":
@@ -390,40 +412,33 @@ public sealed partial class SettingsWindow
                     if (message.TryGetProperty("paused", out var paused) && paused.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalPaused = paused.GetBoolean();
                     if (message.TryGetProperty("errors", out var errors) && errors.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalErrors = errors.GetBoolean();
                     if (message.TryGetProperty("follow", out var follow) && follow.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalFollow = follow.GetBoolean();
-                    if (!message.TryGetProperty("query", out _))
-                        DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Success, "更改终端显示选项");
                     UpdateHeroTerminalPlacement(); PublishHeroTerminalState(); break;
                 case "terminal.export": ShowToast("日志已导出到：" + DiagnosticLog.Export()); break;
                 case "viewport.mode":
                     if (message.TryGetProperty("value", out var mode) && mode.TryGetInt32(out int modeNumber) && modeNumber is >= 0 and <= 2)
                         _settings.SetExperimentalGameViewportMode((Jinnangdai.Common.Models.GameViewportMode)modeNumber);
+                    else return;
                     break;
                 case "viewport.scale":
                     if (message.TryGetProperty("value", out var percent) && percent.TryGetDouble(out var scale) && double.IsFinite(scale))
                         _settings.SetExperimentalGameViewportScale(Math.Clamp(scale, 25, 150) / 100);
+                    else return;
                     break;
                 case "viewport.handles":
                     if (message.TryGetProperty("value", out var handles) && handles.ValueKind is JsonValueKind.True or JsonValueKind.False)
                         _settings.SetGameViewportHandlesVisible(handles.GetBoolean());
+                    else return;
                     break;
                 default: if (_settingsDock?.Handle(action, message) != true) return; break;
             }
-            string? description = action switch
-            {
-                "navigate" => "切换设置分类", "control" => "操作设置控件", "dialog" => "回应设置弹窗",
-                "account.login" => "从凭据箱发起登录", "account.remove" => "删除已保存凭据",
-                "plugin.toggle" => "切换插件启用状态", "plugin.manage" => "管理插件",
-                "plugin.install" or "plugin.install-url" => "安装插件", "plugin.apply" => "应用插件设置",
-                "settings.retry" => "重试保存", "viewport.mode" or "viewport.scale" or "viewport.handles" => "调整游戏显示设置",
-                "terminal.toggle" => _heroTerminalOpen ? "打开运行终端" : "收起运行终端",
-                "terminal.export" => "导出终端日志", _ => null
-            };
-            if (description != null) DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Accepted, description);
+            if ((action is "control" or "viewport.mode" or "viewport.scale" or "viewport.handles") && _settings.LastPersistenceError != null) record?.Fail();
+            record?.Complete(_closed ? OperationResult.Cancelled : OperationResult.Success);
             PublishHeroSettings();
         }
+        catch (OperationCanceledException) { record?.Complete(OperationResult.Cancelled); }
         catch (Exception ex)
         {
-            DiagnosticLog.RecordOperation(OperationSource.Client, "settings.error", OperationResult.Failure, "设置操作未完成");
+            record?.Complete(OperationResult.Failure);
             ShowToast("操作未完成：" + ex.Message, true);
         }
         finally

@@ -1,5 +1,7 @@
 # HeroUI 交互与设置完善：分支实现与自验交接
 
+2026-12-09 集成退回 U 的事件语义与 Escape 复测增量见 [REWORK.md](REWORK.md)；以下保留初次分支交付记录。
+
 日期：2026-12-09。流程第 3/6 步；本文件只交接 U 界面设置分支，不代表整体任务完成、独立评审通过或用户最终验收。
 
 工作树：`E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev-worktrees/kettu-edesktopjinnangmia-60cc7086`；分支：`kettu/edesktopjinnangmiaojijinnangmiaoj-ui-and-settings`。主工作区仍为 `E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev`，由集成步骤安全合并，本分支没有覆盖、重置或清理它。

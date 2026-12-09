@@ -90,7 +90,10 @@ internal sealed class WindowDockController : IDisposable
             "window.drag" => "拖动窗口",
             _ => null
         };
-        if (operation != null) DiagnosticLog.RecordOperation(OperationSource.Client, action, OperationResult.Accepted, operation);
+        string? operationId = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("operationId", out var id) && id.ValueKind == JsonValueKind.String ? id.GetString() : null;
+        using var record = operation == null ? null : new UiOperationRecord(action, operation, operationId);
+        try
+        {
         switch (action)
         {
             case "window.caption":
@@ -126,7 +129,10 @@ internal sealed class WindowDockController : IDisposable
             // system menu, including its modal loop and focus restoration.
             default: return false;
         }
+        record?.Complete(OperationResult.Success);
         return true;
+        }
+        catch { record?.Complete(OperationResult.Failure); throw; }
     }
     private static bool Number(JsonElement value, string key, out double result)
     { result = 0; return value.TryGetProperty(key, out var property) && property.ValueKind == JsonValueKind.Number && property.TryGetDouble(out result) && double.IsFinite(result); }

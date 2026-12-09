@@ -125,33 +125,34 @@ public sealed partial class SettingsWindow
 
     private async Task ChooseLobbyBackgroundAsync()
     {
-        if (_closed || _lobbyImport != null) return;
+        using var pendingOperation = UiOperationRecord.Current?.Hold();
+        if (_closed || _lobbyImport != null) { UiOperationRecord.Current?.Cancel(); return; }
         try
         {
             string? path = ScriptFilePicker.PickBackground(WinRT.Interop.WindowNative.GetWindowHandle(this));
-            if (path == null || _closed) return;
+            if (path == null || _closed) { UiOperationRecord.Current?.Cancel(); return; }
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
             _lobbyImport = cancellation; RefreshLobbyBackground(); RecordStatus("大厅背景", "正在导入并生成封面");
             try
             {
                 var imported = await Task.Run(() => _backgrounds.ImportAsync(path, BackgroundMediaProbe.ProbeAsync, cancellation.Token), cancellation.Token);
-                if (_closed || cancellation.IsCancellationRequested) { imported.Dispose(); QueueBackgroundCleanup(); return; }
+                if (_closed || cancellation.IsCancellationRequested) { UiOperationRecord.Current?.Cancel(); imported.Dispose(); QueueBackgroundCleanup(); return; }
                 _lobbyDraftPin?.Dispose(); _lobbyDraftPin = imported; _lobbyDraft = imported.Asset;
                 QueueBackgroundCleanup(); ShowToast("大厅素材与预览已准备，点击“应用背景”后生效。");
             }
             finally { _lobbyImport = null; if (!_closed) RefreshLobbyBackground(); }
         }
-        catch (OperationCanceledException) { if (!_closed) ShowToast("大厅背景导入已取消，原背景已保留。"); }
+        catch (OperationCanceledException) { UiOperationRecord.Current?.Cancel(); if (!_closed) ShowToast("大厅背景导入已取消，原背景已保留。"); }
         catch (Exception ex) { if (!_closed) ShowToast("大厅背景导入失败：" + ex.Message, true); }
     }
 
     private void ApplyLobbyBackground()
     {
-        if (_closed || _lobbyImport != null) return;
+        if (_closed || _lobbyImport != null) { UiOperationRecord.Current?.Cancel(); return; }
         try
         {
             var asset = _lobbyDraft ?? _backgrounds.Read(_settings.Current.LobbyBackground.AssetId);
-            if (asset == null) return;
+            if (asset == null) { UiOperationRecord.Current?.Cancel(); return; }
             string? previous = _settings.Current.LobbyBackground.AssetId;
             if (!_settings.SetLobbyBackground(true, asset.Id)) { ShowToast("大厅背景未保存：" + _settings.LastPersistenceError, true); return; }
             _backgrounds.RetainFor("lobby", asset.Id, previous);

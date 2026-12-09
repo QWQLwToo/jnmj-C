@@ -687,15 +687,18 @@ public sealed partial class SettingsWindow : Window
         var btnCheckBuiltIns = new Button { Content = "立即检查插件更新" };
         btnCheckBuiltIns.Click += async (_, _) =>
         {
-            if (_closed) return;
+            using var pendingOperation = UiOperationRecord.Current?.Hold();
+            if (_closed) { UiOperationRecord.Current?.Cancel(); return; }
             btnCheckBuiltIns.IsEnabled = false;
             try
             {
                 if (_builtInUpdates == null) throw new InvalidOperationException("更新服务尚未初始化");
-                await _builtInUpdates.CheckAndDownloadAsync(manual: true, _lifetime.Token);
+                var result = await _builtInUpdates.CheckWithResultAsync(manual: true, _lifetime.Token);
+                if (result == OperationResult.Failure) UiOperationRecord.Current?.Fail();
+                else if (result == OperationResult.Cancelled) UiOperationRecord.Current?.Cancel();
             }
-            catch (OperationCanceledException) when (_closed) { }
-            catch (Exception ex) { if (!_closed && _builtInUpdateStatusText != null) _builtInUpdateStatusText.Text = "检查失败：" + ex.Message; }
+            catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { UiOperationRecord.Current?.Cancel(); }
+            catch (Exception ex) { UiOperationRecord.Current?.Fail(); if (!_closed && _builtInUpdateStatusText != null) _builtInUpdateStatusText.Text = "检查失败：" + ex.Message; }
             finally { if (!_closed) btnCheckBuiltIns.IsEnabled = true; }
         };
         pluginUpdateActions.Children.Add(btnCheckBuiltIns);
@@ -1066,6 +1069,7 @@ public sealed partial class SettingsWindow : Window
 
     private void ShowToast(string message, bool error = false)
     {
+        if (error) UiOperationRecord.Current?.Fail();
         if (_closed) return;
         if (_heroReady) { _heroSettings?.Post(new { type = "toast", text = message, error }); RecordStatus(error ? "操作失败" : "设置操作", message, error); return; }
         if (_heroPendingToasts.Count >= 3) _heroPendingToasts.Dequeue();

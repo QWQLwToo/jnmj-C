@@ -191,7 +191,9 @@ export function clearOutput() {
   outputListeners.forEach((l) => l());
 }
 export function send(action: string, data: Record<string, unknown> = {}) {
-  window.chrome?.webview?.postMessage({ action, ...(document.documentElement.dataset.surface === "overlay" ? { overlayId: state.overlay?.id } : {}), ...data });
+  const operationId = crypto.randomUUID();
+  window.chrome?.webview?.postMessage({ action, ...(document.documentElement.dataset.surface === "overlay" ? { overlayId: state.overlay?.id } : {}), ...data, schemaVersion: 1, operationId });
+  return operationId;
 }
 export function useHost() {
   return useSyncExternalStore(

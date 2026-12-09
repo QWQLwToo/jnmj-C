@@ -174,34 +174,35 @@ public sealed partial class SettingsWindow
 
     private async Task ChooseBattleBackgroundAsync()
     {
-        if (_closed || _backgroundImport != null) return;
+        using var pendingOperation = UiOperationRecord.Current?.Hold();
+        if (_closed || _backgroundImport != null) { UiOperationRecord.Current?.Cancel(); return; }
         try
         {
             string? path = ScriptFilePicker.PickBackground(WinRT.Interop.WindowNative.GetWindowHandle(this));
-            if (path == null || _closed) return;
+            if (path == null || _closed) { UiOperationRecord.Current?.Cancel(); return; }
             var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
             _backgroundImport = cancellation; RefreshBattleBackground(); RecordStatus("牌局背景", "开始复制、验证媒体并生成封面");
             try
             {
                 var imported = await Task.Run(() => _backgrounds.ImportAsync(path, BackgroundMediaProbe.ProbeAsync, cancellation.Token), cancellation.Token);
-                if (_closed || cancellation.IsCancellationRequested) { imported.Dispose(); QueueBackgroundCleanup(); return; }
+                if (_closed || cancellation.IsCancellationRequested) { UiOperationRecord.Current?.Cancel(); imported.Dispose(); QueueBackgroundCleanup(); return; }
                 _backgroundDraftPin?.Dispose(); _backgroundDraftPin = imported; _backgroundDraft = imported.Asset;
                 QueueBackgroundCleanup();
                 ShowToast("媒体已验证，点击“应用背景”后将在牌局内自动使用。");
             }
             finally { _backgroundImport = null; cancellation.Dispose(); if (!_closed) RefreshBattleBackground(); }
         }
-        catch (OperationCanceledException) { if (!_closed) ShowToast("导入已取消或验证超时，原背景已保留。"); }
+        catch (OperationCanceledException) { UiOperationRecord.Current?.Cancel(); if (!_closed) ShowToast("导入已取消或验证超时，原背景已保留。"); }
         catch (Exception ex) { if (!_closed) ShowToast("媒体导入失败，原背景已保留：" + ex.Message, true); }
     }
     private void ApplyBattleBackground()
     {
-        if (_closed || _backgroundImport != null) return;
+        if (_closed || _backgroundImport != null) { UiOperationRecord.Current?.Cancel(); return; }
         try
         {
             if (_marketplace.Read().Plugins.GetValueOrDefault("background")?.Installed != true) { ShowToast("请先安装牌局背景更换插件。", true); return; }
             var asset = _backgroundDraft ?? _backgrounds.Read(_settings.Current.BattleBackground.AssetId);
-            if (asset == null) return;
+            if (asset == null) { UiOperationRecord.Current?.Cancel(); return; }
             string? previous = _settings.Current.BattleBackground.AssetId;
             if (!_settings.ApplyBattleBackground(asset.Id)) { ShowToast("背景设置保存失败，原背景已保留：" + _settings.LastPersistenceError, true); return; }
             _backgrounds.Retain(asset.Id, previous);

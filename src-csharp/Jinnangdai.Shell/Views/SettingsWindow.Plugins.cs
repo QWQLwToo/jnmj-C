@@ -62,6 +62,7 @@ public sealed partial class SettingsWindow
         {
             string? file = ScriptFilePicker.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this));
             if (file != null) await InstallCustomAsync(file);
+            else UiOperationRecord.Current?.Cancel();
         };
         remote.Click += async (_, _) => await InstallCustomAsync(url.Text.Trim());
         actions.Children.Add(local); actions.Children.Add(remote); installPanel.Children.Add(actions);
@@ -147,8 +148,9 @@ public sealed partial class SettingsWindow
     };
     private async Task ManageCustomAsync(string id)
     {
-        if (_closed) return;
-        var p = _plugins.ListSummaries().FirstOrDefault(p => p.Id == id); if (p == null) return;
+        using var pendingOperation = UiOperationRecord.Current?.Hold();
+        if (_closed) { UiOperationRecord.Current?.Cancel(); return; }
+        var p = _plugins.ListSummaries().FirstOrDefault(p => p.Id == id); if (p == null) { UiOperationRecord.Current?.Cancel(); return; }
         var panel = new StackPanel { Spacing = 10 };
         panel.Children.Add(new TextBlock { Text = $"版本：{p.Version}\n来源：{p.Source}\n{p.Note}\n运行时机：{p.RunAt}\n{RuntimeState(id, p.Enabled, p.Version)}", TextWrapping = TextWrapping.Wrap });
         if (SelectedPage?.Plugins.GetValueOrDefault(id)?.Commands is { Length: > 0 } commands)
@@ -163,29 +165,31 @@ public sealed partial class SettingsWindow
         dialog.PrimaryButtonText = string.IsNullOrEmpty(p.UpdateUrl) ? "重新导入替换" : "检查并下载更新";
         dialog.SecondaryButtonText = "卸载";
         var result = await ShowSettingsDialogAsync(dialog);
-        if (_closed) return;
+        if (_closed) { UiOperationRecord.Current?.Cancel(); return; }
         if (result == ContentDialogResult.Secondary) { MutatePlugin(() => _plugins.Remove(id)); return; }
-        if (result != ContentDialogResult.Primary) return;
+        if (result != ContentDialogResult.Primary) { UiOperationRecord.Current?.Cancel(); return; }
         if (string.IsNullOrEmpty(p.UpdateUrl))
         {
             string? file = ScriptFilePicker.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this));
             if (file != null) await InstallCustomAsync(file, id);
+            else UiOperationRecord.Current?.Cancel();
             return;
         }
         try
         {
             var token = _lifetime.Token;
             var update = await Task.Run(() => _plugins.UpdateAsync(id, token), token);
-            if (_closed) return;
+            if (_closed) { UiOperationRecord.Current?.Cancel(); return; }
             _settings.TriggerPluginsStateChanged(); RefreshPluginCards();
             ShowToast(update.updated ? "新版已保存，选择应用并重载后生效。" : "当前插件已是最新版本。");
         }
-        catch (OperationCanceledException) when (_closed) { }
+        catch (OperationCanceledException) when (_closed) { UiOperationRecord.Current?.Cancel(); }
         catch (Exception ex) { ShowToast("更新失败，保留原版本：" + ex.Message, true); }
     }
     private async Task InstallCustomAsync(string source, string? id = null)
     {
-        if (_closed || _installInProgress) return; _installInProgress = true;
+        using var pendingOperation = UiOperationRecord.Current?.Hold();
+        if (_closed || _installInProgress) { UiOperationRecord.Current?.Cancel(); return; } _installInProgress = true;
         try
         {
             var old = _plugins.ListSummaries().FirstOrDefault(p => p.Id == (id ?? PluginStore.SlugOf(source)));
@@ -193,21 +197,22 @@ public sealed partial class SettingsWindow
             {
                 var confirm = Details("替换插件", $"替换「{old.Name}」并保留其启用状态及账号内设置；失败时保留旧版本。");
                 confirm.PrimaryButtonText = "替换";
-                if (await ShowSettingsDialogAsync(confirm) != ContentDialogResult.Primary || _closed) return;
+                if (await ShowSettingsDialogAsync(confirm) != ContentDialogResult.Primary || _closed) { UiOperationRecord.Current?.Cancel(); return; }
             }
             var token = _lifetime.Token;
             var result = await Task.Run(() => _plugins.InstallAsync(source, id, token), token);
-            if (_closed) return;
+            if (_closed) { UiOperationRecord.Current?.Cancel(); return; }
             _settings.TriggerPluginsStateChanged(); RefreshPluginCards();
             ShowToast("已安装 " + result.meta.Name + "，下次重载时应用。");
         }
-        catch (OperationCanceledException) when (_closed) { }
+        catch (OperationCanceledException) when (_closed) { UiOperationRecord.Current?.Cancel(); }
         catch (Exception ex) { ShowToast("安装失败：" + ex.Message, true); }
         finally { _installInProgress = false; }
     }
     private async Task ApplyPluginsAsync()
     {
-        if (_closed) return;
+        using var pendingOperation = UiOperationRecord.Current?.Hold();
+        if (_closed) { UiOperationRecord.Current?.Cancel(); return; }
         var pages = PluginWorkspace.Current.Pages;
         if (pages.Length == 0) { ShowToast("暂无可应用的游戏标签。", true); return; }
         var list = new StackPanel { Spacing = 10 };
@@ -215,7 +220,7 @@ public sealed partial class SettingsWindow
         string? selected = SelectedPluginPage ?? pages.FirstOrDefault(p => p.Active)?.Id;
         foreach (var page in pages) list.Children.Add(new CheckBox { Content = page.Title, Tag = page.Id, IsChecked = page.Id == selected });
         var dialog = Details("应用并重载", ""); dialog.Content = new ScrollViewer { MaxHeight = 430, Content = list }; dialog.PrimaryButtonText = "应用并重载";
-        if (await ShowSettingsDialogAsync(dialog) != ContentDialogResult.Primary || _closed) return;
+        if (await ShowSettingsDialogAsync(dialog) != ContentDialogResult.Primary || _closed) { UiOperationRecord.Current?.Cancel(); return; }
         foreach (var item in list.Children.OfType<CheckBox>().Where(c => c.IsChecked == true)) PluginWorkspace.Current.Request(new((string)item.Tag, "reload"));
     }
 

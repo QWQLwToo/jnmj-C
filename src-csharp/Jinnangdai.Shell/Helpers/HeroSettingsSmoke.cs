@@ -32,6 +32,11 @@ internal static class HeroSettingsSmoke
         {
             var settings = new SettingsService(Path.Combine(root, "settings.json"));
             typeof(SettingsService).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
+            if (Environment.GetEnvironmentVariable("JND_HERO_OPERATIONS_ONLY") == "1")
+            {
+                await UiOperationSmoke.RunAsync(root, settings, report);
+                report.Add("HERO_SETTINGS_PASSED"); return;
+            }
             if (Environment.GetEnvironmentVariable("JND_SYSTEM_MENU_SMOKE") == "1")
             {
                 await SystemMenuSmoke.RunAsync(output);

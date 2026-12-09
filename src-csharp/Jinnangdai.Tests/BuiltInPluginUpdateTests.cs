@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Jinnangdai.Common.Diagnostics;
 using Jinnangdai.Core.Plugins;
 using Jinnangdai.Core.Scripting;
 using Jinnangdai.Core.Services;
@@ -98,7 +99,7 @@ public class BuiltInPluginUpdateTests
             int reloadEvents = 0;
             void OnReload() => reloadEvents++;
             SettingsService.Instance.PluginsStateChanged += OnReload;
-            try { await service.CheckAndDownloadAsync(manual: true); }
+            try { Assert.Equal(OperationResult.Success, await service.CheckWithResultAsync(manual: true)); }
             finally { SettingsService.Instance.PluginsStateChanged -= OnReload; }
 
             Assert.Equal("99.0.0", runtimeStore.Load()!.Value.GetProperty("version").GetString());
@@ -137,11 +138,41 @@ public class BuiltInPluginUpdateTests
             using var client = new HttpClient(new UpdateHandler(runtime, hash, dxc, corruptDigest: !redirect, redirectRuntimeMetadata: redirect));
             var runtimeStore = new RuntimePayloadStore(Path.Combine(root, "runtime"));
             var service = new BuiltInPluginUpdateService(client, runtimeStore, new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")));
-            await service.CheckAndDownloadAsync(manual: true);
+            Assert.Equal(OperationResult.Failure, await service.CheckWithResultAsync(manual: true));
             Assert.Null(runtimeStore.Load());
             Assert.Contains(expectedError, service.Status);
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public async Task ContainedCancellationReturnsCancelledAndReleasesCheckGate()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-update-cancel-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            using var cancellation = new CancellationTokenSource();
+            using var client = new HttpClient(new CancelUpdateHandler(cancellation));
+            var service = new BuiltInPluginUpdateService(client, new RuntimePayloadStore(Path.Combine(root, "runtime")),
+                new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")));
+            Assert.Equal(OperationResult.Cancelled, await service.CheckWithResultAsync(manual: true, cancellation.Token));
+            Assert.Contains("已取消", service.Status);
+            // The subsequent contained HTTP failure must run, not stay behind
+            // the previous invocation's gate or inherit its cancelled state.
+            Assert.Equal(OperationResult.Failure, await service.CheckWithResultAsync(manual: true).WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    private sealed class CancelUpdateHandler(CancellationTokenSource cancellation) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            cancellation.Cancel();
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        }
     }
 
     [Fact]

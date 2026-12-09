@@ -111,8 +111,7 @@ public sealed partial class MainWindow : Window
         public long NavigationStartedAt { get; set; }
         public string? RuntimeReportToken { get; set; }
         public Dictionary<CoreWebView2Frame, string> FrameReportTokens { get; } = new();
-        public long ComponentOperationSecond;
-        public int ComponentOperationsInSecond;
+        public ComponentOperationLedger ComponentOperations { get; } = new();
         public Dictionary<string, BackgroundDocument> BackgroundDocuments { get; } = new(StringComparer.Ordinal);
         public int QrRenderVersion { get; set; }
         public bool NeedsWebViewRecreation { get; set; }
@@ -583,6 +582,7 @@ public sealed partial class MainWindow : Window
         if (!tab.Context.TryClose()) return;
         DiagnosticLog.Write("navigation-close", $"{tab.DisplaySlot} · 已关闭，正在取消该页面请求并释放资源。");
         tab.Closed = true;
+        tab.ComponentOperations.CancelDocument();
         DiscardCredentialCandidate(tab); tab.IdentityDocuments.Clear();
         if (ReferenceEquals(_pendingSaveTab, tab))
         {
@@ -1932,39 +1932,11 @@ public sealed partial class MainWindow : Window
             }
             else if (type == "jnd-component-operation")
             {
-                if (json.Length > 512 || !IsGameUrl(source) || !IsSameDocument()) return;
+                if (json.Length > 1024 || !IsGameUrl(source) || !IsSameDocument()) return;
                 string? Field(string name) => root.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() : null;
                 string? expectedToken = frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame);
                 if (expectedToken == null || Field("documentToken") != expectedToken) return;
-                OperationSource? component = Field("source") switch
-                {
-                    "daxiaochao" => OperationSource.Daxiaochao,
-                    "jinnangdai" => OperationSource.Jinnangdai,
-                    _ => null
-                };
-                string? action = Field("action");
-                string? description = action switch
-                {
-                    "initialize" => "初始化组件",
-                    "configure" => "更改组件设置",
-                    "toggle-panel" => "切换组件面板",
-                    "activate-control" => "操作组件功能",
-                    "shortcut" when component == OperationSource.Daxiaochao => "使用小抄快捷键",
-                    _ => null
-                };
-                if (component is not { } owner || action == null || description == null) return;
-                long second = Environment.TickCount64 / 1000;
-                if (tab.ComponentOperationSecond != second)
-                {
-                    tab.ComponentOperationSecond = second;
-                    tab.ComponentOperationsInSecond = 0;
-                }
-                if (++tab.ComponentOperationsInSecond > 120) return;
-                OperationResult result = action != "initialize" ? OperationResult.Accepted : Field("result") switch
-                {
-                    "success" => OperationResult.Success, "failure" => OperationResult.Failure, _ => OperationResult.Accepted
-                };
-                DiagnosticLog.RecordOperation(owner, action, result, description, (RootTab(tab) ?? tab).DisplaySlot, Field("operationId"));
+                tab.ComponentOperations.Accept(root, expectedToken, (RootTab(tab) ?? tab).DisplaySlot);
             }
             else if (type == "runtime-version-report")
             {
@@ -2710,7 +2682,7 @@ public sealed partial class MainWindow : Window
             foreach (var key in tab.CustomTokens.Keys.Where(k => k.Item1 == frame).ToArray()) tab.CustomTokens.Remove(key);
             foreach (var key in tab.CustomMenus.Where(p => p.Value.Frame == frame).Select(p => p.Key).ToArray()) tab.CustomMenus.Remove(key);
             tab.StartupAds.BeginDocument(e.Uri, DateTimeOffset.UtcNow, topLevel: false);
-            if (tab.FrameReportTokens.Remove(frame, out var oldToken)) { CoreApp.Current?.BuiltInPluginUpdates.ForgetDocument(oldToken); ForgetBackgroundDocument(tab, oldToken); }
+            if (tab.FrameReportTokens.Remove(frame, out var oldToken)) { tab.ComponentOperations.CancelDocument(oldToken); CoreApp.Current?.BuiltInPluginUpdates.ForgetDocument(oldToken); ForgetBackgroundDocument(tab, oldToken); }
             tab.FrameUrls[frame] = e.Uri ?? string.Empty;
             tab.FrameNavigationIds[frame] = e.NavigationId;
             if (IsGameUrl(e.Uri))
@@ -2759,7 +2731,7 @@ public sealed partial class MainWindow : Window
                 foreach (var key in tab.CustomMenus.Where(p => ReferenceEquals(p.Value.Frame, destroyed)).Select(p => p.Key).ToArray()) tab.CustomMenus.Remove(key);
                 tab.AppliedDocuments.RemoveWhere(key => ReferenceEquals(key.Item1, destroyed));
                 foreach (var key in tab.ComponentSnapshots.Keys.Where(k => ReferenceEquals(k.Item1, destroyed)).ToArray()) tab.ComponentSnapshots.Remove(key);
-                if (tab.FrameReportTokens.Remove(destroyed, out var token)) { CoreApp.Current?.BuiltInPluginUpdates.ForgetDocument(token); ForgetBackgroundDocument(tab, token); }
+                if (tab.FrameReportTokens.Remove(destroyed, out var token)) { tab.ComponentOperations.CancelDocument(token); CoreApp.Current?.BuiltInPluginUpdates.ForgetDocument(token); ForgetBackgroundDocument(tab, token); }
                 tab.FrameUrls.Remove(destroyed);
                 tab.FrameNavigationIds.Remove(destroyed);
                 if (tab.FrameSubscriptions.Remove(destroyed, out var owned)) owned.Abandon();
@@ -2798,6 +2770,7 @@ public sealed partial class MainWindow : Window
         foreach (string token in tab.FrameReportTokens.Values) updates?.ForgetDocument(token);
         foreach (string token in tab.BackgroundDocuments.Keys.Select(k => k.StartsWith("lobby:", StringComparison.Ordinal) ? k[6..] : k).Distinct().ToArray()) ForgetBackgroundDocument(tab, token);
         tab.RuntimeReportToken = null;
+        tab.ComponentOperations.CancelDocument();
         tab.FrameReportTokens.Clear();
     }
 

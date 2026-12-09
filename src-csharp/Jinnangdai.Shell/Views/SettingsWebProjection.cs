@@ -101,6 +101,17 @@ internal sealed class SettingsWebProjection(Action changed) : IDisposable
     };
     private Node[] ReadContent(object? content) => content is FrameworkElement element && Read(element) is { } node ? [node] :
         content is string text ? [new("", "text", text)] : [];
+    internal async Task<bool> ApplyAsync(string id, JsonElement value)
+    {
+        if (_controls.TryGetValue(id, out var control) && control is HyperlinkButton { NavigateUri: { } uri } link &&
+            link.Visibility != Visibility.Collapsed && link.IsEnabled && uri.Scheme == "https")
+        {
+            bool launched = await Windows.System.Launcher.LaunchUriAsync(uri);
+            if (!launched) Jinnangdai.Shell.Helpers.UiOperationRecord.Current?.Fail();
+            return launched;
+        }
+        return Apply(id, value);
+    }
     internal bool Apply(string id, JsonElement value)
     {
         if (!_controls.TryGetValue(id, out var control) || control.Visibility == Visibility.Collapsed || control is Control { IsEnabled: false }) return false;

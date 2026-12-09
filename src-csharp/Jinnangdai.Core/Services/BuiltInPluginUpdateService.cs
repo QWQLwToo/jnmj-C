@@ -224,9 +224,14 @@ public sealed class BuiltInPluginUpdateService
         _ = Task.Run(() => CheckAndDownloadAsync(manual: false));
     }
 
-    public async Task CheckAndDownloadAsync(bool manual, CancellationToken cancellationToken = default)
+    public Task CheckAndDownloadAsync(bool manual, CancellationToken cancellationToken = default)
+        => CheckWithResultAsync(manual, cancellationToken);
+
+    // The settings adapter needs the actual result: component failures are
+    // intentionally contained below and do not fault the background task.
+    internal async Task<OperationResult> CheckWithResultAsync(bool manual, CancellationToken cancellationToken = default)
     {
-        if (!manual && !SettingsService.Instance.Current.AutoUpdateBuiltInPlugins) return;
+        if (!manual && !SettingsService.Instance.Current.AutoUpdateBuiltInPlugins) return OperationResult.Cancelled;
         await _checkGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -238,11 +243,15 @@ public sealed class BuiltInPluginUpdateService
             try { await CheckDaxiaochaoAsync(cancellationToken).ConfigureAwait(false); }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (Exception ex) { SetComponent("daxiaochao", "error", error: SafeMessage(ex)); }
+            // Read before releasing the gate: a later periodic check cannot
+            // replace this invocation's result with a new checking/latest state.
+            lock (_stateLock) return _components.Values.Any(state => state.Phase == "error") ? OperationResult.Failure : OperationResult.Success;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             SetComponent("jinnangdai", "cancelled");
             SetComponent("daxiaochao", "cancelled");
+            return OperationResult.Cancelled;
         }
         finally { _checkGate.Release(); }
     }
