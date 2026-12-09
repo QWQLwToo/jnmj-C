@@ -12,7 +12,9 @@ internal static class ClientRestart
     {
         await ClientUpdateWindows.ShutdownAsync();
         foreach (var window in MainWindow.LiveWindows.ToArray()) await window.CloseForRestartAsync();
+        Program.SessionCache?.Dispose(); Program.SessionCache = null;
         Program.RunState?.Complete();
+        await Jinnangdai.Common.Diagnostics.DiagnosticLog.ShutdownAsync();
         Microsoft.UI.Xaml.Application.Current.Exit();
     }
     internal static async Task RestartAsync(bool normal)

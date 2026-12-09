@@ -15,6 +15,7 @@ public sealed record StartupModuleSnapshot(
     string ModuleId,
     int Generation,
     string Label,
+    StartupReadiness ReadyWhen,
     StartupReadiness Phase,
     double Progress,
     string? ErrorCode,

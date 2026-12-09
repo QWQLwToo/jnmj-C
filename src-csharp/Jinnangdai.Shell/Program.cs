@@ -15,6 +15,7 @@ namespace Jinnangdai.Shell;
 public static class Program
 {
     internal static ClientRunState? RunState { get; private set; }
+    internal static SessionCacheManager? SessionCache { get; set; }
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
 
@@ -54,7 +55,12 @@ public static class Program
                     "锦囊妙计 - 运行环境错误", 0x10);
             Environment.ExitCode = 1;
         }
-        finally { Console.Out.Flush(); Console.Error.Flush(); }
+        finally
+        {
+            SessionCache?.Dispose(); SessionCache = null;
+            Console.Out.Flush(); Console.Error.Flush();
+            DiagnosticLog.ShutdownAsync().GetAwaiter().GetResult();
+        }
     }
 
     private static void Run(string[] args)
@@ -148,6 +154,18 @@ public static class Program
             DiagnosticLog.Write("unobserved-task", e.Exception.ToString());
             e.SetObserved();
         };
+        DiagnosticLog.Write("startup-stage", "start-xaml-before-core");
+        Application.Start(p =>
+        {
+            var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
+            System.Threading.SynchronizationContext.SetSynchronizationContext(context);
+            _ = new App(() => LoadCore(appDir), core => core.Initialize(appDir, args));
+        });
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static ICoreApp LoadCore(string appDir)
+    {
         byte[] coreBytes;
         DiagnosticLog.Write("startup-stage", "load-core");
         try
@@ -164,8 +182,7 @@ public static class Program
         {
             DiagnosticLog.Write("resource-load", ex.ToString(), fatal: true);
             Environment.ExitCode = 1;
-            MessageBox(IntPtr.Zero, "资源组件缺失、损坏或无法加载，请修复安装。\n" + ex.Message, "锦囊妙计 - 启动错误", 0x10);
-            return;
+            throw new InvalidDataException("资源组件缺失、损坏或无法加载，请修复安装。", ex);
         }
 
         // 内存动态载入程序集，完全不写入磁盘
@@ -174,16 +191,14 @@ public static class Program
         {
             using var ms = new MemoryStream(coreBytes);
             coreAssembly = AssemblyLoadContext.Default.LoadFromStream(ms);
-            // Minimize the lifetime of the temporary decrypted buffer.
-            Array.Clear(coreBytes, 0, coreBytes.Length);
         }
         catch (Exception ex)
         {
             DiagnosticLog.Write("core-load", ex.ToString(), fatal: true);
             Environment.ExitCode = 1;
-            MessageBox(IntPtr.Zero, $"载入核心程序集失败：{ex.Message}", "锦囊妙计 - 核心错误", 0x10);
-            return;
+            throw new InvalidDataException("载入核心程序集失败，请修复安装。", ex);
         }
+        finally { Array.Clear(coreBytes, 0, coreBytes.Length); }
 
         // 注册程序集解析器与 Default ALC，使得引用 Jinnangdai.Core 的代码能无缝解析内存中的 coreAssembly
         AssemblyLoadContext.Default.Resolving += (alc, an) =>
@@ -209,18 +224,9 @@ public static class Program
         if (coreType == null)
         {
             Environment.ExitCode = 1;
-            MessageBox(IntPtr.Zero, "核心入口类型不存在！", "锦囊妙计 - 核心错误", 0x10);
-            return;
+            throw new InvalidDataException("核心入口类型不存在，请修复安装。");
         }
 
-        var coreInstance = (ICoreApp)Activator.CreateInstance(coreType)!;
-        DiagnosticLog.Write("startup-stage", "start-xaml");
-        Application.Start(p =>
-        {
-            DiagnosticLog.Write("startup-stage", "create-app");
-            var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
-            System.Threading.SynchronizationContext.SetSynchronizationContext(context);
-            _ = new App(coreInstance, () => coreInstance.Initialize(appDir, args));
-        });
+        return (ICoreApp)Activator.CreateInstance(coreType)!;
     }
 }

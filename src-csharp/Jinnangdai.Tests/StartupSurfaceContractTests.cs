@@ -17,10 +17,10 @@ public sealed class StartupSurfaceContractTests
     public void StartupPreparesLocalSurfacesBeforeHandoff()
     {
         string source = Source("App.xaml.cs");
-        Assert.Contains("PrepareStartupSettingsAsync(token)", source);
-        Assert.Contains("PrepareStartupTerminalAsync(token)", source);
+        Assert.Contains("PrepareStartupSettingsAsync(context.CancellationToken)", source);
+        Assert.Contains("PrepareStartupTerminalAsync(context.CancellationToken)", source);
         Assert.DoesNotContain("new SettingsWindow", source);
-        Assert.Contains("await main.PrepareStartupMainAsync().WaitAsync(token)", source);
+        Assert.Contains("await main.PrepareStartupMainAsync().WaitAsync(context.CancellationToken)", source);
         Assert.Contains("HeroOverlayWindow.PrepareStartupAsync(main)", source);
     }
 
@@ -31,5 +31,26 @@ public sealed class StartupSurfaceContractTests
         Assert.Contains("case \"dock.prepare-settings\": OpenSettingsWindow(prepareOnly: true)", source);
         Assert.Contains("case \"dock.settings\": BtnSettings_Click", source);
         Assert.Contains("PrepareStartupTerminalAsync", source);
+    }
+
+    [Fact]
+    public void SplashHostStateTriggersTheSharedFirstPaintHandshake()
+    {
+        string source = Source("StartupSplash.cs");
+        Assert.Contains("type = \"state\"", source);
+        Assert.Contains("startup = new", source);
+        Assert.Contains("splash = new", source);
+        Assert.Contains("var modules = _modules.Select(module => new", source);
+        Assert.Contains("generation = _generation", source);
+        Assert.Contains("readyWhen = PhaseName(module.ReadyWhen)", source);
+        Assert.Contains("internal void ApplyInitializedTheme()", source);
+        Assert.Contains("new(\"splash\", \"System\")", source);
+        Assert.DoesNotContain("AppThemeService.Register(this);", source.Split("internal void ApplyInitializedTheme()", 2)[0]);
+
+        string app = Source("App.xaml.cs");
+        int coreInitialization = app.IndexOf("_initializeCore?.Invoke()", StringComparison.Ordinal);
+        int themeInitialization = app.IndexOf("splash.ApplyInitializedTheme()", StringComparison.Ordinal);
+        Assert.True(coreInitialization >= 0 && themeInitialization > coreInitialization,
+            "Theme and SettingsService binding must wait until Core initialization completes.");
     }
 }
