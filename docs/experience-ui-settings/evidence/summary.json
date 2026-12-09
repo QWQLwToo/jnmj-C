@@ -1,0 +1,1272 @@
+﻿{
+    "capturedAt":  "2026-12-09T18:47:14.7375531+08:00",
+    "sourceCommit":  "6ad1ea664ebf9a766e980532b8c5c98bf98ad4ae",
+    "branch":  "kettu/edesktopjinnangmiaojijinnangmiaoj-ui-and-settings",
+    "classification":  "UI branch self-test only; not independent review, release or complete product acceptance",
+    "candidate":  "artifacts/ui-step4-supplement-ui-final-r6",
+    "candidateDllSha256":  "497E839F42E655F1137B1F123587CCEF0A7A89D8686D76A880F4DA1C66D8C545",
+    "recordedBuildSourcesVerified":  28,
+    "identityCaveat":  "Legacy build-identity lists only 28 selected files and is post-build, not a pre/post immutable full-source seal. Source commit plus current full UI fingerprints supplement it; integration must create a sealed Release candidate.",
+    "tests":  {
+                  "total":  803,
+                  "passed":  801,
+                  "failed":  0,
+                  "skipped":  [
+                                  "Jinnangdai.Tests.TrustedUpdateFixtureTests.DifferentTrustedEmbeddedSignerIsRejectedAndTamperingFailsClosed",
+                                  "Jinnangdai.Tests.TrustedUpdateFixtureTests.ActualSignedDownloadReachesReadyWithRealBytesButNeverInstalls"
+                              ],
+                  "report":  {
+                                 "path":  "artifacts/ui-final-tests-r7/ui-final-tests.trx",
+                                 "bytes":  1263707,
+                                 "sha256":  "3e4f986455321ef48f5186b6d124883e4da3019b1fc06caebf42b446cf569c60"
+                             }
+              },
+    "mainWorkspace":  {
+                          "head":  "6f927facf7603af165c51d26de497673ded24012",
+                          "preservedFiles":  60,
+                          "changedCount":  60,
+                          "allFingerprintsUnchanged":  true,
+                          "integrated":  false
+                      },
+    "payloads":  [
+                     {
+                         "path":  "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
+                         "bytes":  9897872,
+                         "sha256":  "082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f"
+                     },
+                     {
+                         "path":  "src-csharp/Jinnangdai.Resources/Payload/daxiaochao.user.js",
+                         "bytes":  351650,
+                         "sha256":  "1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6"
+                     }
+                 ],
+    "menu":  [
+                 {
+                     "phase":  "before-idle",
+                     "count":  20,
+                     "firstMs":  508.4532,
+                     "p50Ms":  27.766,
+                     "p95Ms":  43.826,
+                     "maxMs":  508.4532,
+                     "allSameSurface":  true,
+                     "allSameHwnd":  true
+                 },
+                 {
+                     "phase":  "after-idle",
+                     "count":  20,
+                     "firstMs":  43.9226,
+                     "p50Ms":  30.62,
+                     "p95Ms":  35.343,
+                     "maxMs":  43.9226,
+                     "allSameSurface":  true,
+                     "allSameHwnd":  true
+                 }
+             ],
+    "longIdleResult":  {
+                           "started":  "2026-12-09T18:14:53.5998666+08:00",
+                           "completed":  "2026-12-09T18:24:55.6095265+08:00",
+                           "seconds":  600,
+                           "retained":  true,
+                           "suspended":  true,
+                           "reused":  true,
+                           "timerAccelerated":  false,
+                           "forcedGc":  false,
+                           "memoryTrim":  false,
+                           "classification":  "Actual WinUI/WebView2/production React, isolated two-tab smoke; no real game/network. DOM click through production bridge to HWND-visible/DOM-ready, NOT OS input-to-visible-frame or all-control performance certification."
+                       },
+    "resources":  {
+                      "classification":  "Diagnostic Debug process tree, not a B1/C performance comparison; no forced GC or trimming",
+                      "sampleCount":  59,
+                      "totals":  [
+                                     {
+                                         "elapsedSeconds":  0.38945969999999996,
+                                         "processes":  1,
+                                         "privateMiB":  108.859,
+                                         "workingSetMiB":  158.93,
+                                         "handles":  1032,
+                                         "threads":  70,
+                                         "cpuMs":  578.125
+                                     },
+                                     {
+                                         "elapsedSeconds":  10.7764134,
+                                         "processes":  8,
+                                         "privateMiB":  444.578,
+                                         "workingSetMiB":  746.008,
+                                         "handles":  4841,
+                                         "threads":  316,
+                                         "cpuMs":  5375
+                                     },
+                                     {
+                                         "elapsedSeconds":  21.100336799999997,
+                                         "processes":  8,
+                                         "privateMiB":  442.793,
+                                         "workingSetMiB":  744.25,
+                                         "handles":  4846,
+                                         "threads":  316,
+                                         "cpuMs":  5375
+                                     },
+                                     {
+                                         "elapsedSeconds":  31.453747999999997,
+                                         "processes":  8,
+                                         "privateMiB":  429.055,
+                                         "workingSetMiB":  668.863,
+                                         "handles":  4966,
+                                         "threads":  321,
+                                         "cpuMs":  5406.25
+                                     },
+                                     {
+                                         "elapsedSeconds":  41.7882381,
+                                         "processes":  8,
+                                         "privateMiB":  426.977,
+                                         "workingSetMiB":  667.684,
+                                         "handles":  4966,
+                                         "threads":  321,
+                                         "cpuMs":  5406.25
+                                     },
+                                     {
+                                         "elapsedSeconds":  52.1128572,
+                                         "processes":  8,
+                                         "privateMiB":  427.039,
+                                         "workingSetMiB":  668.801,
+                                         "handles":  4977,
+                                         "threads":  321,
+                                         "cpuMs":  5421.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  62.4109646,
+                                         "processes":  8,
+                                         "privateMiB":  424.152,
+                                         "workingSetMiB":  668.09,
+                                         "handles":  4945,
+                                         "threads":  316,
+                                         "cpuMs":  5562.5
+                                     },
+                                     {
+                                         "elapsedSeconds":  72.7259364,
+                                         "processes":  8,
+                                         "privateMiB":  423.723,
+                                         "workingSetMiB":  668.383,
+                                         "handles":  4955,
+                                         "threads":  317,
+                                         "cpuMs":  5562.5
+                                     },
+                                     {
+                                         "elapsedSeconds":  83.061684,
+                                         "processes":  8,
+                                         "privateMiB":  423.68,
+                                         "workingSetMiB":  668.316,
+                                         "handles":  4955,
+                                         "threads":  317,
+                                         "cpuMs":  5562.5
+                                     },
+                                     {
+                                         "elapsedSeconds":  93.3913803,
+                                         "processes":  8,
+                                         "privateMiB":  422.047,
+                                         "workingSetMiB":  666.82,
+                                         "handles":  4952,
+                                         "threads":  315,
+                                         "cpuMs":  5593.75
+                                     },
+                                     {
+                                         "elapsedSeconds":  103.71732379999999,
+                                         "processes":  8,
+                                         "privateMiB":  421.281,
+                                         "workingSetMiB":  666.137,
+                                         "handles":  4951,
+                                         "threads":  314,
+                                         "cpuMs":  5593.75
+                                     },
+                                     {
+                                         "elapsedSeconds":  114.01448099999999,
+                                         "processes":  8,
+                                         "privateMiB":  421.281,
+                                         "workingSetMiB":  666.152,
+                                         "handles":  4951,
+                                         "threads":  314,
+                                         "cpuMs":  5609.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  124.3565201,
+                                         "processes":  8,
+                                         "privateMiB":  421.891,
+                                         "workingSetMiB":  668.27,
+                                         "handles":  4950,
+                                         "threads":  312,
+                                         "cpuMs":  5640.625
+                                     },
+                                     {
+                                         "elapsedSeconds":  134.6641642,
+                                         "processes":  8,
+                                         "privateMiB":  421.031,
+                                         "workingSetMiB":  667.562,
+                                         "handles":  4929,
+                                         "threads":  304,
+                                         "cpuMs":  5640.625
+                                     },
+                                     {
+                                         "elapsedSeconds":  145.00898379999998,
+                                         "processes":  8,
+                                         "privateMiB":  420.734,
+                                         "workingSetMiB":  667.375,
+                                         "handles":  4919,
+                                         "threads":  301,
+                                         "cpuMs":  5640.625
+                                     },
+                                     {
+                                         "elapsedSeconds":  155.34997679999998,
+                                         "processes":  8,
+                                         "privateMiB":  420.68,
+                                         "workingSetMiB":  667.355,
+                                         "handles":  4915,
+                                         "threads":  300,
+                                         "cpuMs":  5656.25
+                                     },
+                                     {
+                                         "elapsedSeconds":  165.6879257,
+                                         "processes":  8,
+                                         "privateMiB":  420.711,
+                                         "workingSetMiB":  667.371,
+                                         "handles":  4916,
+                                         "threads":  301,
+                                         "cpuMs":  5656.25
+                                     },
+                                     {
+                                         "elapsedSeconds":  175.9941633,
+                                         "processes":  8,
+                                         "privateMiB":  420.711,
+                                         "workingSetMiB":  667.371,
+                                         "handles":  4916,
+                                         "threads":  301,
+                                         "cpuMs":  5671.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  186.3262068,
+                                         "processes":  8,
+                                         "privateMiB":  420.656,
+                                         "workingSetMiB":  667.348,
+                                         "handles":  4916,
+                                         "threads":  300,
+                                         "cpuMs":  5671.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  196.65997769999998,
+                                         "processes":  8,
+                                         "privateMiB":  420.715,
+                                         "workingSetMiB":  667.383,
+                                         "handles":  4916,
+                                         "threads":  301,
+                                         "cpuMs":  5671.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  206.96217249999998,
+                                         "processes":  8,
+                                         "privateMiB":  420.656,
+                                         "workingSetMiB":  667.348,
+                                         "handles":  4912,
+                                         "threads":  300,
+                                         "cpuMs":  5703.125
+                                     },
+                                     {
+                                         "elapsedSeconds":  217.29673169999998,
+                                         "processes":  8,
+                                         "privateMiB":  420.656,
+                                         "workingSetMiB":  667.348,
+                                         "handles":  4912,
+                                         "threads":  300,
+                                         "cpuMs":  5703.125
+                                     },
+                                     {
+                                         "elapsedSeconds":  227.6277514,
+                                         "processes":  8,
+                                         "privateMiB":  420.633,
+                                         "workingSetMiB":  667.301,
+                                         "handles":  4911,
+                                         "threads":  301,
+                                         "cpuMs":  5703.125
+                                     },
+                                     {
+                                         "elapsedSeconds":  237.9667685,
+                                         "processes":  8,
+                                         "privateMiB":  420.633,
+                                         "workingSetMiB":  667.301,
+                                         "handles":  4911,
+                                         "threads":  301,
+                                         "cpuMs":  5718.75
+                                     },
+                                     {
+                                         "elapsedSeconds":  248.3100025,
+                                         "processes":  8,
+                                         "privateMiB":  420.633,
+                                         "workingSetMiB":  667.336,
+                                         "handles":  4911,
+                                         "threads":  301,
+                                         "cpuMs":  5734.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  258.6103611,
+                                         "processes":  8,
+                                         "privateMiB":  420.633,
+                                         "workingSetMiB":  667.336,
+                                         "handles":  4911,
+                                         "threads":  301,
+                                         "cpuMs":  5734.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  268.9427382,
+                                         "processes":  8,
+                                         "privateMiB":  420.52,
+                                         "workingSetMiB":  667.285,
+                                         "handles":  4901,
+                                         "threads":  298,
+                                         "cpuMs":  5734.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  279.2686771,
+                                         "processes":  8,
+                                         "privateMiB":  420.586,
+                                         "workingSetMiB":  667.312,
+                                         "handles":  4905,
+                                         "threads":  300,
+                                         "cpuMs":  5734.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  289.6042735,
+                                         "processes":  8,
+                                         "privateMiB":  420.586,
+                                         "workingSetMiB":  667.312,
+                                         "handles":  4905,
+                                         "threads":  300,
+                                         "cpuMs":  5734.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  299.9307707,
+                                         "processes":  8,
+                                         "privateMiB":  420.586,
+                                         "workingSetMiB":  667.312,
+                                         "handles":  4905,
+                                         "threads":  300,
+                                         "cpuMs":  5750
+                                     },
+                                     {
+                                         "elapsedSeconds":  310.1932873,
+                                         "processes":  8,
+                                         "privateMiB":  421.734,
+                                         "workingSetMiB":  670.691,
+                                         "handles":  4909,
+                                         "threads":  314,
+                                         "cpuMs":  5765.625
+                                     },
+                                     {
+                                         "elapsedSeconds":  320.5196211,
+                                         "processes":  8,
+                                         "privateMiB":  421.691,
+                                         "workingSetMiB":  670.672,
+                                         "handles":  4905,
+                                         "threads":  313,
+                                         "cpuMs":  5781.25
+                                     },
+                                     {
+                                         "elapsedSeconds":  330.8402474,
+                                         "processes":  8,
+                                         "privateMiB":  421.691,
+                                         "workingSetMiB":  670.676,
+                                         "handles":  4905,
+                                         "threads":  313,
+                                         "cpuMs":  5781.25
+                                     },
+                                     {
+                                         "elapsedSeconds":  341.17132419999996,
+                                         "processes":  8,
+                                         "privateMiB":  421.691,
+                                         "workingSetMiB":  670.676,
+                                         "handles":  4905,
+                                         "threads":  313,
+                                         "cpuMs":  5796.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  351.5120094,
+                                         "processes":  8,
+                                         "privateMiB":  421.691,
+                                         "workingSetMiB":  670.676,
+                                         "handles":  4905,
+                                         "threads":  313,
+                                         "cpuMs":  5796.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  361.7993702,
+                                         "processes":  8,
+                                         "privateMiB":  421.363,
+                                         "workingSetMiB":  670.531,
+                                         "handles":  4917,
+                                         "threads":  308,
+                                         "cpuMs":  5796.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  372.13187009999996,
+                                         "processes":  8,
+                                         "privateMiB":  421.5,
+                                         "workingSetMiB":  670.613,
+                                         "handles":  4917,
+                                         "threads":  312,
+                                         "cpuMs":  5796.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  382.4564911,
+                                         "processes":  8,
+                                         "privateMiB":  421.469,
+                                         "workingSetMiB":  670.605,
+                                         "handles":  4913,
+                                         "threads":  311,
+                                         "cpuMs":  5812.5
+                                     },
+                                     {
+                                         "elapsedSeconds":  392.77873109999996,
+                                         "processes":  8,
+                                         "privateMiB":  421.469,
+                                         "workingSetMiB":  670.605,
+                                         "handles":  4913,
+                                         "threads":  311,
+                                         "cpuMs":  5812.5
+                                     },
+                                     {
+                                         "elapsedSeconds":  403.091454,
+                                         "processes":  8,
+                                         "privateMiB":  421.016,
+                                         "workingSetMiB":  670.449,
+                                         "handles":  4909,
+                                         "threads":  300,
+                                         "cpuMs":  5828.125
+                                     },
+                                     {
+                                         "elapsedSeconds":  413.3793187,
+                                         "processes":  8,
+                                         "privateMiB":  420.871,
+                                         "workingSetMiB":  670.438,
+                                         "handles":  4909,
+                                         "threads":  299,
+                                         "cpuMs":  5859.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  423.70875209999997,
+                                         "processes":  8,
+                                         "privateMiB":  420.871,
+                                         "workingSetMiB":  670.438,
+                                         "handles":  4909,
+                                         "threads":  299,
+                                         "cpuMs":  5859.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  434.0334984,
+                                         "processes":  8,
+                                         "privateMiB":  420.871,
+                                         "workingSetMiB":  670.438,
+                                         "handles":  4909,
+                                         "threads":  299,
+                                         "cpuMs":  5859.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  444.3782789,
+                                         "processes":  8,
+                                         "privateMiB":  420.871,
+                                         "workingSetMiB":  670.438,
+                                         "handles":  4909,
+                                         "threads":  299,
+                                         "cpuMs":  5875
+                                     },
+                                     {
+                                         "elapsedSeconds":  454.69288509999996,
+                                         "processes":  8,
+                                         "privateMiB":  420.82,
+                                         "workingSetMiB":  670.41,
+                                         "handles":  4909,
+                                         "threads":  298,
+                                         "cpuMs":  5875
+                                     },
+                                     {
+                                         "elapsedSeconds":  465.02625109999997,
+                                         "processes":  8,
+                                         "privateMiB":  420.82,
+                                         "workingSetMiB":  670.41,
+                                         "handles":  4909,
+                                         "threads":  298,
+                                         "cpuMs":  5921.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  475.3477314,
+                                         "processes":  8,
+                                         "privateMiB":  420.672,
+                                         "workingSetMiB":  670.336,
+                                         "handles":  4894,
+                                         "threads":  295,
+                                         "cpuMs":  5921.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  485.674018,
+                                         "processes":  8,
+                                         "privateMiB":  420.672,
+                                         "workingSetMiB":  670.336,
+                                         "handles":  4894,
+                                         "threads":  295,
+                                         "cpuMs":  5953.125
+                                     },
+                                     {
+                                         "elapsedSeconds":  495.9354739,
+                                         "processes":  8,
+                                         "privateMiB":  420.672,
+                                         "workingSetMiB":  670.336,
+                                         "handles":  4894,
+                                         "threads":  295,
+                                         "cpuMs":  5953.125
+                                     },
+                                     {
+                                         "elapsedSeconds":  506.21529019999997,
+                                         "processes":  8,
+                                         "privateMiB":  420.672,
+                                         "workingSetMiB":  670.336,
+                                         "handles":  4894,
+                                         "threads":  295,
+                                         "cpuMs":  5953.125
+                                     },
+                                     {
+                                         "elapsedSeconds":  516.4860381,
+                                         "processes":  8,
+                                         "privateMiB":  420.676,
+                                         "workingSetMiB":  670.34,
+                                         "handles":  4894,
+                                         "threads":  295,
+                                         "cpuMs":  5984.375
+                                     },
+                                     {
+                                         "elapsedSeconds":  526.80955069999993,
+                                         "processes":  8,
+                                         "privateMiB":  420.676,
+                                         "workingSetMiB":  670.34,
+                                         "handles":  4894,
+                                         "threads":  295,
+                                         "cpuMs":  6015.625
+                                     },
+                                     {
+                                         "elapsedSeconds":  537.14560069999993,
+                                         "processes":  8,
+                                         "privateMiB":  422.445,
+                                         "workingSetMiB":  673.688,
+                                         "handles":  4906,
+                                         "threads":  296,
+                                         "cpuMs":  6031.25
+                                     },
+                                     {
+                                         "elapsedSeconds":  547.531508,
+                                         "processes":  8,
+                                         "privateMiB":  422.371,
+                                         "workingSetMiB":  673.57,
+                                         "handles":  4910,
+                                         "threads":  298,
+                                         "cpuMs":  6046.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  557.86222479999992,
+                                         "processes":  8,
+                                         "privateMiB":  422.355,
+                                         "workingSetMiB":  673.555,
+                                         "handles":  4910,
+                                         "threads":  298,
+                                         "cpuMs":  6046.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  568.1201744,
+                                         "processes":  8,
+                                         "privateMiB":  421.363,
+                                         "workingSetMiB":  672.594,
+                                         "handles":  4910,
+                                         "threads":  298,
+                                         "cpuMs":  6046.875
+                                     },
+                                     {
+                                         "elapsedSeconds":  578.4476258,
+                                         "processes":  8,
+                                         "privateMiB":  421.363,
+                                         "workingSetMiB":  672.594,
+                                         "handles":  4910,
+                                         "threads":  298,
+                                         "cpuMs":  6062.5
+                                     },
+                                     {
+                                         "elapsedSeconds":  588.7705229,
+                                         "processes":  8,
+                                         "privateMiB":  421.363,
+                                         "workingSetMiB":  672.594,
+                                         "handles":  4910,
+                                         "threads":  298,
+                                         "cpuMs":  6062.5
+                                     },
+                                     {
+                                         "elapsedSeconds":  599.0537855,
+                                         "processes":  8,
+                                         "privateMiB":  421.363,
+                                         "workingSetMiB":  672.594,
+                                         "handles":  4910,
+                                         "threads":  298,
+                                         "cpuMs":  6062.5
+                                     }
+                                 ]
+                  },
+    "b1cPerformanceAccepted":  false,
+    "physicalKeyboardAccepted":  false,
+    "multiDpiAccepted":  false,
+    "realLoginAccepted":  false,
+    "sourceFingerprints":  [
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Diagnostics/DiagnosticFileSink.cs",
+                                   "bytes":  3883,
+                                   "sha256":  "b8c8d6af059b4150f0dce1f75c8cff3cd99ab4e3440b00413f593891dfc256a9"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Diagnostics/DiagnosticLog.cs",
+                                   "bytes":  10176,
+                                   "sha256":  "34202d54d9d273b6202fae9be1eae8eb579dbb28674c54771c1864cf5c52ac8c"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Diagnostics/NativeCrashSignature.cs",
+                                   "bytes":  3039,
+                                   "sha256":  "c0b7a18c6ba6277db9f336dc554d969479b2eb8154cd772c04dc2b899a9a88eb"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Diagnostics/PerformanceSampler.cs",
+                                   "bytes":  2103,
+                                   "sha256":  "70cbb7ab4fb75c72f0ccbe3febd0b229faf50cfb2e597ef563286f13a26a9463"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeConsoleWriter.cs",
+                                   "bytes":  1842,
+                                   "sha256":  "cdc7048a3499fcc37d8839b08bbc986bbe59565d5771ee9b83ac76888c5109ca"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeLogPresentation.cs",
+                                   "bytes":  7156,
+                                   "sha256":  "cd5e9feb17bf377f9c3344a2879932d1af06e6189a162acfd56aabc4d6247b90"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Diagnostics/RuntimeOutputBuffer.cs",
+                                   "bytes":  7564,
+                                   "sha256":  "8eb533a16bf6ffdbf5641ff77679a91e4c1dbaf48ba242273eea5fcb0df5166f"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Diagnostics/StatusJournal.cs",
+                                   "bytes":  974,
+                                   "sha256":  "1c5bf4cde34b432a9c7230aa4115b51184aadde65df1758226ec1f5b09ebec74"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Runtime/ClientLaunchContext.cs",
+                                   "bytes":  4201,
+                                   "sha256":  "88ff1c69e29706df3c101ae48909e7c7a60c2b0eda1fbbc8aeb6f067922c882e"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Runtime/ClientRunState.cs",
+                                   "bytes":  2167,
+                                   "sha256":  "d929398d2c77f215d93e3b2700cd4f622a19c42d2d74600a10ba0854a2c2dcae"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Runtime/ClientShutdown.cs",
+                                   "bytes":  374,
+                                   "sha256":  "de4dff339d5621c3b1f0543770f2e08d445f1e2dac55baf7066d2a2a7fa71426"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Runtime/LoginBridgeBundle.cs",
+                                   "bytes":  1562,
+                                   "sha256":  "6c2e9a700e199f247239ab9ce08f7f84f0a11cf0b195db73c2833dd7b2df6172"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Runtime/SessionCacheManager.cs",
+                                   "bytes":  17551,
+                                   "sha256":  "cfa9b602cbe51afe6dd71d22b94fcfdba7e26ed77dac204a6444b0e50ba1df95"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Runtime/StartupModuleContracts.cs",
+                                   "bytes":  1448,
+                                   "sha256":  "a588d80ffc2e1c295d5853306ed5a1917b28de797a8f414a2ac5fede912fdd34"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Runtime/TrialDataPolicy.cs",
+                                   "bytes":  1914,
+                                   "sha256":  "2fdfb3efe9c13b38c3ef06b8a1931d62e2b2739da7350b340fa4c7f763a94acd"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Common/Runtime/WebViewRuntimeSelection.cs",
+                                   "bytes":  4399,
+                                   "sha256":  "aee423fc207c95ebc57d4d6c4b2b1f7e191b7a57b5e978eb2e77021abbfa8386"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Core/Services/AuthSessionSnapshot.cs",
+                                   "bytes":  2317,
+                                   "sha256":  "0ed51810d58d8b0d21fcc41277d549bc861fb628bf0b2d636422ecca2dd65b6a"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/AppThemeService.cs",
+                                   "bytes":  8646,
+                                   "sha256":  "3b49bdab2bfa9efa887e26a84d3a2ab58d3522fc6c22901e6f4a4f4bb5f85a6c"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/AuthSessionProjection.cs",
+                                   "bytes":  2005,
+                                   "sha256":  "29ad87610214f1f58fa9fea8ae3e3aa0bc1be383a8abbabedb63c8fd07bbd165"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/BackgroundMediaProbe.cs",
+                                   "bytes":  4710,
+                                   "sha256":  "a47d966616dd2ec904dd6b5227b1b2166c0081b490108ee14ac65946e476a3b7"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/BrandIconHelper.cs",
+                                   "bytes":  725,
+                                   "sha256":  "076002f6724858a0a825019c714382ca975aa8a7d3d3089395e4bc6567629095"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/BrowserPopupManager.cs",
+                                   "bytes":  13062,
+                                   "sha256":  "a5a2a624280dd9a8704c7ba30a61c9a2c037ac485a36c65ae13e767ad7556e0e"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/ClientRestart.cs",
+                                   "bytes":  1347,
+                                   "sha256":  "0ff14edd80cdc031c23d854ceeca7e5c2c3523605647cf19666e932994a19154"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/ClientUpdateWindows.cs",
+                                   "bytes":  1791,
+                                   "sha256":  "ccb2f2a2b8366b64b3a85845315453b4eaf3f8de37cda6ead8ddee1fcf89e510"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/EarlyBootWindow.cs",
+                                   "bytes":  3049,
+                                   "sha256":  "2142f422ca75b64cac7958a8707b36130f11c718e552069bed72a4b380a5d59f"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/EventSubscriptions.cs",
+                                   "bytes":  922,
+                                   "sha256":  "ebd39896dc971092cb62277f8709d8c5a735286c08c2a495049681934fbf8d0d"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroNativeSmoke.cs",
+                                   "bytes":  17146,
+                                   "sha256":  "f938c5bf205ecb4a8697f8edb2aebbb5f6602a6992f4256a1ea2d890c57b80ed"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs",
+                                   "bytes":  20170,
+                                   "sha256":  "fc155d23b6216a3da10b7e5bc3fdb6b1045e4dadd6bbb89168a9f795804bbefd"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroPreloadSmoke.cs",
+                                   "bytes":  18814,
+                                   "sha256":  "35d805c6874a6b46ca5a7b49ddb602d527ebc1a03bfe5d9d6ad602a4b07c090e"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs",
+                                   "bytes":  73099,
+                                   "sha256":  "a38e77e612c5049282ac8bdfb24a0453fbb47616d7a0f107fb92051876985a04"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroTheme.cs",
+                                   "bytes":  320,
+                                   "sha256":  "23f06e0cc1a0276f0993aa3841f9097e81415f801a3fe38ea94ca9e4df837fb1"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroWebSurface.cs",
+                                   "bytes":  11264,
+                                   "sha256":  "1249b6e80439af08940b9fa66458f8ed7ac2ea6f6a9f3166f4fc2ff264b10113"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/NativeBrowserSmoke.cs",
+                                   "bytes":  26752,
+                                   "sha256":  "22766bf7eebccde6ba766c8eda48cf978ec9553b82dc66bf28190602718f7874"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/PrimaryInstanceCoordinator.cs",
+                                   "bytes":  3228,
+                                   "sha256":  "f9d83daed101ed35049d685b3cc78efc0af8c0fb877f04270e38d851cfa18aa2"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/ReleaseStartupFixture.cs",
+                                   "bytes":  2573,
+                                   "sha256":  "dad81cc43b2a9a7efef2bb3adad455170618dd653a39d91c49165aa44984ed89"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/ResourceHelper.cs",
+                                   "bytes":  1190,
+                                   "sha256":  "b9eb76f67b9f74c6d302e2bbfa64cfda94bec062bfc4dc18f0ba21e11e2209b1"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/ScriptFilePicker.cs",
+                                   "bytes":  4147,
+                                   "sha256":  "9d851cbb0fb768b3ee64829e79293ef043f68500c931d797e253d7117c261a7d"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/SettingsSmoke.cs",
+                                   "bytes":  50534,
+                                   "sha256":  "8ce4fb4733a36b2ff6670ea348097599b29d3f09ac9dd96ff407f40460e61c72"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/StartupCoordinator.cs",
+                                   "bytes":  14830,
+                                   "sha256":  "b74957ec667a50f325bd218f63440173ea61b4920c6868b2d0c17582df3f4b2e"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs",
+                                   "bytes":  17364,
+                                   "sha256":  "eb7b67f96b1d4bd3c9c80f70fc4a8c3e498b7af3aaaeb80523041e360df2f4e1"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/SystemMenuSmoke.cs",
+                                   "bytes":  13174,
+                                   "sha256":  "c0a64ba810cba8b63d4e6467113d46049e547ffa87844f65ede4e47f23b3a3e0"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs",
+                                   "bytes":  12845,
+                                   "sha256":  "f85e137038b577633e724581fd11fcca2dc456fa094cd4633feb3452b1ddfcce"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiBootPresentation.cs",
+                                   "bytes":  2321,
+                                   "sha256":  "f444e132aee10d2e06fffbd18206a795f8535f4aea51d11d693508faf8d1b014"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/UiMotionPolicy.cs",
+                                   "bytes":  627,
+                                   "sha256":  "284d227c06fc7efc0a4fc164f50d010b255a33f6ed2bd9d62a75efa73620c364"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/UpdateActivationTrace.cs",
+                                   "bytes":  2671,
+                                   "sha256":  "40e6134c33f949810ee91deebf08768716a1862161beaead79b237e629d00f93"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs",
+                                   "bytes":  38742,
+                                   "sha256":  "c685b1f88e16d467e5ed91d57ab5a58e92deaa2bf0ecce9f7293df1c4f321ada"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/WebViewEnvironmentManager.cs",
+                                   "bytes":  5459,
+                                   "sha256":  "ff5d985add7066960a183ca593b118080eea873cac2d7f3709382b08a32a11cd"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs",
+                                   "bytes":  14330,
+                                   "sha256":  "fb3f5be34bc4056465900715084b1f27a14ede584d416efbc80bf3836120e934"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/AccountCardPanel.cs",
+                                   "bytes":  1318,
+                                   "sha256":  "38c8ff801cac1b257cc3862672d24ae883a378f5abeb326a29cd2b166196f23f"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/BackgroundMediaLayout.cs",
+                                   "bytes":  1573,
+                                   "sha256":  "30211387a70fe4f4e15d49135a7681ff0e383639d13708e1cac9ece7d3e6c30a"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/BrowserPopupSurface.xaml",
+                                   "bytes":  881,
+                                   "sha256":  "9b16362bc553c10e7ee5083cbc97ca70892273eba18fc8063e02c129e7c1d6d3"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/BrowserPopupSurface.xaml.cs",
+                                   "bytes":  1401,
+                                   "sha256":  "94ca42b89830c1f7236adda0a3b43f44ebef316cb8ff126719a46a1f5cad74f8"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs",
+                                   "bytes":  10387,
+                                   "sha256":  "efc983d8dae825e0a37f246519e486c67244e9019e1a2defc8b64773f908bd92"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.AuthPresentation.cs",
+                                   "bytes":  2185,
+                                   "sha256":  "fbefed249d4141dfef4f78d55a741d8499c27e21ce78fe9f3b2d686785c32b36"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Background.cs",
+                                   "bytes":  11699,
+                                   "sha256":  "f7d42ada6c88d8c7681d6499142050863e8bbde8187ac024f2326c9cf45ef68a"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.BrowserLifecycle.cs",
+                                   "bytes":  11886,
+                                   "sha256":  "c9581807f5eec5f9f39f88a9d84db420cec12ff5f24b02bb2cbaf6a1035db4f4"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Diagnostics.cs",
+                                   "bytes":  14475,
+                                   "sha256":  "b0d0ce79705e48b23bbfcfc9a3b3fdd34bd1c457cfb7607a4a7ad4ff89b87608"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroSmoke.cs",
+                                   "bytes":  22263,
+                                   "sha256":  "fac0fafd49ed9b5cb3431d643dc2b068051b8d057c91f6f96652a04c84a53b85"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroStates.cs",
+                                   "bytes":  13896,
+                                   "sha256":  "dd34b8a5a2c15564d1ca8d354cb59998cf5dac4cb54f8880b58e498e1eb76541"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.HeroUI.cs",
+                                   "bytes":  22221,
+                                   "sha256":  "6f7148d04406ca55586087d0642020c92e8e3f95866e76aa313fe8802bd4d7ab"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Plugins.cs",
+                                   "bytes":  12555,
+                                   "sha256":  "0f942c5003154deca60f987f006affd1edac3493daca20187112ed6574b0071d"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Smoke.cs",
+                                   "bytes":  10517,
+                                   "sha256":  "725b7f60ae8a3ffa03e5849b916727584640e0beb10cea8c04eb688596799b1f"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.StartupLifecycle.cs",
+                                   "bytes":  1118,
+                                   "sha256":  "96f47b4e88f080972c8f907c5e42b7e5cfa7e029a13d00bd259214379ade1ef8"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Transitions.cs",
+                                   "bytes":  2734,
+                                   "sha256":  "3cf026bca091348f804b17862316f0123853e19bc387bbab71a7e6f316bb2cee"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.Trial.cs",
+                                   "bytes":  6423,
+                                   "sha256":  "6a82fc07d50795f86db4f62b0e874a267cce37b1ba12ee23da31b9ee02cb69a2"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml",
+                                   "bytes":  19280,
+                                   "sha256":  "54ce994faf34a011a4446794cab1e603d98afaada72c22f651890d331859d107"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml.cs",
+                                   "bytes":  196354,
+                                   "sha256":  "919ca1636bedac670533dd43e63be151b365236130f6f3707be41f5130335e91"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/RecoveryWindow.cs",
+                                   "bytes":  1937,
+                                   "sha256":  "90a02aed513b22ba86aa5ec6850e3fbf290db0f4a0d2f689b63d17f4cec6d1c1"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsActionPanel.cs",
+                                   "bytes":  1617,
+                                   "sha256":  "c881cfaff38630f710d2fdb412acb052fbccf05d50c4b455c57a1c0300288c5b"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsNotifications.cs",
+                                   "bytes":  5491,
+                                   "sha256":  "8ececa7144352b5e714e49e7acb2a231c9b9c87557aedf555819de7ef5d9cb2d"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsRow.cs",
+                                   "bytes":  2003,
+                                   "sha256":  "1358a556c0550aafc3df969d09ea54ffd243f28bc969f77da83ba79efe26b16b"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsTerminalDock.cs",
+                                   "bytes":  8812,
+                                   "sha256":  "26ff81f74b1e2633c04e843b5d0151a4cc8d3e06b58df7370eb2bf4f52a8da2f"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsTerminalPanel.cs",
+                                   "bytes":  16402,
+                                   "sha256":  "d6e8c7d264cd69b4f2bf0d54ea0207e1b57ef2ad51c6c91df0985b045f983ad5"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWebProjection.cs",
+                                   "bytes":  9616,
+                                   "sha256":  "b81decd3a8460a8ee9b5011d9c3ebce57f20fabe2116da38a3cc08410cc67e12"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Appearance.cs",
+                                   "bytes":  4980,
+                                   "sha256":  "69530d9ae8218df0b52d6fff7a220ea392aaa3040cc486c805af8b731ee98ff2"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Experiments.cs",
+                                   "bytes":  16800,
+                                   "sha256":  "d0c65310498b5e8336f09dcf3a94856879d0df273852bff002502d382f2d8461"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs",
+                                   "bytes":  38101,
+                                   "sha256":  "c8763a2a4127747628a7cc3d54ac387976f578905b8a46c8746605d8aa77e73c"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.LobbyBackground.cs",
+                                   "bytes":  11687,
+                                   "sha256":  "787c785fdba07300f85345ee9ab71f4fe33b06bb98b9afbef0ad4a68537b56eb"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Plugins.cs",
+                                   "bytes":  14385,
+                                   "sha256":  "0a6a8c2d949e75b739a1e409b9b34dfe12ec2cd127dc6aec5fb7acf2328ce15e"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Search.cs",
+                                   "bytes":  9736,
+                                   "sha256":  "1c5faf2fa3b18a3ae3f6f52b322cf8205203ce019f228726586d95e196e98a33"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Status.cs",
+                                   "bytes":  3936,
+                                   "sha256":  "38a979c6c57e41f37c85c37c97fae7a7dfc603b2defb72a628fc38d0c150b86a"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml",
+                                   "bytes":  321,
+                                   "sha256":  "b530cb8dfa155dcf5a56839d5e53313a835a3a5a8422b95126e2b583b5ed83ca"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs",
+                                   "bytes":  58039,
+                                   "sha256":  "127ca4888a2611e20ecfae15b5fed207e699bc865c92a57113c479414b3fb421"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/StartupSplash.cs",
+                                   "bytes":  8111,
+                                   "sha256":  "1cfd48c6fd7d29b3752be755bc0f66894ea07c918ddf42767f7552f141139949"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Shell/Views/VirtualSettingsList.cs",
+                                   "bytes":  3248,
+                                   "sha256":  "a32a9b06752199f73af6230c375a249d9bf034a778fd00585fbc2ebde8e04c3a"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Tests/AuthSessionProjectionTests.cs",
+                                   "bytes":  2425,
+                                   "sha256":  "7ee32ad8d7a2b47adf8db6bee15fd91ac719add1e63c7d31582823657748d6cb"
+                               },
+                               {
+                                   "path":  "src-csharp/Jinnangdai.Tests/DiagnosticFileSinkTests.cs",
+                                   "bytes":  1853,
+                                   "sha256":  "22aad4a1f97144f0b8e0e822d6456cecfdca1138f89e5c89979405019ca52a8d"
+                               },
+                               {
+                                   "path":  "src-ui/dev/fixture.ts",
+                                   "bytes":  8631,
+                                   "sha256":  "7fcadf7f2b6ccb8a39e5037de3b2b20c6000f8fe5e5632ab1754f1a570ccd4fb"
+                               },
+                               {
+                                   "path":  "src-ui/dev/startup.test.mjs",
+                                   "bytes":  4036,
+                                   "sha256":  "b2fc6f37ab7ecabd3f5cebb73d61e6cbbe9bdf464b9d9d0a1330f0a69f592665"
+                               },
+                               {
+                                   "path":  "src-ui/dev/update-fixture.ts",
+                                   "bytes":  4559,
+                                   "sha256":  "8d1f60255a21f856ab01253cd260d9bc4686986e1450f0b8a0233e3f60eaca62"
+                               },
+                               {
+                                   "path":  "src-ui/src/IconButton.tsx",
+                                   "bytes":  2264,
+                                   "sha256":  "7e5a8a67c49e8d04c0027386f0acf3c1801bf8b99e1d37a8124c66f16d450a76"
+                               },
+                               {
+                                   "path":  "src-ui/src/MainPanel.tsx",
+                                   "bytes":  6844,
+                                   "sha256":  "7bc9ce21a252c6b3e263c4bfadf84a95667ac1de3dbcfeb3841dba7d58455d97"
+                               },
+                               {
+                                   "path":  "src-ui/src/NodeView.tsx",
+                                   "bytes":  7731,
+                                   "sha256":  "8366a5369103d51c4fb874209da8b64e7d456600b8dd663f3f9e0a590198e264"
+                               },
+                               {
+                                   "path":  "src-ui/src/Notifications.tsx",
+                                   "bytes":  1575,
+                                   "sha256":  "4dcafe0062229d3ec03392c6cbb6421d0c980d8afc96af0224bc17c596c9f281"
+                               },
+                               {
+                                   "path":  "src-ui/src/Overlay.tsx",
+                                   "bytes":  9475,
+                                   "sha256":  "298e4802f8f23a0f27be40909a8d2fcb39cba825f3cb5b31bc3f8c15b938f104"
+                               },
+                               {
+                                   "path":  "src-ui/src/Settings.tsx",
+                                   "bytes":  27561,
+                                   "sha256":  "88e149211be605595c54d7ea763f2b246724511548bdcc6a989d68403ceb4b2a"
+                               },
+                               {
+                                   "path":  "src-ui/src/Splash.tsx",
+                                   "bytes":  4006,
+                                   "sha256":  "b1f5300f9a42534c2ed9113aca7562d5da78c9dc51e7e4679ce40f838c065845"
+                               },
+                               {
+                                   "path":  "src-ui/src/Tabs.tsx",
+                                   "bytes":  12994,
+                                   "sha256":  "22f7d70dcf28a509c04d96f51f22fc52fdec41f35b510b2d69e1a9213245a7dc"
+                               },
+                               {
+                                   "path":  "src-ui/src/Terminal.tsx",
+                                   "bytes":  3625,
+                                   "sha256":  "d5ccb584825f809fa983414040de62b7cccf78f39e0dab031404fcc81150ec97"
+                               },
+                               {
+                                   "path":  "src-ui/src/Update.tsx",
+                                   "bytes":  7472,
+                                   "sha256":  "4ef86fa06a4bebe06f3c689b04c7c19012157f55182656194d76e1afbb2621ca"
+                               },
+                               {
+                                   "path":  "src-ui/src/ViewportSettings.tsx",
+                                   "bytes":  3039,
+                                   "sha256":  "628afd76132af3dd8de26b798d3a0d522a9e0dd852ddb360bf34b41e70dfccb3"
+                               },
+                               {
+                                   "path":  "src-ui/src/WindowDock.tsx",
+                                   "bytes":  5505,
+                                   "sha256":  "529d83051fd7315a135a74ec9677b44f033f156204ae2f3d63ec8a8d69e05ab9"
+                               },
+                               {
+                                   "path":  "src-ui/src/bridge.ts",
+                                   "bytes":  10490,
+                                   "sha256":  "eb91b4a2df7ea0f5bd99ecb800c9b0cd13215e00cf432c250b3b36200e3715b4"
+                               },
+                               {
+                                   "path":  "src-ui/src/main.tsx",
+                                   "bytes":  3798,
+                                   "sha256":  "5ce860321e2ab9df1ffc8667ccbda178023be9188b20ad9a90a5273401a53290"
+                               },
+                               {
+                                   "path":  "src-ui/src/startup.ts",
+                                   "bytes":  4952,
+                                   "sha256":  "fa5d990fd50829172d41ab6bb8ad80c12dacf2f13eef126630b9801e9fc8e011"
+                               },
+                               {
+                                   "path":  "src-ui/src/style.css",
+                                   "bytes":  35276,
+                                   "sha256":  "321c720492a6f603fc2e65227183590fd040c87241582aecf843f977f631db38"
+                               }
+                           ],
+    "evidence":  [
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/build-identity.json",
+                         "bytes":  6762,
+                         "sha256":  "892d6cdd2f727d8ee0494656cf7a65efca7e60af2e1bdf06afc17fa7a103a7fd"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/failures/ui-step2-ui-motion-r2.txt",
+                         "bytes":  1214,
+                         "sha256":  "46f4ac1f030e483225f18bb5006094e7d390962a1d3d4fab3e1089c6a210b99b"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/failures/ui-step2-ui-prepared-r4.txt",
+                         "bytes":  1721,
+                         "sha256":  "78a31cdd4b6dbefc32cb39df58bf7603eed478b87dbb517e0e6b4afde6382745"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/longidle/launch-result.json",
+                         "bytes":  703,
+                         "sha256":  "66d4a75e2ae7b5e97479824827717febda2b9b8c7fba01189f3ad366253dce2d"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/longidle/long-idle-phase.json",
+                         "bytes":  104,
+                         "sha256":  "166f32d66a9dadb667b960e4a2556215487981e6c58371592325a669ffa46c4a"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/longidle/long-idle-result.json",
+                         "bytes":  509,
+                         "sha256":  "f19628d97be7b1351684ab8cb8ad05fe539b3f3c433f7d85a6d47a8006eed3cb"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/longidle/long-idle-samples.json",
+                         "bytes":  5321,
+                         "sha256":  "508498e5047ad5404375855f70c2bdcfdeac853c51914e03d38b1601972b6253"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/longidle/resource-samples.json",
+                         "bytes":  276440,
+                         "sha256":  "9d325174a333543c49524553ffd2b74572e576f6cb52192f58e244873e221942"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/longidle/result.txt",
+                         "bytes":  442,
+                         "sha256":  "5e1d56cd6e501e2f978d391fbc9b034d113ad129f15f814a9a316b7265662434"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/motion/launch-result.json",
+                         "bytes":  701,
+                         "sha256":  "95e54047d29952610ede548c6b8e1b2d8d3d79c8c47dce7a1c46f330496f985b"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/motion/main-qr-error.png",
+                         "bytes":  68609,
+                         "sha256":  "063acc4909a3615e2ad2912eb3fa2dbf63b02f96189e0de55c994c0073c7f13f"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/motion/main-web-small.png",
+                         "bytes":  33651,
+                         "sha256":  "b1d426d02befbb0653e52977e2cdd130bde873b5200c552cc1e2dc89a5ccff42"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/motion/result.txt",
+                         "bytes":  1691,
+                         "sha256":  "31464c47885e69c5817730a23005112494e4dc57861ba433c9db3070ffa1366a"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/prepared/launch-result.json",
+                         "bytes":  701,
+                         "sha256":  "eaa6d5a12ea22a7e062ecfef6f4c0ee467571556129f639dc202a2ea8101acdc"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/prepared/result.txt",
+                         "bytes":  1492,
+                         "sha256":  "f5ea4050affcf7974e22c52c58993718bf03158983dd937149fa45f1a236a8c8"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/prepared/splash-failure.json",
+                         "bytes":  577,
+                         "sha256":  "94fe62bbbd07fb291090ca7fb44af03ce05bb9e16a43bb20d0c327e13431a7e4"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/prepared/splash-ready.json",
+                         "bytes":  817,
+                         "sha256":  "831a428ffe72fa63409caaad94912cf9da8fb1cf07751e760b8e8ca6b4f29a09"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/prepared/splash-small-timeout.json",
+                         "bytes":  1200,
+                         "sha256":  "2c525fe9148910b5d1a8244220f6c48dabd3a5cc576866597fc27f7651dd515b"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/prepared/splash-timeout.json",
+                         "bytes":  571,
+                         "sha256":  "52ebf0c5e83259e82318e80c18be2ef29a3d5ecfdd0a05f167fec2a9ef185a64"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/settings/launch-result.json",
+                         "bytes":  700,
+                         "sha256":  "ba470511fa7a1f16fe332a554f688b51f8bf29d480736ce304391753bb26ddc8"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/settings/result.txt",
+                         "bytes":  1642,
+                         "sha256":  "fa8346e8afab3fb2401f37c75f56e8ae0de10f5b21fe67c099473104493b335e"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/settings/settings-dark.png",
+                         "bytes":  102337,
+                         "sha256":  "e680d6513a39c1b16a70022ec2ff3f8fc2a988774519186238f25eacc1296f1a"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/settings/settings-general.png",
+                         "bytes":  110700,
+                         "sha256":  "28cd813c34670befd7bc5a71b6feb82b573c24d05576d115777925a3596c7786"
+                     },
+                     {
+                         "path":  "docs/experience-ui-settings/evidence/settings/settings-terminal.png",
+                         "bytes":  148986,
+                         "sha256":  "a090e41c452f300794c8bd275c3e04b039ce9338f76153319a29df3c6178ebad"
+                     }
+                 ]
+}
