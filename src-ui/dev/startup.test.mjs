@@ -27,6 +27,13 @@ test('Shell state contract can carry a nested startup snapshot without losing it
 });
 test('mismatched module generation is rejected', () => { const s=snapshot(); s.modules[0].generation=3; assert.equal(readStartupSnapshot(s),null); });
 test('duplicate registry IDs are rejected', () => { const s=snapshot(); s.modules.push({...module}); assert.equal(readStartupSnapshot(s),null); });
+test('the frontend accepts the host 96-character module ID limit', () => {
+  const moduleId = 'x'.repeat(96);
+  const value = {generation:1, retrying:false, modules:[{moduleId, generation:1, phase:'registered', progress:0}]};
+  assert.equal(readStartupSnapshot(value)?.modules[0].moduleId, moduleId);
+  value.modules[0].moduleId = 'x'.repeat(97);
+  assert.equal(readStartupSnapshot(value), null);
+});
 test('nonfinite and malformed progress are rejected', () => { for(const progress of [NaN,Infinity,'1']) { const s=snapshot(); s.modules[0].progress=progress; assert.equal(readStartupSnapshot(s),null); } });
 test('progress bounds are clamped, not incremented by UI timers', () => { const s=snapshot(); s.modules[0].progress=2; assert.equal(readStartupSnapshot(s).modules[0].progress,1); });
 test('resource warm is distinct from interactive', () => { assert.equal(startupPhaseLabel('resourcesWarm'),'资源已预热'); assert.equal(startupSummary(snapshot()).completed,0); });

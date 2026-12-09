@@ -1,6 +1,6 @@
 export type StartupModule = { moduleId: string; label?: string; readyWhen?: string; generation: number; phase: string; progress: number; errorCode?: string | null };
 export type StartupSnapshot = { generation: number; retrying: boolean; errorCode?: string | null; modules: StartupModule[] };
-const safeCode = (value: unknown): value is string => typeof value === "string" && /^[a-zA-Z0-9._-]{1,80}$/.test(value);
+const safeCode = (value: unknown): value is string => typeof value === "string" && /^[a-zA-Z0-9._-]{1,96}$/.test(value);
 
 // No timer advances progress. A late callback from a retired startup generation
 // cannot replace the current module registry or make retry target the old run.
