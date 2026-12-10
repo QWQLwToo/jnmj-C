@@ -121,7 +121,27 @@ public sealed class SteamWebViewConnectProxyTests
     }
 
     [Fact]
-    public async Task OtherApprovedLoginHostsUseDirectChannelRouteWithoutSteamRelay()
+    public async Task IsolatedSteamWebViewRefusesNonSteamAuthenticationHosts()
+    {
+        int calls = 0;
+        var transport = new DelegateTransport((_, _, purpose, mode, _) =>
+        {
+            Interlocked.Increment(ref calls);
+            return Task.FromResult<Stream>(new MemoryStream());
+        });
+        await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
+
+        foreach (string host in new[] { "ptlogin2.qq.com", "m.wegame.com.cn", "web.sanguosha.com", "unlisted.steampowered.com" })
+        {
+            string response = await SendConnectAsync(proxy, host + ":443", null);
+            Assert.Contains("403 Forbidden", response);
+        }
+
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task SteamOAuthGameCallbackUsesDirectRouteWithoutEnteringRelay()
     {
         var observed = new TaskCompletionSource<(DirectedTrafficPurpose Purpose, DirectedRouteMode Mode)>(TaskCreationOptions.RunContinuationsAsynchronously);
         var transport = new DelegateTransport((_, _, purpose, mode, _) =>
@@ -130,18 +150,18 @@ public sealed class SteamWebViewConnectProxyTests
             return Task.FromResult<Stream>(new MemoryStream());
         });
         await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
-
-        string challenge = await SendConnectAsync(proxy, "ptlogin2.qq.com:443", null);
+        string challenge = await SendConnectAsync(proxy, "10th-ly-login.sanguosha.com:443", null);
         Assert.Contains("407 Proxy Authentication Required", challenge);
         string? username = null, password = null;
         Assert.True(proxy.TryProvideProxyCredentials(proxy.ProxyUri.ToString(), challenge,
             (user, pass) => { username = user; password = pass; }));
         string authorization = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{username}:{password}"));
+
         using var browser = new TcpClient();
         await browser.ConnectAsync(IPAddress.Loopback, proxy.ProxyUri.Port);
         using var stream = browser.GetStream();
         await WriteHeaderAsync(stream,
-            $"CONNECT ptlogin2.qq.com:443 HTTP/1.1\r\nHost: ptlogin2.qq.com:443\r\nProxy-Authorization: Basic {authorization}\r\n\r\n");
+            $"CONNECT 10th-ly-login.sanguosha.com:443 HTTP/1.1\r\nHost: 10th-ly-login.sanguosha.com:443\r\nProxy-Authorization: Basic {authorization}\r\n\r\n");
         Assert.Contains("200 Connection Established", await ReadHeaderAsync(stream));
         Assert.Equal((DirectedTrafficPurpose.ChannelAuthentication, DirectedRouteMode.DirectOnly),
             await observed.Task.WaitAsync(TimeSpan.FromSeconds(2)));

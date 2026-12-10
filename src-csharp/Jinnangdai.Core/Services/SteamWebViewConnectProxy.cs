@@ -4,7 +4,6 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
-using Jinnangdai.Core.Scripting;
 
 namespace Jinnangdai.Core.Services;
 
@@ -18,6 +17,7 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
     private const int HeaderLimit = 8192;
     private const int MaxConnections = 24;
     private const string AuthRealm = "jnd-steam-login";
+    private const string SteamGameCallbackHost = "10th-ly-login.sanguosha.com";
 
     private readonly IDirectedTransport _transport;
     private readonly TcpListener _listener;
@@ -113,7 +113,13 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
                     return;
                 }
                 bool steamHost = IsAllowedSteamHost(host);
-                if (!steamHost && !GmRequestHost.HostAllowed(host))
+                bool callbackHost = host.Equals(SteamGameCallbackHost, StringComparison.OrdinalIgnoreCase);
+                // This listener is owned by the isolated Steam authorization
+                // WebView. Never let its global Chromium proxy arguments become
+                // a general relay for QQ, WeGame, game traffic or arbitrary
+                // authentication hosts, even when another app component allows
+                // those hosts in its own GM transport.
+                if (!steamHost && !callbackHost)
                 {
                     await WriteResponseAsync(stream, 403, "Forbidden", deadline.Token).ConfigureAwait(false);
                     return;
@@ -146,13 +152,13 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
                 {
                     await WriteResponseAsync(stream, 200, "Connection Established", deadline.Token, closeConnection: false).ConfigureAwait(false);
 
-                using var tunnel = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
-                Task toDestination = stream.CopyToAsync(upstream, tunnel.Token);
-                Task toBrowser = upstream.CopyToAsync(stream, tunnel.Token);
-                await Task.WhenAny(toDestination, toBrowser).ConfigureAwait(false);
-                tunnel.Cancel();
-                await IgnoreTunnelEndAsync(toDestination).ConfigureAwait(false);
-                await IgnoreTunnelEndAsync(toBrowser).ConfigureAwait(false);
+                    using var tunnel = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+                    Task toDestination = stream.CopyToAsync(upstream, tunnel.Token);
+                    Task toBrowser = upstream.CopyToAsync(stream, tunnel.Token);
+                    await Task.WhenAny(toDestination, toBrowser).ConfigureAwait(false);
+                    tunnel.Cancel();
+                    await IgnoreTunnelEndAsync(toDestination).ConfigureAwait(false);
+                    await IgnoreTunnelEndAsync(toBrowser).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException) { }
