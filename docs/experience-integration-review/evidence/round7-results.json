@@ -1,0 +1,62 @@
+{
+  "reviewRound": 7,
+  "reviewDate": "2026-12-10",
+  "candidateHead": "67d5497bea05b84d2c2e076c17b108dc98af8b84",
+  "previousReviewHead": "1c825c344e07010c79f74a222b923074ef769f59",
+  "sourceDeltaSincePreviousReview": [
+    "docs/channel-network/ROUND7-AUTH-AVAILABILITY.md"
+  ],
+  "outcome": "登录加速需返工或补验",
+  "reworkBranch": "渠道协议与定向加速",
+  "localConditions": {
+    "checkedAt": "2026-12-10T14:10:28+08:00",
+    "matchingWattSteamJinnangdaiProcesses": 0,
+    "matchingProcessListenerSockets": 0,
+    "approvedSteamRelayAvailable": false,
+    "realChannelCredentialsAvailable": false,
+    "trustedNonProductionSigningMaterialAvailable": false,
+    "classification": "Local condition snapshot only; it does not verify a live relay, login, or network availability."
+  },
+  "tests": {
+    "command": "dotnet test src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj -p:Platform=x64 -c Release --no-restore",
+    "total": 879,
+    "passed": 877,
+    "failed": 0,
+    "skipped": 2,
+    "skipReason": "Two trusted signed update tests require unavailable non-production signing material."
+  },
+  "build": {
+    "result": "passed",
+    "tool": "F:/VisualStudio/Enterprise/MSBuild/Current/Bin/amd64/MSBuild.exe",
+    "target": "Jinnangdai.Shell x64 Release Rebuild",
+    "warningsObserved": 0,
+    "errorsObserved": 0
+  },
+  "payloads": [
+    {
+      "path": "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
+      "bytes": 9897872,
+      "sha256": "082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f",
+      "matchesLock": true
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/Payload/daxiaochao.user.js",
+      "bytes": 351650,
+      "sha256": "1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6",
+      "matchesLock": true
+    }
+  ],
+  "unverified": [
+    "All 126 real-result cells across 21 product entries and L/U/R/F/O/E",
+    "Steam live registration, login, handoff, post-login use and authorized acceleration relay",
+    "GitHub product update fallback, network recovery, download integrity and trusted signature integration",
+    "Production cold/hot startup, settings/terminal repeated open, recovery and .tmp cleanup",
+    "Matched Release resource trend, physical input latency and extended resource monitoring; prior 600-second Debug observations are not equivalent",
+    "Native multi-DPI, mixed monitor and physical keyboard checks",
+    "Production settings behavior and complete source-to-result operation logging",
+    "Real WinUI Dispatcher lifecycle recovery"
+  ],
+  "productCodeModifiedThisRound": false,
+  "mainWorkspaceModified": false,
+  "formalOutputModified": false
+}
