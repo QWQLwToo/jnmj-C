@@ -64,7 +64,7 @@ public sealed partial class MainWindow
     internal Helpers.HeroWebSurface UpdateSmokeDock => _heroTabs!;
     internal Helpers.HeroOverlayWindow? UpdateSmokeMenu => _heroOverlay;
     internal bool UpdateSmokeClosed => _closed;
-    internal bool UpdateSmokeClosePending => _closingRequested;
+    internal bool UpdateSmokeClosePending => _windowCloseFinalization.RequestInFlight;
     internal void QueueUpdateSmokeRetirement(Task retirement) => _pendingTabCloses.Add(retirement);
 
     internal void SetSmokeTabs(int count)
