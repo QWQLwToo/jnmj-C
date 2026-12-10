@@ -1,0 +1,68 @@
+{
+  "reviewRound": 5,
+  "candidateHead": "f14548e",
+  "priorReviewHead": "da21160cc7ed58f81e2bf508415a5fe268e813af",
+  "outcome": "登录加速需返工或补验",
+  "reworkBranch": "渠道协议与定向加速",
+  "commits": ["1b7faf2", "5ba75ce", "755bb10", "d92e4bd", "2ee3335", "6d2af95", "f14548e"],
+  "tests": {
+    "command": "dotnet test src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj -p:Platform=x64 -c Release --no-restore",
+    "total": 879,
+    "passed": 877,
+    "failed": 0,
+    "skipped": [
+      "Jinnangdai.Tests.TrustedUpdateFixtureTests.DifferentTrustedEmbeddedSignerIsRejectedAndTamperingFailsClosed",
+      "Jinnangdai.Tests.TrustedUpdateFixtureTests.ActualSignedDownloadReachesReadyWithRealBytesButNeverInstalls"
+    ],
+    "skipReason": "Missing non-production trusted signing material; skipped tests do not count as passes."
+  },
+  "builds": {
+    "shellRelease": {
+      "result": "passed",
+      "tool": "F:/VisualStudio/Enterprise/MSBuild/Current/Bin/amd64/MSBuild.exe",
+      "arguments": "Jinnangdai.Shell.csproj -restore -t:Rebuild -p:Configuration=Release -p:Platform=x64 -m -nologo -v:minimal",
+      "warningsObserved": 0,
+      "errorsObserved": 0
+    },
+    "dotnetShellRelease": {
+      "result": "failed_environment_task_resolution",
+      "detail": "MSB4062: Microsoft.Build.Packaging.Pri.Tasks.ExpandPriContent assembly missing from .NET SDK task path; compatible Visual Studio MSBuild Shell Release rebuild passed."
+    }
+  },
+  "steamEnvironmentRecovery": {
+    "result": "code_review_and_regression_passed",
+    "implementation": "RecoverableEnvironment<T> reserves source and flight under one gate; retries cleanup/create failures; rejects candidate exit before publication; stale source events cannot invalidate current replacement.",
+    "limitations": "Tests exercise the shared lifecycle state machine; they do not use a real WinUI Dispatcher or production Steam session."
+  },
+  "payloads": [
+    {
+      "path": "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
+      "bytes": 9897872,
+      "sha256": "082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f",
+      "matchesLock": true
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Resources/Payload/daxiaochao.user.js",
+      "bytes": 351650,
+      "sha256": "1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6",
+      "matchesLock": true
+    }
+  ],
+  "unverified": [
+    "Steam authorization acceleration using an approved live relay or active Watt listener",
+    "Real login, registration and post-login usage for 21 product entries across L/U/R/F/O/E",
+    "GitHub product update flow with direct fallback, network recovery and trusted signed package integration",
+    "Physical keyboard, native multi-DPI and mixed-monitor interaction",
+    "Matched B1/C Release memory, handle and thread trends and production 30-60 minute input latency",
+    "Production cold/hot startup, settings/terminal repeated opens, and .tmp normal-exit cleanup/orphan recovery",
+    "Real WinUI Dispatcher lifecycle integration"
+  ],
+  "environment": {
+    "wattListenerAvailable": false,
+    "approvedSteamRelayAvailable": false,
+    "realChannelCredentialsAvailable": false,
+    "trustedNonProductionSigningMaterialAvailable": false,
+    "mainWorkspaceModified": false,
+    "formalOutputModified": false
+  }
+}

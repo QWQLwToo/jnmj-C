@@ -137,3 +137,33 @@
 - 构建与测试日志：`integration-release-build.log`、`artifacts/integration-review-r2/tests-debug/review-r2-debug.trx`、`docs/experience-ui-settings/evidence/rework/identity.json`、`artifacts/ui-events-review-r2/report/operation-events.json`、`docs/channel-network/STEP-HANDOFF.md`。
 - 第 2 轮 600 秒资源/桥接采样：`artifacts/integrated-review-r2-longidle/report/long-idle-result.json`、`long-idle-samples.json`、`resource-samples.json`、`result.txt`；启动命令为 `scripts/Run-IntegrationLongIdle.ps1`，启动摘要为 `artifacts/integrated-review-r2-longidle/launch-result.json`。
 - 整合源码/锁/基线封印：`docs/experience-integration-review/evidence/identity.json`；使用 `scripts/Collect-IntegrationReviewEvidence.ps1` 重采。脚本只读源码和锁、可选执行隔离 x64 Release 构建，并在构建前后复核源码/Payload 与主工作区基线。
+
+## 第 5 轮复评（2026-12-10）
+
+评审候选 HEAD `f14548e`。N 分支已加入 single-flight 环境恢复和 UI controller retirement 重试。独立复跑 x64 Release C# 全套为 879 项：877 通过、0 失败、2 跳过；跳过的是缺少非生产可信签名材料的真实更新包测试。Visual Studio MSBuild x64 Shell Release `Rebuild` 成功。直接 `dotnet build` 使用 .NET SDK 路径时因找不到 Windows App SDK `Microsoft.Build.Packaging.Pri.Tasks.dll` 失败；兼容 VS MSBuild 构建通过。两份本地 WinUI Payload 的长度及 SHA-256 均与当前锁文件匹配。
+
+**结论：不提交最终验收；本轮退回 N「渠道协议与定向加速」补真实链路验收。** N-1 并发恢复实现已通过代码审阅和确定性状态机回归，A 也只读复核了环境发布和窗口关闭/重启 owner 顺序。但没有获批的 Steam relay、运行中的 Watt listener、真实渠道账号或非生产签名包，故 Steam 登录/注册定向加速及 21 个入口真实使用仍未验。单次 GitHub 公开包摘要相符和离线 fixture 不能替代产品更新、直连回退、网络恢复及签名验证。
+
+### 第 5 轮十二项需求—改动—证据—缺口矩阵
+
+| # | 责任 | 本轮证据与结论 | 未完成项 / 后续归属 |
+|---|---|---|---|
+| 1 Splash 预热/模块就绪 | A/U | 模块 DAG、真实状态 Splash 与失败/重试夹具沿用前轮交付。 | 生产冷/热启动、资源故障重试和首次/重复窗口待实机；A。 |
+| 2 渠道/扫码/网页登录过渡 | U/N | 授权 requestScope/requestId/generation 离线协议和同 HWND 过渡代码可复用；环境恢复重试新增回归。 | 真实授权往返和物理输入到屏幕帧待验；U/N。 |
+| 3 下拉定位/动画/DPI | U | 中心原位旋转及 DLL 渠道 Logo 前轮已核；设置夹具视觉证据可复用。 | 原生窗口边界、多 DPI/混屏和物理键盘待验；U。 |
+| 4 卡槽统一计数 | A/U | RuntimeSlotSnapshot 与旧值序列门禁已集成。 | 双窗口、失败、关闭和恢复生产结果待验；A/U。 |
+| 5 全操作事件 | A/U/N | 有界脱敏事件实现及本轮 C# 回归通过。 | 生产全部来源、慢盘/拒写/高频压力和真实业务结果待验；A/U/N。 |
+| 6 协议/登录/定向加速 | N | N-1 single-flight 修复；状态机覆盖并发同源、cleanup/create 失败重试、迟到事件及发布前退出。 | **本轮退 N 补验：** 无获批 Steam relay/Watt listener/真实账号；21 入口 L/U/R/F/O/E、Steam 注册及登录后使用、GitHub 产品下载回退/网络恢复、可信签名端到端均未实测。 |
+| 7 设置功能 | U/N | 加速开关默认关闭，范围/隐私提示与设置夹具证据沿用。 | 原生真实窗口、保存失败恢复和 DPI/键盘操作待验；U/N。 |
+| 8 10 分钟性能/资源 | A/U | 前轮自然 600 秒 Debug 菜单 bridge→HWND P50/P95 为 35.81/50.50 → 35.05/45.64 ms。 | Private 63.97→446.93 MiB、handles 522→5060、threads 23→318；不是匹配 Release 或 OS 输入帧指标。A 补 B1/C Release 对照。 |
+| 9 HeroUI Splash | A/U | 失败夹具显示实际错误/重试，原位旋转 loading 证据沿用。 | 生产冷启动无空白与资源错误恢复待验；A/U。 |
+| 10 初始化/重复开窗 | A/U | 隔离生命周期 smoke 可复用；本轮补关窗/重启 owner 竞态单测。 | 真实设置/终端多次打开、恢复及异常重试待验；A/U。 |
+| 11 内存与隐藏 `.tmp` | A | runtime 9,897,872 bytes / `082795a5…76d26f`，小抄 351,650 bytes / `1a38f858…ad6`，两项均匹配锁。 | 匹配 Release 趋势、正常退出清理/异常孤儿、多实例权限和 16GB 条件待验；A。 |
+| 12 扩展中枢/生命周期/接口 | A/U/N | 新增环境恢复源与 flight 同步、UI retirement 重试及 close/restart owner 等待回归；A 复核共享环境竞态。 | 生产扩展/恢复矩阵仍待实机；A/U。 |
+
+### 本轮归属与限制
+
+- **N-1 已修复。** `RecoverableEnvironment<T>` 在锁内预留 source/flight，旧 controller 清理成功后才创建同 profile root 的替代环境；cleanup/create 失败可通过重试或重开恢复，迟到旧事件不能使新环境失效。完整回归 879/877/0/2。A 对发布竞态及 `6d2af95` 关窗/重启 owner 顺序只读复核通过；单测没有启动真实 WinUI Dispatcher。
+- **N-2 未满足真实验收条件。** 本机无 Watt listener、无获批 Steam relay、无真实账号和可信非生产签名材料。Steam 精确主机/443 与可选 GH-Proxy 备用仍为默认关闭；公开包一次摘要一致只证明当次内容完整，不能证明真实加速或产品更新闭环。
+- A/U 的必验项仍需按归属补充：匹配 B1/C Release 资源趋势、生产冷/热启动与 `.tmp` 实际清理、原生多 DPI/物理键盘、设置/终端反复开窗及卡槽和操作事件端到端场景。按流程先由 N 补交，再继续返回负责分支。当前没有修改产品实现。
+- `dotnet build` PRI 任务失败及成功的兼容 VS MSBuild 重建均已分别记录；未通过关闭/跳过 PRI 任务绕开。Payload 锁校验及本轮复测摘要见 `evidence/round5-results.json`。没有改动主工作区、系统网络/证书/权限或正式输出。
