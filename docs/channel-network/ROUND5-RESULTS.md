@@ -13,13 +13,12 @@
 
 ### UI-owned Steam controller retirement 边界
 
-A 复核指出 UI 的 `CloseWebSheet` 目前会在异步关闭之前清空环境身份，且 catch 关闭异常后仍将 retirement task 完成为成功；因此 helper 的 cleanup-failure retry 契约不能单独证明实际 Steam WebView controller 已关闭。该路径归 U 的文件责任范围。本轮已向既有 UI 所属会话交付窄修请求，要求异常沿 Steam recovery await 传播、保留旧 environment/controller 关联并支持原 view 幂等重试；不在 N 工作树改写 U 文件，也不将其标记为已修复/已通过。下一次步骤报告之前应将 U 的提交集成并验证；如提交未交付，该项仍是阻塞的产品集成缺陷。
+A 首轮复核指出 UI `CloseWebSheet` 会在异步关闭之前清空环境身份，且吞掉关闭异常。由 U 分支按文件责任修复并提交 `d238c645d8bda0648367d17b59c2f12f1166a2e1`，本 N 分支已安全 cherry-pick 为 `5ba75ce`。新 `RetryableRetirement` 保留旧 environment/view 身份和逐步清理进度，失败时 retirement task fault；失败步骤可重试、不重复已完成步骤；恢复/重开等待或重试原 retirement。Steam `BrowserProcessExited` 直接进入环境恢复，避免 manager recovery 前进行不带 source 保留的普通关闭。U 隔离分支 15 项生命周期目标用例通过；集成后完整 x64 Release 测试的新增 regression 亦通过。A 对 `RecoverableEnvironment` 创建期事件竞态复核为通过；A 对最终 U retirement patch 与 helper 的互操作二次复核已请求，结果尚待回复。
 
 ## 验证
 
-- `dotnet test src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj -p:Platform=x64 -c Release --filter FullyQualifiedName~RecoverableEnvironmentTests`：10/10 通过。
-- 完整 x64 Release 测试复跑：873 总计，871 通过，0 失败，2 跳过。两项是可信签名更新包测试，缺非生产签名材料。一次中间完整跑在无关 `V103PersistenceTests.RepeatedCacheMissesAfterCompletedDownloadsStartFreshTransfers` 上短暂失败；该项单测 1/1 通过，随后完整套件通过。结果见 `artifacts/channel-network-round5/round5-final-recheck.trx`。
-- VS MSBuild x64 Shell Release 与 Debug 均通过（构建退出码 0；Release 日志 `artifacts/channel-network-round5/shell-release-final.log`，Debug 日志 `shell-debug-final.log`）。没有跳过 Windows App SDK PRI 任务。该构建未覆盖真实签名发行包。
+- `dotnet test src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj -p:Platform=x64 -c Release --filter FullyQualifiedName~RecoverableEnvironmentTests`：10/10 通过；U 分支 15 项生命周期目标用例通过。集成后的完整 x64 Release 测试：874 总计，872 通过，0 失败，2 跳过。两项可信签名更新包测试因缺少非生产签名材料跳过。一次中间完整跑的无关 `V103PersistenceTests.RepeatedCacheMissesAfterCompletedDownloadsStartFreshTransfers` 短暂失败；该单测 1/1 复跑通过，之后完整套件通过。结果见 `artifacts/channel-network-round5/round5-integrated-final.trx`。
+- VS MSBuild x64 Shell Release 与 Debug 在 U patch 集成后均通过（退出码 0；日志 `artifacts/channel-network-round5/shell-integrated-release.log`、`shell-integrated-debug.log`），没有跳过 Windows App SDK PRI 任务。U 单独工作树因缺锁定 Payload/兼容工具的 MSB4062 结果未当作成功证据；N 工作树含已核对资源并复建成功。构建不覆盖真实签名发行包。
 - `git diff --check` 通过。复核主工作区 `MAIN-WORKSPACE-BASELINE.json` 记录的 60 个文件 bytes/SHA-256 全匹配，HEAD 仍为 `6f927facf7603af165c51d26de497673ded24012`；额外 dirty `version.props` 不属于基线且未改。Payload 两文件与 `csharp-components.lock.json` 的长度和摘要逐字节匹配：runtime 9,897,872 / `082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f`，小抄 351,650 / `1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6`。
 
 ## 登录与加速验收边界（N-2）
@@ -33,4 +32,4 @@ A 复核指出 UI 的 `CloseWebSheet` 目前会在异步关闭之前清空环境
 ## 交接
 
 - 本轮没有更改系统网络/证书/权限，没有请求秘密，没有安装/执行公开下载包；没有发布、push、PR 或覆盖正式安装输出。
-- 本记录不替代 12 项需求证据矩阵、集成复测、独立最终评审或用户最终验收。N-1 helper 修复经 A 只读复核通过；UI controller cleanup 项只有在 U 所属变更提交并复测后才可关闭。
+- 本记录不替代 12 项需求证据矩阵、集成复测、独立最终评审或用户最终验收。N-1 的 helper 创建发布竞态经 A 只读复核通过；U controller cleanup 已集成并构建/测试通过，A 对两部分的最终互操作交叉复核待回执。
