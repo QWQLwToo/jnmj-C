@@ -161,7 +161,7 @@ public sealed partial class MainWindow : Window
     private TabModel? _pendingSaveTab;
     private bool _allMuted = false;
     private bool _closed;
-    private bool _closingRequested, _nativeCloseReady;
+    private readonly WindowCloseFinalization _windowCloseFinalization = new();
     private bool _minimized;
     private bool _layoutQueued;
     private bool _viewportRefreshRunning, _viewportRefreshPending;
@@ -314,32 +314,25 @@ public sealed partial class MainWindow : Window
     internal async Task CloseForRestartAsync()
     {
         await WindowCloseGate.WaitAsync();
+        long closeRequestId = 0;
         try
         {
-            if (_nativeCloseReady) return;
-            _closingRequested = true;
+            if (!_windowCloseFinalization.TryBeginRestartRequest(_closed, out closeRequestId)) return;
             if (!_closed) CleanupWindow();
-            await FinalizeWindowCloseAsync(() =>
+            await _windowCloseFinalization.FinalizeAsync(closeRequestId, EnsureWebSheetRetirementAsync, async markNativeCloseReady =>
             {
-                if (_nativeCloseReady) return Task.CompletedTask;
-                _nativeCloseReady = true;
+                await Task.WhenAll(_pendingTabCloses.Append(_webSheetRetirement).ToArray());
+                if (_windowCloseFinalization.NativeCloseReady) return;
+                markNativeCloseReady();
                 Close();
-                return Task.CompletedTask;
             });
         }
         finally
         {
             WindowCloseGate.Release();
-            if (!_nativeCloseReady) _closingRequested = false;
+            _windowCloseFinalization.ReleaseRequest(closeRequestId);
         }
     }
-
-    private Task FinalizeWindowCloseAsync(Func<Task> finalizeNativeClose)
-        => WindowCloseFinalization.RunAsync(EnsureWebSheetRetirementAsync, async () =>
-        {
-            await Task.WhenAll(_pendingTabCloses.Append(_webSheetRetirement).ToArray());
-            await finalizeNativeClose();
-        });
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
@@ -349,21 +342,20 @@ public sealed partial class MainWindow : Window
 
     private void OnWindowClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
     {
-        if (_nativeCloseReady) return;
+        if (_windowCloseFinalization.NativeCloseReady) return;
         args.Cancel = true;
         RequestWindowClose();
     }
 
     private void RequestWindowClose()
     {
-        if (!WindowCloseFinalization.CanAcceptRequest(_closingRequested, _closed, _nativeCloseReady)) return;
-        _closingRequested = true;
+        if (!_windowCloseFinalization.TryBeginOrdinaryRequest(_closed, out var closeRequestId)) return;
         if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
         {
             await WindowCloseGate.WaitAsync();
             try
             {
-                if (_nativeCloseReady) return;
+                if (_windowCloseFinalization.NativeCloseReady) return;
                 if (!_closed && ((_settings.Current.ConfirmClose && _tabs.Count > 1) || (LiveWindows.Count == 1 && ClientUpdateWindows.HasActiveWork)))
                 {
                     if (_heroTabsReady && _heroStatesEnabled)
@@ -387,17 +379,18 @@ public sealed partial class MainWindow : Window
                     if (LiveWindows.Count == 1) await ClientUpdateWindows.ShutdownAsync();
                     CleanupWindow();
                 }
-                await FinalizeWindowCloseAsync(async () =>
+                await _windowCloseFinalization.FinalizeAsync(closeRequestId, EnsureWebSheetRetirementAsync, async markNativeCloseReady =>
                 {
-                    if (_nativeCloseReady) return;
+                    await Task.WhenAll(_pendingTabCloses.Append(_webSheetRetirement).ToArray());
+                    if (_windowCloseFinalization.NativeCloseReady) return;
                     if (LiveWindows.All(window => window._closed)) await ClientUpdateWindows.ShutdownAsync();
-                    _nativeCloseReady = true;
+                    markNativeCloseReady();
                     Close();
                 });
             }
             catch (Exception ex) { DiagnosticLog.Write("window-close", ex.ToString()); }
-            finally { WindowCloseGate.Release(); if (!_nativeCloseReady) _closingRequested = false; }
-        })) _closingRequested = false;
+            finally { WindowCloseGate.Release(); _windowCloseFinalization.ReleaseRequest(closeRequestId); }
+        })) _windowCloseFinalization.ReleaseRequest(closeRequestId);
     }
 
     private void CleanupWindow()
