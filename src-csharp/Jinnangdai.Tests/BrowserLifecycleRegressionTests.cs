@@ -65,39 +65,73 @@ public sealed class BrowserLifecycleRegressionTests : IDisposable
 
     [Fact]
     public Task WindowCloseRetriesFinalizationAfterRetirementFailure()
-        => AssertCloseRetryAfterRetirementFailureAsync();
+        => AssertCloseRetryAfterRetirementFailureAsync((flow, cleanupAlreadyRun) =>
+        {
+            var accepted = flow.TryBeginOrdinaryRequest(cleanupAlreadyRun, out var requestId);
+            return (accepted, requestId);
+        });
 
     [Fact]
     public Task RestartCloseRetriesFinalizationAfterRetirementFailure()
-        => AssertCloseRetryAfterRetirementFailureAsync();
+        => AssertCloseRetryAfterRetirementFailureAsync((flow, cleanupAlreadyRun) =>
+        {
+            var accepted = flow.TryBeginRestartRequest(cleanupAlreadyRun, out var requestId);
+            return (accepted, requestId);
+        });
 
-    private static async Task AssertCloseRetryAfterRetirementFailureAsync()
+    [Fact]
+    public void RejectedRestartRequestDoesNotReleaseOrdinaryRequestInFlight()
+    {
+        var flow = new Jinnangdai.Shell.Helpers.WindowCloseFinalization();
+        Assert.True(flow.TryBeginOrdinaryRequest(cleanupAlreadyRun: false, out var ordinaryRequestId));
+        Assert.False(flow.TryBeginRestartRequest(cleanupAlreadyRun: true, out var rejectedRestartRequestId));
+        Assert.Equal(0, rejectedRestartRequestId);
+        Assert.True(flow.RequestInFlight);
+        Assert.False(flow.NativeCloseReady);
+        flow.ReleaseRequest(rejectedRestartRequestId);
+        Assert.True(flow.RequestInFlight);
+        flow.ReleaseRequest(ordinaryRequestId);
+        Assert.False(flow.RequestInFlight);
+    }
+
+    private static async Task AssertCloseRetryAfterRetirementFailureAsync(Func<Jinnangdai.Shell.Helpers.WindowCloseFinalization, bool, (bool Accepted, long RequestId)> beginRequest)
     {
         int retirementCalls = 0, nativeCloseCalls = 0;
-        bool nativeCloseReady = false;
+        var flow = new Jinnangdai.Shell.Helpers.WindowCloseFinalization();
         var retirement = new Jinnangdai.Shell.Helpers.RetryableRetirement(new object(), () =>
         {
             if (++retirementCalls == 1) throw new InvalidOperationException("transient retirement failure");
             return Task.CompletedTask;
         });
-        Task EnsureAndCloseAsync() => Jinnangdai.Shell.Helpers.WindowCloseFinalization.RunAsync(
+
+        var firstRequest = beginRequest(flow, true);
+        Assert.True(firstRequest.Accepted);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => flow.FinalizeAsync(firstRequest.RequestId,
             retirement.RunAsync,
-            () =>
+            _ =>
             {
-                if (nativeCloseReady) return Task.CompletedTask;
-                nativeCloseReady = true;
                 nativeCloseCalls++;
                 return Task.CompletedTask;
-            });
+            }));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(EnsureAndCloseAsync);
-        Assert.False(nativeCloseReady);
+        Assert.True(flow.CleanupAlreadyRun);
+        Assert.False(flow.RequestInFlight);
+        Assert.False(flow.NativeCloseReady);
         Assert.Equal(0, nativeCloseCalls);
-        Assert.True(Jinnangdai.Shell.Helpers.WindowCloseFinalization.CanAcceptRequest(closeRequested: false, cleanupAlreadyRun: true, nativeCloseReady: false));
+        var retryRequest = beginRequest(flow, true);
+        Assert.True(retryRequest.Accepted);
+        Assert.NotEqual(firstRequest.RequestId, retryRequest.RequestId);
+        Assert.True(flow.RequestInFlight);
 
-        await EnsureAndCloseAsync();
+        await flow.FinalizeAsync(retryRequest.RequestId, retirement.RunAsync, markNativeCloseReady =>
+        {
+            markNativeCloseReady();
+            nativeCloseCalls++;
+            return Task.CompletedTask;
+        });
         Assert.Equal(2, retirementCalls);
-        Assert.True(nativeCloseReady);
+        Assert.True(flow.NativeCloseReady);
+        Assert.False(flow.RequestInFlight);
         Assert.Equal(1, nativeCloseCalls);
     }
 
