@@ -1,5 +1,47 @@
 # 锦囊妙计整体改造｜集成复测与独立评审
 
+日期：2026-12-10；第 4 轮独立评审。评审候选 HEAD 为 `bab0ea10f9eda2792472a8472b179227051380f3`，本轮 N 返工提交 `9a1960f`、`bab0ea1` 均已纳入。以下为当前结论；第 3 轮及更早章节保留为历史证据。
+
+## 第 4 轮结论
+
+**不通过整体验收；当前退回“渠道协议与定向加速”分支补修 Steam 专用 WebView 的并发恢复。** 本轮已把 loopback CONNECT 接入隔离 Steam 授权 WebView，加入可选本机 SOCKS5 转发和严格范围的公开 GitHub Release 备用下载；静态评审发现 Steam 环境并发恢复会重复创建替代环境，必须先解决并加入确定性回归。没有可用且获批的 Watt/Steam relay，无法验收真实 Steam 登录、注册和登录后使用，也不能宣称 Steam 定向加速交付。此后仍须 A 完成匹配 Release 资源、启动/恢复及 `.tmp` 退出清理验收。
+
+### 第 4 轮十二项需求—改动—证据—缺口矩阵
+
+| # | 范围 / 责任分支 | 第 4 轮结论与证据 | 缺口与后续归属 |
+|---|---|---|---|
+| 1 | Splash 预热与就绪（A/U） | 已合并模块 DAG、失败/重试 UI 与复用实现；未作生产冷启动/故障恢复认证。 | 真实冷/热启动、失败恢复和重复窗口待验。A。 |
+| 2 | 渠道/扫码/网页授权过渡（U/N） | N 状态 bridge/CONNECT 离线测试和 U 同 HWND 过渡可复用；Kettu 隔离设置夹具打开正常。 | 真实渠道会话、物理输入到帧及完整 Steam 网页回程待验。U/N。 |
+| 3 | 标题栏/设置下拉、定位/动画/DPI（U） | U 上轮完成中心旋转 loading、Escape/焦点回归和 14 个 DLL 渠道图标；本轮 390×844 设置夹具无横向溢出、加速选项默认关闭。 | 100/125/150/200% 与混合 DPI、屏幕边界和物理键盘尚未实测。 |
+| 4 | 卡槽统一计数（A/U） | RuntimeSlotSnapshot/序列门禁已集成。 | 双窗口/关闭恢复/失败后的生产计数待验。A/U。 |
+| 5 | 所有操作事件记录（A/U/N） | 有界脱敏事件和 N 的网络操作配对实现纳入；当前 x64 Release C# 861 通过、0 失败。 | 生产全部来源及慢盘/拒写压力、端到端业务结果仍待验。A/U/N。 |
+| 6 | 协议、定向加速与更新完整性（N） | 新生产 Steam CONNECT handler/loopback challenge、精确 9 主机和 443 白名单；GitHub 仅官方 API 元数据、可选 GH-Proxy 公共 Release 备用、官方 SHA-256/长度校验。N 交付 861/0/2，实测公开包 GET 41,489,800 bytes 与官方 SHA-256 一致。**部分通过，未验真实加速。** | **返 N：** Steam 专用 environment 并发恢复任务未合并；无获批/可用 relay，21 入口 L/U/R/F/O/E 均待真实账号和业务验收；真实失败回退/网络恢复、可信签名包两个跳过项待补。 |
+| 7 | 设置功能与窗口（U/N） | 原生设置卡提供端口、明确范围/隐私提示、两项默认关闭的选择；隔离 Kettu 夹具显示提示完整且无横向溢出，console 无错误。 | 未操作/签署节点；原生多 DPI、真实保存拒写恢复及用户设备验证待验。 |
+| 8 | 10 分钟按钮响应及资源趋势（A/U） | 全新 Debug 候选自然等待 600 秒；菜单 before/after idle 各 20 次 bridge→HWND P50/P95/max 为 35.81/50.50/522.23 ms → 35.05/45.64/63.50 ms，40 次复用同一 Surface/HWND。 | 不是 OS 输入到呈现帧；同进程树 Private 63.97→446.93 MiB、working set 99.11→719.86 MiB、handles 522→5060、threads 23→318；无匹配 B1/C Release 对照，不能判定内存门槛或无泄漏。A。 |
+| 9 | HeroUI Splash 与可恢复错误（A/U） | 既有 U 浏览器失败夹具和真实 WinUI loading 帧证据保留。 | 本轮未重做冷启动资源故障注入。A/U。 |
+| 10 | 窗口初开/重开/恢复（A/U） | 前轮隔离 native lifecycle smoke 保留；本轮 Release 与 Debug Shell 均能编译。 | 本轮未完成真实设置/终端反复开关及生产异常重试。A/U。 |
+| 11 | 内存与隐藏 `.tmp`（A） | 两项本地 Payload 字节数、SHA-256 均与锁匹配；不据此推断 `.tmp` 清理通过。 | 16GB/多实例/正常退出删除/异常孤儿回收/容量权限条件待验。A。 |
+| 12 | 模块中枢/生命周期/统一事件接口（A/U/N） | 共用 transport、日志 DTO 与启动模块代码纳入；未发现新增产品 NuGet/npm 依赖，也未复制 SteamTools/GPL 代码。 | 扩展模块及恢复矩阵仍待验；Steam environment 恢复 single-flight 缺陷由 N 修复、A 审阅。 |
+
+### 第 4 轮新增缺陷归属
+
+- **N-1（阻断，Steam environment 生命周期）：** `src-csharp/Jinnangdai.Shell/Helpers/WebViewEnvironmentManager.cs` 的 `RecoverSteamAuthenticationAsync` 在多个 `BrowserProcessExited/ProcessFailed` 回调并发时，每次都覆盖 `_steamAuthenticationEnvironment` 并启动新的 `RecoverSteamAuthenticationCoreAsync`。当前只合并冷启动 `GetSteamAuthenticationEnvironmentAsync`，没有恢复中的 single-flight 检查，多个恢复参与者可并发释放同一组 controller 并对相同 WebView 用户数据目录重复建 environment。请由负责 Steam 接入的 N 加入恢复 task/source 锁定并覆盖并发失败/重复重试；A 是该共享环境生命周期的原责任人，集成时须让 A 审阅契约，不应再次并行编辑共享文件。
+- **N-2（验收阻断，真实链路未具备）：** 当前只支持显式配置的本机无认证 SOCKS5 loopback 适配器；本机没有 Watt listener/获批运营 relay。GH-Proxy 一次公开下载比对只证明单次连通与内容摘要一致，不证明真实产品更新回退/恢复、签名信任或速度提升。不得把两者写成已验收 Steam/GitHub 定向加速。
+- **A 后续未结项（不是本轮先行回退）：** 依第 3 轮顺序，N 修复/重交后再评估：匹配 B1/C Release 的进程资源趋势、冷/热启动与恢复、受限 `.tmp` 正常关闭清理/异常孤儿回收。物理键盘、多 DPI、真实 21 入口以及账号/relay 条件继续明确待验。
+
+### 第 4 轮构建与证据
+
+- x64 Shell Release 与 Launcher Release：VS MSBuild 通过，各 0 warning、0 error；单独 Shell Debug 构建通过。Vite/TypeScript 生产构建通过。全量 x64 Release C# 用例 863 总数、861 通过、0 失败、2 个可信签名下载测试因无非生产签名材料跳过。
+- 419 个纳入封印的源码/构建输入已记录；A、U、初始 N 交付提交均在 HEAD 祖先链，Payload 锁定文件字节数和 SHA-256 一致。主工作区基线内 60/60 文件没有差异；额外 `version.props` 本地改动不在该 60 项基线，已保留未触碰。
+- Kettu 浏览器实际打开本轮 settings fixture；390×844 `scrollWidth=390`、无横向溢出，加速两个开关均默认关闭，控制台没有 error。该页面是本地隔离夹具，不是原生 SettingsWindow、真实网络或用户签署证明。桌面进程树中发现正在运行的产品窗口，评审未操作该用户会话；故没有宣称本轮物理键盘/真实用户设备通过。
+- 600 秒原生 smoke 于 `08:43:00–08:53:02 +08:00` 自然等待，未加速 timer、强制 GC 或 Trim；同一 Surface/HWND 被保留、挂起且重复调用复用。before/after 20 次菜单命令 P50 35.81→35.05 ms，P95 50.50→45.64 ms，max 522.23→63.50 ms；静置后全局 mute DOM-ready 3.2907 ms。该路径是测试 DOM 命令到原生窗口可见/DOM-ready，不是 OS 输入到呈现帧。
+- 同一 Debug 进程树从 0.006 秒至 602.218 秒由 1 个进程增加到 9 个；Private 63.97→446.93 MiB、working set 99.11→719.86 MiB、handles 522→5060、threads 23→318。末次采样和过程趋势保留在被忽略的 `artifacts/integrated-review-r4-longidle/resource-samples.json`。前轮 Debug 10.4→604.6 秒约 451.1→774.3 MiB；测试场景/进程包含方式有差异，不应解读为对照实验或认定本轮已降低内存。尚缺冻结的 B1/C Release、多轮噪声带及 16GB 设备。
+- 评审人没有修改产品实现。未添加依赖、调用系统网络/证书/权限配置、发布、上传或覆盖正式产物。
+
+本轮证据封印：`evidence/identity.json`；C# 原始 TRX 和 MSBuild 日志位于忽略目录 `artifacts/integration-review-r4/`；N 的协议、公开下载及许可/范围细节见 `docs/channel-network/ROUND4-RESULTS.md`、`CONNECT-REWORK.md`、`PUBLIC-ACCELERATION.md`。
+
+---
+
 日期：2026-12-10；第 3 轮独立评审。评审工作树：`kettu/edesktopjinnangmiaojijinnangmiaoj`；本轮产品候选 HEAD `bc0b1212ee6bf231e589a63fec87bf86600d76b3`。三个实现分支的交付都在候选提交链中。本轮只更新评审材料，未修改产品实现。第 3 轮现状见下文；后续第 2 轮章节保留为历史证据。
 
 ## 第 3 轮结论

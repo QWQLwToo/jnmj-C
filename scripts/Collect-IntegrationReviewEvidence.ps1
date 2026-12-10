@@ -1,4 +1,7 @@
-param([switch]$BuildRelease)
+param(
+    [switch]$BuildRelease,
+    [string]$TestResults = 'artifacts/integration-review/tests/integrated.trx'
+)
 $ErrorActionPreference = 'Stop'
 $reviewRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $reviewRoot
@@ -51,7 +54,7 @@ $reviewBinaries = @(foreach ($project in @('Jinnangdai.Shell','Jinnangdai.Launch
         }
     }
 })
-$reviewTrx = Join-Path $reviewRoot 'artifacts/integration-review/tests/integrated.trx'
+$reviewTrx = Join-Path $reviewRoot $TestResults
 $reviewTest = $null
 if (Test-Path -LiteralPath $reviewTrx) {
     [xml]$trx = Get-Content -Raw -LiteralPath $reviewTrx -Encoding UTF8
