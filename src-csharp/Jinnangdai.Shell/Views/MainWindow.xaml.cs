@@ -2258,7 +2258,7 @@ public sealed partial class MainWindow : Window
             ImgQrCode.Visibility = Visibility.Collapsed;
             BtnQrRetry.Visibility = Visibility.Collapsed;
             QrConfirmedPanel.Visibility = Visibility.Collapsed;
-            TxtQrStage.Text = "正在登录";
+            TxtQrStage.Text = "正在交换授权结果";
             TxtQrSubStage.Text = "正在换取游戏授权通道...";
             return;
         }

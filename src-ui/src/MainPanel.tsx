@@ -71,7 +71,7 @@ export default function MainPanel() {
           <Modal.CloseTrigger aria-label="取消并返回" />
           <Modal.Header><Modal.Heading>{main.title}</Modal.Heading></Modal.Header>
           <Modal.Body>
-            {!exiting && authSession?.phase !== "idle" && authSession?.message && <p role="status" className="auth-session-summary">{authSession.message}</p>}
+            {!exiting && (authSession?.phase === "ready" || authSession?.phase === "failed") && authSession.message && <p role="status" className="auth-session-summary">{authSession.message}</p>}
             {main.kind === "close" ? <p>{main.text}</p> : main.kind === "qr" ? <div className="qr-state-content">
               <div className="qr-image-frame">
                 {failure ? <Alert status="danger"><Alert.Content><Alert.Title>二维码暂时不可用</Alert.Title><Alert.Description>{main.text}</Alert.Description></Alert.Content></Alert>

@@ -89,8 +89,28 @@ public class SettingsService
         SettingsChanged?.Invoke(Current);
         return true;
     }
+
+    /// <summary>Persists consent to the shared first-use disclosure for both optional acceleration routes.</summary>
+    public bool AcceptAccelerationDisclaimer()
+    {
+        bool directedChanged;
+        lock (_lock)
+        {
+            directedChanged = !Current.DirectedAccelerationDisclaimerAccepted;
+            if (!directedChanged && Current.PublicGithubReleaseMirrorDisclaimerAccepted) return true;
+            Current.DirectedAccelerationDisclaimerAccepted = true;
+            Current.PublicGithubReleaseMirrorDisclaimerAccepted = true;
+            if (!Save()) return false;
+        }
+        if (directedChanged)
+            DirectedAccelerationSettingsChanged?.Invoke(Current.DirectedAccelerationEnabled,
+                Current.WattLocalSocks5Port, Current.DirectedAccelerationDisclaimerAccepted);
+        SettingsChanged?.Invoke(Current);
+        return true;
+    }
     public void ReleaseSlot(int slot) { lock (_lock) { _leasedSlots.Remove(slot); _displaySlots.Remove(slot); } }
     private bool _legacyViewportSettingMigrated;
+    private bool _wattPortDefaultMigrated;
     public ShellSettings Current { get; private set; }
 
     public string ClientVersion => ClientVersionInfo.DisplayVersion;
@@ -166,7 +186,7 @@ public class SettingsService
             level: LastPersistenceError == null ? DiagnosticLevel.Success : DiagnosticLevel.Error);
         Current.NextSlot = Math.Max(1, Current.NextSlot);
         _committed = Clone(Current);
-        if (_legacyViewportSettingMigrated) Save();
+        if (_legacyViewportSettingMigrated || _wattPortDefaultMigrated) Save();
     }
 
     public void Update(Action<ShellSettings> updateAction)
@@ -523,8 +543,13 @@ public class SettingsService
     if (!string.Equals(settings.UiStyle, "HeroUI", StringComparison.OrdinalIgnoreCase)) settings.UiStyle = "HeroUI";
     if (settings.UiThemeMode is not ("System" or "Light" or "Dark")) settings.UiThemeMode = "System";
     settings.LastSessionTabs ??= new();
-    if (settings.WattLocalSocks5Port is < 0 or > 65535) settings.WattLocalSocks5Port = 0;
-    if (!settings.DirectedAccelerationDisclaimerAccepted || settings.WattLocalSocks5Port == 0)
+    if (settings.WattLocalSocks5Port is < 1 or > 65535)
+    {
+        settings.WattLocalSocks5Port = WattSocks5TlsRelay.DefaultLocalPort;
+        _wattPortDefaultMigrated = true;
+        settings.DirectedAccelerationEnabled = false;
+    }
+    if (!settings.DirectedAccelerationDisclaimerAccepted)
         settings.DirectedAccelerationEnabled = false;
     if (!settings.PublicGithubReleaseMirrorDisclaimerAccepted)
         settings.PublicGithubReleaseMirrorEnabled = false;

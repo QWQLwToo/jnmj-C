@@ -9,6 +9,49 @@ namespace Jinnangdai.Tests;
 public sealed class WattSocks5TlsRelayTests
 {
     [Fact]
+    public async Task ProbesTheConfiguredNoAuthSocksListenerWithoutOpeningATunnel()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var server = Task.Run(async () =>
+        {
+            using var client = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
+            using var stream = client.GetStream();
+            byte[] greeting = new byte[3]; await ReadExactlyAsync(stream, greeting);
+            Assert.Equal(new byte[] { 5, 1, 0 }, greeting);
+            await stream.WriteAsync(new byte[] { 5, 0 });
+        });
+
+        Assert.True(await WattSocks5TlsRelay.ProbeNoAuthListenerAsync(port));
+        await server.WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
+    public async Task ProbeRejectsUnavailableAndNonSocksListeners()
+    {
+        using var unavailable = new TcpListener(IPAddress.Loopback, 0);
+        unavailable.Start();
+        int closedPort = ((IPEndPoint)unavailable.LocalEndpoint).Port;
+        unavailable.Stop();
+        Assert.False(await WattSocks5TlsRelay.ProbeNoAuthListenerAsync(closedPort));
+        Assert.False(await WattSocks5TlsRelay.ProbeNoAuthListenerAsync(0));
+
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var server = Task.Run(async () =>
+        {
+            using var client = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
+            using var stream = client.GetStream();
+            byte[] greeting = new byte[3]; await ReadExactlyAsync(stream, greeting);
+            await stream.WriteAsync(new byte[] { 5, 2 });
+        });
+        Assert.False(await WattSocks5TlsRelay.ProbeNoAuthListenerAsync(port));
+        await server.WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
     public async Task UsesLoopbackNoAuthSocksAndPreservesOpaqueTlsBytes()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);

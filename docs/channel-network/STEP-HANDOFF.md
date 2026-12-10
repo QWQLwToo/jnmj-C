@@ -1,6 +1,8 @@
 # 渠道协议与定向加速｜分支实现与自验
 
-更新：2026-12-10。当前返工分支：`kettu/edesktopjinnangmiaojijinnangmiaoj`；初版渠道分支为 `kettu/edesktopjinnangmiaojijinnangmiaoj-login-and-acceleration`。本交接只陈述渠道/网络改动，不代替独立集成复测或最终产品验收；N-1 并发 Steam environment 恢复返工最新结果见 `ROUND5-RESULTS.md`；此前网络加速配置、同意/免责范围、候选节点与一次公开 GitHub 下载摘要核验的历史证据见 `ROUND4-RESULTS.md` 和 `PUBLIC-ACCELERATION.md`，以下保留其历史验证记录。
+更新：2026-12-11。当前返工分支：`kettu/edesktopjinnangmiaojijinnangmiaoj`；初版渠道分支为 `kettu/edesktopjinnangmiaojijinnangmiaoj-login-and-acceleration`。本交接只陈述渠道/网络改动，不代替独立集成复测或最终产品验收；N-1 并发 Steam environment 恢复返工最新结果见 `ROUND5-RESULTS.md`；此前网络加速配置、同意/免责范围、候选节点与一次公开 GitHub 下载摘要核验的历史证据见 `ROUND4-RESULTS.md` 和 `PUBLIC-ACCELERATION.md`，以下保留其历史验证记录。
+
+2026-12-11 增量修复、当前构建/扫码回归和限制见 [`ROUND9-CODE-FOLLOWUP.md`](ROUND9-CODE-FOLLOWUP.md)；该记录优先于下方历史条目中旧的免责声明/端口配置描述。
 
 ## 结果摘要
 
@@ -8,7 +10,14 @@
 - 增加 Web 授权状态 DTO 与请求作用域。授权 URL 准备、失败重试、取消、十分钟失效和回调均绑定 generation / requestId；取消底层 pending fetch，不能让旧回调覆盖新授权。
 - 统一 GM 渠道请求、GitHub 更新下载和定向网络路由的安全运行事件；只记录固定描述、类别化错误、随机 operation ID，不保存 URL、查询参数、响应、Cookie、授权码或账号。
 - 定向 TLS passthrough 的目标域名精确匹配，按用途区分 Steam 认证与 GitHub 更新，只允许 443；禁用系统代理继承、不更改系统代理/DNS/hosts/证书、不提升权限。传输 seam、失败冷却、直接连接回退和下载 SHA-256/长度校验有实现与离线回归。
-- Steam 授权 WebView 的生产 CONNECT 现可选连接用户明确配置的本机 SOCKS5；GitHub 自身更新可单独选择 GH-Proxy 公共 Release 下载备用。两者默认关闭、各自明确同意；SOCKS5 路径保留 Steam TLS 验证，GH-Proxy 只接收本应用公开 Release 下载且仅在官方 API 提供 SHA-256 时尝试。当前环境没有 Watt listener 或真实账号；GH-Proxy 已完成一次公开包真实 GET 与官方摘要核对，但产品回退/恢复及速度提升未验。不能标记真实渠道/完整加速通过。未引入 SteamTools 代码或外部二进制。实施和边界见 `CONNECT-REWORK.md` 与 `PUBLIC-ACCELERATION.md`。
+- Steam 授权 WebView 的生产 CONNECT 现可选连接用户明确配置的本机 SOCKS5；GitHub 自身更新可单独选择 GH-Proxy 公共 Release 下载备用。两者默认关闭、首次使用显示统一说明；SOCKS5 路径保留 Steam TLS 验证，GH-Proxy 只接收本应用公开 Release 下载且仅在官方 API 提供 SHA-256 时尝试。用户早先报告在隔离客户端完成微信 QR 扫描，但完整授权交换/恢复/实际使用未证实；当前环境没有 Watt listener。GH-Proxy 已完成一次公开包真实 GET 与官方摘要核对，但产品回退/恢复及速度提升未验。不能标记完整渠道/加速通过。未引入 SteamTools 代码或外部二进制。实施和边界见 `CONNECT-REWORK.md` 与 `PUBLIC-ACCELERATION.md`。
+
+## 第 9 轮当前实现与复核
+
+- 所有扫码提供方的 `working` 会话摘要不再映射到“正在登录”；共享 HeroUI 弹窗只显示真实终态摘要，创建/等候/确认/授权交换分别由扫码状态文案表达。Kettu Browser 的九渠道隔离页均显示对应二维码弹窗，摘要节点数为 0，渲染正文不含“正在登录”；原生 focused QR smoke 也逐项通过。
+- GitHub/Steam 加速使用首次统一免责声明。瓦特 SOCKS5 默认端口 8868，配置收在默认折叠的“高级连接设置”；实际启用前只对 loopback 设置端口做 SOCKS5 方法握手。当前未发现 Watt 进程或 8868 listener，所以没有真实瓦特路由验收。
+- 当前重跑：Release C# 895 总计、893 通过、0 失败、2 项签名测试因非生产材料缺失跳过；前端 `npm run build` 通过；VS MSBuild Shell x64 Release Rebuild 0 警告/0 错误。真实 Steam 安全网页未在本轮构建中打开，`ValidProxyAuthenticationRequired` 尚未复测。21 个渠道入口及 GitHub/Steam 产品级下载加速、失败回退与网络恢复仍待真实账号/获批节点验收。
+- 更大范围的设置 smoke 在独立菜单渲染断言处停止，不能当作完整设置验收；请按 UI 分支归属继续处理。`ROUND9-CODE-FOLLOWUP.md` 记录具体文件、命令和限制。
 
 ## 登录渠道行为对照
 
@@ -26,7 +35,7 @@
 | Xiaomi | QR、OAuth 网页回调；游戏会话 | 确认票据、state 单次使用、过期及重试 | 待验 |
 | Bilibili | QR；官方令牌有效期/恢复 | channel 固定、恢复及退出路径 | 待验 |
 
-方案需求中识别的 21 条入口矩阵（各入口的登录、授权返回、恢复/刷新、登出、过期、失败重试、登录后真实使用组合）仍逐项待验；本机无获批的真实账号/验证码条件。本分支没有将任何入口标成真实通过，也未索取账号秘密。
+方案需求中识别的 21 条入口矩阵（各入口的登录、授权返回、恢复/刷新、登出、过期、失败重试、登录后真实使用组合）仍逐项待验；微信扫码报告仅覆盖扫码动作，未据此推定授权换票或登录后使用通过。本分支没有将任何入口标成完整真实通过，也未索取账号秘密。
 
 21 个独立产品入口按验收项逐项记录。L/U/R/F/O/E 分别指首次登录、进入大厅后的正常使用、刷新/重启恢复、过期续期、登出/服务端撤销、异常恢复。协议夹具覆盖只代表离线逻辑测试，不代表实际渠道成功；所有真实验收列均保持待验。
 

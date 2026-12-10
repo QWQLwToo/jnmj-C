@@ -11,11 +11,32 @@ namespace Jinnangdai.Core.Services;
 /// </summary>
 public sealed class WattSocks5TlsRelay(int localPort) : IApprovedTlsRelay
 {
+    public const int DefaultLocalPort = 8868;
     private static readonly IPAddress Loopback = IPAddress.Loopback;
 
     public int LocalPort { get; } = localPort is >= 1 and <= 65535
         ? localPort
         : throw new ArgumentOutOfRangeException(nameof(localPort));
+
+    /// <summary>Checks the configured loopback endpoint without sending any destination or credential data.</summary>
+    public static async Task<bool> ProbeNoAuthListenerAsync(int localPort, CancellationToken cancellationToken = default)
+    {
+        if (localPort is < 1 or > 65535) return false;
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(1));
+        try
+        {
+            using var client = new TcpClient(AddressFamily.InterNetwork);
+            await client.ConnectAsync(Loopback, localPort, deadline.Token).ConfigureAwait(false);
+            using var stream = client.GetStream();
+            await stream.WriteAsync(new byte[] { 0x05, 0x01, 0x00 }, deadline.Token).ConfigureAwait(false);
+            byte[] response = new byte[2];
+            await ReadExactlyAsync(stream, response, deadline.Token).ConfigureAwait(false);
+            return response[0] == 0x05 && response[1] == 0x00;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return false; }
+        catch (Exception ex) when (ex is SocketException or IOException or ObjectDisposedException) { return false; }
+    }
 
     public async Task<Stream> OpenTunnelAsync(string host, int port, CancellationToken cancellationToken)
     {

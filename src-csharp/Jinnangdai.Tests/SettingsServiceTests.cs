@@ -10,6 +10,52 @@ namespace Jinnangdai.Tests;
 public class SettingsServiceTests
 {
     [Fact]
+    public void NewSettingsAutomaticallyUseWattDefaultPortAndKeepItDisabled()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_watt_default_{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new SettingsService(path);
+            Assert.Equal(WattSocks5TlsRelay.DefaultLocalPort, service.Current.WattLocalSocks5Port);
+            Assert.False(service.Current.DirectedAccelerationEnabled);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void LegacyUnconfiguredWattPortMigratesToOfficialDefault()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_watt_legacy_{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, "{\"WattLocalSocks5Port\":0,\"DirectedAccelerationEnabled\":true,\"DirectedAccelerationDisclaimerAccepted\":true}");
+            var service = new SettingsService(path);
+            Assert.Equal(WattSocks5TlsRelay.DefaultLocalPort, service.Current.WattLocalSocks5Port);
+            Assert.False(service.Current.DirectedAccelerationEnabled);
+            using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            Assert.Equal(WattSocks5TlsRelay.DefaultLocalPort,
+                document.RootElement.GetProperty(nameof(ShellSettings.WattLocalSocks5Port)).GetInt32());
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void SharedAccelerationConsentCoversBothOptionalRoutes()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_acceleration_consent_{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new SettingsService(path);
+            Assert.True(service.AcceptAccelerationDisclaimer());
+            Assert.True(service.Current.DirectedAccelerationDisclaimerAccepted);
+            Assert.True(service.Current.PublicGithubReleaseMirrorDisclaimerAccepted);
+            Assert.False(service.Current.DirectedAccelerationEnabled);
+            Assert.False(service.Current.PublicGithubReleaseMirrorEnabled);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void RetryingFailedAccelerationSaveAppliesCommittedRuntimeConfiguration()
     {
         string path = Path.Combine(Path.GetTempPath(), "jnd-acceleration-settings-" + Guid.NewGuid().ToString("N"));

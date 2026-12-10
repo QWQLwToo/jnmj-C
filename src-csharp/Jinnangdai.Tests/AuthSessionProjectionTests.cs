@@ -15,7 +15,7 @@ public class AuthSessionProjectionTests
     {
         var gate = new AuthSessionProjection();
         Assert.True(gate.TryAccept(Envelope(), 2, 3, "qq", 5));
-        Assert.Equal("正在登录", gate.Current(3, "qq", 5)!.Message);
+        Assert.Equal("", gate.Current(3, "qq", 5)!.Message);
         Assert.Null(gate.Current(3, "qq", 5)!.Progress);
     }
 

@@ -8,10 +8,10 @@ const card = (id: string, kind: string, text: string, value?: string | number | 
 const initialNodes = () => [card("switch", "switch", "隔离开关", false), card("select", "select", "隔离选项", 0), card("number", "number", "隔离数值", 100), card("slider", "slider", "隔离滑块", 100), card("input", "input", "隔离文本", ""), card("dialog", "button", "打开隔离确认"), card("disabled", "switch", "禁用开关", false), card("disclosure", "expander", "展开隔离说明", false), {
   id: "directed-acceleration-card", kind: "hero-card", children: [
     { id: "directed-acceleration-title", kind: "text", text: "Steam 与 GitHub 定向加速" },
-    { id: "directed-acceleration-description", kind: "text", text: "默认关闭；只用于 Steam 官方登录页面及 GitHub 客户端 Release 下载。" },
-    { id: "directed-acceleration-disclaimer", kind: "notice", heading: "境内使用声明与数据范围", value: "warning", text: "仅在符合法律、网络接入管理要求和服务条款的环境下启用。第三方节点可能看到目标域名、IP、时间及流量大小；客户端不解密 TLS 凭据，也不修改系统代理、DNS、hosts 或证书。" },
-    { id: "directed-acceleration-port", kind: "number", text: "瓦特工具箱本机 SOCKS5 端口（0 表示未配置）", value: 0, min: 0, max: 65535, step: 1 },
-    { id: "public-github-mirror-description", kind: "text", text: "GH-Proxy 公共备用节点默认关闭；仅用于公开客户端 Release 下载，并要求 GitHub 官方 SHA-256 匹配。" },
+    { id: "directed-acceleration-description", kind: "text", text: "仅对你在此启用的官方登录或客户端更新请求生效。" },
+    { id: "directed-acceleration-advanced", kind: "expander", text: "高级连接设置", value: false, children: [
+      { id: "directed-acceleration-port", kind: "number", text: "瓦特工具箱本机 SOCKS5 端口", value: 8868, min: 1, max: 65535, step: 1 },
+    ] },
     { id: "public-github-mirror-switch", kind: "switch", text: "允许 GH-Proxy 作为 GitHub Release 下载备用节点", value: false },
     { id: "directed-acceleration-switch", kind: "switch", text: "仅加速 Steam 官方登录页面和 GitHub 客户端 Release 下载", value: false },
   ],
@@ -40,6 +40,14 @@ if (surface === "tabs" && ["main", "popup", "qr", "web", "qr-failed"].includes(s
   text: scenario === "qr-failed" ? "授权暂时不可用，请重试。" : "正在连接授权服务", status: "等待授权", image: "",
   retry: scenario === "qr-failed", safeRetry: false, diagnostics: false, loading: scenario !== "qr-failed", confirmed: false, width: 460, height: 500,
 };
+if (surface === "tabs" && scenario === "qr") {
+  const providers: Record<string, string> = { qq: "QQ", wx: "微信", steam: "Steam", oppo: "OPPO", vivo: "vivo", huawei: "华为", honor: "荣耀", xiaomi: "小米", bilibili: "哔哩哔哩" };
+  const requested = params.get("provider") ?? "steam";
+  const provider = Object.hasOwn(providers, requested) ? requested : "steam";
+  state.main = { ...state.main!, title: `${providers[provider]} 扫码安全登录`, status: "正在获取二维码", text: "正在连接扫码授权网关…" };
+  // Deliberately simulate an older host summary: preparation must not render it.
+  state.authSession = { schemaVersion: 1, generation: 1, providerId: provider, phase: "working", stage: "authorize", progress: null, canCancel: true, canRetry: false, errorCode: null, message: "正在登录" };
+}
 state.nodes[7].children![2].children = [{id:"disclosure-text",kind:"text",text:"展开后的说明"}];
 const messages: Record<string, unknown>[] = [];
 const emit = () => callbacks.forEach(callback => callback(new MessageEvent("message",{data: structuredClone(state)})));

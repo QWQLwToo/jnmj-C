@@ -132,7 +132,7 @@ public static class QrCopyHelper
             "confirm" => new QrStepsResult(steps, ["done", "cur", "wait"], "请在手机上确认登录"),
             "verify" => new QrStepsResult(steps, ["done", "done", "busy"], "正在风控校验中"),
             "exchanging" => new QrStepsResult(steps, ["done", "done", "busy"], "已收到授权结果，账号校验中"),
-            "entering" or "ready" => new QrStepsResult(steps, ["done", "done", "busy"], "正在登录游戏"),
+            "entering" or "ready" => new QrStepsResult(steps, ["done", "done", "busy"], "正在进入游戏"),
             "error" => new QrStepsResult(steps, ["cur", "wait", "wait"], ResolveReason(errorCode, provider)),
             _ => new QrStepsResult(steps, ["wait", "wait", "wait"], "")
         };

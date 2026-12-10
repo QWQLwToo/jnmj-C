@@ -21,7 +21,10 @@ public sealed record AuthSessionSnapshot(int SchemaVersion, long Generation, str
             stage == null || stage.Length > 64 || stage.Any(c => !char.IsAsciiLetterLower(c) && !char.IsAsciiDigit(c) && c is not '_' and not '-') ||
             error != null && (error.Length is < 1 or > 80 || error.Any(c => !char.IsAsciiLetterUpper(c) && !char.IsAsciiDigit(c) && c is not '_' and not '-'))) return false;
         // Never trust page-provided prose; UI receives a static phase summary.
-        string message = phase switch { "working" => "正在登录", "ready" => "登录成功", "failed" => "登录未完成，请重试", _ => "" };
+        // The QR/web surface already owns its concrete loading and scan stage.
+        // A generic working phase can mean preparation or waiting for a scan,
+        // so never label it as an active login exchange.
+        string message = phase switch { "ready" => "登录成功", "failed" => "登录未完成，请重试", _ => "" };
         snapshot = new(1, number, provider, phase, stage, null, Flag("canCancel"), Flag("canRetry"), error, message);
         return true;
     }

@@ -7,8 +7,30 @@ namespace Jinnangdai.Tests;
 public sealed class AuthSessionSnapshotTests
 {
     [Theory]
+    [InlineData("qq")]
+    [InlineData("wx")]
+    [InlineData("steam")]
+    [InlineData("oppo")]
+    [InlineData("vivo")]
+    [InlineData("huawei")]
+    [InlineData("honor")]
+    [InlineData("xiaomi")]
+    [InlineData("bilibili")]
+    public void WorkingSnapshotDoesNotShowLoginCopyForAnyProvider(string provider)
+    {
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(new {
+            schemaVersion = 1, generation = 4, providerId = provider, phase = "working", stage = "authorize",
+            canCancel = true, canRetry = false, message = "untrusted provider text"
+        }));
+
+        Assert.True(AuthSessionSnapshot.TryParse(document.RootElement, out var snapshot));
+        Assert.Equal(string.Empty, snapshot!.Message);
+        Assert.DoesNotContain("正在登录", snapshot.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("idle", "")]
-    [InlineData("working", "正在登录")]
+    [InlineData("working", "")]
     [InlineData("ready", "登录成功")]
     [InlineData("failed", "登录未完成，请重试")]
     public void SnapshotDiscardsSecretsAndUsesStaticPhaseMessage(string phase, string expected)

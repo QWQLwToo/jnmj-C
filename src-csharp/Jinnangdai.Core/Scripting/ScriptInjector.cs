@@ -730,7 +730,7 @@ public class ScriptInjector
                     stage: /^[a-z_0-9-]{0,64}$/.test(session.stage || '') ? session.stage || '' : '',
                     progress: null, canCancel: session.canCancel === true, canRetry: session.canRetry === true,
                     errorCode: /^[A-Z][A-Z_0-9-]{0,79}$/.test(session.errorCode || '') ? session.errorCode : null,
-                    message: session.phase === 'failed' ? '登录未完成，请重试' : session.phase === 'ready' ? '登录成功' : session.phase === 'working' ? '正在登录' : ''
+                    message: session.phase === 'failed' ? '登录未完成，请重试' : session.phase === 'ready' ? '登录成功' : ''
                 };
                 const key = JSON.stringify(safe);
                 if (key === lastSessionKey) return;

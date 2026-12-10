@@ -22,6 +22,18 @@ public sealed class SteamWebViewConnectProxyTests
         Assert.Equal(allowed, SteamWebViewConnectProxy.IsAllowedSteamHost(host));
 
     [Fact]
+    public async Task AcceptsBasicProxyChallengeVariantsOnlyFromItsOwnProxyUri()
+    {
+        var transport = new DelegateTransport((_, _, _, _, _) => throw new InvalidOperationException("No tunnel should be opened."));
+        await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
+        string uri = proxy.ProxyUri.ToString();
+        Assert.True(proxy.TryProvideProxyCredentials(uri, "Basic", (_, _) => { }));
+        Assert.True(proxy.TryProvideProxyCredentials(uri, "Basic realm=\"browser-proxy\"", (_, _) => { }));
+        Assert.False(proxy.TryProvideProxyCredentials(uri, "Digest realm=\"jnd-steam-login\"", (_, _) => { }));
+        Assert.False(proxy.TryProvideProxyCredentials("http://127.0.0.1:9/", "Basic", (_, _) => { }));
+    }
+
+    [Fact]
     public async Task ConnectChallengeAuthenticatesAndCarriesOpaqueTlsBytes()
     {
         var destination = new TcpListener(IPAddress.Loopback, 0);

@@ -28,7 +28,10 @@ public class ShellSettings
     public bool BackgroundMemoryOptimizationEnabled { get; set; } = true;
     public bool DirectedAccelerationEnabled { get; set; }
     public bool DirectedAccelerationDisclaimerAccepted { get; set; }
-    public int WattLocalSocks5Port { get; set; }
+    // Watt Toolkit's published default SOCKS5 listener port. Keep the
+    // setting editable for installations that have changed it, but do not
+    // enable acceleration until the local listener passes a SOCKS5 probe.
+    public int WattLocalSocks5Port { get; set; } = 8868;
     public bool PublicGithubReleaseMirrorEnabled { get; set; }
     public bool PublicGithubReleaseMirrorDisclaimerAccepted { get; set; }
     public bool Restore { get; set; } = true;

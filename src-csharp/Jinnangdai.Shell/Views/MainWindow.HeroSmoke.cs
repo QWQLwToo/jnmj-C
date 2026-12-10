@@ -188,7 +188,7 @@ public sealed partial class MainWindow
         HandleHeroMainMessage("main.cancel", JsonSerializer.SerializeToElement(new { mainId = stale }));
         if (!Shown(QrLoginOverlay)) throw new Exception("Stale QR callback cancelled a newer stage");
         UpdateQrLoginState(tab, JsonSerializer.SerializeToElement(new { stage = "exchanging", provider = "qq" }));
-        await Wait("document.querySelector('.qr-image-frame .spinner') && document.body.innerText.includes('正在登录')");
+        await Wait("document.querySelector('.qr-image-frame .spinner') && document.body.innerText.includes('正在交换授权结果')");
         ShowQrError(tab, "NETWORK_ERROR");
         await Wait("document.querySelector('.qr-image-frame .alert--danger')");
         await Capture("main-qr-error");
@@ -196,6 +196,18 @@ public sealed partial class MainWindow
         await Wait("!document.querySelector('[role=dialog]')");
         if (tab.LastQrState != null || surface.Height != 64) throw new Exception("QR cancellation retained state or expanded renderer");
         report.Add("QR HeroUI loading/image/confirmation/exchange/error/cancel; stale callback rejected; no real authorization");
+
+        foreach (var provider in Jinnangdai.Core.Entries.EntriesManager.Providers)
+        {
+            OpenQrLoginModal(tab, provider.Id);
+            await Wait("document.querySelector('.qr-image-frame .spinner') && !document.querySelector('.auth-session-summary') && !document.body.innerText.includes('正在登录')");
+            UpdateQrLoginState(tab, JsonSerializer.SerializeToElement(new { stage = "waiting_scan", provider = provider.Id, qr = "data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), text = "扫码界面夹具，不可用于登录" }));
+            await Wait("document.querySelector('.qr-image')?.complete && document.querySelector('.qr-image').naturalWidth===200 && !document.body.innerText.includes('正在登录')");
+            if (provider.Id == "wx") await Capture("main-wechat-qr-shared-dialog");
+            await Click("取消");
+            await Wait("!document.querySelector('[role=dialog]')");
+            report.Add($"QR {provider.Id} -> shared HeroUI dialog -> creation/waiting scan omit generic login message");
+        }
 
         ShowWebSheetLoading(tab, "qq");
         await Wait("document.querySelector('.authorization-loading .spinner')");

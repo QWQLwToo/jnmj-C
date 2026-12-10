@@ -39,6 +39,17 @@ internal static class HeroSettingsSmoke
                 await main.VerifyHeroLoadingMotionAsync(settings, report, output);
                 report.Add("HERO_LOADING_PASSED"); return;
             }
+            if (Environment.GetEnvironmentVariable("JND_HERO_QR_ONLY") == "1")
+            {
+                main = new MainWindow(smokeOnly: true); main.SetSmokeTabs(2);
+                var work = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(main.AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+                main.AppWindow.MoveAndResize(new(work.X + 24, work.Y + 24, Math.Min(1550, work.Width - 48), Math.Min(950, work.Height - 48)));
+                main.Activate();
+                var qrSurface = (HeroWebSurface)typeof(MainWindow).GetField("_heroTabs", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main)!;
+                await qrSurface.FirstPaint.WaitAsync(TimeSpan.FromSeconds(25));
+                await main.VerifyHeroMainStatesAsync(report, output, useDesktopPointer: false);
+                report.Add("HERO_QR_ONLY_PASSED"); return;
+            }
             if (Environment.GetEnvironmentVariable("JND_HERO_OPERATIONS_ONLY") == "1")
             {
                 await UiOperationSmoke.RunAsync(root, settings, report);

@@ -61,12 +61,31 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
         if (Volatile.Read(ref _disposed) != 0 || !Uri.TryCreate(challengedUri, UriKind.Absolute, out var uri) ||
             uri.Scheme != ProxyUri.Scheme || !uri.Host.Equals(ProxyUri.Host, StringComparison.OrdinalIgnoreCase) || uri.Port != ProxyUri.Port ||
             uri.AbsolutePath != "/" || !string.IsNullOrEmpty(uri.UserInfo) ||
-            challenge?.Contains("Basic", StringComparison.OrdinalIgnoreCase) != true ||
-            challenge.Contains(AuthRealm, StringComparison.Ordinal) != true)
+            !IsBasicChallenge(challenge))
             return false;
 
         provide(_username, _password);
         return true;
+    }
+
+    private static bool IsBasicChallenge(string? challenge)
+    {
+        if (string.IsNullOrWhiteSpace(challenge)) return false;
+        foreach (string line in challenge.Split("\r\n", StringSplitOptions.RemoveEmptyEntries))
+        {
+            string candidate = line.Trim();
+            int colon = candidate.IndexOf(':');
+            if (colon >= 0)
+            {
+                if (!candidate[..colon].Equals("Proxy-Authenticate", StringComparison.OrdinalIgnoreCase)) continue;
+                candidate = candidate[(colon + 1)..].TrimStart();
+            }
+            ReadOnlySpan<char> value = candidate.AsSpan().Trim();
+            int separator = value.IndexOfAny(' ', '\t');
+            ReadOnlySpan<char> scheme = separator < 0 ? value : value[..separator];
+            if (scheme.Equals("Basic", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
     }
 
     private async Task AcceptLoopAsync(CancellationToken cancellationToken)
