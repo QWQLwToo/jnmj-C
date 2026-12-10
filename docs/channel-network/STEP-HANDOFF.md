@@ -1,6 +1,6 @@
 # 渠道协议与定向加速｜分支实现与自验
 
-更新：2026-12-10。当前返工分支：`kettu/edesktopjinnangmiaojijinnangmiaoj`；初版渠道分支为 `kettu/edesktopjinnangmiaojijinnangmiaoj-login-and-acceleration`。本交接只陈述渠道/网络改动，不代替独立集成复测或最终产品验收；最新结果以 `ROUND4-RESULTS.md` 为准，以下保留历史验证记录。
+更新：2026-12-10。当前返工分支：`kettu/edesktopjinnangmiaojijinnangmiaoj`；初版渠道分支为 `kettu/edesktopjinnangmiaojijinnangmiaoj-login-and-acceleration`。本交接只陈述渠道/网络改动，不代替独立集成复测或最终产品验收；N-1 并发 Steam environment 恢复返工最新结果见 `ROUND5-RESULTS.md`；此前网络加速配置、同意/免责范围、候选节点与一次公开 GitHub 下载摘要核验的历史证据见 `ROUND4-RESULTS.md` 和 `PUBLIC-ACCELERATION.md`，以下保留其历史验证记录。
 
 ## 结果摘要
 

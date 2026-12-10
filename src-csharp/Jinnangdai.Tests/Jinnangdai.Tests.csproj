@@ -32,6 +32,7 @@
     <Compile Include="..\Jinnangdai.Shell\Helpers\UiOperationRecord.cs" Link="Presentation\UiOperationRecord.cs" />
     <Compile Include="..\Jinnangdai.Shell\Helpers\ComponentOperationLedger.cs" Link="Presentation\ComponentOperationLedger.cs" />
     <Compile Include="..\Jinnangdai.Shell\Helpers\StartupCoordinator.cs" Link="Lifecycle\StartupCoordinator.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\RecoverableEnvironment.cs" Link="Lifecycle\RecoverableEnvironment.cs" />
     <Compile Include="..\Jinnangdai.Shell\Helpers\BackgroundMediaProbe.cs" Link="Media\BackgroundMediaProbe.cs" />
     <Compile Include="..\Jinnangdai.SetupHost\SetupOperations.cs" Link="Installation\SetupOperations.cs" />
   </ItemGroup>
