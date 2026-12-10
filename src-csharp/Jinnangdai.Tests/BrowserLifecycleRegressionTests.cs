@@ -94,6 +94,63 @@ public sealed class BrowserLifecycleRegressionTests : IDisposable
         Assert.False(flow.RequestInFlight);
     }
 
+    [Fact]
+    public async Task RestartWaitsForQueuedOrdinaryRequestFailureThenTakesOverAndCloses()
+    {
+        var flow = new Jinnangdai.Shell.Helpers.WindowCloseFinalization();
+        using var closeGate = new SemaphoreSlim(1, 1);
+        Assert.True(flow.TryBeginOrdinaryRequest(cleanupAlreadyRun: true, out var ordinaryRequestId));
+        int retirementCalls = 0, nativeCloseCalls = 0, restartRuns = 0;
+
+        var restart = flow.RunRestartRequestAsync(closeGate, () => true, async restartRequestId =>
+        {
+            restartRuns++;
+            await flow.FinalizeAsync(restartRequestId,
+                () => { retirementCalls++; return Task.CompletedTask; },
+                markNativeCloseReady => { markNativeCloseReady(); nativeCloseCalls++; return Task.CompletedTask; });
+        });
+        Assert.False(restart.IsCompleted);
+        Assert.Equal(0, restartRuns); // The ordinary close has the token but has not run from its queue yet.
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => flow.FinalizeAsync(ordinaryRequestId,
+            () => { retirementCalls++; throw new InvalidOperationException("transient ordinary retirement failure"); },
+            _ => { nativeCloseCalls++; return Task.CompletedTask; }));
+        await restart;
+
+        Assert.Equal(2, retirementCalls);
+        Assert.Equal(1, restartRuns);
+        Assert.Equal(1, nativeCloseCalls);
+        Assert.True(flow.NativeCloseReady);
+        Assert.False(flow.RequestInFlight);
+    }
+
+    [Fact]
+    public async Task RestartWaitsForQueuedOrdinaryRequestSuccessWithoutClosingTwice()
+    {
+        var flow = new Jinnangdai.Shell.Helpers.WindowCloseFinalization();
+        using var closeGate = new SemaphoreSlim(1, 1);
+        Assert.True(flow.TryBeginOrdinaryRequest(cleanupAlreadyRun: true, out var ordinaryRequestId));
+        int nativeCloseCalls = 0, restartRuns = 0;
+
+        var restart = flow.RunRestartRequestAsync(closeGate, () => true, async restartRequestId =>
+        {
+            restartRuns++;
+            await flow.FinalizeAsync(restartRequestId, () => Task.CompletedTask,
+                markNativeCloseReady => { markNativeCloseReady(); nativeCloseCalls++; return Task.CompletedTask; });
+        });
+        Assert.False(restart.IsCompleted);
+        Assert.Equal(0, restartRuns);
+
+        await flow.FinalizeAsync(ordinaryRequestId, () => Task.CompletedTask,
+            markNativeCloseReady => { markNativeCloseReady(); nativeCloseCalls++; return Task.CompletedTask; });
+        await restart;
+
+        Assert.Equal(0, restartRuns);
+        Assert.Equal(1, nativeCloseCalls);
+        Assert.True(flow.NativeCloseReady);
+        Assert.False(flow.RequestInFlight);
+    }
+
     private static async Task AssertCloseRetryAfterRetirementFailureAsync(Func<Jinnangdai.Shell.Helpers.WindowCloseFinalization, bool, (bool Accepted, long RequestId)> beginRequest)
     {
         int retirementCalls = 0, nativeCloseCalls = 0;

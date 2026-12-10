@@ -311,13 +311,9 @@ public sealed partial class MainWindow : Window
         if (!_closed && selected != null) MainTabView.SelectedItem = selected.TabItem;
     }
 
-    internal async Task CloseForRestartAsync()
-    {
-        await WindowCloseGate.WaitAsync();
-        long closeRequestId = 0;
-        try
+    internal Task CloseForRestartAsync()
+        => _windowCloseFinalization.RunRestartRequestAsync(WindowCloseGate, () => _closed, async closeRequestId =>
         {
-            if (!_windowCloseFinalization.TryBeginRestartRequest(_closed, out closeRequestId)) return;
             if (!_closed) CleanupWindow();
             await _windowCloseFinalization.FinalizeAsync(closeRequestId, EnsureWebSheetRetirementAsync, async markNativeCloseReady =>
             {
@@ -326,13 +322,7 @@ public sealed partial class MainWindow : Window
                 markNativeCloseReady();
                 Close();
             });
-        }
-        finally
-        {
-            WindowCloseGate.Release();
-            _windowCloseFinalization.ReleaseRequest(closeRequestId);
-        }
-    }
+        });
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
