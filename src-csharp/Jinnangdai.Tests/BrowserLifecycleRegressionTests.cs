@@ -64,6 +64,44 @@ public sealed class BrowserLifecycleRegressionTests : IDisposable
     }
 
     [Fact]
+    public Task WindowCloseRetriesFinalizationAfterRetirementFailure()
+        => AssertCloseRetryAfterRetirementFailureAsync();
+
+    [Fact]
+    public Task RestartCloseRetriesFinalizationAfterRetirementFailure()
+        => AssertCloseRetryAfterRetirementFailureAsync();
+
+    private static async Task AssertCloseRetryAfterRetirementFailureAsync()
+    {
+        int retirementCalls = 0, nativeCloseCalls = 0;
+        bool nativeCloseReady = false;
+        var retirement = new Jinnangdai.Shell.Helpers.RetryableRetirement(new object(), () =>
+        {
+            if (++retirementCalls == 1) throw new InvalidOperationException("transient retirement failure");
+            return Task.CompletedTask;
+        });
+        Task EnsureAndCloseAsync() => Jinnangdai.Shell.Helpers.WindowCloseFinalization.RunAsync(
+            retirement.RunAsync,
+            () =>
+            {
+                if (nativeCloseReady) return Task.CompletedTask;
+                nativeCloseReady = true;
+                nativeCloseCalls++;
+                return Task.CompletedTask;
+            });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(EnsureAndCloseAsync);
+        Assert.False(nativeCloseReady);
+        Assert.Equal(0, nativeCloseCalls);
+        Assert.True(Jinnangdai.Shell.Helpers.WindowCloseFinalization.CanAcceptRequest(closeRequested: false, cleanupAlreadyRun: true, nativeCloseReady: false));
+
+        await EnsureAndCloseAsync();
+        Assert.Equal(2, retirementCalls);
+        Assert.True(nativeCloseReady);
+        Assert.Equal(1, nativeCloseCalls);
+    }
+
+    [Fact]
     public void SafeRetryIsLocalAndSurvivesControllerReplacement()
     {
         var a = new ViewLifetimeContext(); var b = new ViewLifetimeContext();
