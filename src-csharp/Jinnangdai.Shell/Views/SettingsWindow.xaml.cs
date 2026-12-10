@@ -28,6 +28,8 @@ public sealed partial class SettingsWindow : Window
 {
     internal const int DefaultLogicalWidth = 1120;
     internal const int DefaultLogicalHeight = 760;
+    private const string DirectedAccelerationDisclaimer = "境内使用提示：仅在你有权使用且符合所在地法律、网络接入管理要求及 Steam/GitHub 服务条款的网络环境下启用；本功能不提供网络访问资格，也不得用于规避适用的法律或网络管理要求。加速范围仅限 Steam 官方登录/授权相关 HTTPS 页面，以及 GitHub 官方客户端 Release 下载；其他网站、游戏业务流量和整机网络不会经过此通道。节点运营方可能看到目标域名、目标 IP、连接时间和流量大小；本客户端不会记录网页凭据。瓦特 SOCKS5 路径仅转发 TLS 字节并保留官方证书验证。公共 GitHub 备用节点是独立第三方，会处理公开安装包下载内容，因此默认关闭，只在 GitHub 官方 API 提供 SHA-256 且下载包匹配时接受文件。节点不可用时按官方地址直连回退；本客户端不会修改系统代理、DNS、hosts 或证书。启用前请自行核对瓦特工具箱或 GH-Proxy 的来源、服务条款与隐私说明。";
+    private const string PublicGithubMirrorDisclaimer = "境内使用须符合所在地法律、网络接入管理要求及服务条款，不得用于规避适用法律或网络管理要求。GH-Proxy 是公开第三方下载服务，不是 GitHub 官方服务，不应依赖其提供文件真实性、可用性或速度保证。启用后，只有锦囊妙计公开 GitHub Release 安装包在官方下载网络失败时才会把公开下载地址交给 gh-proxy.org；不会发送账号、令牌、私有仓库地址、Steam 登录流量或 GitHub API 元数据。服务方可看到公开下载地址、你的网络地址及连接元数据，也可能返回被篡改的内容；本客户端仅在 GitHub 官方 API 直连取得 SHA-256 且字节校验通过后才保留文件。摘要或长度不符时删除临时文件并直接报错，不自动重试；公共服务网络失败时才回到官方地址直连重试。公共服务不可用时不影响其他窗口和功能。启用前请阅读 https://gh-proxy.com/en/terms 与 https://gh-proxy.com/en/privacy。";
     private readonly SettingsService _settings = SettingsService.Instance;
     private readonly CredentialStore _credentials;
     private readonly PluginStore _plugins;
@@ -566,6 +568,134 @@ public sealed partial class SettingsWindow : Window
         ObserveSetting(() => swMute.IsOn = _settings.Current.MuteNew);
         cardMute.Children.Add(swMute);
         ContentPanel.Children.Add(cardMute);
+
+        var acceleration = CreateCard("Steam 与 GitHub 定向加速", "可选接入瓦特工具箱本机 SOCKS5 服务。默认关闭；只用于 Steam 官方登录页面及 GitHub 客户端 Release 下载。");
+        acceleration.Children.Add(new InfoBar
+        {
+            IsOpen = true,
+            IsClosable = false,
+            Severity = InfoBarSeverity.Warning,
+            Title = "境内使用声明与数据范围",
+            Message = DirectedAccelerationDisclaimer,
+            Margin = new Thickness(0, 4, 0, 4)
+        });
+        var wattPort = new NumberBox
+        {
+            Header = "瓦特工具箱本机 SOCKS5 端口（0 表示未配置）",
+            Minimum = 0,
+            Maximum = 65535,
+            SmallChange = 1,
+            Value = _settings.Current.WattLocalSocks5Port,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(wattPort, "瓦特工具箱本机 SOCKS5 端口（0 表示未配置）");
+        wattPort.ValueChanged += (_, args) =>
+        {
+            if (_syncingSettings || !double.IsFinite(args.NewValue)) return;
+            int port = (int)Math.Round(args.NewValue);
+            if (Math.Abs(args.NewValue - port) > .0001)
+            {
+                _syncingSettings = true; try { wattPort.Value = _settings.Current.WattLocalSocks5Port; } finally { _syncingSettings = false; }
+                ShowToast("端口必须是 0 到 65535 的整数。", true);
+                return;
+            }
+            bool saved = _settings.SetDirectedAcceleration(_settings.Current.DirectedAccelerationEnabled, port,
+                _settings.Current.DirectedAccelerationDisclaimerAccepted);
+            if (!saved)
+            {
+                _syncingSettings = true; try { wattPort.Value = _settings.Current.WattLocalSocks5Port; } finally { _syncingSettings = false; }
+                ShowToast(_settings.LastPersistenceError ?? "端口未能保存，定向加速仍按原配置运行。", true);
+            }
+        };
+        ObserveSetting(() => wattPort.Value = _settings.Current.WattLocalSocks5Port);
+        acceleration.Children.Add(wattPort);
+
+        var publicMirror = new ToggleSwitch
+        {
+            Header = "GitHub Release 下载可选 GH-Proxy 公共备用节点",
+            IsOn = _settings.Current.PublicGithubReleaseMirrorEnabled,
+            OnContent = "已允许",
+            OffContent = "默认关闭",
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(publicMirror, "允许 GH-Proxy 作为 GitHub Release 下载备用节点");
+        var publicMirrorDescription = new TextBlock
+        {
+            Text = "仅当官方客户端安装包下载失败且官方 API 提供 SHA-256 时尝试；不用于 Steam 页面或账号登录。",
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = .78
+        };
+        acceleration.Children.Add(publicMirrorDescription);
+        publicMirror.Toggled += async (_, _) =>
+        {
+            if (_syncingSettings) return;
+            bool enabled = publicMirror.IsOn;
+            bool accepted = _settings.Current.PublicGithubReleaseMirrorDisclaimerAccepted;
+            if (enabled && !accepted)
+            {
+                var dialog = Details("GH-Proxy 公共节点与下载校验声明", PublicGithubMirrorDisclaimer);
+                dialog.PrimaryButtonText = "我已阅读并同意启用";
+                dialog.CloseButtonText = "暂不开启";
+                dialog.DefaultButton = ContentDialogButton.Close;
+                accepted = await ShowSettingsDialogAsync(dialog) == ContentDialogResult.Primary;
+                if (!accepted || _closed)
+                {
+                    _syncingSettings = true; try { publicMirror.IsOn = false; } finally { _syncingSettings = false; }
+                    return;
+                }
+            }
+            bool saved = _settings.SetPublicGithubReleaseMirror(enabled, accepted);
+            if (!saved)
+            {
+                _syncingSettings = true; try { publicMirror.IsOn = _settings.Current.PublicGithubReleaseMirrorEnabled; } finally { _syncingSettings = false; }
+                ShowToast(_settings.LastPersistenceError ?? "GitHub 公共备用节点设置未能保存。", true);
+                return;
+            }
+            ShowToast(enabled ? "GH-Proxy 仅作为符合条件的 GitHub Release 包备用下载。" : "GH-Proxy 公共备用下载已关闭。");
+        };
+        ObserveSetting(() => publicMirror.IsOn = _settings.Current.PublicGithubReleaseMirrorEnabled);
+        acceleration.Children.Add(publicMirror);
+
+        var enableAcceleration = new ToggleSwitch { IsOn = _settings.Current.DirectedAccelerationEnabled,
+            HorizontalAlignment = HorizontalAlignment.Right, OnContent = "已开启", OffContent = "已关闭" };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(enableAcceleration, "仅加速 Steam 官方登录页面和 GitHub 客户端 Release 下载");
+        enableAcceleration.Toggled += async (_, _) =>
+        {
+            if (_syncingSettings) return;
+            bool enabled = enableAcceleration.IsOn;
+            int port = _settings.Current.WattLocalSocks5Port;
+            if (enabled && port is < 1 or > 65535)
+            {
+                _syncingSettings = true; try { enableAcceleration.IsOn = false; } finally { _syncingSettings = false; }
+                ShowToast("请先确认你的瓦特或其他受信工具确实提供本机 SOCKS5 服务，再填写监听端口；本软件不会安装或启用外部服务。", true);
+                return;
+            }
+            bool accepted = _settings.Current.DirectedAccelerationDisclaimerAccepted;
+            if (enabled && !accepted)
+            {
+                var dialog = Details("境内使用声明与定向加速说明", DirectedAccelerationDisclaimer);
+                dialog.PrimaryButtonText = "我已阅读并同意";
+                dialog.CloseButtonText = "暂不开启";
+                dialog.DefaultButton = ContentDialogButton.Close;
+                accepted = await ShowSettingsDialogAsync(dialog) == ContentDialogResult.Primary;
+                if (!accepted || _closed)
+                {
+                    _syncingSettings = true; try { enableAcceleration.IsOn = false; } finally { _syncingSettings = false; }
+                    return;
+                }
+            }
+            bool saved = _settings.SetDirectedAcceleration(enabled, port, accepted);
+            if (!saved)
+            {
+                _syncingSettings = true; try { enableAcceleration.IsOn = _settings.Current.DirectedAccelerationEnabled; } finally { _syncingSettings = false; }
+                ShowToast(_settings.LastPersistenceError ?? "定向加速设置未能保存。", true);
+                return;
+            }
+            ShowToast(enabled ? "定向加速已启用；只有指定登录与下载请求会尝试使用本机节点。" : "定向加速已关闭，后续连接使用官方直连。");
+        };
+        ObserveSetting(() => enableAcceleration.IsOn = _settings.Current.DirectedAccelerationEnabled);
+        acceleration.Children.Add(enableAcceleration);
+        ContentPanel.Children.Add(acceleration);
     }
 
     private void RenderAccountsSection()

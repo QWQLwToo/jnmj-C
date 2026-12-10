@@ -11,6 +11,8 @@ namespace Jinnangdai.Tests;
 
 public class UpdateDownloadRecoveryTests
 {
+    private const string SetupUrl = "https://github.com/Clarrycy/jinnangmiaoji/releases/download/v1/setup.exe";
+
     [Fact]
     public async Task PartialDownloadPreservesPreviousFileAndCanRetry()
     {
@@ -22,11 +24,11 @@ public class UpdateDownloadRecoveryTests
         var service = new GitHubUpdateService(new HttpClient(handler));
         try
         {
-            await Assert.ThrowsAsync<InvalidDataException>(() => service.DownloadAssetAsync("https://github.com/test/setup.exe", dir));
+            await Assert.ThrowsAsync<InvalidDataException>(() => service.DownloadAssetAsync(SetupUrl, dir));
             Assert.Equal("previous", File.ReadAllText(file));
             Assert.Empty(Directory.GetFiles(dir, "*.partial"));
             handler.Complete = true;
-            Assert.Equal(file, await service.DownloadAssetAsync("https://github.com/test/setup.exe", dir));
+            Assert.Equal(file, await service.DownloadAssetAsync(SetupUrl, dir));
             Assert.Equal("new", File.ReadAllText(file));
         }
         finally { Directory.Delete(dir, true); }
@@ -35,7 +37,7 @@ public class UpdateDownloadRecoveryTests
     [Theory]
     [InlineData("http://github.com/setup.exe", "setup.exe")]
     [InlineData("https://malicious.example/setup.exe", "setup.exe")]
-    [InlineData("https://github.com/setup.exe", "../setup.exe")]
+    [InlineData(SetupUrl, "../setup.exe")]
     public async Task InvalidDownloadTargetsAreRejected(string url, string file)
     {
         var service = new GitHubUpdateService(new HttpClient(new DownloadHandler()));
@@ -46,7 +48,7 @@ public class UpdateDownloadRecoveryTests
     public async Task DownloadRedirectCannotLeaveAllowedHosts()
     {
         var service = new GitHubUpdateService(new HttpClient(new DownloadHandler { Redirect = true }));
-        await Assert.ThrowsAsync<HttpRequestException>(() => service.DownloadAssetAsync("https://github.com/setup.exe", Path.GetTempPath()));
+        await Assert.ThrowsAsync<HttpRequestException>(() => service.DownloadAssetAsync(SetupUrl, Path.GetTempPath()));
     }
 
     [Fact]
@@ -57,7 +59,7 @@ public class UpdateDownloadRecoveryTests
         using var client = new HttpClient(new ContentHandler(new UnknownContent()));
         try
         {
-            string file = await new GitHubUpdateService(client).DownloadAssetAsync("https://github.com/fixture.zip",dir,transferProgress:observations);
+            string file = await new GitHubUpdateService(client).DownloadAssetAsync(SetupUrl,dir,transferProgress:observations);
             Assert.Equal(3,new FileInfo(file).Length);
             Assert.Equal(-1,observations.Items[0].Percent); Assert.Null(observations.Items[0].TotalBytes);
             Assert.Equal(3,observations.Items[^1].Bytes); Assert.Equal(100,observations.Items[^1].Percent);
@@ -74,7 +76,7 @@ public class UpdateDownloadRecoveryTests
         using var client = new HttpClient(new ContentHandler(content)); using var cancel = new CancellationTokenSource();
         try
         {
-            var task = new GitHubUpdateService(client).DownloadAssetAsync("https://github.com/fixture.zip",dir,cancellationToken:cancel.Token);
+            var task = new GitHubUpdateService(client).DownloadAssetAsync(SetupUrl,dir,cancellationToken:cancel.Token);
             await stream.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5)); cancel.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>task);
             Assert.Equal("previous",File.ReadAllText(file)); Assert.Empty(Directory.GetFiles(dir,"*.partial"));

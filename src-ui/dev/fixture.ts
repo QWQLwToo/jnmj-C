@@ -5,7 +5,17 @@ const callbacks = new Set<(event: MessageEvent) => void>();
 const params = new URLSearchParams(location.search);
 const surface = params.get("surface") || "settings";
 const card = (id: string, kind: string, text: string, value?: string | number | boolean): Node => ({ id: `card-${id}`, kind: "hero-card", children: [{ id: `title-${id}`, kind: "text", text }, { id: `description-${id}`, kind: "text", text: "隔离测试数据；不连接账号、不安装更新。" }, { id, kind, text, value, ...(kind === "select" ? { options: ["第一项", "第二项", "第三项"] } : {}), ...(kind === "number" || kind === "slider" ? { min: 25, max: 150, step: 1 } : {}) }] });
-const initialNodes = () => [card("switch", "switch", "隔离开关", false), card("select", "select", "隔离选项", 0), card("number", "number", "隔离数值", 100), card("slider", "slider", "隔离滑块", 100), card("input", "input", "隔离文本", ""), card("dialog", "button", "打开隔离确认"), card("disabled", "switch", "禁用开关", false), card("disclosure", "expander", "展开隔离说明", false)];
+const initialNodes = () => [card("switch", "switch", "隔离开关", false), card("select", "select", "隔离选项", 0), card("number", "number", "隔离数值", 100), card("slider", "slider", "隔离滑块", 100), card("input", "input", "隔离文本", ""), card("dialog", "button", "打开隔离确认"), card("disabled", "switch", "禁用开关", false), card("disclosure", "expander", "展开隔离说明", false), {
+  id: "directed-acceleration-card", kind: "hero-card", children: [
+    { id: "directed-acceleration-title", kind: "text", text: "Steam 与 GitHub 定向加速" },
+    { id: "directed-acceleration-description", kind: "text", text: "默认关闭；只用于 Steam 官方登录页面及 GitHub 客户端 Release 下载。" },
+    { id: "directed-acceleration-disclaimer", kind: "notice", heading: "境内使用声明与数据范围", value: "warning", text: "仅在符合法律、网络接入管理要求和服务条款的环境下启用。第三方节点可能看到目标域名、IP、时间及流量大小；客户端不解密 TLS 凭据，也不修改系统代理、DNS、hosts 或证书。" },
+    { id: "directed-acceleration-port", kind: "number", text: "瓦特工具箱本机 SOCKS5 端口（0 表示未配置）", value: 0, min: 0, max: 65535, step: 1 },
+    { id: "public-github-mirror-description", kind: "text", text: "GH-Proxy 公共备用节点默认关闭；仅用于公开客户端 Release 下载，并要求 GitHub 官方 SHA-256 匹配。" },
+    { id: "public-github-mirror-switch", kind: "switch", text: "允许 GH-Proxy 作为 GitHub Release 下载备用节点", value: false },
+    { id: "directed-acceleration-switch", kind: "switch", text: "仅加速 Steam 官方登录页面和 GitHub 客户端 Release 下载", value: false },
+  ],
+}];
 let state: State = {
   type: "state", section: "General", version: "1.0.4 · 隔离测试", theme: "Light", animations: true,
   dockEnabled: true, windowActive: true, windowMaximized: false, canGoBack: true, canGoForward: false,

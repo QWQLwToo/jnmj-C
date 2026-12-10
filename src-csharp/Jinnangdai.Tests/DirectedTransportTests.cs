@@ -24,17 +24,36 @@ public sealed class DirectedTransportTests
     [InlineData("api.steampowered.com", 443, DirectedTrafficPurpose.SteamAuthentication, true)]
     [InlineData("store.steampowered.com", 443, DirectedTrafficPurpose.SteamAuthentication, true)]
     [InlineData("steamcommunity.com.attacker.test", 443, DirectedTrafficPurpose.SteamAuthentication, false)]
-    [InlineData("unknown.steampowered.com", 443, DirectedTrafficPurpose.SteamAuthentication, true)]
+    [InlineData("unknown.steampowered.com", 443, DirectedTrafficPurpose.SteamAuthentication, false)]
+    [InlineData("unknown.steamstatic.com", 443, DirectedTrafficPurpose.SteamAuthentication, false)]
     [InlineData("steampowered.com.attacker.test", 443, DirectedTrafficPurpose.SteamAuthentication, false)]
     [InlineData("steamcommunity.com", 80, DirectedTrafficPurpose.SteamAuthentication, false)]
     [InlineData("steamcommunity.com", 443, DirectedTrafficPurpose.GitHubUpdate, false)]
-    [InlineData("api.github.com", 443, DirectedTrafficPurpose.GitHubUpdate, true)]
+    [InlineData("api.github.com", 443, DirectedTrafficPurpose.GitHubUpdate, false)]
     [InlineData("release-assets.githubusercontent.com", 443, DirectedTrafficPurpose.GitHubUpdate, true)]
     [InlineData("attacker.githubusercontent.com", 443, DirectedTrafficPurpose.GitHubUpdate, false)]
     [InlineData("github.com", 8443, DirectedTrafficPurpose.GitHubUpdate, false)]
     [InlineData("github.com", 443, DirectedTrafficPurpose.ChannelAuthentication, false)]
     public void RelayTargetsAreExactAndPurposeBound(string host, int port, DirectedTrafficPurpose purpose, bool allowed) =>
         Assert.Equal(allowed, new DirectedTransport().IsRelayTarget(host, port, purpose));
+
+    [Fact]
+    public async Task GitHubReleasePagesAreTheOnlyGithubAssetUrlsAccepted()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "jnd-github-scope-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var handler = new DownloadHandler("fixture");
+            var service = new GitHubUpdateService(new HttpClient(handler));
+            await Assert.ThrowsAsync<InvalidDataException>(() => service.DownloadAssetAsync("https://github.com/owner/repo/issues/1", folder));
+            await Assert.ThrowsAsync<InvalidDataException>(() => service.DownloadAssetAsync("https://api.github.com/repos/owner/repo/releases", folder));
+            Assert.Equal(0, handler.Calls);
+            await service.DownloadAssetAsync("https://github.com/owner/repo/releases/download/v1/fixture.zip", folder);
+            Assert.Equal(1, handler.Calls);
+        }
+        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
 
     [Fact]
     public async Task RelayFailureBacksOffAndDirectOnlyNeverCallsRelay()
@@ -75,7 +94,7 @@ public sealed class DirectedTransportTests
         var release = new TaskCompletionSource<Stream>(TaskCreationOptions.RunContinuationsAsynchronously);
         var transport = new DirectedTransport((_, _, _) => Task.FromResult<Stream>(new MemoryStream()));
         transport.ConfigureApprovedRelay(new Relay((_, _, _) => { started.SetResult(); return release.Task; }), true);
-        var task = transport.OpenConnectionAsync("api.github.com", 443, DirectedTrafficPurpose.GitHubUpdate, DirectedRouteMode.PreferApprovedRelay, default);
+        var task = transport.OpenConnectionAsync("release-assets.githubusercontent.com", 443, DirectedTrafficPurpose.GitHubUpdate, DirectedRouteMode.PreferApprovedRelay, default);
         await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
         transport.ConfigureApprovedRelay(null, false);
         var late = new MemoryStream(); release.SetResult(late);
@@ -149,7 +168,7 @@ public sealed class DirectedTransportTests
         var raw = new MemoryStream();
         var transport = new DirectedTransport((_, _, _) => Task.FromResult<Stream>(new MemoryStream()));
         transport.ConfigureApprovedRelay(new Relay((_, _, _) => Task.FromResult<Stream>(raw)), true);
-        using var stream = await transport.OpenConnectionAsync("api.github.com", 443, DirectedTrafficPurpose.GitHubUpdate, DirectedRouteMode.PreferApprovedRelay, default);
+        using var stream = await transport.OpenConnectionAsync("release-assets.githubusercontent.com", 443, DirectedTrafficPurpose.GitHubUpdate, DirectedRouteMode.PreferApprovedRelay, default);
         Assert.True(stream.CanRead);
         transport.ConfigureApprovedRelay(null, false);
         Assert.False(raw.CanRead); Assert.False(stream.CanRead);
@@ -162,7 +181,7 @@ public sealed class DirectedTransportTests
         var transport = new DirectedTransport((_, _, _) => Task.FromResult<Stream>(new MemoryStream()));
         transport.ConfigureApprovedRelay(new Relay((_, _, _) => release.Task), true);
         var clock = Stopwatch.StartNew();
-        using var direct = await transport.OpenConnectionAsync("api.github.com", 443, DirectedTrafficPurpose.GitHubUpdate, DirectedRouteMode.PreferApprovedRelay, default).WaitAsync(TimeSpan.FromSeconds(5));
+        using var direct = await transport.OpenConnectionAsync("release-assets.githubusercontent.com", 443, DirectedTrafficPurpose.GitHubUpdate, DirectedRouteMode.PreferApprovedRelay, default).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.InRange(clock.Elapsed.TotalSeconds, 2.5, 5);
         var late = new MemoryStream(); release.SetResult(late);
         for (int i = 0; i < 100 && late.CanRead; i++) await Task.Delay(10);
@@ -192,15 +211,16 @@ public sealed class DirectedTransportTests
         string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("good")));
         try
         {
-            string file = await service.DownloadAssetAsync("https://github.com/fixture.zip", folder, expectedSha256: hash, expectedLength: 4);
+            const string downloadUrl = "https://github.com/owner/repo/releases/download/v1/fixture.zip";
+            string file = await service.DownloadAssetAsync(downloadUrl, folder, expectedSha256: hash, expectedLength: 4);
             Assert.Equal("good", File.ReadAllText(file)); Assert.Equal(1, fallback.Calls);
-            Assert.Equal("https://github.com/fixture.zip", fallback.Url); Assert.Empty(Directory.GetFiles(folder, "*.partial"));
+            Assert.Equal(downloadUrl, fallback.Url); Assert.Empty(Directory.GetFiles(folder, "*.partial"));
             var successfulDownload = DiagnosticLog.ReadEvents(cursor, 1000).Where(e => e.Action == "github.download").ToArray();
             var successStart = Assert.Single(successfulDownload, e => e.Phase == "download-start");
             var successEnd = Assert.Single(successfulDownload, e => e.OperationId == successStart.OperationId && e.Phase == "download-complete");
             Assert.Equal("success", successEnd.Result);
             var invalid = new GitHubUpdateService(new HttpClient(new DownloadHandler("evil")));
-            await Assert.ThrowsAsync<InvalidDataException>(() => invalid.DownloadAssetAsync("https://github.com/fixture.zip", folder, expectedSha256: hash));
+            await Assert.ThrowsAsync<InvalidDataException>(() => invalid.DownloadAssetAsync(downloadUrl, folder, expectedSha256: hash));
             Assert.Equal("good", File.ReadAllText(target)); Assert.Empty(Directory.GetFiles(folder, "*.partial"));
             var allDownloads = DiagnosticLog.ReadEvents(cursor, 1000).Where(e => e.Action == "github.download").ToArray();
             Assert.Contains(allDownloads, e => e.Phase == "download-complete" && e.Result == "failure" && e.ErrorCode == "integrity_failed");
@@ -214,10 +234,11 @@ public sealed class DirectedTransportTests
         var fallback = new DownloadHandler("fallback");
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
         var service = new GitHubUpdateService(new HttpClient(new DownloadHandler("good")), new HttpClient(fallback));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.DownloadAssetAsync("https://github.com/fixture.zip", Path.GetTempPath(), cancellationToken: cancel.Token));
+        const string downloadUrl = "https://github.com/owner/repo/releases/download/v1/fixture.zip";
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.DownloadAssetAsync(downloadUrl, Path.GetTempPath(), cancellationToken: cancel.Token));
         Assert.Equal(0, fallback.Calls);
         var redirect = new GitHubUpdateService(new HttpClient(new ForeignRedirectHandler()), new HttpClient(fallback));
-        await Assert.ThrowsAsync<HttpRequestException>(() => redirect.DownloadAssetAsync("https://github.com/fixture.zip", Path.GetTempPath()));
+        await Assert.ThrowsAsync<HttpRequestException>(() => redirect.DownloadAssetAsync(downloadUrl, Path.GetTempPath()));
         Assert.Equal(0, fallback.Calls);
     }
 

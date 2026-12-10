@@ -68,11 +68,13 @@ public sealed class DirectedTransport : IDirectedTransport
 
     private static readonly HashSet<string> SteamHosts = new(StringComparer.OrdinalIgnoreCase)
     {
-        "steamcommunity.com", "steampowered.com", "steamstatic.com"
+        "steamcommunity.com", "api.steampowered.com", "login.steampowered.com", "store.steampowered.com",
+        "help.steampowered.com", "cdn.steamstatic.com", "community.cloudflare.steamstatic.com",
+        "store.cloudflare.steamstatic.com", "shared.cloudflare.steamstatic.com"
     };
     private static readonly HashSet<string> GitHubHosts = new(StringComparer.OrdinalIgnoreCase)
     {
-        "github.com", "api.github.com", "release-assets.githubusercontent.com",
+        "github.com", "release-assets.githubusercontent.com",
         "objects.githubusercontent.com", "github-releases.githubusercontent.com"
     };
     private readonly object _gate = new();
@@ -110,12 +112,13 @@ public sealed class DirectedTransport : IDirectedTransport
         if (port != 443 || string.IsNullOrWhiteSpace(host)) return false;
         return purpose switch
         {
-            DirectedTrafficPurpose.SteamAuthentication => SteamHosts.Any(root =>
-                host.Equals(root, StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + root, StringComparison.OrdinalIgnoreCase)),
+            DirectedTrafficPurpose.SteamAuthentication => IsSteamAuthenticationHost(host),
             DirectedTrafficPurpose.GitHubUpdate => GitHubHosts.Contains(host),
             _ => false
         };
     }
+
+    internal static bool IsSteamAuthenticationHost(string host) => SteamHosts.Contains(host);
 
     public async Task<System.IO.Stream> OpenConnectionAsync(
         string host,

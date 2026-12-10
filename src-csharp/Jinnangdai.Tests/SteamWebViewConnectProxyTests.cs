@@ -13,6 +13,8 @@ public sealed class SteamWebViewConnectProxyTests
     [InlineData("steamcommunity.com", true)]
     [InlineData("login.steampowered.com", true)]
     [InlineData("cdn.steamstatic.com", true)]
+    [InlineData("unknown.steampowered.com", false)]
+    [InlineData("unknown.steamstatic.com", false)]
     [InlineData("steamcommunity.com.attacker.test", false)]
     [InlineData("attacker.test", false)]
     [InlineData("127.0.0.1", false)]

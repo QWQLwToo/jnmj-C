@@ -17,6 +17,10 @@ internal static class ChannelRuntimeEvents
     public static void DownloadCompleted(string operationId, string result, string? errorCode) => Publish(
         "github.download", "download-complete", result, operationId, errorCode, "GitHub 更新下载已完成");
 
+    public static void PublicMirrorAttempt(string operationId, bool completed, string? errorCode) => Publish(
+        "github.download", "public-mirror", completed ? (errorCode == null ? "success" : "failure") : "started",
+        operationId, errorCode, completed ? "GitHub Release 公共备用下载已结束" : "GitHub Release 公共备用下载已开始");
+
     public static void RouteChanged(DirectedRouteSnapshot route)
     {
         string purpose = route.Purpose switch

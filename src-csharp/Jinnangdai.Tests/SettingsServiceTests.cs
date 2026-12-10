@@ -10,6 +10,78 @@ namespace Jinnangdai.Tests;
 public class SettingsServiceTests
 {
     [Fact]
+    public void RetryingFailedAccelerationSaveAppliesCommittedRuntimeConfiguration()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "jnd-acceleration-settings-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(path, "blocked");
+        try
+        {
+            var service = new SettingsService(Path.Combine(path, "settings.json"));
+            int applied = 0;
+            service.DirectedAccelerationSettingsChanged += (enabled, port, accepted) =>
+            {
+                Assert.True(enabled && accepted);
+                Assert.Equal(8868, port);
+                applied++;
+            };
+            Assert.False(service.SetDirectedAcceleration(true, 8868, true));
+            Assert.False(service.Current.DirectedAccelerationEnabled);
+            Assert.Equal(0, applied);
+            File.Delete(path);
+            Assert.True(service.Save());
+            Assert.Equal(1, applied);
+            Assert.True(new SettingsService(Path.Combine(path, "settings.json")).Current.DirectedAccelerationEnabled);
+        }
+        finally { if (Directory.Exists(path)) Directory.Delete(path, true); else File.Delete(path); }
+    }
+    [Fact]
+    public void DirectedAccelerationRequiresAnExplicitDisclaimerAndValidLocalPort()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_directed_acceleration_{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new SettingsService(path);
+            Assert.False(service.Current.DirectedAccelerationEnabled);
+            Assert.False(service.Current.DirectedAccelerationDisclaimerAccepted);
+            Assert.False(service.SetDirectedAcceleration(true, 8868, false));
+            Assert.False(service.SetDirectedAcceleration(true, 0, true));
+            Assert.False(service.Current.DirectedAccelerationEnabled);
+
+            bool? changed = null;
+            service.DirectedAccelerationSettingsChanged += (enabled, port, accepted) => changed = enabled && port == 8868 && accepted;
+            Assert.True(service.SetDirectedAcceleration(true, 8868, true));
+            Assert.True(changed);
+            var restored = new SettingsService(path);
+            Assert.True(restored.Current.DirectedAccelerationEnabled);
+            Assert.True(restored.Current.DirectedAccelerationDisclaimerAccepted);
+            Assert.Equal(8868, restored.Current.WattLocalSocks5Port);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void PublicGithubMirrorIsOffUntilItsSeparateDisclaimerIsAccepted()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_public_github_mirror_{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new SettingsService(path);
+            Assert.False(service.Current.PublicGithubReleaseMirrorEnabled);
+            Assert.False(service.Current.PublicGithubReleaseMirrorDisclaimerAccepted);
+            Assert.False(service.SetPublicGithubReleaseMirror(true, false));
+            Assert.False(service.Current.PublicGithubReleaseMirrorEnabled);
+            Assert.True(service.SetPublicGithubReleaseMirror(true, true));
+            var restored = new SettingsService(path);
+            Assert.True(restored.Current.PublicGithubReleaseMirrorEnabled);
+            Assert.True(restored.Current.PublicGithubReleaseMirrorDisclaimerAccepted);
+
+            Assert.True(restored.SetPublicGithubReleaseMirror(false, true));
+            Assert.False(new SettingsService(path).Current.PublicGithubReleaseMirrorEnabled);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void ClientUpdateChannelDefaultsToStableAndPersistsChanges()
     {
         string path = Path.Combine(Path.GetTempPath(), $"settings_update_channel_{Guid.NewGuid():N}.json");

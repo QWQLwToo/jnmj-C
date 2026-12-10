@@ -18,7 +18,6 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
     private const int HeaderLimit = 8192;
     private const int MaxConnections = 24;
     private const string AuthRealm = "jnd-steam-login";
-    private static readonly string[] SteamWebRoots = ["steampowered.com", "steamcommunity.com", "steamstatic.com"];
 
     private readonly IDirectedTransport _transport;
     private readonly TcpListener _listener;
@@ -209,8 +208,7 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
         return authCount <= 1;
     }
 
-    internal static bool IsAllowedSteamHost(string host) => SteamWebRoots.Any(root =>
-        host.Equals(root, StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + root, StringComparison.OrdinalIgnoreCase));
+    internal static bool IsAllowedSteamHost(string host) => DirectedTransport.IsSteamAuthenticationHost(host);
 
     private static async Task WriteResponseAsync(NetworkStream stream, int status, string reason, CancellationToken token,
         string extraHeaders = "", bool closeConnection = true)

@@ -26,6 +26,11 @@ public class ShellSettings
     public bool HardwareAccelerationEnabled { get; set; } = true;
     public bool StaggeredTabLoadingEnabled { get; set; } = true;
     public bool BackgroundMemoryOptimizationEnabled { get; set; } = true;
+    public bool DirectedAccelerationEnabled { get; set; }
+    public bool DirectedAccelerationDisclaimerAccepted { get; set; }
+    public int WattLocalSocks5Port { get; set; }
+    public bool PublicGithubReleaseMirrorEnabled { get; set; }
+    public bool PublicGithubReleaseMirrorDisclaimerAccepted { get; set; }
     public bool Restore { get; set; } = true;
     public bool ConfirmClose { get; set; } = true;
     public bool MuteNew { get; set; } = false;

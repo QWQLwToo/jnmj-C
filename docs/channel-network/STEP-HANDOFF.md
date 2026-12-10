@@ -1,6 +1,6 @@
 # 渠道协议与定向加速｜分支实现与自验
 
-日期：2026-12-09。分支：`kettu/edesktopjinnangmiaojijinnangmiaoj-login-and-acceleration`。本交接只陈述本分支拥有的渠道/网络改动，不代替独立集成复测或最终产品验收。
+更新：2026-12-10。当前返工分支：`kettu/edesktopjinnangmiaojijinnangmiaoj`；初版渠道分支为 `kettu/edesktopjinnangmiaojijinnangmiaoj-login-and-acceleration`。本交接只陈述渠道/网络改动，不代替独立集成复测或最终产品验收；最新结果以 `ROUND4-RESULTS.md` 为准，以下保留历史验证记录。
 
 ## 结果摘要
 
@@ -8,7 +8,7 @@
 - 增加 Web 授权状态 DTO 与请求作用域。授权 URL 准备、失败重试、取消、十分钟失效和回调均绑定 generation / requestId；取消底层 pending fetch，不能让旧回调覆盖新授权。
 - 统一 GM 渠道请求、GitHub 更新下载和定向网络路由的安全运行事件；只记录固定描述、类别化错误、随机 operation ID，不保存 URL、查询参数、响应、Cookie、授权码或账号。
 - 定向 TLS passthrough 的目标域名精确匹配，按用途区分 Steam 认证与 GitHub 更新，只允许 443；禁用系统代理继承、不更改系统代理/DNS/hosts/证书、不提升权限。传输 seam、失败冷却、直接连接回退和下载 SHA-256/长度校验有实现与离线回归。
-- **真实 Steam 登录/注册和 GitHub 更新加速尚未交付**：本次返工已将隔离 Steam 授权 WebView 的生产 CONNECT 路由接入共享 `DirectedTransport`，但没有用户批准的 relay 地址、运营者、认证、隐私/费用条款或授权带宽，所以应用当前仍直连，不能宣传“加速已启用”。不复用 SteamTools GPL 代码或未经许可的节点。返工代码和离线测试见 `CONNECT-REWORK.md`。
+- Steam 授权 WebView 的生产 CONNECT 现可选连接用户明确配置的本机 SOCKS5；GitHub 自身更新可单独选择 GH-Proxy 公共 Release 下载备用。两者默认关闭、各自明确同意；SOCKS5 路径保留 Steam TLS 验证，GH-Proxy 只接收本应用公开 Release 下载且仅在官方 API 提供 SHA-256 时尝试。当前环境没有 Watt listener 或真实账号；GH-Proxy 已完成一次公开包真实 GET 与官方摘要核对，但产品回退/恢复及速度提升未验。不能标记真实渠道/完整加速通过。未引入 SteamTools 代码或外部二进制。实施和边界见 `CONNECT-REWORK.md` 与 `PUBLIC-ACCELERATION.md`。
 
 ## 登录渠道行为对照
 
@@ -77,11 +77,12 @@ jnd-login-session = {
 ## 定向网络与更新包边界
 
 - D5 批准边界：进程内、指定用途、指定精确域名的 TLS 字节转发；官方 WebView TLS/SNI/证书校验保持原样。不开系统代理、hosts/DNS、CA 注入、驱动/VPN、管理员权限，也不自动配置网络。
-- Steam 目标集合限 `steamcommunity.com`、`steampowered.com`、`steamstatic.com` 官方域及其子域；GitHub 更新限实现中列出的 GitHub 官方下载/更新主机，端口固定 443。授权 WebView 内其他渠道主机必须通过既有授权主机策略，并且强制走 direct-only；游戏和普通窗口不共享该 WebView 环境。
-- Relay 不可用时冷却后直接 TLS 连接；请求取消不得改走直连重试。下载取消、哈希/长度失败不重试、不替换旧文件；网络失败仅从原始官方地址受限重试一次。重定向重新验证协议与主机白名单。
+- Steam 加速只接受 Steam 官方登录/授权 WebView 里的九个精确主机（完整列表在 `PUBLIC-ACCELERATION.md`）和 443，不匹配所有子域；其余获授权渠道页面仍 direct-only，游戏和普通窗口不共享授权 WebView。GitHub 元数据始终从 `api.github.com` 官方直连；TLS relay 只作用于更新客户端下载流中精确列出的官方 Release 主机，端口 443。
+- 瓦特适配器只连接 loopback 用户配置端口、SOCKS5 无认证、只发起 CONNECT 443，未修改系统网络设置。瓦特节点不在线时退避后官方地址直连，请求取消不改走直连重试。
+- 可选 GH-Proxy 公共备用只接受本项目公开 GitHub Release 下载 URL，不能处理 API、Steam、任意 GitHub 地址、私有仓库或带查询参数的 URL。它仅在官方下载网络失败、用户已单独同意且 GitHub API 直连提供 SHA-256 时尝试；服务返回内容按官方元数据 SHA-256 和文件长度校验，校验不符删除临时文件并失败，不把代理内容作为哈希来源。公共节点失败后重试原始官方 URL。取消、哈希/长度失败不替换旧文件；重定向重新验证协议和主机。
 - `OverwriteUpdater` 将签名信任流程提供的期望 SHA-256 传给下载服务；下载服务在 staging 前比对长度（若提供）与 SHA-256。可信签名包的真实证书/分发回归仍受测试签名材料缺失而跳过。
 - SteamTools 研究锁定在方案所记的 `BeyondDimension/SteamTools` 提交 `8a4a2b32831b8e16c0d6f4ca83fafb344d955669`。所读上游展示 YARP 本地反代及 DNS/hosts/系统代理/VPN/仅代理/PAC 多种路由；上游根许可 GPL-3.0。所审依赖的声明许可证包含 MIT、Apache-2.0、BSD-3-Clause、GPL/LGPL 选项；完整递归 SBOM/再分发义务未完成核实，故没有引入其包、驱动、代码或分发物。源链接与逐项研究见先前方案文档 `docs/experience-foundation-plan/PROPOSAL.md` §9。
-- 仍需用户另行批准 relay 运营方/地址、身份验证、费用与隐私条款、有效流量授权，以及实际 Steam WebView 代理路由后才能做真实加速测试；本步骤不越过该授权边界。
+- 用户新增同意用于按以上边界查找公开备选。Steam 凭据和授权页不送陌生公共节点；GH-Proxy 仅接收公开 Release URL/包内容。本应用默认关闭且要求从直连 GitHub API 取得 SHA-256；一次真实公开包下载摘要匹配，不证明稳定 SLA 或速度提升。未引入其代码/库；条款正文未完整核实，不能推断日期或法律结论。瓦特 `ProxySettings.cs` 的 SOCKS5 配置线索尚不能证明本地监听能力；本机未安装/运行瓦特，未确认节点运营者、授权流量、费用或监听行为。该适配不能等同完整内置 Steam 加速，真实条件缺口保留。
 
 ## 验证记录
 
@@ -93,6 +94,7 @@ jnd-login-session = {
 - `dotnet build ...Jinnangdai.Shell.csproj -p:Platform=x64 -c Release` 的 Core、Resources 与 Vite/TypeScript 产物阶段成功，最终 Shell 打包失败：本机 Windows App SDK 1.7 的 `Microsoft.Build.Packaging.Pri.Tasks.dll` 不存在，MSB4062 `ExpandPriContent`。需在具备兼容 Windows 桌面构建工具的宿主复建。
 - 返工后 x64 `Jinnangdai.Tests`：824 通过、2 跳过、0 失败；新增 `SteamWebViewConnectProxyTests` 11/11 通过。VS `MSBuild.exe` 的 x64 Debug Shell 构建通过（0 警告/错误）。直接 `dotnet build` 仍因其绑定的 Windows App SDK PRI 任务程序集缺失而停止（MSB4062）；没有跳过 PRI 任务。
 - 登录/更新加速网络状态恢复、真实签名下载、安全更新替换、Steam 实际网页登录/扫码/注册/入局，真实多渠道会话、证书链、真实下载完整性均待验。自动化协议测试不等同这些验收。
+- 本轮增加 GH-Proxy 精确路径/用户同意/网络失败回退/官方摘要校验夹具，及境内使用声明 UI；最终用例、构建、浏览器检查和真实公开下载结果在 `ROUND4-RESULTS.md`。Kettu 浏览器只检查开发夹具展示，不代表 Windows 设置窗口或真实节点性能验收。
 
 ## 主工作区隔离与分支归属
 
@@ -111,8 +113,8 @@ jnd-login-session = {
 | 3 标题栏下拉 | 无 | UI 分支 |
 | 4 卡槽计数 | 无 | UI/集成 |
 | 5 统一事件 | GM 请求、更新下载、路由转移安全事件适配；测试成对生命周期/脱敏 | 全 app 操作事件覆盖由 A/U 集成 |
-| 6 渠道/协议/加速 | 九渠道兼容型模块协议、敏感会话迁移、请求取消/超时/恢复、下载完整性限制 | 真实登录及获批 relay 缺失；Steam/GitHub 加速未启用 |
-| 7 设置功能 | 无 | UI 分支 |
+| 6 渠道/协议/加速 | 九渠道兼容型模块协议、敏感会话迁移、请求取消/超时/恢复、Steam CONNECT/SOCKS5 接线、可选公共 Release 下载和完整性限制 | 真实 21 入口和受信 Steam 节点缺失；默认关闭；一次公开下载不等于完整加速验收 |
+| 7 设置功能 | 本轮仅加速声明/开关/端口/保存失败恢复 | 其他设置和实际原生窗口交互仍由 UI/集成验证 |
 | 8 十分钟性能/资源 | 单连接失败/取消 SafeHandle 断言 | 十分钟实际窗口量测由集成/最终验收 |
 | 9 Splash | 无 | 启动/UI 分支 |
 | 10 重复开窗/恢复 | 渠道 token/checkpoint 恢复逻辑回归 | 原生窗口重开需桌面验收 |

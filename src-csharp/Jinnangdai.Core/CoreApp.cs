@@ -41,6 +41,9 @@ public class CoreApp : ICoreApp
         DebugMode = LaunchOptions.IsDebug(args);
 
         Settings = SettingsService.Instance;
+        Settings.DirectedAccelerationSettingsChanged += ConfigureDirectedAcceleration;
+        ConfigureDirectedAcceleration(Settings.Current.DirectedAccelerationEnabled, Settings.Current.WattLocalSocks5Port,
+            Settings.Current.DirectedAccelerationDisclaimerAccepted);
         HardwareAccelerationEnabled = !Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Compatibility &&
             (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DiagnosticGpu ?? Settings.Current.HardwareAccelerationEnabled);
         TabWorkScheduler.Startup.SetEnabled(Settings.Current.StaggeredTabLoadingEnabled);
@@ -65,5 +68,13 @@ public class CoreApp : ICoreApp
         BuiltInPluginUpdates = new BuiltInPluginUpdateService();
         BuiltInPluginUpdates.PayloadStaged += Injector.InvalidateBundles;
         if (!Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic) BuiltInPluginUpdates.StartIfEnabled();
+    }
+
+    private static void ConfigureDirectedAcceleration(bool enabled, int localPort, bool disclaimerAccepted)
+    {
+        var relay = enabled && disclaimerAccepted && localPort is >= 1 and <= 65535
+            ? new WattSocks5TlsRelay(localPort)
+            : null;
+        DirectedTransport.Shared.ConfigureApprovedRelay(relay, relay != null);
     }
 }

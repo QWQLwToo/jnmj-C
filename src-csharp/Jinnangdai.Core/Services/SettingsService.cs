@@ -44,6 +44,7 @@ public class SettingsService
     private readonly Dictionary<string, List<ClosedTabRecord>> _windowSessions = new();
     private bool _startupSessionClaimed;
     public event Action? PerformanceSettingsChanged;
+    public event Action<bool, int, bool>? DirectedAccelerationSettingsChanged;
 
     public void SetHardwareAcceleration(bool enabled) => Update(s => s.HardwareAccelerationEnabled = enabled);
     public void SetStaggeredTabLoading(bool enabled)
@@ -57,6 +58,36 @@ public class SettingsService
     {
         Update(s => s.BackgroundMemoryOptimizationEnabled = enabled);
         PerformanceSettingsChanged?.Invoke();
+    }
+    public bool SetDirectedAcceleration(bool enabled, int wattLocalSocks5Port, bool disclaimerAccepted)
+    {
+        if (wattLocalSocks5Port is < 0 or > 65535 || enabled && (wattLocalSocks5Port == 0 || !disclaimerAccepted)) return false;
+        lock (_lock)
+        {
+            if (Current.DirectedAccelerationEnabled == enabled && Current.WattLocalSocks5Port == wattLocalSocks5Port &&
+                Current.DirectedAccelerationDisclaimerAccepted == disclaimerAccepted) return true;
+            Current.DirectedAccelerationEnabled = enabled;
+            Current.WattLocalSocks5Port = wattLocalSocks5Port;
+            Current.DirectedAccelerationDisclaimerAccepted = disclaimerAccepted;
+            if (!Save()) return false;
+        }
+        DirectedAccelerationSettingsChanged?.Invoke(enabled, wattLocalSocks5Port, disclaimerAccepted);
+        SettingsChanged?.Invoke(Current);
+        return true;
+    }
+    public bool SetPublicGithubReleaseMirror(bool enabled, bool disclaimerAccepted)
+    {
+        if (enabled && !disclaimerAccepted) return false;
+        lock (_lock)
+        {
+            if (Current.PublicGithubReleaseMirrorEnabled == enabled &&
+                Current.PublicGithubReleaseMirrorDisclaimerAccepted == disclaimerAccepted) return true;
+            Current.PublicGithubReleaseMirrorEnabled = enabled;
+            Current.PublicGithubReleaseMirrorDisclaimerAccepted = disclaimerAccepted;
+            if (!Save()) return false;
+        }
+        SettingsChanged?.Invoke(Current);
+        return true;
     }
     public void ReleaseSlot(int slot) { lock (_lock) { _leasedSlots.Remove(slot); _displaySlots.Remove(slot); } }
     private bool _legacyViewportSettingMigrated;
@@ -492,6 +523,11 @@ public class SettingsService
     if (!string.Equals(settings.UiStyle, "HeroUI", StringComparison.OrdinalIgnoreCase)) settings.UiStyle = "HeroUI";
     if (settings.UiThemeMode is not ("System" or "Light" or "Dark")) settings.UiThemeMode = "System";
     settings.LastSessionTabs ??= new();
+    if (settings.WattLocalSocks5Port is < 0 or > 65535) settings.WattLocalSocks5Port = 0;
+    if (!settings.DirectedAccelerationDisclaimerAccepted || settings.WattLocalSocks5Port == 0)
+        settings.DirectedAccelerationEnabled = false;
+    if (!settings.PublicGithubReleaseMirrorDisclaimerAccepted)
+        settings.PublicGithubReleaseMirrorEnabled = false;
     settings.ClosedTabs ??= new();
     settings.ClosedTabs.RemoveAll(t => t.Slot <= 0 || t.HasConfirmedIdentity == false && string.IsNullOrWhiteSpace(t.Account) ||
         t.HasConfirmedIdentity == null && t.ClosedAt == 0 && string.IsNullOrWhiteSpace(t.Nick) && string.IsNullOrWhiteSpace(t.Account));
@@ -551,6 +587,11 @@ public class SettingsService
 
     private void NotifyRetriedSettings(ShellSettings previous)
     {
+        if (previous.DirectedAccelerationEnabled != Current.DirectedAccelerationEnabled ||
+            previous.WattLocalSocks5Port != Current.WattLocalSocks5Port ||
+            previous.DirectedAccelerationDisclaimerAccepted != Current.DirectedAccelerationDisclaimerAccepted)
+            DirectedAccelerationSettingsChanged?.Invoke(Current.DirectedAccelerationEnabled,
+                Current.WattLocalSocks5Port, Current.DirectedAccelerationDisclaimerAccepted);
         if (previous.LastEntry != Current.LastEntry) DefaultEntryChanged?.Invoke(Current.LastEntry);
         if (previous.PreferredProvider != Current.PreferredProvider) PreferredProviderChanged?.Invoke(Current.PreferredProvider);
         if (previous.MuteNew != Current.MuteNew) AudioMuteDefaultChanged?.Invoke(Current.MuteNew);

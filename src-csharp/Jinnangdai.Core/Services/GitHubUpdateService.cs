@@ -34,43 +34,44 @@ public class GitHubUpdateService
     public const string DefaultOwner = "Clarrycy";
     public const string DefaultRepo = "jinnangmiaoji";
 
-    private readonly HttpClient _httpClient;
+    private readonly HttpClient _metadataClient;
+    private readonly HttpClient _downloadClient;
     private readonly IDirectedTransport _transport;
     private readonly bool _allowDirectRetry;
     private readonly HttpClient? _fallbackClient;
+    private readonly HttpClient? _publicMirrorClient;
+    private readonly Func<bool> _publicMirrorEnabled;
+    private readonly SettingsService? _publicMirrorSettings;
 
-    public GitHubUpdateService(HttpClient? httpClient = null, IDirectedTransport? directedTransport = null)
+    public GitHubUpdateService(HttpClient? httpClient = null, IDirectedTransport? directedTransport = null,
+        Func<bool>? publicGithubMirrorEnabled = null)
     {
         var transport = directedTransport ?? DirectedTransport.Shared;
         _transport = transport;
         _allowDirectRetry = httpClient == null || directedTransport != null;
-        _httpClient = httpClient ?? new HttpClient(transport is DirectedTransport routed
-            ? routed.CreateHandler(DirectedTrafficPurpose.GitHubUpdate)
-            : new SocketsHttpHandler
-            {
-                UseProxy = false,
-                UseCookies = false,
-                AllowAutoRedirect = false,
-                ConnectCallback = async (context, cancellationToken) => await transport.OpenConnectionAsync(
-                    context.DnsEndPoint.Host,
-                    context.DnsEndPoint.Port,
-                    DirectedTrafficPurpose.GitHubUpdate,
-                    DirectedRouteMode.PreferApprovedRelay,
-                    cancellationToken).ConfigureAwait(false)
-            })
-        {
-            Timeout = TimeSpan.FromSeconds(30)
-        };
-
-        if (!_httpClient.DefaultRequestHeaders.UserAgent.Any())
-        {
-            _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Jinnangdai-Client/1.0 (Windows NT 10.0; Win64; x64)");
-        }
+        _metadataClient = httpClient ?? CreateClient(transport, DirectedRouteMode.DirectOnly);
+        _downloadClient = httpClient ?? CreateClient(transport, DirectedRouteMode.PreferApprovedRelay);
+        _publicMirrorSettings = httpClient == null && publicGithubMirrorEnabled == null ? SettingsService.Instance : null;
+        _publicMirrorEnabled = publicGithubMirrorEnabled ?? (() => _publicMirrorSettings != null &&
+            _publicMirrorSettings.Current.PublicGithubReleaseMirrorEnabled &&
+            _publicMirrorSettings.Current.PublicGithubReleaseMirrorDisclaimerAccepted);
+        SetUserAgent(_metadataClient);
+        if (!ReferenceEquals(_metadataClient, _downloadClient)) SetUserAgent(_downloadClient);
+        if (_publicMirrorClient != null) SetUserAgent(_publicMirrorClient);
     }
 
     internal GitHubUpdateService(HttpClient primary, HttpClient fallback) : this(primary)
     {
         _fallbackClient = fallback;
+        _allowDirectRetry = true;
+    }
+
+    internal GitHubUpdateService(HttpClient primary, HttpClient fallback, HttpClient publicMirror, bool enablePublicMirror,
+        Func<bool>? publicMirrorEnabled = null)
+        : this(primary, directedTransport: null, publicGithubMirrorEnabled: publicMirrorEnabled ?? (() => enablePublicMirror))
+    {
+        _fallbackClient = fallback;
+        _publicMirrorClient = publicMirror;
         _allowDirectRetry = true;
     }
 
@@ -120,7 +121,7 @@ public class GitHubUpdateService
                 string url = $"https://api.github.com/repos/{owner}/{repo}/releases?per_page=100&page={page++}";
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
                 req.Headers.Accept.ParseAdd("application/vnd.github+json");
-                using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                using var resp = await _metadataClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode)
                 {
                     result.ErrorMessage = $"GitHub API 响应失败: {resp.StatusCode}";
@@ -240,7 +241,7 @@ public class GitHubUpdateService
             deadline.CancelAfter(TimeSpan.FromMinutes(5));
             try
             {
-                string path = await DownloadAttemptAsync(_httpClient, downloadUrl, targetDirectory, fileName, progress,
+                string path = await DownloadAttemptAsync(_downloadClient, downloadUrl, targetDirectory, fileName, progress,
                     deadline.Token, transferProgress, expectedSha256, expectedLength).ConfigureAwait(false);
                 result = "success"; errorCode = "";
                 return path;
@@ -248,6 +249,63 @@ public class GitHubUpdateService
             catch (Exception ex) when (_allowDirectRetry && !deadline.IsCancellationRequested &&
                 (ex is HttpRequestException { StatusCode: null } or IOException or OperationCanceledException) && ex is not InvalidDataException)
             {
+                if (_publicMirrorEnabled() && expectedSha256 is { Length: 64 } &&
+                    Uri.TryCreate(downloadUrl, UriKind.Absolute, out var officialUri) &&
+                    PublicGithubReleaseMirror.TryCreate(officialUri, out var mirrorUri))
+                {
+                    ChannelRuntimeEvents.PublicMirrorAttempt(operationId, completed: false, null);
+                    using var mirrorCancellation = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
+                    Action<ShellSettings> onSettingsChanged = _ =>
+                    {
+                        if (!_publicMirrorEnabled())
+                        {
+                            try { mirrorCancellation.Cancel(); } catch (ObjectDisposedException) { }
+                        }
+                    };
+                    if (_publicMirrorSettings != null) _publicMirrorSettings.SettingsChanged += onSettingsChanged;
+                    try
+                    {
+                        using var mirrorClient = _publicMirrorClient == null ? CreateDirectClient() : null;
+                        string mirrorPath = await DownloadAttemptAsync(_publicMirrorClient ?? mirrorClient!, mirrorUri.AbsoluteUri, targetDirectory,
+                            fileName, progress, mirrorCancellation.Token, transferProgress, expectedSha256, expectedLength,
+                            allowPublicMirror: true, continuePublicMirror: _publicMirrorEnabled).ConfigureAwait(false);
+                        ChannelRuntimeEvents.PublicMirrorAttempt(operationId, completed: true, null);
+                        result = "success"; errorCode = "";
+                        return mirrorPath;
+                    }
+                    catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+                    {
+                        ChannelRuntimeEvents.PublicMirrorAttempt(operationId, completed: true,
+                            cancellationToken.IsCancellationRequested ? "request_cancelled" : "request_timeout");
+                        throw;
+                    }
+                    catch (OperationCanceledException) when (mirrorCancellation.IsCancellationRequested || !_publicMirrorEnabled())
+                    {
+                        result = "cancelled"; errorCode = "acceleration_disabled";
+                        ChannelRuntimeEvents.PublicMirrorAttempt(operationId, completed: true, errorCode);
+                        throw;
+                    }
+                    catch (InvalidDataException)
+                    {
+                        ChannelRuntimeEvents.PublicMirrorAttempt(operationId, completed: true, "integrity_failed");
+                        throw;
+                    }
+                    catch (HttpRequestException policyError) when (policyError.StatusCode == System.Net.HttpStatusCode.BadRequest)
+                    {
+                        ChannelRuntimeEvents.PublicMirrorAttempt(operationId, completed: true, "redirect_not_allowed");
+                        throw;
+                    }
+                    catch (Exception mirrorException) when (mirrorException is not OutOfMemoryException and not StackOverflowException)
+                    {
+                        ChannelRuntimeEvents.PublicMirrorAttempt(operationId, completed: true,
+                            LoginProtocolErrorCode.Classify(mirrorException, false));
+                    }
+                    finally
+                    {
+                        if (_publicMirrorSettings != null) _publicMirrorSettings.SettingsChanged -= onSettingsChanged;
+                    }
+                }
+
                 // GET restarts from the original official URL with an independent
                 // partial file. No byte ranges or proxy-provided digest are trusted.
                 using var direct = _fallbackClient == null ? CreateDirectClient() : null;
@@ -262,6 +320,7 @@ public class GitHubUpdateService
             result = "cancelled"; errorCode = "request_cancelled";
             throw;
         }
+        catch (OperationCanceledException) when (result == "cancelled") { throw; }
         catch (Exception ex)
         {
             errorCode = ex is InvalidDataException ? "integrity_failed" : LoginProtocolErrorCode.Classify(ex, false);
@@ -284,12 +343,32 @@ public class GitHubUpdateService
         return client;
     }
 
+    private static HttpClient CreateClient(IDirectedTransport transport, DirectedRouteMode mode) => new(new SocketsHttpHandler
+    {
+        UseProxy = false,
+        UseCookies = false,
+        AllowAutoRedirect = false,
+        ConnectCallback = async (context, cancellationToken) => await transport.OpenConnectionAsync(
+            context.DnsEndPoint.Host,
+            context.DnsEndPoint.Port,
+            DirectedTrafficPurpose.GitHubUpdate,
+            mode,
+            cancellationToken).ConfigureAwait(false)
+    }) { Timeout = TimeSpan.FromSeconds(30) };
+
+    private static void SetUserAgent(HttpClient client)
+    {
+        if (!client.DefaultRequestHeaders.UserAgent.Any())
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Jinnangdai-Client/1.0 (Windows NT 10.0; Win64; x64)");
+    }
+
     private static async Task<string> DownloadAttemptAsync(
         HttpClient client, string downloadUrl, string targetDirectory, string? fileName, IProgress<int>? progress,
         CancellationToken cancellationToken, IProgress<UpdateDownloadProgress>? transferProgress,
-        string? expectedSha256, long? expectedLength)
+        string? expectedSha256, long? expectedLength, bool allowPublicMirror = false, Func<bool>? continuePublicMirror = null)
     {
-        if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var target) || !IsDownloadUri(target))
+        if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var target) ||
+            !(IsDownloadUri(target) || allowPublicMirror && PublicGithubReleaseMirror.IsGatewayUri(target)))
             throw new InvalidDataException("更新下载地址必须是受支持的 GitHub HTTPS 地址");
         string name = !string.IsNullOrEmpty(fileName) ? fileName : Path.GetFileName(target.AbsolutePath);
         if (string.IsNullOrWhiteSpace(name) || name != Path.GetFileName(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
@@ -305,13 +384,17 @@ public class GitHubUpdateService
         {
             for (int hop = 0; ; hop++)
             {
+                ThrowIfMirrorDisabled(continuePublicMirror);
                 if (hop > 5) throw new HttpRequestException("更新下载重定向次数过多", null, System.Net.HttpStatusCode.BadRequest);
                 response = await client.GetAsync(target, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
-                if (response.RequestMessage?.RequestUri is { } final && !IsDownloadUri(final)) throw new HttpRequestException("更新被重定向到不支持的地址", null, System.Net.HttpStatusCode.BadRequest);
+                if (response.RequestMessage?.RequestUri is { } final &&
+                    !(IsDownloadUri(final) || allowPublicMirror && PublicGithubReleaseMirror.IsGatewayUri(final)))
+                    throw new HttpRequestException("更新被重定向到不支持的地址", null, System.Net.HttpStatusCode.BadRequest);
                 if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308)) break;
                 var location = response.Headers.Location ?? throw new HttpRequestException("更新重定向缺少地址", null, System.Net.HttpStatusCode.BadRequest);
                 target = new Uri(target, location);
-                if (!IsDownloadUri(target)) throw new HttpRequestException("更新被重定向到不支持的地址", null, System.Net.HttpStatusCode.BadRequest);
+                if (!(IsDownloadUri(target) || allowPublicMirror && PublicGithubReleaseMirror.IsGatewayUri(target)))
+                    throw new HttpRequestException("更新被重定向到不支持的地址", null, System.Net.HttpStatusCode.BadRequest);
                 response.Dispose(); response = null;
             }
             response.EnsureSuccessStatusCode();
@@ -330,6 +413,7 @@ public class GitHubUpdateService
                 int read;
                 while ((read = await source.ReadAsync(buffer.AsMemory(), deadline.Token).ConfigureAwait(false)) > 0)
                 {
+                    ThrowIfMirrorDisabled(continuePublicMirror);
                     received += read;
                     if (received > limit) throw new InvalidDataException("更新文件超过大小限制");
                     await destination.WriteAsync(buffer.AsMemory(0, read), deadline.Token).ConfigureAwait(false);
@@ -353,6 +437,7 @@ public class GitHubUpdateService
                     throw new InvalidDataException("更新文件 SHA-256 与官方元数据不一致");
             }
             deadline.Token.ThrowIfCancellationRequested();
+            ThrowIfMirrorDisabled(continuePublicMirror);
             File.Move(temporary, savePath, true);
             progress?.Report(100);
             transferProgress?.Report(new(100, received, expected > 0 ? expected : null, received / Math.Max(.001, clock.Elapsed.TotalSeconds)));
@@ -361,8 +446,22 @@ public class GitHubUpdateService
         finally { response?.Dispose(); try { File.Delete(temporary); } catch { } }
     }
 
-    private static bool IsDownloadUri(Uri uri) => uri.Scheme == Uri.UriSchemeHttps && uri.Port == 443 && string.IsNullOrEmpty(uri.UserInfo) &&
-        uri.Host is "github.com" or "api.github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com" or "github-releases.githubusercontent.com";
+    private static void ThrowIfMirrorDisabled(Func<bool>? enabled)
+    {
+        if (enabled != null && !enabled()) throw new OperationCanceledException("公共备用下载已关闭。");
+    }
+
+    internal static bool IsDownloadUri(Uri uri)
+    {
+        if (uri.Scheme != Uri.UriSchemeHttps || uri.Port != 443 || !string.IsNullOrEmpty(uri.UserInfo)) return false;
+        if (uri.Host.Equals("release-assets.githubusercontent.com", StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals("objects.githubusercontent.com", StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals("github-releases.githubusercontent.com", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)) return false;
+        string[] segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return segments.Length == 6 && segments[2].Equals("releases", StringComparison.OrdinalIgnoreCase) &&
+            segments[3].Equals("download", StringComparison.OrdinalIgnoreCase);
+    }
 
     public static void LaunchInstallerAndExit(string installerPath, bool silent = true)
     {
