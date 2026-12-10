@@ -233,3 +233,41 @@
 - A/U 的矩阵缺口也未通过：Release 资源趋势与运行时长、生产 Splash/多窗生命周期和 `.tmp` 回收、原生多 DPI/物理键盘及设置/计数/操作事件端到端均不能以 smoke、fixture 或 Debug bridge 数据替代。完成 N 后继续按 A/U 责任补验，再进行最终复评。
 - 依赖/许可证研究和 SteamTools 来源边界沿用 `docs/channel-network/STEP-HANDOFF.md`：锁定上游提交根许可证 GPL-3.0；没有复制上游代码/二进制或引入其依赖。本轮依赖无变化；完整递归 SBOM/传递依赖分发义务仍未核实。未执行真实账号操作、未改主工作区、网络/证书/权限或正式安装输出。
 - 本轮证据索引：`evidence/round7-results.json`、`docs/channel-network/ROUND7-AUTH-AVAILABILITY.md`。`git diff --check` 通过。
+
+## 第 8 轮复评（2026-12-11）
+
+候选源码为 `6e0adb9`（当前分支 `kettu/edesktopjinnangmiaojijinnangmiaoj`）。结论仍是不提交最终验收，本轮按流程退回 N「渠道协议与定向加速」补真实链路验证。N-2 对 QR 状态、设置迁移与 Watt SOCKS5 检查的实现通过代码审阅及离线回归，没有新发现可证实的代码回归；但真实渠道账号、经批准的 relay 和非生产可信签名包均不可用，所以不得把离线用例记为网络闭环。
+
+### 本轮复测
+
+- 当前 Release x64 C# 测试：895 项，893 通过、0 失败、2 跳过（测试需要未提供的非生产可信签名材料）。Visual Studio MSBuild 18.10.1 x64 Shell Release Rebuild 成功。UI TypeScript/Vite 生产构建通过（本轮代码交接记录）。
+- WinUI `Payload` 与根目录 `csharp-components.lock.json` 逐字节校验一致：`jinnangdai.runtime.js` 9,897,872 bytes / SHA-256 `082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f`；`daxiaochao.user.js` 351,650 bytes / SHA-256 `1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6`。本轮没有改 Payload 或锁摘要。
+- 本轮 Kettu Browser 打开本地扫码 fixture（HTTP 200）。350 ms 两次采样中，旋转矩阵有变化，spinner 中心均为约 `(195, 372)`，与 QR 框中心偏移小于 `0.001 CSS px`；加载图标是在原位自转。项目已提交的原生取样另外覆盖主窗、扫码、网页、菜单 loading，动画开启/关闭各测至少 1,100 ms；结果文件说明该证据不是多 DPI/实体键盘认证。渠道菜单原生截图显示品牌图标，`StaticAssets.TryOpenSiteIcon` 仅从 `Jinnangdai.Assets.dll` 固定资源白名单读取；已记录 5 个渠道、9 个 QR、7 个网页登录图标成功解码，缺图回退中性 SVG。
+- round 9 原生设置 smoke 已运行到渠道与 QR 子菜单并通过，但打开“更多功能”进入设置后，脚本继续对被遮挡主窗操作，并在独立 overlay 检查退出。因此该次结果是**不完整的测试证据**；不能据此声称设置菜单产品回归，也不能声称设置端到端通过。U 应按正确前台顺序重跑完整设置烟测。
+- 隔离桌面诊断进程退出后，OS 窗口工具无法再列出该 PID；之前诊断主窗 bounds 在屏幕外，故第 8 轮没有新增可见 Windows 窗口、物理键盘或多 DPI 交互证据。浏览器中的 native-host fixture 也不是生产设置实例。
+
+### 十二项需求—改动—证据—缺口矩阵
+
+| # | 需求 / 责任分支 | 集成代码及本轮证据 | 结论 / 必需补验 |
+|---|---|---|---|
+| 1 | Splash 预热 A/U | StartupCoordinator 模块 DAG、阶段/代次/失败重试与现有 Splash 接线；隔离准备/失败 smoke 可复用。 | 部分完成；A 补生产冷/热启动、资源失败恢复及 Splash 无空白可见窗口证据。 |
+| 2 | 渠道、扫码、网页登录过渡 U/N | same-HWND 和 requestId/generation 隔离代码；微信扫码 Kettu fixture 可见，原生过渡 smoke 有历史记录。 | UI 部分完成；U/N 补真实网页/扫码往返及可见实体输入到呈现证据。 |
+| 3 | 标题栏与设置下拉、DPI U | HeroUI 窄窗 fixture、Escape/焦点记录；渠道品牌 Logo DLL 资源路由和原生菜单截图；本轮扫码 loading 原位转动。 | 这些局部视觉检查通过；U 补原生长内容、边界、多/混合 DPI、物理键盘及完整前台菜单链路。 |
+| 4 | 卡槽统一计数 A/U | `RuntimeSlotSnapshot` 单一来源及旧值序列保护已集成，测试回归可复用。 | 代码部分完成；A/U 以双窗、新增/关闭/恢复实际流程核对全局与设置文案和计数。 |
+| 5 | 全操作脱敏、有界统一日志 A/U/N | 有界异步诊断 sink 与跨模块 operation 事件实现；Release C# 回归通过。 | 生产操作清单、所有结果事件配对、慢盘/拒写/洪峰压力仍待逐分支验收。 |
+| 6 | 渠道协议及 Steam/GitHub 加速 N | request generation、错误分类/恢复、Steam 主机白名单、TLS CONNECT 约束、SOCKS5 无凭据探测、官方 API SHA-256 校验和直连回退代码；相关离线测试通过。 | **阻断，退 N。**21 入口 × L/U/R/F/O/E 的 126 项真实登录/使用/恢复待验；Steam 登录注册和授权回退、获批 Watt listener/relay、GitHub 正式客户端更新下载/断网恢复/可信签名闭环均无真实证据。 |
+| 7 | 设置异常逐项处理 U/N | 设置分类 fixture、保存提示及近期 native smoke 的渠道/二维码部分通过。 | **未通过完整验收，也无确定产品缺陷。**U 修正 smoke 前台操作顺序并补完整业务设置保存/拒写/重开、DPI/键盘结果；N 联测账号与加速设置。 |
+| 8 | 10 分钟按钮/菜单延迟和资源趋势 A/U | 可复用历史 600 秒 Debug bridge→HWND 菜单样本。 | **待验。**它不测物理输入到帧，也不是匹配 Release 的资源 A/B；A/U 补至少 10 分钟并按获批基线采集响应、Private memory、handle、thread 趋势。 |
+| 9 | HeroUI Splash、真实状态、loading 动画 A/U | 失败/重试 fixture；本轮直接采样确认 WebView spinner 只改变旋转矩阵、中心不移动；原生 loading probe 历史通过。 | 视觉转动要求有证据；A/U 补生产冷启动、资源故障和重试过程可见窗口验收。 |
+| 10 | 主窗/设置/终端首开及重复恢复 A/U | shared surface/owner 与隔离 lifecycle smoke 记录可复用。 | A/U 补当前 Release 的真实首次/再次开窗、关闭重开、挂起恢复及 renderer 异常恢复。 |
+| 11 | 受限 `.tmp` 与内存取舍 A | Cache lease 的路径归属、容量、ACL、并发/孤儿恢复代码复核；Payload 锁匹配。 | A 补隔离安装目录实测：多实例、权限失败、正常退出清除目录、异常退出清理及 16GB 内存基线；不得把秘密写入缓存。 |
+| 12 | 扩展模块中枢及统一生命周期 A/U/N | DAG、注册/依赖、代次、取消、进度、重试和统一事件契约集成，回归通过。 | A/U/N 补 WinUI Dispatcher 上的新增模块、并发、取消、失败隔离、恢复和关停实际矩阵。 |
+
+### 缺陷归属与边界
+
+- 本轮所选 outcome 对应 N：主要阻断是缺真实链路证据，不是新增协议实现失败。N 应在用户安全操作授权、获批节点/网络、可信测试签名环境可用时提交脱敏后的逐入口结果、Steam/GitHub 成败与回退/恢复证据；条件未获批准时保持加速关闭并明确待验，不要修改系统代理、DNS、hosts、证书或权限。
+- 另有 A 的生产启动/窗口恢复、`.tmp` 退出清理和等时长 Release 资源趋势缺口，以及 U 的原生 DPI/键盘/前台菜单和业务设置逐项验收缺口。它们不在本次 N outcome 中伪装通过，应在 N 回交后按 A、U 归属分别补验/退回。
+- 本轮新增包为零。沿用 `docs/channel-network/STEP-HANDOFF.md` 的固定 SteamTools 来源与 GPL-3.0 边界；未复制其代码/二进制，也未添加依赖。完整递归 SBOM 和传递依赖的分发义务仍未核实。没有读取或记录账号、令牌、二维码、Cookie 或验证码。
+- 本轮机器没有可用 Watt/SOCKS5 监听证据，且未提交获批 relay；公开 GitHub 下载 fixture/摘要检查与离线测试不等于产品更新闭环。未发布、上传、覆盖正式安装输出。
+
+本轮证据索引：`evidence/round8-results.json`、`docs/channel-network/ROUND9-CODE-FOLLOWUP.md`、`artifacts/channel-qr-round9-20261211b/report/result.txt`、`docs/experience-ui-settings/evidence/round3/loading/result.txt`、`docs/experience-ui-settings/evidence/round3/motion/result.txt`。本轮不修改产品实现。
