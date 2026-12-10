@@ -58,10 +58,10 @@ public sealed partial class MainWindow
 
     private async Task PrepareEnvironmentRecoveryAsync(CoreWebView2Environment environment)
     {
-        if (ReferenceEquals(_webSheetEnvironment, environment))
+        if (ReferenceEquals(_webSheetEnvironment, environment) || ReferenceEquals(_pendingWebSheetRetirement?.Environment, environment))
         {
-            CloseWebSheet();
-            await _webSheetRetirement;
+            if (_pendingWebSheetRetirement == null) CloseWebSheet();
+            await EnsureWebSheetRetirementAsync();
             if (!_closed) ShowStorageWarning("浏览器环境已重建，请重新发起网页登录。");
         }
         await Task.WhenAll(

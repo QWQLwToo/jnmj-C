@@ -33,6 +33,37 @@ public sealed class BrowserLifecycleRegressionTests : IDisposable
     }
 
     [Fact]
+    public async Task RetirementFailurePreservesIdentityAndRetriesOnlyIncompleteSteps()
+    {
+        var identity = new object();
+        int first = 0, second = 0, third = 0;
+        bool failSecond = true;
+        var retirement = new Jinnangdai.Shell.Helpers.RetryableRetirement(identity,
+            () => { first++; return Task.CompletedTask; },
+            () =>
+            {
+                second++;
+                if (failSecond) { failSecond = false; throw new InvalidOperationException("transient controller close failure"); }
+                return Task.CompletedTask;
+            },
+            () => { third++; return Task.CompletedTask; });
+
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => retirement.RunAsync());
+        Assert.Equal("transient controller close failure", failure.Message);
+        Assert.Same(identity, retirement.Identity);
+        Assert.Equal(1, retirement.CompletedSteps);
+        Assert.Equal((1, 1, 0), (first, second, third));
+
+        await retirement.RunAsync();
+        Assert.Same(identity, retirement.Identity);
+        Assert.Equal(3, retirement.CompletedSteps);
+        Assert.Equal((1, 2, 1), (first, second, third));
+
+        await retirement.RunAsync();
+        Assert.Equal((1, 2, 1), (first, second, third));
+    }
+
+    [Fact]
     public void SafeRetryIsLocalAndSurvivesControllerReplacement()
     {
         var a = new ViewLifetimeContext(); var b = new ViewLifetimeContext();

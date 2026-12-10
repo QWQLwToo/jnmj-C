@@ -176,6 +176,7 @@ public sealed partial class MainWindow : Window
     private bool _webSheetInitialized;
     private EventSubscriptions _webSheetSubscriptions = new();
     private WebView2 WebSheetWebView { get; set; } = new();
+    private PendingWebSheetRetirement? _pendingWebSheetRetirement;
     private AuthorizationAttempt? _authorizationAttempt;
     private readonly SemaphoreSlim _webSheetOperations = new(1, 1);
     private CoreWebView2Environment? _webSheetEnvironment;
@@ -3337,6 +3338,8 @@ public sealed partial class MainWindow : Window
 
     private Task _webSheetRetirement = Task.CompletedTask;
 
+    private sealed record PendingWebSheetRetirement(CoreWebView2Environment? Environment, RetryableRetirement Retirement);
+
     private bool IsAuthorizationCurrent(TabModel tab, AuthorizationAttempt attempt) => !_closed &&
         ReferenceEquals(_authorizationAttempt, attempt) && _webSheetTab == tab &&
         attempt.Matches(tab.Slot, _webSheetProvider ?? "", tab.ActiveWebUrlRequestId, tab.Context) &&
@@ -3346,7 +3349,7 @@ public sealed partial class MainWindow : Window
     {
         var attempt = _authorizationAttempt;
         if (attempt == null) return;
-        await _webSheetRetirement;
+        await EnsureWebSheetRetirementAsync();
         await _webSheetOperations.WaitAsync();
         var view = WebSheetWebView;
         try
@@ -3422,11 +3425,22 @@ public sealed partial class MainWindow : Window
             DispatcherQueue.TryEnqueue(async () =>
             {
                 if (!IsAuthorizationCurrent(tab, attempt)) return;
-                CloseWebSheet();
-                await _webSheetRetirement;
-                if (kind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
-                    await WebViewEnvironmentManager.Shared.RecoverAsync(environment);
-                if (!_closed) ShowStorageWarning("授权页面已失效，请重新发起网页登录；旧授权请求已取消。");
+                try
+                {
+                    if (kind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                        await WebViewEnvironmentManager.Shared.RecoverAsync(environment);
+                    else
+                    {
+                        CloseWebSheet();
+                        await EnsureWebSheetRetirementAsync();
+                    }
+                    if (!_closed) ShowStorageWarning("授权页面已失效，请重新发起网页登录；旧授权请求已取消。");
+                }
+                catch (Exception retirementError)
+                {
+                    DiagnosticLog.Write("authorization-retirement", retirementError.GetType().Name);
+                    if (!_closed) ShowStorageWarning("授权页面清理未完成，请稍后重试；旧授权请求已取消。");
+                }
             });
         };
         core.ProcessFailed += failed; subscriptions.Add(() => core.ProcessFailed -= failed);
@@ -3519,11 +3533,8 @@ public sealed partial class MainWindow : Window
     private void CloseWebSheet()
     {
         var attempt = _authorizationAttempt;
-        var oldView = WebSheetWebView;
-        var subscriptions = _webSheetSubscriptions;
         attempt?.Dispose();
         _authorizationAttempt = null;
-        _webSheetEnvironment = null;
         _webSheetInitialized = false;
         if (_webSheetTab != null) _webSheetTab.ActiveWebUrlRequestId = 0;
         _vivoCookieTimer?.Stop(); _vivoCookieTimer = null;
@@ -3531,24 +3542,65 @@ public sealed partial class MainWindow : Window
         _popups.RefreshPresentation();
         BroadcastBattleBackground();
         _webSheetTab = null; _webSheetProvider = null;
-        _webSheetSubscriptions = new();
-        WebSheetWebView = new WebView2();
+        if (_pendingWebSheetRetirement == null)
+        {
+            var oldView = WebSheetWebView;
+            var replacementView = new WebView2();
+            var subscriptions = _webSheetSubscriptions;
+            var oldEnvironment = _webSheetEnvironment;
+            _pendingWebSheetRetirement = new(oldEnvironment, new RetryableRetirement(oldView,
+                () => attempt != null ? _popups.CloseOwnedAsync(attempt) : Task.CompletedTask,
+                () => { subscriptions.Dispose(); return Task.CompletedTask; },
+                () => { oldView.Close(); return Task.CompletedTask; },
+                () => { WebSheetHost.Children.Remove(oldView); return Task.CompletedTask; },
+                () =>
+                {
+                    if (!_closed && !WebSheetHost.Children.Contains(replacementView)) WebSheetHost.Children.Add(replacementView);
+                    return Task.CompletedTask;
+                }));
+            WebSheetWebView = replacementView;
+            _webSheetSubscriptions = new();
+        }
+        else if (attempt != null)
+        {
+            _webSheetSubscriptions.Dispose();
+            _webSheetSubscriptions = new();
+        }
+
+        _webSheetRetirement = QueueWebSheetRetirement(_pendingWebSheetRetirement);
+    }
+
+    private Task EnsureWebSheetRetirementAsync()
+    {
+        if (_pendingWebSheetRetirement == null || !_webSheetRetirement.IsCompleted) return _webSheetRetirement;
+        _webSheetRetirement = QueueWebSheetRetirement(_pendingWebSheetRetirement);
+        return _webSheetRetirement;
+    }
+
+    private Task QueueWebSheetRetirement(PendingWebSheetRetirement state)
+    {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _webSheetRetirement = Task.WhenAll(_webSheetRetirement, completion.Task);
         if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
         {
             await _webSheetOperations.WaitAsync();
             try
             {
-                if (attempt != null) await _popups.CloseOwnedAsync(attempt);
-                subscriptions.Dispose();
-                oldView.Close();
-                WebSheetHost.Children.Remove(oldView);
-                if (!_closed && !WebSheetHost.Children.Contains(WebSheetWebView)) WebSheetHost.Children.Add(WebSheetWebView);
+                await state.Retirement.RunAsync();
+                if (ReferenceEquals(_pendingWebSheetRetirement, state))
+                {
+                    _pendingWebSheetRetirement = null;
+                    if (ReferenceEquals(_webSheetEnvironment, state.Environment)) _webSheetEnvironment = null;
+                }
+                completion.TrySetResult();
             }
-            catch (Exception ex) { DiagnosticLog.Write("authorization-close", ex.GetType().Name); }
-            finally { _webSheetOperations.Release(); completion.TrySetResult(); }
-        })) completion.TrySetResult();
+            catch (Exception ex)
+            {
+                DiagnosticLog.Write("authorization-close", ex.GetType().Name);
+                completion.TrySetException(ex);
+            }
+            finally { _webSheetOperations.Release(); }
+        })) completion.TrySetException(new InvalidOperationException("Unable to queue authorization view retirement."));
+        return completion.Task;
     }
 
     private void BtnCloseWebSheet_Click(object sender, RoutedEventArgs e)
