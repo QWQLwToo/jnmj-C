@@ -113,15 +113,18 @@ public sealed class SessionCacheManager : IDisposable, IAsyncDisposable
     private void EnsureSessionRoot(string trustedRoot, string storageRoot, string sessionName, bool hiddenRoot = false)
     {
         EnsureNoReparsePoints(Path.GetPathRoot(trustedRoot)!, storageRoot);
-        Directory.CreateDirectory(storageRoot);
-        EnsureNoReparsePoints(trustedRoot, storageRoot);
         if (hiddenRoot)
         {
+            Directory.CreateDirectory(storageRoot);
+            EnsureNoReparsePoints(trustedRoot, storageRoot);
             var attributes = File.GetAttributes(storageRoot);
             File.SetAttributes(storageRoot, attributes | FileAttributes.Hidden);
         }
         string installUserRoot = hiddenRoot ? Path.Combine(storageRoot, _installId, _userHash) : storageRoot;
-        Directory.CreateDirectory(installUserRoot);
+        // Create the leaf with its owner and protected ACL in one operation.
+        // Elevated tokens can otherwise inherit Administrators as the owner,
+        // which our subsequent ownership check must correctly reject.
+        new DirectoryInfo(installUserRoot).Create(CurrentUserSecurity());
         EnsureNoReparsePoints(trustedRoot, installUserRoot);
         VerifyOwner(installUserRoot);
         RestrictToCurrentUser(installUserRoot);
@@ -215,6 +218,9 @@ public sealed class SessionCacheManager : IDisposable, IAsyncDisposable
     }
 
     private void RestrictToCurrentUser(string directory)
+        => new DirectoryInfo(directory).SetAccessControl(CurrentUserSecurity());
+
+    private DirectorySecurity CurrentUserSecurity()
     {
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
@@ -224,7 +230,7 @@ public sealed class SessionCacheManager : IDisposable, IAsyncDisposable
         var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
         security.AddAccessRule(new FileSystemAccessRule(system, FileSystemRights.FullControl,
             InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-        new DirectoryInfo(directory).SetAccessControl(security);
+        return security;
     }
 
     private void VerifyOwner(string directory)
@@ -235,7 +241,9 @@ public sealed class SessionCacheManager : IDisposable, IAsyncDisposable
 
     private static void EnsureNoReparsePoints(string root, string target)
     {
-        root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        // C:\ must stay fully qualified: trimming it to C: resolves against
+        // that drive's current directory when the application runs on E:.
+        root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         target = Path.GetFullPath(target);
         string relative = Path.GetRelativePath(root, target);
         if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))

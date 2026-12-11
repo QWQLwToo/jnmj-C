@@ -40,7 +40,7 @@ public sealed class BuiltInPluginUpdateService
         string? cached = component == "jinnangdai" ? _runtimeStore.Load()?.GetProperty("version").GetString() : _pluginStore.LoadNewest("daxiaochao")?.Version;
         return cached != null && RuntimePayloadStore.IsNewer(cached, bundled) ? cached : bundled;
     }
-    private sealed record ComponentState(string Phase = "idle", string? Version = null, string? Error = null);
+    private sealed record ComponentState(string Phase = "idle", string? Version = null, string? Error = null, string? OperationId = null);
     private readonly Dictionary<string, ComponentState> _components = new()
     { ["jinnangdai"] = new(), ["daxiaochao"] = new() };
     private sealed class DocumentState
@@ -172,15 +172,21 @@ public sealed class BuiltInPluginUpdateService
 
     private void SetComponent(string component, string phase, string? version = null, string? error = null)
     {
+        string operationId;
         lock (_stateLock)
         {
             var previous = _components[component];
-            _components[component] = new(phase, version ?? previous.Version, error);
+            // A cancellation of the second component must not terminate the
+            // first component again after it has already staged or failed.
+            if (phase == "cancelled" && previous.Phase != "checking") return;
+            operationId = phase == "checking" ? Guid.NewGuid().ToString("N") :
+                previous.OperationId ?? throw new InvalidOperationException("Component update was not started.");
+            _components[component] = new(phase, version ?? previous.Version, error, operationId);
         }
         DiagnosticLog.Write("component-update", $"{component} · {phase}" + (version == null ? "" : " · " + version) + (error == null ? "" : " · " + error),
             level: phase == "error" ? DiagnosticLevel.Error : phase == "cancelled" ? DiagnosticLevel.Warning : phase is "staged" or "latest" ? DiagnosticLevel.Success : DiagnosticLevel.Info);
         DiagnosticLog.RecordOperation(component == "daxiaochao" ? OperationSource.Daxiaochao : OperationSource.Jinnangdai,
-            "update." + phase, phase switch
+            "update.check", phase switch
             {
                 "staged" or "latest" => OperationResult.Success,
                 "cancelled" => OperationResult.Cancelled,
@@ -194,7 +200,7 @@ public sealed class BuiltInPluginUpdateService
                 "cancelled" => "组件更新已取消",
                 "error" => "组件更新失败",
                 _ => "组件更新状态已改变"
-            });
+            }, operationId: operationId, count: phase == "checking");
         StateChanged?.Invoke();
     }
 

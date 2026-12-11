@@ -24,6 +24,17 @@ try
         if (ev.Code == 1)
         {
             Record(new { stage = "exception", pid, ev.Thread, exception = $"0x{ev.ExceptionCode:X8}", firstChance = ev.FirstChance, address = ev.Address.ToString("X") });
+            // Isolated startup diagnostics only. WinRT's originate-error event
+            // carries the bounded message before CoreMessaging reports a stowed
+            // exception; a terminal exception code alone loses that cause.
+            if (File.Exists(Path.Combine(output, "data", ".diagnostic-sandbox")) &&
+                ev.ExceptionCode == 0x40080201 && ev.ParameterCount >= 3 && ev.Parameter1 is > 0 and <= 1024)
+            {
+                byte[] buffer = new byte[checked((int)ev.Parameter1 * 2)];
+                if (Native.ReadProcessMemory(process.Handle, (nint)ev.Parameter2, buffer, (nuint)buffer.Length, out nuint read))
+                    Record(new { stage = "winrt-error", pid, ev.Thread, hresult = $"0x{ev.Parameter0 & 0xffffffff:X8}",
+                        message = System.Text.Encoding.Unicode.GetString(buffer, 0, (int)read).TrimEnd('\0') });
+            }
             if (ev.FirstChance == 0)
             {
                 using var dump = File.Create(Path.Combine(output, $"native-{pid}-{ev.ExceptionCode:X8}.dmp"));
@@ -64,6 +75,10 @@ internal static class Native
         [FieldOffset(8)] internal uint Thread;
         [FieldOffset(16)] internal uint ExceptionCode;
         [FieldOffset(32)] internal nint Address;
+        [FieldOffset(40)] internal uint ParameterCount;
+        [FieldOffset(48)] internal ulong Parameter0;
+        [FieldOffset(56)] internal ulong Parameter1;
+        [FieldOffset(64)] internal ulong Parameter2;
         [FieldOffset(168)] internal uint FirstChance;
         [FieldOffset(16)] internal nint FileHandle;
         [FieldOffset(24)] internal nint ProcessHandle;
@@ -76,5 +91,6 @@ internal static class Native
     [DllImport("kernel32.dll", SetLastError = true)] internal static extern bool WaitForDebugEvent(out Event ev, uint milliseconds);
     [DllImport("kernel32.dll", SetLastError = true)] internal static extern bool ContinueDebugEvent(uint pid, uint tid, uint status);
     [DllImport("kernel32.dll")] internal static extern bool CloseHandle(nint handle);
+    [DllImport("kernel32.dll", SetLastError = true)] internal static extern bool ReadProcessMemory(nint process, nint address, byte[] buffer, nuint size, out nuint read);
     [DllImport("dbghelp.dll", SetLastError = true)] internal static extern bool MiniDumpWriteDump(nint process, uint pid, nint file, uint type, nint exception, nint streams, nint callback);
 }

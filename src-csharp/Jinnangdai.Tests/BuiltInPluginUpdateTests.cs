@@ -97,10 +97,13 @@ public class BuiltInPluginUpdateTests
             var pluginStore = new BuiltInPluginPayloadStore(Path.Combine(root, "plugins"));
             var service = new BuiltInPluginUpdateService(client, runtimeStore, pluginStore);
             int reloadEvents = 0;
+            long eventCursor = DiagnosticLog.OutputSequence;
             void OnReload() => reloadEvents++;
             SettingsService.Instance.PluginsStateChanged += OnReload;
             try { Assert.Equal(OperationResult.Success, await service.CheckWithResultAsync(manual: true)); }
             finally { SettingsService.Instance.PluginsStateChanged -= OnReload; }
+
+            AssertUpdateEvents(eventCursor, "success", "success");
 
             Assert.Equal("99.0.0", runtimeStore.Load()!.Value.GetProperty("version").GetString());
             Assert.Equal("99.0.0", pluginStore.LoadNewest("daxiaochao")!.Version);
@@ -138,7 +141,9 @@ public class BuiltInPluginUpdateTests
             using var client = new HttpClient(new UpdateHandler(runtime, hash, dxc, corruptDigest: !redirect, redirectRuntimeMetadata: redirect));
             var runtimeStore = new RuntimePayloadStore(Path.Combine(root, "runtime"));
             var service = new BuiltInPluginUpdateService(client, runtimeStore, new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")));
+            long eventCursor = DiagnosticLog.OutputSequence;
             Assert.Equal(OperationResult.Failure, await service.CheckWithResultAsync(manual: true));
+            AssertUpdateEvents(eventCursor, "failure", "success");
             Assert.Null(runtimeStore.Load());
             Assert.Contains(expectedError, service.Status);
         }
@@ -156,7 +161,9 @@ public class BuiltInPluginUpdateTests
             using var client = new HttpClient(new CancelUpdateHandler(cancellation));
             var service = new BuiltInPluginUpdateService(client, new RuntimePayloadStore(Path.Combine(root, "runtime")),
                 new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")));
+            long eventCursor = DiagnosticLog.OutputSequence;
             Assert.Equal(OperationResult.Cancelled, await service.CheckWithResultAsync(manual: true, cancellation.Token));
+            AssertUpdateEvents(eventCursor, "cancelled", "cancelled");
             Assert.Contains("已取消", service.Status);
             // The subsequent contained HTTP failure must run, not stay behind
             // the previous invocation's gate or inherit its cancelled state.
@@ -173,6 +180,51 @@ public class BuiltInPluginUpdateTests
             cancellationToken.ThrowIfCancellationRequested();
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
         }
+    }
+
+    [Fact]
+    public async Task CancellationOfSecondComponentDoesNotCompleteFirstComponentTwice()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-update-partial-cancel-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            byte[] runtime = Encoding.UTF8.GetBytes("// jinnangdai-runtime-version: 99.0.0\nwindow.runtime=true;");
+            string hash = Convert.ToHexString(SHA256.HashData(runtime)).ToLowerInvariant();
+            using var cancellation = new CancellationTokenSource();
+            using var client = new HttpClient(new CancelSecondComponentHandler(cancellation, new UpdateHandler(runtime, hash, "")));
+            var service = new BuiltInPluginUpdateService(client, new RuntimePayloadStore(Path.Combine(root, "runtime")),
+                new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")));
+            long eventCursor = DiagnosticLog.OutputSequence;
+            Assert.Equal(OperationResult.Cancelled, await service.CheckWithResultAsync(manual: true, cancellation.Token));
+            AssertUpdateEvents(eventCursor, "success", "cancelled");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    private sealed class CancelSecondComponentHandler(CancellationTokenSource cancellation, HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("daxiaochao.meta.js", StringComparison.Ordinal)) cancellation.Cancel();
+            cancellationToken.ThrowIfCancellationRequested();
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
+
+    private static void AssertUpdateEvents(long cursor, string runtimeResult, string pluginResult)
+    {
+        var events = DiagnosticLog.ReadEvents(cursor, 2000).Where(entry => entry.Action == "update.check").ToArray();
+        Assert.Equal(4, events.Length);
+        Assert.Equal(2, events.Select(entry => entry.OperationId).Distinct().Count());
+        foreach (var (source, result) in new[] { ("jinnangdai", runtimeResult), ("daxiaochao", pluginResult) })
+        {
+            var component = events.Where(entry => entry.Source == source).ToArray();
+            Assert.Equal(new[] { "accepted", result }, component.Select(entry => entry.Result));
+            Assert.Single(component.Select(entry => entry.OperationId).Distinct());
+        }
+        var output = DiagnosticLog.ReadOutput(cursor, 2000).Entries.Where(entry => entry.Operation?.Action == "update.check").ToArray();
+        Assert.Equal(2, output.Count(entry => entry.Operation!.Count));
     }
 
     [Fact]

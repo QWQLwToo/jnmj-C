@@ -19,6 +19,10 @@ $repo = Split-Path $PSScriptRoot
 if ($Runtime) { $Runtime = (Resolve-Path -LiteralPath $Runtime).ProviderPath }
 if (-not $PackageDirectory) { $PackageDirectory = Join-Path $repo 'dist-win-x64' }
 if (-not $ScriptDirectory) { $ScriptDirectory = Join-Path $env:APPDATA 'jinnangdai-micro/plugins' }
+$monitor = Join-Path $repo 'tools/StartupSupervisor/bin/Release/net8.0-windows/StartupSupervisor.exe'
+if (-not $NoSupervisor -and -not (Test-Path -LiteralPath $monitor -PathType Leaf)) {
+    throw 'Build tools/StartupSupervisor first, or explicitly use -NoSupervisor before launching.'
+}
 $output = Join-Path $repo ('artifacts/v103-repair/startup/' + $Name)
 if (Test-Path -LiteralPath $output) { throw "Use a fresh test name: $output" }
 $sandbox = Join-Path $output 'data'
@@ -57,13 +61,14 @@ ConvertTo-Json -InputObject @($selected) -Depth 20 | Set-Content -LiteralPath (J
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $sandbox 'shell-settings.json') -Encoding utf8
 $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $PackageDirectory 'Jinnangdai.exe'))
 $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.WorkingDirectory = $PackageDirectory
-$start.ArgumentList.Add('--diagnostic-startup')
-$start.Environment['JND_DATA_ROOT']=$sandbox; $start.Environment['JND_WEBVIEW_RUNTIME']=$Runtime
-$start.Environment['JND_INJECTION']=$Scripts; $start.Environment['JND_GPU']=$(if ($GpuOff) {'0'} else {'1'})
-if ($ReproduceFrameDestroy) { $start.Environment['JND_INJECTION']='both' }
-$start.Environment['JND_TABS']=[string]$Tabs; $start.Environment['JND_SECONDS']=[string]$Seconds; $start.Environment['JND_POPUP_CYCLES']=[string]$PopupCycles
-$start.Environment['JND_FRAME_CYCLES']=[string]$FrameCycles; $start.Environment['JND_WINDOW_CYCLES']=[string]$WindowCycles
-if ($Reopen) { $start.Environment['JND_REOPEN']='1' }
+$start.Arguments = '--diagnostic-startup'
+$environment = $start.EnvironmentVariables
+$environment['JND_DATA_ROOT']=$sandbox; $environment['JND_WEBVIEW_RUNTIME']=$Runtime
+$environment['JND_INJECTION']=$Scripts; $environment['JND_GPU']=$(if ($GpuOff) {'0'} else {'1'})
+if ($ReproduceFrameDestroy) { $environment['JND_INJECTION']='both' }
+$environment['JND_TABS']=[string]$Tabs; $environment['JND_SECONDS']=[string]$Seconds; $environment['JND_POPUP_CYCLES']=[string]$PopupCycles
+$environment['JND_FRAME_CYCLES']=[string]$FrameCycles; $environment['JND_WINDOW_CYCLES']=[string]$WindowCycles
+if ($Reopen) { $environment['JND_REOPEN']='1' }
 $started = Get-Date
 $process = [Diagnostics.Process]::Start($start)
 $limit = [Math]::Max(120,$Seconds+$PopupCycles*15+$FrameCycles*10+$WindowCycles*3+90)
@@ -73,7 +78,6 @@ while (-not (Test-Path -LiteralPath $clientIdentity) -and -not $process.HasExite
 $supervisor = $null
 if (-not $NoSupervisor -and (Test-Path -LiteralPath $clientIdentity)) {
     $client = Get-Content -LiteralPath $clientIdentity -Raw | ConvertFrom-Json
-    $monitor = Join-Path $repo 'tools/StartupSupervisor/bin/Release/net8.0-windows/StartupSupervisor.exe'
     $supervisor = Start-Process -FilePath $monitor -ArgumentList @([string]$client.pid,('"'+$output+'"'),[string]$limit) -WindowStyle Hidden -PassThru
 }
 elseif (Test-Path -LiteralPath $clientIdentity) { $client = Get-Content -LiteralPath $clientIdentity -Raw | ConvertFrom-Json }
