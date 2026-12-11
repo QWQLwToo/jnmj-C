@@ -375,3 +375,49 @@
 **结论：仍不提交最终验收；退回 N「渠道协议与定向加速」补验。** 第 15 轮缩小了发现到的静态资源主机缺口并通过相应自动化回归，但不能替代提交后实际 WebView 渲染验证；真实登录与加速链路缺口仍是阻断。N 还须解决/明确资源页复测、安全回退与未知的系统代理路由证据边界，保持 v2rayN 禁止项。A 的生产启动/恢复、`.tmp` 清理与匹配 Release 资源趋势，U 的完整设置、Splash 布局、逐页 loading、多 DPI/物理键盘也仍未验；按流程留待后续归属复评。
 
 证据：`evidence/round11-results.json`、`docs/channel-network/ROUND15-STEAM-RESOURCES.md`、`docs/channel-network/PUBLIC-ACCELERATION.md`、`docs/channel-network/CONNECT-REWORK.md`。本轮未改产品代码/正式输出，未再发起外部网络请求。
+
+## 第 12 轮复评（2026-12-11）
+
+本轮评审源码基线：`b2c7966569413cc7b7a8575395242ee065ae49d3`。评审独立于三个实现交付提交，只增加本轮评审文档/证据；保留既有未跟踪 `.work/` 用户数据，不读取其中浏览器 profile、存储或日志内容，也不加入版本控制。
+
+**结论：不通过整体验收；退回 N「渠道协议与定向加速」补验。** 用户最新决定是停止继续开发 Steam/GitHub 加速，因此 N 不得扩展代码、网络路由或接入未批准节点。本轮只可记录已有证据并指出真实验收前置条件；当前账号、可用 relay 和可信非生产签名材料不齐，不能把真实登录/生命周期、加速回退或更新签名闭环标为通过。A、U 的待验缺陷也继续按矩阵归属，后续分轮复评。
+
+### 本轮复测与新增视觉证据
+
+- x64 Release C#：903 项，901 通过、0 失败、2 跳过。跳过项需要可信非生产签名材料。Visual Studio MSBuild 18.10.1 x64 Shell Release Rebuild 成功，`Jinnangdai.Client.dll` 为 1,098,752 bytes。
+- `npm --prefix src-ui run build` 通过（`tsc --noEmit` 与 Vite production build，3,286 个模块）。`git diff --check` 通过。
+- `jinnangdai.runtime.js` 为 9,897,872 bytes，SHA-256 `082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f`；`daxiaochao.user.js` 为 351,650 bytes，SHA-256 `1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6`。均与当前 `csharp-components.lock.json` 完全匹配。
+- Kettu 浏览器打开本地隔离 settings 与 Splash fixture，均 HTTP 200。390×844 的设置截图无可见横向溢出；Select 对齐触发器，Escape 可关闭。Splash 显示真实夹具状态与 3/7 阶段；本轮检查到 loading slot 为固定 48×48，公共组件 CSS 对 Spinner 施加 1 秒线性自转。浏览器没有错误日志，只有 Vite 调试和 React DevTools 提示。这不是产品原生窗口、真实冷启动、每一页面逐帧动画或多 DPI/物理键盘验收。
+- 渠道图标路径已从代码核对：`MainWindow.HeroUI` 为每类菜单项取固定图标 key，`HeroWebSurface` 通过 `StaticAssets.TryOpenSiteIcon` 返回 `Jinnangdai.Assets.dll` 内嵌白名单资源；这确认了 DLL 静态资源实现路径，不构成 WinUI 产品下拉菜单逐渠道视觉验收。
+
+### 第 16 轮 Steam 页面观察和网络边界
+
+`docs/channel-network/ROUND16-USER-STOP-DECISION.md` 记录隔离 x64 Release 产品 WebView 在增加精确 CSS/脚本与图片 host 后，Steam 品牌背景和登录表单样式正常；capture id 为 `capture_5d37f7eeb2f54228bb13881d2532d926_0000000000000000`。记录还报告 Steam API HTTP 200，产品路由日志为 Direct。它只支持一次匿名登录页渲染，不支持 Steam QR、真实登录、授权回跳、登录后使用、会话生命周期或 relay 加速结论。本轮没有在产品 WebView 重抓该画面，也没有向 Steam、渠道或 relay 发起网络探测。
+
+用户禁止连接 v2rayN。本轮遵守该范围，不读取其配置或连接它。旧的匿名 PowerShell 页探测没有显式禁用 Windows 系统代理，保存证据不足以判断是否经由 v2rayN；不得声称连过或没连过，也不得重放。Steam CONNECT bridge 的目标仍限于精确 host/443、8 KiB header、24 并发和 5 秒 header deadline，但没有客户端进程身份认证；本机隔离边界仍未在产品安装中验证。没有增加依赖或复制 SteamTools GPL 代码；完整传递 SBOM 仍未独立核实。
+
+### 第 12 轮十二项需求—改动—证据—缺口矩阵
+
+| # | 需求 / 归属 | 本轮证据 | 结论及必须补验 |
+|---|---|---|---|
+| 1 | Splash预热、模块盘点 A/U | StartupCoordinator DAG/状态和此前隔离 lifecycle smoke；本轮 Shell Release 重建通过。 | 生产冷/热启动、Splash无空白、真实失败/重试、设置/终端首开重开待 A。 |
+| 2 | 渠道、扫码、网页进退过渡 U/N | WebView 的匿名 Steam 页面样式证据来自第16轮交接；本轮 Kettu Splash fixture。 | 登录授权往返、扫码真实状态和物理输入到帧待 U/N。 |
+| 3 | 全页加载、下拉定位/动画、品牌 Logo、DPI U | 本地 Splash 夹具和固定 Spinner 源码；菜单图标代码使用 `Jinnangdai.Assets.dll` 嵌入白名单。 | 全页面原生逐帧旋转、品牌图实际渲染、菜单边缘/动画、多 DPI/实体键盘待 U。 |
+| 4 | 卡槽统一来源与文案 A/U | `RuntimeSlotSnapshot` 单一来源和序列保护已集成。 | 新增/关闭/拆窗/失败/恢复后所有计数及“标签”文案待 A/U 实机核对。 |
+| 5 | 全操作脱敏、有界、实时记录 A/U/N | 异步有界 sink/统一 operation 接口，C# 回归通过。 | 生产成功/失败源覆盖、慢盘/拒写/洪峰下交互和脱敏待 A/U/N。 |
+| 6 | 21渠道与协议、Steam/GitHub 定向加速 N | 精确 Steam 资源 host 覆盖代码和自动化用例；Steam 匿名页面单次样式证据。 | **阻断补验：21×6=126真实生命周期单元仍全待验；Steam真实登录/会话、获批 relay/回退/网络恢复、GitHub产品更新完整性/可信签名闭环待验。不得因停止开发而假报通过。** |
+| 7 | 设置逐项修复 U/N | 390×844 隔离夹具无可见横向溢出，菜单 Escape 行为成功。 | 原生设置真实业务保存/失败恢复/终端，以及网络设置待 U/N。 |
+| 8 | 十分钟按钮延迟与资源趋势 A/U | 可复用历史 600 秒 bridge→HWND 数据，只作背景；本轮无匹配 Release 资源样本。 | 物理输入到帧、Private memory/handle/thread 长测待 A/U。 |
+| 9 | HeroUI Splash、自身初始化/恢复 UI A/U | 本地 fixture 显示有内容的阶段、3/7进度和固定槽 Spinner。 | 生产进程前段、Splash滚动条、真实资源故障后的错误/重试及逐页动画待 A/U。 |
+| 10 | 初始化后窗口首开/重复开/恢复 A/U | 既有 surface 复用实现与隔离 smoke 可复用。 | 产品 Release 主窗/设置/终端第一次与反复开窗、renderer异常恢复待 A/U。 |
+| 11 | 受限安装目录 `.tmp`、容量/权限/退出清理与内存 A | cache lease/ACL/容量实现代码审查可复用；Payload锁匹配。 | 16GB匹配基线、多实例、拒权、正常退出自清理与异常孤儿回收待 A。 |
+| 12 | 可扩展模块中枢/依赖/生命周期/统一事件 A/U/N | DAG、generation、进度、取消/重试契约代码和 C# 回归。 | 生产 Dispatcher 并发、取消、失败恢复、关停与事件完整度待 A/U/N。 |
+
+### 归属与安全限制
+
+- **N（本次结果）**：仅待真实渠道、Steam会话、已有 relay 回退/恢复以及 GitHub 产品更新/签名证据；遵照用户停止决定，不继续加速功能开发、不连接未获批 relay、不重放路由不明的 PowerShell 请求。现有可复用协议代码和 Steam 页面匿名样式证据保留。
+- **A**：生产启动/窗口恢复、计数与日志实测、配对 Release 长测、`.tmp` 多实例/权限/退出与孤儿清理仍未验。
+- **U**：原生设置业务、所有页面加载动画与 Splash布局、真实渠道切换/扫码/网页返回、实际品牌图、多 DPI/边界和物理键盘仍未验。
+- 真实账号、设备/网络和签名材料缺少时相关结果须留在待验；fixture、聚合回归和代码审阅不能替代这些现场证据。本轮没有修改系统代理、DNS、hosts、证书、权限或正式输出。
+
+本轮证据：`evidence/round12-results.json`。本轮没有修改产品实现或发布物；评审更改将在本工作分支单独提交后报告 Kettu。
