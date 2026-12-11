@@ -22,24 +22,7 @@ public sealed class SteamWebViewConnectProxyTests
         Assert.Equal(allowed, SteamWebViewConnectProxy.IsAllowedSteamHost(host));
 
     [Fact]
-    public async Task AcceptsBasicProxyChallengeVariantsOnlyFromItsOwnProxyUri()
-    {
-        var transport = new DelegateTransport((_, _, _, _, _) => throw new InvalidOperationException("No tunnel should be opened."));
-        await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
-        string uri = proxy.ProxyUri.ToString();
-        Assert.True(proxy.IsExpectedProxyUri(uri));
-        Assert.False(proxy.IsExpectedProxyUri(uri + "?challenge=ignored"));
-        Assert.False(proxy.IsExpectedProxyUri(uri + "#challenge"));
-        Assert.True(SteamWebViewConnectProxy.IsBasicChallenge("Proxy-Authenticate: Basic realm=\"jnd-steam-login\""));
-        Assert.False(SteamWebViewConnectProxy.IsBasicChallenge("Digest realm=\"jnd-steam-login\""));
-        Assert.True(proxy.TryProvideProxyCredentials(uri, "Basic", (_, _) => { }));
-        Assert.True(proxy.TryProvideProxyCredentials(uri, "Basic realm=\"browser-proxy\"", (_, _) => { }));
-        Assert.False(proxy.TryProvideProxyCredentials(uri, "Digest realm=\"jnd-steam-login\"", (_, _) => { }));
-        Assert.False(proxy.TryProvideProxyCredentials("http://127.0.0.1:9/", "Basic", (_, _) => { }));
-    }
-
-    [Fact]
-    public async Task ConnectChallengeAuthenticatesAndCarriesOpaqueTlsBytes()
+    public async Task ConnectNeedsNoBrowserAuthenticationAndCarriesOpaqueTlsBytes()
     {
         var destination = new TcpListener(IPAddress.Loopback, 0);
         destination.Start();
@@ -78,33 +61,15 @@ public sealed class SteamWebViewConnectProxyTests
         await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
         try
         {
-            string challenge;
-            using (var unauthenticated = new TcpClient())
-            {
-                await unauthenticated.ConnectAsync(IPAddress.Loopback, proxy.ProxyUri.Port);
-                using var stream = unauthenticated.GetStream();
-                await WriteHeaderAsync(stream, "CONNECT login.steampowered.com:443 HTTP/1.1\r\nHost: login.steampowered.com:443\r\n\r\n");
-                challenge = await ReadHeaderAsync(stream);
-            }
-            Assert.Contains("407 Proxy Authentication Required", challenge);
-            Assert.Contains("realm=\"jnd-steam-login\"", challenge);
-
-            string? username = null, password = null;
-            bool supplied = proxy.TryProvideProxyCredentials(proxy.ProxyUri.ToString(), challenge,
-                (user, pass) => { username = user; password = pass; });
-            Assert.True(supplied);
-            Assert.False(string.IsNullOrEmpty(username));
-            Assert.False(string.IsNullOrEmpty(password));
-            Assert.False(proxy.TryProvideProxyCredentials("http://127.0.0.1:9/", challenge, (_, _) => { }));
-
-            string authorization = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{username}:{password}"));
             using (var browser = new TcpClient())
             {
                 await browser.ConnectAsync(IPAddress.Loopback, proxy.ProxyUri.Port);
                 using var browserStream = browser.GetStream();
                 await WriteHeaderAsync(browserStream,
-                    $"CONNECT login.steampowered.com:443 HTTP/1.1\r\nHost: login.steampowered.com:443\r\nProxy-Authorization: Basic {authorization}\r\n\r\n");
-                Assert.Contains("200 Connection Established", await ReadHeaderAsync(browserStream));
+                    "CONNECT login.steampowered.com:443 HTTP/1.1\r\nHost: login.steampowered.com:443\r\n\r\n");
+                string response = await ReadHeaderAsync(browserStream);
+                Assert.Contains("200 Connection Established", response);
+                Assert.DoesNotContain("407", response);
 
                 byte[] payload = [0x16, 0x03, 0x01, 0x00];
                 await browserStream.WriteAsync(payload);
@@ -120,7 +85,7 @@ public sealed class SteamWebViewConnectProxyTests
     }
 
     [Fact]
-    public async Task RejectsUnlistedHostAndWrongProxyCredentialsBeforeOpeningTransport()
+    public async Task RejectsUnlistedHostAndAcceptsAllowlistedHostWithoutProxyChallenge()
     {
         int calls = 0;
         var transport = new DelegateTransport((_, _, _, _, _) =>
@@ -130,11 +95,34 @@ public sealed class SteamWebViewConnectProxyTests
         });
         await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
 
-        var wrongCredentials = await SendConnectAsync(proxy, "login.steampowered.com:443", "Basic dXNlcjpwYXNz");
-        Assert.Contains("407 Proxy Authentication Required", wrongCredentials);
+        var noCredentials = await SendConnectAsync(proxy, "login.steampowered.com:443", null);
+        Assert.Contains("200 Connection Established", noCredentials);
         var wrongHost = await SendConnectAsync(proxy, "login.steampowered.com.attacker.test:443", null);
         Assert.Contains("403 Forbidden", wrongHost);
-        Assert.Equal(0, calls);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task ProxyAuthorizationHeadersDoNotChangeAllowlistOrTunnelRouting()
+    {
+        int calls = 0;
+        var transport = new DelegateTransport((host, port, purpose, mode, _) =>
+        {
+            Interlocked.Increment(ref calls);
+            Assert.Equal("steamcommunity.com", host);
+            Assert.Equal(443, port);
+            Assert.Equal(DirectedTrafficPurpose.SteamAuthentication, purpose);
+            Assert.Equal(DirectedRouteMode.PreferApprovedRelay, mode);
+            return Task.FromResult<Stream>(new MemoryStream());
+        });
+        await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
+
+        string accepted = await SendConnectAsync(proxy, "steamcommunity.com:443", "Basic arbitrary", "Authorization");
+        Assert.Contains("200 Connection Established", accepted);
+
+        string repeated = await SendConnectAsync(proxy, "steamcommunity.com:443", "Basic arbitrary");
+        Assert.Contains("200 Connection Established", repeated);
+        Assert.Equal(2, calls);
     }
 
     [Fact]
@@ -167,18 +155,11 @@ public sealed class SteamWebViewConnectProxyTests
             return Task.FromResult<Stream>(new MemoryStream());
         });
         await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
-        string challenge = await SendConnectAsync(proxy, "10th-ly-login.sanguosha.com:443", null);
-        Assert.Contains("407 Proxy Authentication Required", challenge);
-        string? username = null, password = null;
-        Assert.True(proxy.TryProvideProxyCredentials(proxy.ProxyUri.ToString(), challenge,
-            (user, pass) => { username = user; password = pass; }));
-        string authorization = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{username}:{password}"));
-
         using var browser = new TcpClient();
         await browser.ConnectAsync(IPAddress.Loopback, proxy.ProxyUri.Port);
         using var stream = browser.GetStream();
         await WriteHeaderAsync(stream,
-            $"CONNECT 10th-ly-login.sanguosha.com:443 HTTP/1.1\r\nHost: 10th-ly-login.sanguosha.com:443\r\nProxy-Authorization: Basic {authorization}\r\n\r\n");
+            "CONNECT 10th-ly-login.sanguosha.com:443 HTTP/1.1\r\nHost: 10th-ly-login.sanguosha.com:443\r\n\r\n");
         Assert.Contains("200 Connection Established", await ReadHeaderAsync(stream));
         Assert.Equal((DirectedTrafficPurpose.ChannelAuthentication, DirectedRouteMode.DirectOnly),
             await observed.Task.WaitAsync(TimeSpan.FromSeconds(2)));
@@ -190,19 +171,13 @@ public sealed class SteamWebViewConnectProxyTests
         var transport = new DelegateTransport((_, _, _, _, _) =>
             throw new IOException("fixture-secret-relay-credential"));
         await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
-        string challenge = await SendConnectAsync(proxy, "steamcommunity.com:443", null);
-        string? username = null, password = null;
-        Assert.True(proxy.TryProvideProxyCredentials(proxy.ProxyUri.ToString(), challenge,
-            (user, pass) => { username = user; password = pass; }));
-        string authorization = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{username}:{password}"));
-
-        string response = await SendConnectAsync(proxy, "steamcommunity.com:443", "Basic " + authorization);
+        string response = await SendConnectAsync(proxy, "steamcommunity.com:443", null);
         Assert.Contains("502 Bad Gateway", response);
         Assert.DoesNotContain("fixture-secret", response);
     }
 
     [Fact]
-    public async Task MalformedAndDuplicateAuthorizationHeadersAreRejected()
+    public async Task MalformedAuthorityIsRejectedAndDuplicateAuthHeadersAreIgnored()
     {
         int calls = 0;
         var transport = new DelegateTransport((_, _, _, _, _) =>
@@ -216,8 +191,8 @@ public sealed class SteamWebViewConnectProxyTests
         Assert.Contains("400 Bad Request", wrongPort);
         var duplicate = await SendConnectAsync(proxy, "steamcommunity.com:443",
             "Basic one\r\nProxy-Authorization: Basic two");
-        Assert.Contains("400 Bad Request", duplicate);
-        Assert.Equal(0, calls);
+        Assert.Contains("200 Connection Established", duplicate);
+        Assert.Equal(1, calls);
     }
 
     private static async Task<Stream> ConnectAsync(int port, CancellationToken token)
@@ -254,12 +229,13 @@ public sealed class SteamWebViewConnectProxyTests
         throw new InvalidDataException("fixture response header exceeded limit");
     }
 
-    private static async Task<string> SendConnectAsync(SteamWebViewConnectProxy proxy, string authority, string? authorization)
+    private static async Task<string> SendConnectAsync(SteamWebViewConnectProxy proxy, string authority, string? authorization,
+        string authorizationHeaderName = "Proxy-Authorization")
     {
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, proxy.ProxyUri.Port);
         using var stream = client.GetStream();
-        string headers = authorization == null ? "" : "Proxy-Authorization: " + authorization + "\r\n";
+        string headers = authorization == null ? "" : authorizationHeaderName + ": " + authorization + "\r\n";
         await WriteHeaderAsync(stream, $"CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n{headers}\r\n");
         return await ReadHeaderAsync(stream);
     }

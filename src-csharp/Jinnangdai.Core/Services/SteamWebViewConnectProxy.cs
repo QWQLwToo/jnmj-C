@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace Jinnangdai.Core.Services;
@@ -10,13 +9,14 @@ namespace Jinnangdai.Core.Services;
 /// <summary>
 /// A loopback-only, per-process CONNECT bridge for the isolated Steam login
 /// WebView. It forwards encrypted TLS bytes through the application's approved
-/// transport and never terminates or inspects the destination TLS session.
+/// transport and never terminates or inspects the destination TLS session. Its
+/// ephemeral listener accepts only exact login hosts on port 443, so it avoids
+/// browser proxy-auth challenges entirely.
 /// </summary>
 public sealed class SteamWebViewConnectProxy : IAsyncDisposable
 {
     private const int HeaderLimit = 8192;
     private const int MaxConnections = 24;
-    private const string AuthRealm = "jnd-steam-login";
     private const string SteamGameCallbackHost = "10th-ly-login.sanguosha.com";
 
     private readonly IDirectedTransport _transport;
@@ -24,9 +24,6 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SemaphoreSlim _capacity = new(MaxConnections, MaxConnections);
     private readonly ConcurrentDictionary<int, Task> _connections = new();
-    private readonly string _username = "jnd-webview";
-    private readonly string _password;
-    private readonly string _expectedAuthorization;
     private readonly Task _acceptLoop;
     private int _nextConnection;
     private int _disposed;
@@ -34,8 +31,6 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
     private SteamWebViewConnectProxy(IDirectedTransport transport)
     {
         _transport = transport;
-        _password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        _expectedAuthorization = "Basic " + Convert.ToBase64String(Encoding.ASCII.GetBytes($"{_username}:{_password}"));
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start(16);
         var endpoint = (IPEndPoint)_listener.LocalEndpoint;
@@ -52,46 +47,6 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(transport);
         return Task.FromResult(new SteamWebViewConnectProxy(transport));
-    }
-
-    /// <summary>Supply ephemeral credentials only for this listener's Basic proxy challenge.</summary>
-    public bool TryProvideProxyCredentials(string? challengedUri, string? challenge, Action<string, string> provide)
-    {
-        ArgumentNullException.ThrowIfNull(provide);
-        if (Volatile.Read(ref _disposed) != 0 || !IsExpectedProxyUri(challengedUri) || !IsBasicChallenge(challenge))
-            return false;
-
-        provide(_username, _password);
-        return true;
-    }
-
-    internal bool IsExpectedProxyUri(string? challengedUri)
-    {
-        return Uri.TryCreate(challengedUri, UriKind.Absolute, out var uri) &&
-            uri.Scheme.Equals(ProxyUri.Scheme, StringComparison.OrdinalIgnoreCase) &&
-            uri.Host.Equals(ProxyUri.Host, StringComparison.OrdinalIgnoreCase) && uri.Port == ProxyUri.Port &&
-            uri.AbsolutePath == "/" && string.IsNullOrEmpty(uri.UserInfo) &&
-            string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
-    }
-
-    internal static bool IsBasicChallenge(string? challenge)
-    {
-        if (string.IsNullOrWhiteSpace(challenge)) return false;
-        foreach (string line in challenge.Split("\r\n", StringSplitOptions.RemoveEmptyEntries))
-        {
-            string candidate = line.Trim();
-            int colon = candidate.IndexOf(':');
-            if (colon >= 0)
-            {
-                if (!candidate[..colon].Equals("Proxy-Authenticate", StringComparison.OrdinalIgnoreCase)) continue;
-                candidate = candidate[(colon + 1)..].TrimStart();
-            }
-            ReadOnlySpan<char> value = candidate.AsSpan().Trim();
-            int separator = value.IndexOfAny(' ', '\t');
-            ReadOnlySpan<char> scheme = separator < 0 ? value : value[..separator];
-            if (scheme.Equals("Basic", StringComparison.OrdinalIgnoreCase)) return true;
-        }
-        return false;
     }
 
     private async Task AcceptLoopAsync(CancellationToken cancellationToken)
@@ -132,7 +87,7 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
             {
                 string? header = await ReadHeaderAsync(stream, deadline.Token).ConfigureAwait(false);
                 if (header == null) return;
-                if (!TryParseRequest(header, out var host, out var authorization))
+                if (!TryParseRequest(header, out var host))
                 {
                     await WriteResponseAsync(stream, 400, "Bad Request", deadline.Token).ConfigureAwait(false);
                     return;
@@ -147,11 +102,6 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
                 if (!steamHost && !callbackHost)
                 {
                     await WriteResponseAsync(stream, 403, "Forbidden", deadline.Token).ConfigureAwait(false);
-                    return;
-                }
-                if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(authorization ?? ""), Encoding.ASCII.GetBytes(_expectedAuthorization)))
-                {
-                    await WriteResponseAsync(stream, 407, "Proxy Authentication Required", deadline.Token, $"Proxy-Authenticate: Basic realm=\"{AuthRealm}\"\r\n").ConfigureAwait(false);
                     return;
                 }
                 if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic)
@@ -210,10 +160,9 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
         return null;
     }
 
-    private static bool TryParseRequest(string header, out string host, out string? authorization)
+    private static bool TryParseRequest(string header, out string host)
     {
         host = "";
-        authorization = null;
         var lines = header.Split("\r\n", StringSplitOptions.None);
         if (lines.Length < 2) return false;
         var request = lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -227,16 +176,13 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
         try { host = new IdnMapping().GetAscii(candidate).ToLowerInvariant(); }
         catch (ArgumentException) { return false; }
 
-        int authCount = 0;
-        foreach (string line in lines.Skip(1))
-        {
-            int separator = line.IndexOf(':');
-            if (separator <= 0) continue;
-            if (!line[..separator].Equals("Proxy-Authorization", StringComparison.OrdinalIgnoreCase)) continue;
-            authCount++;
-            authorization = line[(separator + 1)..].Trim();
-        }
-        return authCount <= 1;
+        // The dedicated bridge is bound only to loopback and accepts only the
+        // exact Steam authentication host list on TLS port 443. It deliberately
+        // does not issue browser proxy-auth challenges: WebView2 may surface a
+        // later CONNECT retry as ValidProxyAuthenticationRequired even after an
+        // earlier Basic challenge was satisfied. Authorization headers are
+        // never forwarded into the destination TLS tunnel.
+        return true;
     }
 
     internal static bool IsAllowedSteamHost(string host) => DirectedTransport.IsSteamAuthenticationHost(host);
@@ -258,8 +204,6 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
         catch (SocketException) { }
         catch (ObjectDisposedException) { }
     }
-
-    internal string ExpectedProxyAuthorizationForTests => _expectedAuthorization;
 
     public async ValueTask DisposeAsync()
     {
