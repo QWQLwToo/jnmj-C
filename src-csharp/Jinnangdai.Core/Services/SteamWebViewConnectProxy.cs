@@ -58,17 +58,23 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
     public bool TryProvideProxyCredentials(string? challengedUri, string? challenge, Action<string, string> provide)
     {
         ArgumentNullException.ThrowIfNull(provide);
-        if (Volatile.Read(ref _disposed) != 0 || !Uri.TryCreate(challengedUri, UriKind.Absolute, out var uri) ||
-            uri.Scheme != ProxyUri.Scheme || !uri.Host.Equals(ProxyUri.Host, StringComparison.OrdinalIgnoreCase) || uri.Port != ProxyUri.Port ||
-            uri.AbsolutePath != "/" || !string.IsNullOrEmpty(uri.UserInfo) ||
-            !IsBasicChallenge(challenge))
+        if (Volatile.Read(ref _disposed) != 0 || !IsExpectedProxyUri(challengedUri) || !IsBasicChallenge(challenge))
             return false;
 
         provide(_username, _password);
         return true;
     }
 
-    private static bool IsBasicChallenge(string? challenge)
+    internal bool IsExpectedProxyUri(string? challengedUri)
+    {
+        return Uri.TryCreate(challengedUri, UriKind.Absolute, out var uri) &&
+            uri.Scheme.Equals(ProxyUri.Scheme, StringComparison.OrdinalIgnoreCase) &&
+            uri.Host.Equals(ProxyUri.Host, StringComparison.OrdinalIgnoreCase) && uri.Port == ProxyUri.Port &&
+            uri.AbsolutePath == "/" && string.IsNullOrEmpty(uri.UserInfo) &&
+            string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
+    }
+
+    internal static bool IsBasicChallenge(string? challenge)
     {
         if (string.IsNullOrWhiteSpace(challenge)) return false;
         foreach (string line in challenge.Split("\r\n", StringSplitOptions.RemoveEmptyEntries))

@@ -1,5 +1,6 @@
 using Jinnangdai.Core;
 using Jinnangdai.Core.Services;
+using Jinnangdai.Common.Diagnostics;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
 
@@ -151,9 +152,13 @@ internal sealed class WebViewEnvironmentManager : IWebViewEnvironmentManager
         if (core == null || proxy == null) return;
         Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2BasicAuthenticationRequestedEventArgs> handler = (_, args) =>
         {
-            if (proxy.TryProvideProxyCredentials(args.Uri, args.Challenge,
-                (username, password) => { args.Response.UserName = username; args.Response.Password = password; })) return;
-            args.Cancel = true;
+            bool expectedProxy = proxy.IsExpectedProxyUri(args.Uri);
+            bool basicChallenge = SteamWebViewConnectProxy.IsBasicChallenge(args.Challenge);
+            bool provided = proxy.TryProvideProxyCredentials(args.Uri, args.Challenge,
+                (username, password) => { args.Response.UserName = username; args.Response.Password = password; });
+            DiagnosticLog.Write("steam-proxy-auth", $"credentialsProvided={provided}; localProxyUri={expectedProxy}; basicChallenge={basicChallenge}",
+                level: provided ? DiagnosticLevel.Info : DiagnosticLevel.Warning);
+            if (!provided) args.Cancel = true;
         };
         core.BasicAuthenticationRequested += handler;
     }

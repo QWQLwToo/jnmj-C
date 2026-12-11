@@ -199,6 +199,8 @@
       } catch (error) {
         active(a);
         if (!['NETWORK_ERROR', 'REQUEST_TIMEOUT'].includes(error.message) || attempt === 4) throw error;
+        a.stage = 'steam_qr_retry';
+        a.qrRetryNumber = attempt;
         console.info('[统一登录器]', JSON.stringify({stage: 'steam_qr_retry', attempt, maxAttempts: 4, code: error.message}));
         await sleep(attempt * 1000);
       }

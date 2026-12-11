@@ -822,6 +822,8 @@
         if (microError) return humanError(microError.code);
         if (!attempt) return '';
         if (attempt.stage === 'ready') return '扫码成功，正在进入游戏';
+        if (attempt.provider === 'steam' && attempt.stage === 'steam_qr_retry')
+          return `Steam 连接暂时不可用，正在重试（${Math.max(1, Math.min(3, Number(attempt.qrRetryNumber) || 1))}/3）…`;
         if (!ui.screen.hidden && qrData) return '请用手机扫码';
         return '正在获取二维码…';
       };

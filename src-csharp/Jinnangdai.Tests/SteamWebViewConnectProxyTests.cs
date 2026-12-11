@@ -27,6 +27,11 @@ public sealed class SteamWebViewConnectProxyTests
         var transport = new DelegateTransport((_, _, _, _, _) => throw new InvalidOperationException("No tunnel should be opened."));
         await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);
         string uri = proxy.ProxyUri.ToString();
+        Assert.True(proxy.IsExpectedProxyUri(uri));
+        Assert.False(proxy.IsExpectedProxyUri(uri + "?challenge=ignored"));
+        Assert.False(proxy.IsExpectedProxyUri(uri + "#challenge"));
+        Assert.True(SteamWebViewConnectProxy.IsBasicChallenge("Proxy-Authenticate: Basic realm=\"jnd-steam-login\""));
+        Assert.False(SteamWebViewConnectProxy.IsBasicChallenge("Digest realm=\"jnd-steam-login\""));
         Assert.True(proxy.TryProvideProxyCredentials(uri, "Basic", (_, _) => { }));
         Assert.True(proxy.TryProvideProxyCredentials(uri, "Basic realm=\"browser-proxy\"", (_, _) => { }));
         Assert.False(proxy.TryProvideProxyCredentials(uri, "Digest realm=\"jnd-steam-login\"", (_, _) => { }));

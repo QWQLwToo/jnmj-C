@@ -826,6 +826,21 @@ test('Steam independent QR keeps client ids as strings without first requesting 
   assert.equal(calls.length, 1); assert.equal(JSON.stringify(h.diagnostics).includes(id), false);
   h.clearAttempt();
 });
+test('Steam QR network failures use bounded retries and project a terminal retryable error', async () => {
+  let calls = 0;
+  const h = harness(d => { calls++; d.onerror(); });
+  const a = h.setup(); a.provider = 'steam';
+  await assert.rejects(h.prepareSteam(a), /NETWORK_ERROR/);
+  assert.equal(calls, 4, 'one initial request plus three retries');
+  assert.equal(a.stage, 'steam_qr');
+  h.errorUI(Object.assign(new Error('NETWORK_ERROR'), {stage: 'steam_qr'}));
+  const session = h.sessionSnapshot('无法连接 Steam，请重试');
+  assert.equal(session.phase, 'failed');
+  assert.equal(session.errorCode, 'NETWORK_ERROR');
+  assert.equal(session.canRetry, true);
+  assert.equal(session.message, '无法连接 Steam，请重试');
+  assert.equal(JSON.stringify(session).includes('challenge_url'), false);
+});
 test('Steam reads the official login page session when manual redirects hide cookies', async () => {
   const calls = [], sid = '0123456789abcdef01234567';
   const h = harness(d => {

@@ -3408,7 +3408,10 @@ public sealed partial class MainWindow : Window
             WebSheetProgressBar.Visibility = Visibility.Collapsed;
             if (!e.IsSuccess)
             {
-                TxtWebSheetLoadingMsg.Text = $"登录页面加载失败: {e.WebErrorStatus}";
+                TxtWebSheetLoadingMsg.Text = e.WebErrorStatus == CoreWebView2WebErrorStatus.ValidProxyAuthenticationRequired &&
+                    attempt.Provider.Equals("steam", StringComparison.OrdinalIgnoreCase)
+                    ? "Steam 登录连接的代理认证未完成，请重试；若仍失败，请导出诊断信息。"
+                    : $"登录页面加载失败: {e.WebErrorStatus}";
                 WebSheetLoadingPanel.Visibility = Visibility.Visible;
                 BtnWebSheetRetry.Visibility = Visibility.Visible;
             }
