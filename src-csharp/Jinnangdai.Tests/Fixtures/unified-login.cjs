@@ -21,7 +21,7 @@ function harness(gm = () => { throw new Error('unexpected request'); }) {
   const tail = "if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount, {once: true});";
   assert.ok(source.includes(tail));
   vm.runInNewContext(source.replace(tail, `Object.assign(exports, {
-    sleep, webURL, webFinish, cancelWebAuthorization, applyWebResult, takeWebState, webStates, CHANNEL_PROVIDERS, authExpiry, lifecycle, lifecycleLog, sessionSnapshot,
+    sleep, webURL, webFinish, cancelWebAuthorization, applyWebResult, takeWebState, webStates, CHANNEL_PROVIDERS, authExpiry, lifecycle, lifecycleLog, sessionSnapshot, loginStatusText,
     expireWebState() { webDeadline = 0; },
     Cookies, hash33, uniqueParams, callback, proxy, validateGrant, isProxy, parseURL,
     QQ_HOSTS, prepare, prepareWX, wxPollResult, wxCallback, exchange, transport, clearAttempt, diagnostics,
@@ -44,7 +44,7 @@ function harness(gm = () => { throw new Error('unexpected request'); }) {
       stage: 'setup', requests: new Set(), cookies: new Cookies()};
       ui = {screen: {hidden: true, removeAttribute() {}}, oppoLink: {hidden: true, removeAttribute() {}}, qq: {}, menu: {}, output: {}, handle: {setAttribute() {}}}; return attempt; },
     confirmation() {return ui.oppoLink;},
-    setAttempt(a) {attempt = a;}, image() {return ui.screen.src;}
+    setAttempt(a) {attempt = a;}, setBusy(value) {busy = value;}, image() {return ui.screen.src;}
   });`), context);
   return Object.assign(exports, {storage, routes, window, tabStorage, imageURLs});
 }
@@ -825,6 +825,23 @@ test('Steam independent QR keeps client ids as strings without first requesting 
   assert.equal(a.steamChallenge.client_id, id); assert.match(h.image(), /^blob:/);
   assert.equal(calls.length, 1); assert.equal(JSON.stringify(h.diagnostics).includes(id), false);
   h.clearAttempt();
+});
+test('Steam QR retry stage and progress project to the shared native session shape', () => {
+  const h = harness(), a = h.setup();
+  a.provider = 'steam'; a.generation = 42; a.stage = 'steam_qr_retry'; a.qrRetryNumber = 2;
+  a.qr = 'fixture-private-qr'; a.steam = {access_token: 'fixture-private-token'};
+  h.setBusy(true);
+  const loginLabel = String.fromCodePoint(0x6b63, 0x5728, 0x767b, 0x5f55);
+  const creatingQr = h.loginStatusText({...a, stage: 'steam_qr'}, null, false, () => 'unexpected error text');
+  assert.equal(creatingQr.includes(loginLabel), false);
+  const text = h.loginStatusText(a, null, false, () => 'unexpected error text');
+  const session = h.sessionSnapshot(text);
+  assert.equal(session.phase, 'working'); assert.equal(session.providerId, 'steam');
+  assert.equal(session.generation, 42); assert.equal(session.stage, 'steam_qr_retry');
+  assert.equal(session.canCancel, true); assert.equal(session.message.startsWith('Steam '), true);
+  assert.equal(session.message.includes('2/3'), true);
+  assert.equal(session.message.includes(loginLabel), false);
+  assert.equal(JSON.stringify(session).includes('fixture-private'), false);
 });
 test('Steam QR network failures use bounded retries and project a terminal retryable error', async () => {
   let calls = 0;

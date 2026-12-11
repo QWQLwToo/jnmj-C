@@ -127,5 +127,8 @@ public class WebLoginAndQrBridgeTests
         Assert.Contains("jnd-login-bridge-ready", script);
         Assert.Contains("jnd-login-web-url", script);
         Assert.Contains("jnd-login-web-finish", script);
+        Assert.Contains("type: 'jnd-login-state'", script);
+        Assert.Contains("stage: cloned.stage || ''", script);
+        Assert.Contains("}, 400);", script);
     }
 }

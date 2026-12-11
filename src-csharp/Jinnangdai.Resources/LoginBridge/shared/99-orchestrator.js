@@ -730,6 +730,15 @@
     microError = null;
     return start(provider, result, false, authorization);
   }
+  function loginStatusText(currentAttempt, currentError, qrVisible, humanError) {
+    if (currentError) return humanError(currentError.code);
+    if (!currentAttempt) return '';
+    if (currentAttempt.stage === 'ready') return '扫码成功，正在进入游戏';
+    if (currentAttempt.provider === 'steam' && currentAttempt.stage === 'steam_qr_retry')
+      return `Steam 连接暂时不可用，正在重试（${Math.max(1, Math.min(3, Number(currentAttempt.qrRetryNumber) || 1))}/3）…`;
+    if (qrVisible) return '请用手机扫码';
+    return '正在获取二维码…';
+  }
   function mount() {
     if (document.getElementById('jnd-wegame-login')) {
       console.error('[统一登录器]', {error: 'OLD_SCRIPT_ACTIVE', version: VERSION}); return;
@@ -818,15 +827,7 @@
         if (/^ERR_|NETWORK/.test(code)) return ERROR_TEXT.NETWORK_ERROR;
         return '登录未完成，请重试';
       };
-      const humanText = () => {
-        if (microError) return humanError(microError.code);
-        if (!attempt) return '';
-        if (attempt.stage === 'ready') return '扫码成功，正在进入游戏';
-        if (attempt.provider === 'steam' && attempt.stage === 'steam_qr_retry')
-          return `Steam 连接暂时不可用，正在重试（${Math.max(1, Math.min(3, Number(attempt.qrRetryNumber) || 1))}/3）…`;
-        if (!ui.screen.hidden && qrData) return '请用手机扫码';
-        return '正在获取二维码…';
-      };
+      const humanText = () => loginStatusText(attempt, microError, !ui.screen.hidden && !!qrData, humanError);
       const snapshot = () => ({schemaVersion: 1, generation: attempt?.generation || attemptGeneration,
         canCancel: !!attempt, canRetry: !busy && !!microError,
         busy, provider: attempt?.provider || null, stage: attempt?.stage || '',
