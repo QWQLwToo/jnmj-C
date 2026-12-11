@@ -1,0 +1,84 @@
+{
+  "round": 11,
+  "date": "2026-12-11",
+  "branch": "kettu/edesktopjinnangmiaojijinnangmiaoj",
+  "candidateCommit": "51b1dbaf40395198384a1eaf8581b3c64e2e8722",
+  "result": "登录加速需返工或补验",
+  "productCodeChangedByReviewer": false,
+  "reviewedCommit": "51b1dbaf40395198384a1eaf8581b3c64e2e8722",
+  "reviewFindings": {
+    "steamHostPolicy": "Two exact hosts were added for the anonymous official login page's referenced stylesheet/script and image resources; no wildcard CDN rule. Both direct transport and CONNECT route test coverage includes lookalike rejection.",
+    "realProductWebView": "Not rechecked after this allowlist commit. External browser access timed out and no product window was running; no full style/image render evidence.",
+    "localListenerBoundary": "Random IPv4 loopback CONNECT listener has no client-process authentication; local process isolation was not tested.",
+    "externalProbeRoute": "Unauthenticated Invoke-WebRequest did not explicitly bypass the Windows system proxy. Actual route cannot be determined from saved evidence; do not claim either v2rayN connection or non-connection. Request carried no supplied credentials, QR, token or cookie; do not repeat until an approved route is established."
+  },
+  "builds": {
+    "releaseCSharpTests": {
+      "command": "dotnet test src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj -c Release -p:Platform=x64 --no-restore",
+      "total": 903,
+      "passed": 901,
+      "failed": 0,
+      "skipped": 2,
+      "skipReason": "trusted non-production signing material unavailable"
+    },
+    "shellReleaseRebuild": {
+      "tool": "Visual Studio MSBuild 18.10.1 x64",
+      "command": "MSBuild.exe src-csharp/Jinnangdai.Shell/Jinnangdai.Shell.csproj /t:Rebuild /p:Configuration=Release /p:Platform=x64 /m /nologo /v:minimal",
+      "result": "passed",
+      "shellAssembly": "src-csharp/Jinnangdai.Shell/bin/x64/Release/net8.0-windows10.0.19041.0/Jinnangdai.Client.dll",
+      "shellAssemblyBytes": 1098752
+    },
+    "uiProductionBuild": {
+      "command": "npm run build (tsc --noEmit && vite build)",
+      "result": "passed"
+    },
+    "gitDiffCheck": "passed"
+  },
+  "payloadLock": {
+    "lockFile": "csharp-components.lock.json",
+    "files": [
+      {
+        "path": "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
+        "bytes": 9897872,
+        "sha256": "082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f",
+        "matchesLock": true
+      },
+      {
+        "path": "src-csharp/Jinnangdai.Resources/Payload/daxiaochao.user.js",
+        "bytes": 351650,
+        "sha256": "1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6",
+        "matchesLock": true
+      }
+    ]
+  },
+  "liveAcceptance": {
+    "channelEntries": 21,
+    "realResultCells": 126,
+    "realResultCellsPending": 126,
+    "steamResourcePageAfterAllowlistChange": "pending; product WebView unavailable",
+    "steamQrRegistrationAuthorizationPostLoginUseAndSessionLifecycle": "pending",
+    "approvedRelayFallbackAndNetworkRecovery": "pending; no approved relay/listener",
+    "githubProductUpdateIntegrityFallbackRecoveryAndTrustedSignature": "pending; two signing tests skipped",
+    "desktopSettingsDpiPhysicalKeyboard": "pending; product window access unavailable",
+    "releaseLongRunInputLatencyAndMemoryHandleThreadTrend": "pending",
+    "tmpCleanupAndMultiInstance": "pending"
+  },
+  "branchDefects": {
+    "N": "Host allowlist regression is covered offline; still needs post-change product WebView resource render, real channel and Steam login/session matrix, approved relay/fallback/recovery, GitHub product update and signing evidence. Preserve the user's v2rayN prohibition; previously used external request route is indeterminate and must not be represented as safe or repeated without approval.",
+    "A": "Production startup/repeated window/recovery, .tmp cleanup/multi-instance/ACL, and matched Release long-run resources remain pending.",
+    "U": "Full settings and terminal checks, Splash scrollbar/adaptive layout, per-page loading capture, dropdown bounds, DPI and physical keyboard remain pending."
+  },
+  "licensesAndDependencies": {
+    "newDependencies": 0,
+    "steamToolsPinnedLicense": "GPL-3.0 as recorded in docs/channel-network/STEP-HANDOFF.md",
+    "upstreamCodeOrBinaryCopied": false,
+    "completeTransitiveSbomVerified": false
+  },
+  "safety": {
+    "productSystemProxyDnsHostsCertificatesOrPrivilegesChanged": false,
+    "v2rayNConnectionFromPowerShellProbe": "indeterminate; request may have inherited Windows system proxy",
+    "credentialsOrCodesRequestedOrRecorded": false,
+    "formalInstallOutputPublishedUploadedOrOverwritten": false,
+    "externalRequestsMadeByReviewerThisRound": 0
+  }
+}

@@ -340,3 +340,38 @@
 **结论：不提交最终验收；退回 N「渠道协议与定向加速」补验。** N 本轮中间 QR 状态回归已落实，未复现浏览器 Basic 代理挑战，但 Steam 授权页资源仍不完整且请求为 Direct。主要阻断是全部真实渠道/后续使用、获批加速路线及回退、GitHub 产品更新/签名闭环无真实证据。无可用账号、设备权限、获批 relay 或可信签名材料时必须保持待验。A 仍承担生产启动、窗口恢复、`.tmp` 清理及匹配 Release 长期资源趋势；U 仍承担完整设置、Splash 滚动条、各页面加载动画、多 DPI/物理键盘和下拉实际交互。按归属 N 先补交后，再对 A/U 缺口复评，不把构建、聚合测试、fixture 或顶层网页导航当成真实验收。
 
 本轮证据：`evidence/round10-results.json`、`docs/channel-network/ROUND12-BRIDGE-REGRESSION.md`、`docs/channel-network/ROUND14-CONNECT-AUTH-REWORK.md`、`docs/experience-ui-settings/evidence/round3/loading/result.txt`、`docs/experience-ui-settings/evidence/round3/motion/result.txt`。没有新增依赖或复制 SteamTools/GPL 代码/二进制；完整传递 SBOM/分发义务仍未核实。未要求或记录凭据、验证码、QR/token/Cookie，未发布或覆盖正式输出。
+
+## 第 11 轮复评（2026-12-11）
+
+候选 HEAD `51b1dbaf40395198384a1eaf8581b3c64e2e8722`。本轮仅新增提交 `51b1dba`，在 Steam 精确 host allowlist 添加 `cdn.fastly.steamstatic.com` 与 `store.steamstatic.com`，并补充两条精确接纳与 lookalike 拒绝用例。静态代码复核确认仍以端口 443、`SteamAuthentication` 用途与精确字符串集合约束；无通配子域规则。提交记录说明其匿名登录页资源发现 GET 返回静态页对这两个主机的引用，能支持“名单有缺项”的推论，不支持完整登录页或身份认证闭环已验收。
+
+独立复跑 x64 Release C# 全套：903 项中 **901 通过、0 失败、2 跳过**（缺非生产可信签名材料）。Visual Studio MSBuild 18.10.1 x64 Shell Release `Rebuild` 成功，产物 `Jinnangdai.Client.dll` 1,098,752 bytes；UI `npm run build`（TypeScript noEmit + Vite）成功；`git diff --check` 成功。WinUI Payload 仍与当前 `csharp-components.lock.json` 匹配：runtime 9,897,872 bytes / SHA-256 `082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f`；daxiaochao 351,650 bytes / SHA-256 `1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6`。未改产品实现、Payload 或锁。
+
+**新 host 列表尚未通过生产 WebView 复验。** 新交接记录说明 Kettu 对外站访问等待超时，桌面应用列表没有运行中的产品客户端，Steam 页面在这次提交之后未在产品窗口中打开；因此 CSS、图片加载与完整无滚动布局、QR/网页登录都不能记通过。工具此前对 `wegame.exe` 窗口返回 `not_allowed`，故本轮没有生产桌面、实际键盘或 DPI 证据。该限制不影响本地构建，但留下必需的真实页面验收缺口。
+
+### 网络使用证据边界
+
+- `ROUND15-STEAM-RESOURCES.md` 披露用于定位主机的匿名 `Invoke-WebRequest` 未显式禁用 Windows 系统代理；其实际路由不可由现有记录确定，可能经过系统配置的代理。请求没有用户凭据、Cookie、token、二维码或认证数据。**不能据此断言已连接 v2rayN，也不能断言没有经过它。** 用户要求禁止连接 v2rayN；本轮不做任何进一步外部探测。N 后续应只使用可证明符合已批准边界的测试路径；不能确定路由时继续如实标为未知，不重放该请求。
+- 提交文档声明产品连接仍是应用内精确目标/用途路由，未主动配置或使用系统代理；但这与上面的 PowerShell 路由不确定属于不同证据，需分别表述。未发生凭据泄露的证据，也没有获得系统网络/证书改变的证据。
+- Steam CONNECT listener 仍只绑定随机 IPv4 loopback 端口，没有额外的客户端进程身份认证。现有连接范围、速率/数量限制和随机端口是有限约束，不是进程认证；其他本机进程可尝试向 allowlist 发 CONNECT。该本机威胁边界没有实机隔离测试，应由 N 明确风险和批准边界，不能包装为已验证安全。
+
+### 第 11 轮十二项需求—改动—证据—缺口矩阵
+
+| # | 需求 / 归属 | 本轮证据 | 结论及必须补验 |
+|---|---|---|---|
+| 1 | Splash 预热与模块盘点 A/U | 已集成 DAG/模块状态及隔离 smoke；Shell Release Rebuild 通过。 | 生产冷/热启动、Splash 无空白、失败恢复、设置/终端第一次与再次打开待 A。 |
+| 2 | 渠道/扫码/网页过渡 U/N | 代码与 QR 中间态离线回归可复用。 | Steam 页面完整生产渲染、真实授权往返与物理输入待 U/N；本轮未能打开产品 WebView。 |
+| 3 | 下拉/动效/DPI/渠道 Logo U | HeroUI 固定布局 Spinner、DLL 嵌入图标代码和之前部分 loading 截图可复用。 | 每页面原位旋转实机帧、Splash 滚动条、下拉边界/动画、多 DPI/物理键盘未验；U。 |
+| 4 | 卡槽单一计数 A/U | `RuntimeSlotSnapshot` 单一来源与序列保护代码可复用。 | 双窗口新增/关闭/失败/恢复后的数字及文案实机核对待 A/U。 |
+| 5 | 全操作脱敏有界日志 A/U/N | 异步有界 sink/operation 事件和 903 项回归可复用。 | 生产全部成功/失败操作源、慢盘/拒写/洪峰压力和交互延迟待验；A/U/N。 |
+| 6 | 渠道协议及 Steam/GitHub 加速 N | 新增两个精确 Steam 主机与攻击者 lookalike 测试；全套测试/构建通过。 | **阻断退 N。**产品 WebView 在新名单后未验证；126 个真实入口结果、Steam QR/注册/网页登录/登录后使用/会话生命周期、获批 relay/失败回退/网络恢复、GitHub 产品更新完整性与可信签名闭环仍待验。匿名页面 GET 的网络路由不确定；不得声称用过/未用 v2rayN。 |
+| 7 | 设置逐项复现/修复 U/N | 之前设置夹具和代码证据可复用。 | 完整原生设置/终端业务操作、本轮菜单与保存/失败恢复/DPI/键盘待 U；网络项待 N。 |
+| 8 | 10 分钟以上按钮/菜单和资源趋势 A/U | 之前 Debug bridge→HWND 样本仅作背景。 | 没有本轮匹配 Release 的物理输入响应及 Private memory/handle/thread 长测；A/U。 |
+| 9 | HeroUI Splash/失败重试/全页 loading A/U | Splash HeroUI、失败夹具和部分页面加载证据可复用。 | Splash 滚动条、无空白冷启/资源失败恢复、所有页面逐页动画生产验收待 A/U。 |
+| 10 | 窗口首次/重复打开/恢复 A/U | startup 与 surface owner 实现、隔离 smoke 可复用。 | 生产 Release 主窗/设置/终端重开、异常恢复未在本轮检查；A/U。 |
+| 11 | 隐藏 `.tmp` 清理/内存 A | 受限 cache lease 实现审阅和 Payload 锁匹配可复用。 | 多实例/拒权/正常关闭清理/崩溃回收、16GB 与 Release 资源基线待 A。 |
+| 12 | 可扩展模块中枢与生命周期 A/U/N | 模块 DAG、跨分支状态/事件契约与 C# 回归通过。 | 生产 Dispatcher 并发、取消、失败恢复、终止及事件矩阵待 A/U/N。 |
+
+**结论：仍不提交最终验收；退回 N「渠道协议与定向加速」补验。** 第 15 轮缩小了发现到的静态资源主机缺口并通过相应自动化回归，但不能替代提交后实际 WebView 渲染验证；真实登录与加速链路缺口仍是阻断。N 还须解决/明确资源页复测、安全回退与未知的系统代理路由证据边界，保持 v2rayN 禁止项。A 的生产启动/恢复、`.tmp` 清理与匹配 Release 资源趋势，U 的完整设置、Splash 布局、逐页 loading、多 DPI/物理键盘也仍未验；按流程留待后续归属复评。
+
+证据：`evidence/round11-results.json`、`docs/channel-network/ROUND15-STEAM-RESOURCES.md`、`docs/channel-network/PUBLIC-ACCELERATION.md`、`docs/channel-network/CONNECT-REWORK.md`。本轮未改产品代码/正式输出，未再发起外部网络请求。
