@@ -70,7 +70,11 @@ public sealed class DirectedTransport : IDirectedTransport
     {
         "steamcommunity.com", "api.steampowered.com", "login.steampowered.com", "store.steampowered.com",
         "help.steampowered.com", "cdn.steamstatic.com", "community.cloudflare.steamstatic.com",
-        "store.cloudflare.steamstatic.com", "shared.cloudflare.steamstatic.com"
+        "store.cloudflare.steamstatic.com", "shared.cloudflare.steamstatic.com",
+        // The current official Steam login page serves its stylesheet and
+        // scripts from Fastly and its logo from store.steamstatic.com. Keep
+        // these as exact hosts; do not widen this to a wildcard CDN rule.
+        "cdn.fastly.steamstatic.com", "store.steamstatic.com"
     };
     private static readonly HashSet<string> GitHubHosts = new(StringComparer.OrdinalIgnoreCase)
     {

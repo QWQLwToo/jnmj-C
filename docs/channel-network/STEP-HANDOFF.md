@@ -86,7 +86,7 @@ jnd-login-session = {
 ## 定向网络与更新包边界
 
 - D5 批准边界：进程内、指定用途、指定精确域名的 TLS 字节转发；官方 WebView TLS/SNI/证书校验保持原样。不开系统代理、hosts/DNS、CA 注入、驱动/VPN、管理员权限，也不自动配置网络。
-- Steam 加速只接受 Steam 官方登录/授权 WebView 里的九个精确主机（完整列表在 `PUBLIC-ACCELERATION.md`）和 443，不匹配所有子域；其余获授权渠道页面仍 direct-only，游戏和普通窗口不共享授权 WebView。GitHub 元数据始终从 `api.github.com` 官方直连；TLS relay 只作用于更新客户端下载流中精确列出的官方 Release 主机，端口 443。
+- Steam 加速只接受 Steam 官方登录/授权 WebView 里的十一个精确主机（完整列表在 `PUBLIC-ACCELERATION.md`）和 443，不匹配所有子域；其余获授权渠道页面仍 direct-only，游戏和普通窗口不共享授权 WebView。GitHub 元数据始终从 `api.github.com` 官方直连；TLS relay 只作用于更新客户端下载流中精确列出的官方 Release 主机，端口 443。
 - 瓦特适配器只连接 loopback 用户配置端口、SOCKS5 无认证、只发起 CONNECT 443，未修改系统网络设置。瓦特节点不在线时退避后官方地址直连，请求取消不改走直连重试。
 - 可选 GH-Proxy 公共备用只接受本项目公开 GitHub Release 下载 URL，不能处理 API、Steam、任意 GitHub 地址、私有仓库或带查询参数的 URL。它仅在官方下载网络失败、用户已单独同意且 GitHub API 直连提供 SHA-256 时尝试；服务返回内容按官方元数据 SHA-256 和文件长度校验，校验不符删除临时文件并失败，不把代理内容作为哈希来源。公共节点失败后重试原始官方 URL。取消、哈希/长度失败不替换旧文件；重定向重新验证协议和主机。
 - `OverwriteUpdater` 将签名信任流程提供的期望 SHA-256 传给下载服务；下载服务在 staging 前比对长度（若提供）与 SHA-256。可信签名包的真实证书/分发回归仍受测试签名材料缺失而跳过。

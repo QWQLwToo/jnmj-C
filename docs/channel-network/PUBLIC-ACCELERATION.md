@@ -12,7 +12,7 @@
 
 - 生产 Steam 授权 WebView 的 CONNECT handler 调用共享 `DirectedTransport`；本分支接入用户勾选并同意声明后配置的 loopback SOCKS5 端口。SteamTools 固定提交的 `ProxySettings.cs` 确有 `Socks5ProxyEnable` 与 `Socks5ProxyPortId` 本地监听配置；但不能因此假定其运行时满足本应用的 TLS 透传和目标范围要求。
 - 适配器只连接 `127.0.0.1`、SOCKS5 no-auth、CONNECT 443。本客户端不终止 TLS、不记录 Steam 凭据；WebView 与 Steam 官方站点建立 TLS，保留平台证书/SNI 校验。不能为用户外部节点行为或系统已经信任的证书背书。
-- 目标仅限九个精确主机：`steamcommunity.com`、`api.steampowered.com`、`login.steampowered.com`、`store.steampowered.com`、`help.steampowered.com`、`cdn.steamstatic.com`、`community.cloudflare.steamstatic.com`、`store.cloudflare.steamstatic.com`、`shared.cloudflare.steamstatic.com`，端口仅 443。未知子域不加速；仅在 SteamAuthentication 用途生效。其他授权渠道的请求依旧走 direct-only；游戏 WebView 和普通浏览不复用授权环境。此列表仍需真实登录/注册抓取非敏感主机清单验证，未证明完整资源覆盖。
+- 目标仅限十一个精确主机：`steamcommunity.com`、`api.steampowered.com`、`login.steampowered.com`、`store.steampowered.com`、`help.steampowered.com`、`cdn.steamstatic.com`、`community.cloudflare.steamstatic.com`、`store.cloudflare.steamstatic.com`、`shared.cloudflare.steamstatic.com`、`cdn.fastly.steamstatic.com`、`store.steamstatic.com`，端口仅 443。2026-12-11 对 Steam 官方未登录授权页的静态资源引用检查发现 stylesheet/script 使用 `cdn.fastly.steamstatic.com`、logo 使用 `store.steamstatic.com`；只添加这两个精确主机，没有启用通配子域。未知子域不加速；仅在 SteamAuthentication 用途生效。其他授权渠道请求仍为 direct-only；游戏 WebView 和普通浏览不复用授权环境。真实登录/注册下的完整资源覆盖仍待验。
 - 瓦特端口默认为 0、功能默认为关闭；仅在设置页显式启用并确认境内使用声明后创建适配器。连接失败短时退避并回到官方 TLS 直连；不能因为节点失败阻塞 UI 或其他窗口。适配器不保存代理用户名/密码，不接受远端 SOCKS 端口。
 - 本机环境未安装/运行 Watt Toolkit，未拿真实账号测试其 SOCKS5 监听、节点授权流量、运营者、费用或隐私政策。锁定提交中的 `ProxyService.Operate.cs` 在启动反向代理服务之前会调用 `SetupRootCertificateWithResult`；不同代理模式还可能设置系统/PAC 代理或写 hosts。由于这与本应用限定的应用内精确 TLS 透传边界不兼容，本应用不会自动启用/控制 Watt，也不会因兼容一个本地端口而宣称安全互通。适配器/假 SOCKS 服务测试通过不等于真实 Steam 登录、注册、扫码或登录后使用已通过。
 
