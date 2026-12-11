@@ -271,3 +271,39 @@
 - 本轮机器没有可用 Watt/SOCKS5 监听证据，且未提交获批 relay；公开 GitHub 下载 fixture/摘要检查与离线测试不等于产品更新闭环。未发布、上传、覆盖正式安装输出。
 
 本轮证据索引：`evidence/round8-results.json`、`docs/channel-network/ROUND9-CODE-FOLLOWUP.md`、`artifacts/channel-qr-round9-20261211b/report/result.txt`、`docs/experience-ui-settings/evidence/round3/loading/result.txt`、`docs/experience-ui-settings/evidence/round3/motion/result.txt`。本轮不修改产品实现。
+
+## 第 9 轮复评（2026-12-11）
+
+候选源码为 `8a244339b7de6fd14ee861b007ca559fac494f48`。本轮复跑 x64 Release C# 全套 **895 项：893 通过、0 失败、2 跳过**（两项依赖未提供的非生产可信签名材料）；Visual Studio MSBuild 18.10.1 x64 Shell Release Rebuild 通过，0 警告/0 错误；`src-ui` TypeScript 与 Vite 生产构建通过。WinUI 两个本地 Payload 的字节数和 SHA-256 仍与 `csharp-components.lock.json` 相同。运行测试、构建和静态复核后没有改产品代码。
+
+### QR 重试状态代码复核
+
+第 11 轮渠道提交把 Steam QR 暂态网络错误的阶段设为 `steam_qr_retry`，并将重试次数写入当前尝试。最初只读 `LoginBridge` 时无法确认通知是否会在请求完成前发出；追到完整桥接后，已确认 `ScriptInjector` 在 `subscribe` 之外每 400 ms 轮询 `bridge.get()`，检测到 stage 变化就向当前 requestId/generation 发 `jnd-login-state`。原生宿主通过同一请求门禁接收状态；在无 QR、无终态错误时保留 loading 并把安全的人类可读 `text` 写到副阶段。该轮询足以在退避期间传达重试提示，故**未发现该处确定代码缺陷**。
+
+现有回归测试覆盖四次请求上限和最终可重试失败，桥接测试覆盖轮询能发送状态；但没有单项回归将 `steam_qr_retry` 作为中间状态注入，并断言它在最终失败前被送到原生面板。N 可补这一确定性测试，保护新提示与实际桥接契约。它不替代真实 Steam 验收。
+
+### 第 9 轮十二项需求—改动—证据—缺口矩阵
+
+| # | 责任 | 本轮代码/测试证据 | 结论及剩余缺口 |
+|---|---|---|---|
+| 1 Splash 预热及模块就绪 | A/U | 已集成 StartupCoordinator DAG、分阶段状态和失败/重试视图；离线生命周期 smoke 可复用；当前 Release 构建通过。 | 部分完成；真实安装客户端冷/热启动、必需资源失败、无空白 Splash 与设置/终端窗口恢复待 A。 |
+| 2 标题/渠道/扫码/网页登录连续过渡 | U/N | same-HWND UI 与 generation/request 隔离代码；既有原生 QR 提供者 smoke、网页登录 fixture 可复用。 | 无真实授权往返，也未以物理输入到呈现帧验证；U/N。 |
+| 3 下拉自适应/动画/DPI、渠道品牌和 loading | U | `LoadingIndicator` 的固定 slot 只给 SVG spinner 应用原位旋转；原生 fallback 用固定尺寸 WinUI `ProgressRing`。`StaticAssets` 从 `Jinnangdai.Assets.dll` 白名单流读取渠道/品牌图标。既有 native loading/DLL 图标证据通过。 | 已支持用户提出的“原位转、不平移”及 DLL 静态 Logo。既有 loading 帧样本覆盖 main/QR/web/popup，不是 Splash、设置、终端每一路的生产帧认证；原生边界、多/混合 DPI、物理键盘和完整前台设置流程待 U。 |
+| 4 全局/设置卡槽计数 | A/U | `RuntimeSlotSnapshot` 统一来源及序列保护已集成。 | 新增/关闭/失败/恢复和拆窗之后在实际双窗对照全局及设置文案/数字待 A/U。 |
+| 5 小抄/锦囊袋/壳子统一事件日志 | A/U/N | 异步有界脱敏 sink 与跨模块操作事件；895 项 Release 回归通过。 | 业务操作成功/失败/取消清单全配对、慢盘/拒写/突发下的丢弃和 UI 延迟待逐支验证。 |
+| 6 渠道协议与 Steam/GitHub 定向加速 | N | 四次 QR 请求界限、最终重试错误、代理 challenge/目标范围测试；当前代码轮询可传递中间状态。Release 构建与 UI 构建通过。 | **阻断并退 N。**21 入口×L/U/R/F/O/E 的126个真实结果格、Steam 注册/网页登录/授权返回/登录后使用/会话恢复、获批 Watt listener/relay 下的连接回退和网络恢复、GitHub 正式更新下载完整性/失败回退/恢复/可信签名闭环未验证。无可用 Watt listener，最近实际客户端没有取得 Steam QR。补中间状态桥接断言。 |
+| 7 设置功能逐项复现/修复 | U/N | 已有分类 fixture；本轮沿用的原生设置 smoke 实际进入了渠道和 QR 子菜单。 | 进入设置后脚本仍向被遮挡的主窗发菜单动作，并在 overlay 检查中断；这是不完整测试过程，不证明产品故障也不证明完整通过。U 修正窗口前台顺序并逐项核对真实设置的保存/拒写/重开/DPI/键盘；加速项联测归 N。 |
+| 8 十分钟以上响应与资源趋势 | A/U | 可复用之前的 600 秒 Debug bridge→HWND 菜单时间样本。 | 样本不等于物理输入到帧，也未提供匹配 Release 的响应、Private memory、handle、thread 长时趋势；按批准基线补测，至少10分钟并按条件延长；A/U。 |
+| 9 HeroUI Splash、错误/重试、加载动画 | A/U | HeroUI Splash 和真实模块阶段反馈已有实现；共享 spinner 原位旋转；existing native loading probe 对 main/QR/web/popup 通过。 | 需要生产冷启动含 Splash、设置、终端、更新等加载路径的逐页可见检查及资源失败/重试/退出证据；A/U。 |
+| 10 首次/重复开窗、恢复/重试 | A/U | 共享 surface/owner 与隔离 lifecycle smoke 可复用。 | 当前生产 Release 客户端的设置/终端首开、重复打开、关闭重开、renderer 失败与恢复仍待 A/U。 |
+| 11 隐藏 `.tmp`、退出清理及内存 | A | lease 的路径归属、容量、ACL、多实例/孤儿代码；Payload 锁核验通过。 | 独立安装位置的拒权、多实例、正常退出删除目录、异常回收、16GB 与 Release 资源趋势实测待 A。 |
+| 12 可扩展中枢及统一生命周期 | A/U/N | DAG 注册/依赖、代次、取消、进度、失败/恢复和事件接口在本分支集成；离线 C# 回归通过。 | 在真实 WinUI Dispatcher 上新增模块的并行、取消、失败隔离、窗口恢复和关停矩阵仍待 A/U/N。 |
+
+### 归属、证据边界与环境
+
+- 本轮选择 N 返工/补验：缺少必需真实渠道和加速证据，且真实二维码流程没有到达成功授权；不能由协议夹具、聚合回归、离线下载摘要或展示终态错误替代。N 在设备、授权账号、获批路由/网络及可信非生产签名环境可用后补交脱敏证据；无批准条件时明确保留待验且加速关闭。
+- 另有 A 的真实启动/重复窗口、缓存退出清理和 Release 长期资源趋势缺口；U 的完整设置业务流程、原生下拉边界、多 DPI/实体键盘，以及 Splash/设置/终端逐页动效验收缺口。它们不在本轮伪装通过，应在 N 交付后继续按分支归属复评。
+- SteamTools 沿用固定来源及 GPL-3.0 研究边界；本轮没有新依赖或复制上游代码/二进制。完整递归 SBOM 与传递依赖分发义务仍未核实。未改系统代理、DNS、hosts、证书或权限；没有收集账号、密码、验证码、二维码或 Cookie。
+- 桌面设备当前无 Watt/SOCKS5 listener；浏览器扫码页和 UI fixture 不是 Steam 实际授权证据。没有部署、上传或覆盖正式安装输出。
+
+本轮证据索引：`evidence/round9-results.json`、`docs/channel-network/ROUND11-CODE-AND-LIVE-STATUS.md`、`docs/channel-network/ROUND9-CODE-FOLLOWUP.md`、`docs/experience-ui-settings/evidence/round3/loading/result.txt`、`docs/experience-ui-settings/evidence/round3/motion/result.txt`、`artifacts/channel-qr-round9-20261211b/report/result.txt`。本轮未修改产品实现。
