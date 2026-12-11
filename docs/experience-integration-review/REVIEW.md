@@ -307,3 +307,36 @@
 - 桌面设备当前无 Watt/SOCKS5 listener；浏览器扫码页和 UI fixture 不是 Steam 实际授权证据。没有部署、上传或覆盖正式安装输出。
 
 本轮证据索引：`evidence/round9-results.json`、`docs/channel-network/ROUND11-CODE-AND-LIVE-STATUS.md`、`docs/channel-network/ROUND9-CODE-FOLLOWUP.md`、`docs/experience-ui-settings/evidence/round3/loading/result.txt`、`docs/experience-ui-settings/evidence/round3/motion/result.txt`、`artifacts/channel-qr-round9-20261211b/report/result.txt`。本轮未修改产品实现。
+
+## 第 10 轮复评（2026-12-11）
+
+候选源码 `1e07926`；从第 9 轮记录的 `8a24433` 后加入 Steam QR 中间重试回归及 CONNECT 无浏览器 Basic challenge 重构。独立复测重新运行 x64 Release C# 全套：895 项中 **893 通过、0 失败、2 跳过**（可信非生产签名材料缺失）；Visual Studio MSBuild 18.10.1 x64 Shell Release `Rebuild` 通过；UI `npm run build`（TypeScript 与 Vite）通过；`git diff --check` 通过。Release Shell 输出文件 `Jinnangdai.Client.dll` 存在（1,098,752 bytes）。Payload 逐项复核仍匹配锁：runtime 9,897,872 bytes / SHA-256 `082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f`，daxiaochao 351,650 bytes / SHA-256 `1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6`。未改产品实现、Payload 或锁文件。
+
+### 第 10 轮新增交付的独立复核
+
+- **N QR 重试回归：** `ROUND12-BRIDGE-REGRESSION.md` 及测试现在把 Steam 状态置于 `steam_qr_retry`、尝试次数 2，检查安全状态投影携带 provider/generation/stage/cancelability 与 `2/3`，并检查 QR/token 不进入投影；bootstrap 回归检查 `jnd-login-state` 和 400 ms bridge poll。该项关闭第 9 轮提出的中间阶段覆盖缺口，但不证明已取得真实 Steam QR 或授权。
+- **N CONNECT 重构：** `SteamWebViewConnectProxy` 只监听随机 IPv4 loopback 端口，只对固定 Steam 主机树及精确游戏 OAuth callback 开 443 CONNECT；Steam 走 `PreferApprovedRelay`，精确 callback 走 `DirectOnly`，relay 建连异常映射为不含上游错误内容的 502。代理头不参与授权，不做 TLS 解密。专项测试覆盖无 407 的 CONNECT、固定主机拒绝、callback 路由、TLS 字节透传及脱敏 502。代码提供了有限网络面，未获批 relay 的运行失败/回退和恢复仍待实测；loopback listener 没有客户端进程身份认证，其他本机进程若能访问端口可尝试允许列表中的 CONNECT，这一共享本机边界尚无实机安全验证。
+- 独立渠道交接记录：隔离 Release 客户端对 Steam 授权页顶层两次导航没有再次出现 `ValidProxyAuthenticationRequired`，但事件标记实际路由为 **Direct**；默认样式和图片等子资源仍缺失并出现滚动条。不得把这次顶层导航写成授权网页完整渲染、relay 成功或 Steam 登录通过。用户禁止连接 v2rayN，本轮未连接；未改系统代理、DNS、hosts、证书或权限。
+- 用户提出的两个视觉要求按代码及先前证据复核：HeroUI `LoadingIndicator` 固定布局槽中使用 HeroUI `Spinner`，DLL 资源路径由 `StaticAssets` 固定键名/文件白名单解析；既有原生 motion/loading 证据覆盖部分主窗/QR/web/popup 并测得 SVG 旋转中心稳定，既有图标证据记录渠道、扫码、网页登录路由从 `Jinnangdai.Assets.dll` 解码。它们是可复用的局部证据，不等于每个产品页面在本轮均已实际打开并逐页视觉验收。Splash 可见滚动条及布局适配列 U 补验；全页面自转、原生下拉、多 DPI、物理键盘和设置完整流程也未通过本轮实机复测。
+- 当前桌面工具列出 `wegame.exe` 但对其窗口请求返回 `not_allowed`；本轮没有 Windows 产品窗口、真实设置界面或物理输入操作证据。没有尝试绕过访问限制。没有可用/获批 relay、真实账号和可信非生产签名材料；条件缺失是待验原因，不作为功能通过或全局网络状态结论。
+
+### 第 10 轮十二项需求—改动—证据—缺口矩阵
+
+| # | 需求 / 归属 | 本轮可复用改动与证据 | 结论及必须补验 |
+|---|---|---|---|
+| 1 | Splash 预热、模块盘点 A/U | StartupCoordinator DAG、模块阶段/进度/失败重试、隔离生命周期 smoke；本轮 Release rebuild 通过。 | 生产冷/热启动、Splash 无空白、失败恢复、设置/终端首次和重复开窗未在本轮验；A。 |
+| 2 | 渠道切换、扫码、网页过渡 U/N | request generation 与同 HWND 过渡实现、QR bridge 状态回归。 | 真实授权往返与实体输入到帧仍缺；U/N。Steam 网页样式/子资源当前观察不完整，N。 |
+| 3 | 下拉定位/动画/DPI、品牌 Logo U | 既有浏览器窄屏/ESC、部分原生菜单与 loading 样本；DLL 固定清单图标路径代码复核。 | 用户要求的原位自转和 DLL 资源有实现/局部证据；不得扩大成全页面验收。Splash 滚动条、原生菜单边界、混合 DPI、实体键盘、完整设置实机未验；U。 |
+| 4 | 卡槽单一计数来源 A/U | `RuntimeSlotSnapshot` 单一来源与序列保护已集成。 | 双窗口新增/关闭/失败/恢复的生产数字及文案核对待 A/U。 |
+| 5 | 全操作统一脱敏有界日志 A/U/N | 异步有界 sink 与统一 operation 事件实现；C# 回归通过。 | 所有生产成功/失败源覆盖、慢盘/拒写/洪峰压力及交互卡顿未测；A/U/N。 |
+| 6 | 渠道协议、Steam/GitHub 定向加速 N | QR 中间态回归新增；CONNECT 范围/TLS 透传专项测试；Shell 与 C# 全套通过。 | **阻断并退 N。**21×6=126 格真实结果、各渠道授权后使用/恢复/刷新/登出，Steam QR/注册/实际授权/获批 relay/回退/网络恢复，GitHub 产品更新完整性/回退/恢复与可信签名闭环均无证据。顶层 Direct 导航不是完整登录或加速结果；子资源失败仍存在。 |
+| 7 | 设置功能逐项复现/修复 U/N | 既有设置夹具与代码/构建证据可复用。 | 完整 native 设置 smoke 不完整，桌面窗口访问拒绝；保存、失败恢复、重开、前台菜单/DPI/键盘逐项待 U，网络选项联测待 N。 |
+| 8 | 10+ 分钟延迟及资源趋势 A/U | 前轮 600 秒 Debug bridge→HWND 记录可复用；不是本轮 Release 延时/资源实测。 | 至少 10 分钟、按获批基线延长至 30–60 分钟的按钮/菜单样本，以及 Private memory/handle/thread A/B 和物理输入到帧待 A/U。 |
+| 9 | HeroUI Splash 与真实状态/原位转动 A/U | 失败/重试夹具及部分原生 WebView loading/motion 样本可复用；Spinner 固定槽实现已查。 | 每页面生产采样仍未做；Splash 可见滚动条、真实冷启/资源错误恢复待 A/U。 |
+| 10 | 首次/再次开窗、恢复 A/U | startup 与 surface owner 代码、隔离 smoke 可复用。 | 本轮没有真实 Release 主窗/设置/终端首开、重开、关闭重开与 renderer 异常恢复验收；A/U。 |
+| 11 | 隐藏 `.tmp`、退出清理及内存 A | cache lease/ACL/容量/孤儿逻辑代码审阅可复用，Payload 锁摘要匹配。 | 独立安装位置、多实例、拒权、正常退出删自身目录、异常清理、16GB/匹配 Release 资源门槛均未实测；A。 |
+| 12 | 模块中枢生命周期/统一接口 A/U/N | DAG、依赖、generation、取消/失败/恢复契约与跨分支接口已集成；C# 回归通过。 | 真实 Dispatcher 上并行注册、关停、恢复、缓存与事件压力矩阵待 A/U/N。 |
+
+**结论：不提交最终验收；退回 N「渠道协议与定向加速」补验。** N 本轮中间 QR 状态回归已落实，未复现浏览器 Basic 代理挑战，但 Steam 授权页资源仍不完整且请求为 Direct。主要阻断是全部真实渠道/后续使用、获批加速路线及回退、GitHub 产品更新/签名闭环无真实证据。无可用账号、设备权限、获批 relay 或可信签名材料时必须保持待验。A 仍承担生产启动、窗口恢复、`.tmp` 清理及匹配 Release 长期资源趋势；U 仍承担完整设置、Splash 滚动条、各页面加载动画、多 DPI/物理键盘和下拉实际交互。按归属 N 先补交后，再对 A/U 缺口复评，不把构建、聚合测试、fixture 或顶层网页导航当成真实验收。
+
+本轮证据：`evidence/round10-results.json`、`docs/channel-network/ROUND12-BRIDGE-REGRESSION.md`、`docs/channel-network/ROUND14-CONNECT-AUTH-REWORK.md`、`docs/experience-ui-settings/evidence/round3/loading/result.txt`、`docs/experience-ui-settings/evidence/round3/motion/result.txt`。没有新增依赖或复制 SteamTools/GPL 代码/二进制；完整传递 SBOM/分发义务仍未核实。未要求或记录凭据、验证码、QR/token/Cookie，未发布或覆盖正式输出。
