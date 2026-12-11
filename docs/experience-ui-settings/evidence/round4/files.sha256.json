@@ -1,0 +1,92 @@
+﻿[
+    {
+        "path":  "identity.json",
+        "bytes":  3976,
+        "sha256":  "3E5D6A86186EDA54CD5300F9E459630BBBF5D0E675BF9848FF0CA2DB6FCFB698"
+    },
+    {
+        "path":  "loading/loading-frames.json",
+        "bytes":  135436,
+        "sha256":  "647DF7F0F12B0DA1757AF5B9649EB6687549F8044C80D14764510E87F0D7BE8D"
+    },
+    {
+        "path":  "loading/loading-loading-False.png",
+        "bytes":  32709,
+        "sha256":  "C1E712B41B9E6519C94ABD2D2B74A38AA0148B999842D688B4215CA315D36633"
+    },
+    {
+        "path":  "loading/loading-loading-True.png",
+        "bytes":  33451,
+        "sha256":  "F57FB0997017ED51AFF63F14F05CCCDD89CA99CFEDAF7BA1D54448E137F2E45D"
+    },
+    {
+        "path":  "loading/loading-popup-False.png",
+        "bytes":  18036,
+        "sha256":  "22A3BB36D247A556293EE1E0523C7E004E3790FDB38042D16E7E92F2E76EA87E"
+    },
+    {
+        "path":  "loading/loading-popup-True.png",
+        "bytes":  18892,
+        "sha256":  "11480DB4D0CDF0F2ED5AA40E5D68A96D0E320CF92CBE50E2AD3CCBB643952B43"
+    },
+    {
+        "path":  "loading/loading-qr-False.png",
+        "bytes":  43870,
+        "sha256":  "850D6320BD50DE6D75B56F6C08271982A1DA653105E04D8B32A3A1AF84377C00"
+    },
+    {
+        "path":  "loading/loading-qr-True.png",
+        "bytes":  44810,
+        "sha256":  "85EC5A93BD9241E39CFDBFD6BA0D44CF1AE133104826FC0C33A169F5610995FE"
+    },
+    {
+        "path":  "loading/loading-web-False.png",
+        "bytes":  30700,
+        "sha256":  "3FCE33A2469270B4D9B10F88C3C19354853EF7E13129D61E9ED162717DA2C94B"
+    },
+    {
+        "path":  "loading/loading-web-True.png",
+        "bytes":  31215,
+        "sha256":  "47E73EED5153C59200056CA1E32C0FDB7CEDEE665AFE0A926407DAD62CAD549C"
+    },
+    {
+        "path":  "loading/result.txt",
+        "bytes":  513,
+        "sha256":  "5DFF48E99D99780E53CD21FAB7C4A6114E7A267504D4D176BE0379D7E78B27D9"
+    },
+    {
+        "path":  "motion/guard-block.md",
+        "bytes":  560,
+        "sha256":  "C010973DB5B48CD9461875D8D8C611E9D70B89A0D1DD528BE3BCCB6EA50487A3"
+    },
+    {
+        "path":  "operations/result.txt",
+        "bytes":  871,
+        "sha256":  "3162CAC6E85100DC755F019B108BDF680595316B718C50296F6C45F1C369AF5D"
+    },
+    {
+        "path":  "settings/result.txt",
+        "bytes":  1643,
+        "sha256":  "1D48B2B362FF7D3D4B678C2C3AD92610B3E58BD2FD8D3E7C18C4D70CBEB8CCA4"
+    },
+    {
+        "path":  "settings/settings-dark.png",
+        "bytes":  102421,
+        "sha256":  "2A52B43589EBC560819CF6D3E594F46F6E5B3B14D65B670D16261FE7D5F1D6E3"
+    },
+    {
+        "path":  "settings/settings-general.png",
+        "bytes":  112923,
+        "sha256":  "9B523F732B5698C6DCD98E8CFC920CCC513A450ECF311C9D522692A01DAC4E85"
+    },
+    {
+        "path":  "settings/settings-terminal.png",
+        "bytes":  151103,
+        "sha256":  "46D6967D30DA88BC3D854D6D460FC0A2CEE59456529AA2C6485FDB9D6C29FB5B"
+    },
+    {
+        "path":  "settings/settings-viewport.png",
+        "bytes":  102371,
+        "sha256":  "0469DC11478E7B348F91F9AD6ABFD8ED60B2C9633A3A21CDBC82167101B3BDFE"
+    }
+]

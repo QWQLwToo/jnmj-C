@@ -1,0 +1,34 @@
+DEFAULT settings physical=1680x1140
+READY real HeroUI Card + Pro Sidebar
+BRANDING one dock logo; no repeated page/brand logo; each Pro sidebar category has at most one navigation icon
+DOCK settings: Pro Navbar and HeroUI caption controls ready; cold=1412ms
+DRAG_UNVERIFIED settings-only run uses CDP/DOM input, not physical caption dragging
+COMMAND native button invoked from collapsed backing model
+FEEDBACK actual HeroUI ProgressBar value/range/indeterminate and Alert title/message/severity/open track native changes
+THEME Select -> native persistence -> dark rendering
+SECTION General
+SECTION Appearance
+SECTION Accounts
+SECTION Experimental
+SECTION Plugins
+SECTION Performance
+SECTION Permissions
+SECTION Updates
+SECTION Experiments
+VIEWPORT manual typed 87% -> slider 88% -> handles; persisted with saved time
+NOTIFICATION settings actual HeroUI Toast at bottom end
+VAULT nickname only; opaque login id routed exactly once
+DIALOG stale id ignored; active confirmation and fixture vault preserved
+MODAL HeroUI confirmation cancellation preserved vault
+VAULT 51 verified fixtures paged 24 -> 48; search empty/reset; secret fields excluded
+PLUGIN management actual HeroUI Modal; cancellation preserved installed script
+DISCLOSURE native initial expansion and HeroUI collapse/expand synchronized
+MARKET gate=False
+TERMINAL visible DWM seam=0 physical pixels
+TERMINAL inline -> external dock -> inline without closing
+TERMINAL inline35%=0.3499979614740304
+TERMINAL 600 log burst bounded <=400; pause/resume/error filter/query/clear verified
+RESPONSIVE 480
+RESPONSIVE 683
+RESPONSIVE 1366
+SETTINGS_ONLY_PASSED
