@@ -39,3 +39,7 @@ The bridge does not authenticate the connecting local process. A same-machine pr
 - A-owned production startup/window/cache/Release resource checks and U-owned native settings, Splash, DPI, physical keyboard, and complete UI checks remain assigned to those branches.
 
 This round made no product-source change, performed no build or network probe, and did not modify a formal install output.
+
+## Subsequent user acceptance decision
+
+After this handoff, the user explicitly confirmed that the current Steam acceleration and GitHub update acceleration logic may be considered passed and that development should stop. Record the current logic as **passed by user acceptance** and do not continue expanding its implementation. This decision accepts the delivered behavior and scope; it does not retroactively create live test evidence for the 21-entry lifecycle matrix, Steam authorization/session flows, relay fallback/network recovery, or GitHub product update/signature closure. Those remain unobserved where test prerequisites were absent.

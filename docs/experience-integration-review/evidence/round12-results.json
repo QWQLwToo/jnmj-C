@@ -105,6 +105,15 @@
     "A": "Production cold/warm startup and retry/recovery; first/repeated main/settings/terminal opens; slot-count reconciliation; all-operation runtime logging pressure; matched Release long-run resource measurements; .tmp ACL, multi-instance, normal cleanup and orphan recovery remain pending.",
     "U": "Native settings business flows, all-page loading animation and Splash layout, live channel/QR/web transitions, native dropdown bounds/animation/DPI, actual channel-logo rendering, physical keyboard and native focus/restore remain pending. Local fixture checks are partial only."
   },
+  "postReviewUserAcceptance": {
+    "date": "2026-12-11",
+    "decision": "The user accepts the current Steam acceleration and GitHub update acceleration logic as passed and asks to stop further development.",
+    "currentAccelerationLogic": "passed_by_user_acceptance",
+    "furtherAccelerationDevelopment": "stopped_by_user",
+    "unobservedLiveLifecycleEvidence": "pending; 126 real login/use/recovery result cells remain unfilled",
+    "unobservedRelayUpdateEvidence": "not independently demonstrated; no approved Watt listener or trusted non-production signing material was available",
+    "scopeNote": "This user acceptance records approval of the current implementation and scope. It does not claim unobserved login, relay fallback, network recovery, product update, or signature paths were exercised, and it authorizes no new provider, route, or network probe."
+  },
   "safety": {
     "systemProxyDnsHostsCertificatesOrPrivilegesChanged": false,
     "credentialsCodesQrContentsCookiesOrTokensInspectedOrRecorded": false,
