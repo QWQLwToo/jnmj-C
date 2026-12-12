@@ -569,7 +569,15 @@ internal static class HeroSettingsSmoke
             await TabEval("document.querySelector('[aria-label=\"更多功能\"]').click()");
             await Choose(await WaitOverlay(), "脚本与插件管理");
             report.Add("DROPDOWNS compact WinUI-style channel categories -> QR/web submenus -> back; dark opaque surround; More command invoked");
-            await TabEval("document.querySelector('[aria-label=\"所有标签页与最近关闭\"]').click()");
+            var pluginSettings = (SettingsWindow?)typeof(MainWindow).GetField("_settingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(main);
+            if (pluginSettings == null || !pluginSettings.AppWindow.IsVisible ||
+                typeof(SettingsWindow).GetField("_currentSection", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pluginSettings) as string != "Plugins")
+                throw new Exception("Plugin settings command did not open the Plugins section");
+            pluginSettings.CloseFromOwner();
+            main.Activate();
+            await Task.Delay(150);
+            await HeroNativeSmoke.ClickAsync(main, mainSurface,
+                "(()=>{const r=document.querySelector('[aria-label=\"所有标签页与最近关闭\"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
             var history = await WaitOverlay();
             await history.Surface.Core!.ExecuteScriptAsync("(()=>{const input=document.querySelector('input[type=search]');input.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'不存在的昵称');input.dispatchEvent(new Event('input',{bubbles:true}))})()");
             await Task.Delay(200);
@@ -664,11 +672,18 @@ internal static class HeroSettingsSmoke
             report.Add("TABS drag event -> native reorder -> selected tab retained");
             await TabEval("document.querySelector('[aria-label=\"最大化窗口\"]').click()"); await Task.Delay(300);
             if (main.AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Maximized }) throw new Exception("Dock maximize failed");
+            showNotification.Invoke(main, new object[] { "窗口最小化通知验证", true });
+            notificationWait.Restart();
+            while (Notifications() is not { IsShown: true })
+            { if (notificationWait.Elapsed.TotalSeconds > 10) throw new Exception("Minimize test notification did not open"); await Task.Delay(20); }
+            var minimizeNoticeWindow = Notifications()!.ActivationSource;
             await TabEval("document.querySelector('[aria-label=\"还原窗口\"]').click()"); await Task.Delay(250);
             await TabEval("document.querySelector('[aria-label=\"最小化窗口\"]').click()"); await Task.Delay(200);
             if (main.AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized }) throw new Exception("Dock minimize failed");
+            if (minimizeNoticeWindow.AppWindow?.IsVisible == true) throw new Exception("Notification remains visible over minimized owner");
             ((Microsoft.UI.Windowing.OverlappedPresenter)main.AppWindow.Presenter).Restore(); main.Activate(); await Task.Delay(200);
-            report.Add("DOCK main: actual maximize/restore/minimize/restore passed");
+            if (main.AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Restored }) throw new Exception("Dock restore after minimize failed");
+            report.Add("DOCK main: actual maximize/restore/minimize/restore with a live owned notification passed");
             foreach (int dockWidth in new[] { 480, 683, 1366, 960, 720, 1366, 480 })
             {
                 main.AppWindow.ResizeClient(new(dockWidth, 700)); await Task.Delay(200);

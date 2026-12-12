@@ -70,19 +70,25 @@ internal static class HeroNativeSmoke
         ClientToScreen(WinRT.Interop.WindowNative.GetWindowHandle(window), ref point);
         var before = window.AppWindow.Position;
         var beforeSize = window.AppWindow.Size;
-        await Task.Run(() =>
+        // An unrelated always-on-top or fullscreen window can cover the
+        // diagnostic HWND. Raise only this test window for the drag, and still
+        // verify ownership immediately before sending any button input.
+        SetWindowPos(handle, -1, 0, 0, 0, 0, 0x0003);
+        try { await Task.Run(() =>
         {
             GetCursorPos(out var previous);
             bool pressed = false;
             try
             {
                 SetCursorPos(point.X, point.Y); Thread.Sleep(100);
-                if (GetAncestor(WindowFromPoint(point), 2) != handle) throw new Exception("Isolated drag target is covered by another window; no mouse input sent");
+                nint target = GetAncestor(WindowFromPoint(point), 2);
+                if (target != handle) throw new Exception($"Isolated drag target is covered by another window; no mouse input sent (point={point.X},{point.Y}; expected={handle}; hit={target})");
                 Mouse(0x0002); pressed = true; Thread.Sleep(150);
                 for (int step = 1; step <= 6; step++) { SetCursorPos(point.X + step * 12, point.Y + step * 7); Thread.Sleep(35); }
             }
             finally { if (pressed) Mouse(0x0004); Thread.Sleep(100); SetCursorPos(previous.X, previous.Y); }
-        });
+        }); }
+        finally { SetWindowPos(handle, -2, 0, 0, 0, 0, 0x0013); }
         await Task.Delay(150);
         var after = window.AppWindow.Position;
         if (resizeTop)

@@ -29,6 +29,7 @@ internal sealed class HeroOverlayWindow : IDisposable
     private readonly List<Shape> _shapes = new();
     private int _width, _height;
     private bool _disposed, _shown, _painted, _measured, _closing, _returnFocus;
+    private bool _ownerUpdateQueued;
     private sealed record Shape(double X, double Y, double Width, double Height, double Radius);
     internal HeroWebSurface Surface => _host.Surface;
     internal string Token { get; }
@@ -221,11 +222,22 @@ internal sealed class HeroOverlayWindow : IDisposable
     }
     private void OnOwnerChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
+        if (_disposed) return;
         if (_bottomEnd)
         {
-            bool hidden = !_owner.AppWindow.IsVisible || _owner.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
-            if (hidden) _window.AppWindow.Hide();
-            else if (_shown) { Place(); ApplyRegion(); if (!_window.AppWindow.IsVisible) _window.AppWindow.Show(false); }
+            // Let native owned-window visibility settle after the owner event.
+            // The toast lease can be disposed while that event is in flight.
+            if (_ownerUpdateQueued) return;
+            _ownerUpdateQueued = _owner.DispatcherQueue.TryEnqueue(() =>
+            {
+                _ownerUpdateQueued = false;
+                if (_disposed || _host.Disposed || _window.AppWindow is not { } popup) return;
+                if (!_owner.AppWindow.IsVisible || IsIconic(WinRT.Interop.WindowNative.GetWindowHandle(_owner)))
+                {
+                    if (popup.IsVisible) popup.Hide();
+                }
+                else if (_shown) { Place(); ApplyRegion(); if (IsShown && !popup.IsVisible) popup.Show(false); }
+            });
         }
         else if (args.DidPositionChange || args.DidSizeChange || !_owner.AppWindow.IsVisible) Dispose();
     }
@@ -335,6 +347,7 @@ internal sealed class HeroOverlayWindow : IDisposable
     [StructLayout(LayoutKind.Sequential)] private struct WindowRect { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] private static extern bool ClientToScreen(nint window, ref ScreenPoint point);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out WindowRect rect);
+    [DllImport("user32.dll")] private static extern bool IsIconic(nint window);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint window);
     [DllImport("user32.dll")] private static extern nint SetWindowLongPtrW(nint window, int index, nint value);
     [DllImport("user32.dll")] private static extern int SetWindowRgn(nint window, nint region, bool redraw);

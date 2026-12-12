@@ -123,7 +123,7 @@ svg {
   --sidebar-width: 240px;
   border-right: 1px solid var(--border);
 }
-.settings-sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.settings-sidebar-heading { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; }
 .settings-sidebar-title { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .settings-search { margin: 0 12px 12px; }
 .settings-experiments { flex-shrink: 0; }

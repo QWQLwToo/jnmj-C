@@ -474,7 +474,7 @@ public sealed partial class MainWindow : Window
     // the primary path; this also covers WinUI composition/DPI restoration.
     private async void QueueGameViewportRefresh()
     {
-        if (_closed || _settings.Current.GameViewportMode == GameViewportMode.Disabled) return;
+        if (_closed || CoreApp.Current?.Injector is not { } injector || _settings.Current.GameViewportMode == GameViewportMode.Disabled) return;
         _viewportRefreshPending = true;
         if (_viewportRefreshRunning) return;
         _viewportRefreshRunning = true;
@@ -486,7 +486,7 @@ public sealed partial class MainWindow : Window
                 var tab = _activeTab;
                 if (tab == null || tab.Closed) continue;
                 var view = tab.WebView;
-                string script = CoreApp.Current!.Injector.BuildGameViewportRefreshScript();
+                string script = injector.BuildGameViewportRefreshScript();
                 if (view.CoreWebView2 is { } core && IsGameUrl(core.Source))
                     await core.ExecuteScriptAsync(script);
                 foreach (var frame in tab.FrameUrls.Keys.ToArray())

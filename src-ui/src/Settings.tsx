@@ -476,14 +476,53 @@ export default function Settings() {
                                 紧凑卡片，按需启用；运行中的牌局保持当前状态。
                               </p>
                             </div>
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              isDisabled={busy}
-                              onPress={() => { setPluginError(""); setPluginFile(null); setAddPluginOpen(true); }}
-                            >
-                              添加新插件
-                            </Button>
+                            <Modal isOpen={addPluginOpen} onOpenChange={setAddPluginOpen}>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                isDisabled={busy}
+                                onPress={() => { setPluginError(""); setPluginFile(null); setAddPluginOpen(true); }}
+                              >
+                                添加新插件
+                              </Button>
+                              <Modal.Backdrop>
+                                <Modal.Container size="md">
+                                  <Modal.Dialog>
+                                    <Modal.CloseTrigger />
+                                    <Modal.Header><Modal.Heading>添加新插件</Modal.Heading></Modal.Header>
+                                    <Modal.Body>
+                                      <p className="plugin-install-description">拖放本地 .js 文件，或选择文件；也可以粘贴标准端口 HTTPS 脚本链接。</p>
+                                      <DropZone.Root className="plugin-drop-zone">
+                                        <DropZone.Area aria-label="拖放 JavaScript 插件文件" onDrop={async event => {
+                                          const item = event.items.find(candidate => candidate.kind === "file");
+                                          if (item?.kind === "file") selectPluginFile(await item.getFile());
+                                        }}>
+                                          <DropZone.Icon />
+                                          <DropZone.Label>{pluginFile?.name ?? "将 .js 文件拖放到这里"}</DropZone.Label>
+                                          <DropZone.Description>文件不会离开本机；安装前会进行脚本校验。</DropZone.Description>
+                                          <DropZone.Input accept=".js,application/javascript,text/javascript" onSelect={files => selectPluginFile(files.item(0) ?? undefined)} />
+                                          <DropZone.Trigger>选择本地文件</DropZone.Trigger>
+                                        </DropZone.Area>
+                                      </DropZone.Root>
+                                      <div className="plugin-url-install">
+                                        <TextField aria-label="插件 HTTPS 链接" value={url} onChange={setUrl}>
+                                          <Input type="url" placeholder="https://…/plugin.user.js" />
+                                        </TextField>
+                                        <Button variant="secondary" isDisabled={!url.trim() || busy} onPress={() => {
+                                          send("plugin.install-url", { url });
+                                          setAddPluginOpen(false);
+                                        }}>从链接下载并安装</Button>
+                                      </div>
+                                      {pluginError && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Title>无法读取该文件</Alert.Title><Alert.Description>{pluginError}</Alert.Description></Alert.Content></Alert>}
+                                    </Modal.Body>
+                                    <Modal.Footer>
+                                      <Button variant="tertiary" onPress={() => setAddPluginOpen(false)}>取消</Button>
+                                      <Button isDisabled={!pluginFile || busy} onPress={() => void installPluginFile()}>安装本地插件</Button>
+                                    </Modal.Footer>
+                                  </Modal.Dialog>
+                                </Modal.Container>
+                              </Modal.Backdrop>
+                            </Modal>
                           </div>
                           <div className="plugin-grid">
                             {state.plugins.map((p) => (
@@ -603,54 +642,14 @@ export default function Settings() {
         </div>
         {state.terminal === "inline" && <div ref={inlineTerminal} className="inline-terminal-host"><Terminal /></div>}
       </div>
-      <Modal isOpen={addPluginOpen} onOpenChange={setAddPluginOpen}>
-        <Modal.Backdrop>
-          <Modal.Container size="md">
-            <Modal.Dialog>
-              <Modal.CloseTrigger />
-              <Modal.Header><Modal.Heading>添加新插件</Modal.Heading></Modal.Header>
-              <Modal.Body>
-                <p className="plugin-install-description">拖放本地 .js 文件，或选择文件；也可以粘贴标准端口 HTTPS 脚本链接。</p>
-                <DropZone.Root className="plugin-drop-zone">
-                  <DropZone.Area aria-label="拖放 JavaScript 插件文件" onDrop={async event => {
-                    const item = event.items.find(candidate => candidate.kind === "file");
-                    if (item?.kind === "file") selectPluginFile(await item.getFile());
-                  }}>
-                    <DropZone.Icon />
-                    <DropZone.Label>{pluginFile?.name ?? "将 .js 文件拖放到这里"}</DropZone.Label>
-                    <DropZone.Description>文件不会离开本机；安装前会进行脚本校验。</DropZone.Description>
-                    <DropZone.Input accept=".js,application/javascript,text/javascript" onSelect={files => selectPluginFile(files.item(0) ?? undefined)} />
-                    <DropZone.Trigger>选择本地文件</DropZone.Trigger>
-                  </DropZone.Area>
-                </DropZone.Root>
-                <div className="plugin-url-install">
-                  <TextField aria-label="插件 HTTPS 链接" value={url} onChange={setUrl}>
-                    <Input type="url" placeholder="https://…/plugin.user.js" />
-                  </TextField>
-                  <Button variant="secondary" isDisabled={!url.trim() || busy} onPress={() => {
-                    send("plugin.install-url", { url });
-                    setAddPluginOpen(false);
-                  }}>从链接下载并安装</Button>
-                </div>
-                {pluginError && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Title>无法读取该文件</Alert.Title><Alert.Description>{pluginError}</Alert.Description></Alert.Content></Alert>}
-              </Modal.Body>
-              <Modal.Footer>
-                <Button variant="tertiary" onPress={() => setAddPluginOpen(false)}>取消</Button>
-                <Button isDisabled={!pluginFile || busy} onPress={() => void installPluginFile()}>安装本地插件</Button>
-              </Modal.Footer>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
       {state.dialog && (
-        <Modal
+        <Modal.Backdrop
           isOpen
           onOpenChange={(open) => {
             if (!open) respond("close");
           }}
         >
-          <Modal.Backdrop>
-            <Modal.Container size="md">
+          <Modal.Container size="md">
               <Modal.Dialog>
                 <Modal.CloseTrigger />
                 <Modal.Header>
@@ -685,9 +684,8 @@ export default function Settings() {
                   )}
                 </Modal.Footer>
               </Modal.Dialog>
-            </Modal.Container>
-          </Modal.Backdrop>
-        </Modal>
+          </Modal.Container>
+        </Modal.Backdrop>
       )}
       <Notifications />
     </>
