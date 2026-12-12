@@ -372,11 +372,11 @@ internal static class HeroSettingsSmoke
             await Click("关闭"); await Wait("!document.querySelector('[role=dialog]')");
             if (plugins.ListSummaries().Count() != 1) throw new Exception("Plugin management cancellation removed fixture");
             report.Add("PLUGIN management actual HeroUI Modal; cancellation preserved installed script");
-            await Wait("document.querySelector('.settings-details .disclosure__trigger[aria-expanded=true]')");
-            await Eval("document.querySelector('.settings-details .disclosure__trigger').click()");
-            await Wait("document.querySelector('.settings-details .disclosure__trigger[aria-expanded=false]')");
-            await Eval("document.querySelector('.settings-details .disclosure__trigger').click()");
-            await Wait("document.querySelector('.settings-details .disclosure__trigger[aria-expanded=true]')");
+            await Wait("document.querySelector('.settings-details [data-slot=accordion-trigger][aria-expanded=true]')");
+            await Eval("document.querySelector('.settings-details [data-slot=accordion-trigger]').click()");
+            await Wait("document.querySelector('.settings-details [data-slot=accordion-trigger][aria-expanded=false]')");
+            await Eval("document.querySelector('.settings-details [data-slot=accordion-trigger]').click()");
+            await Wait("document.querySelector('.settings-details [data-slot=accordion-trigger][aria-expanded=true]')");
             report.Add("DISCLOSURE native initial expansion and HeroUI collapse/expand synchronized");
             bool available = ShellMarketplacePlugin.IsAvailable(settings.ClientVersion);
             bool disabled = (await Eval("document.querySelector('[aria-label=\"启用插件市场\"]')?.matches(':disabled,[aria-disabled=true]') || document.querySelector('[aria-label=\"启用插件市场\"] input')?.disabled===true")).GetBoolean();
