@@ -32,6 +32,7 @@ export type State = {
   type: string;
   section: string;
   version: string;
+  versions?: { name: string; version: string; detail: string }[];
   theme: string;
   animations: boolean;
   dockEnabled?: boolean;

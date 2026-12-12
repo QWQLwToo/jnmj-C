@@ -4,7 +4,7 @@ import {
   Card,
   Checkbox,
   Alert,
-  Disclosure,
+  Accordion,
   Input,
   Label,
   NumberField,
@@ -160,7 +160,8 @@ export const NodeView = memo(function NodeView({
       return <NumberNode node={node} label={label} />;
     case "notice":
       return (
-        <Alert className="notice" status={node.value === "danger" || node.value === "warning" || node.value === "success" ? node.value : "default"}>
+        <Alert className="notice" status={node.value === "danger" || node.value === "warning" || node.value === "success" || node.value === "accent" ? node.value : "default"}>
+          <Alert.Indicator />
           <Alert.Content>
           {node.heading && <Alert.Title>{node.heading}</Alert.Title>}
           {node.text && <Alert.Description>{node.text}</Alert.Description>}
@@ -172,14 +173,14 @@ export const NodeView = memo(function NodeView({
       );
     case "expander":
       return (
-        <Disclosure className="settings-details" isExpanded={Boolean(node.value)} onExpandedChange={(value) => update(node.id, value)}>
-          <Disclosure.Heading><Disclosure.Trigger>{node.text}<Disclosure.Indicator /></Disclosure.Trigger></Disclosure.Heading>
-          <Disclosure.Content><div className="setting-group">
-            {children.map((c) => (
-              <NodeView node={c} key={c.id} />
-            ))}
-          </div></Disclosure.Content>
-        </Disclosure>
+        <Accordion className="settings-details" expandedKeys={node.value ? [node.id] : []} onExpandedChange={(keys) => update(node.id, keys.has(node.id))}>
+          <Accordion.Item id={node.id}>
+            <Accordion.Heading><Accordion.Trigger>{node.text}<Accordion.Indicator /></Accordion.Trigger></Accordion.Heading>
+            <Accordion.Panel><Accordion.Body><div className="setting-group">
+              {children.map((c) => <NodeView node={c} key={c.id} />)}
+            </div></Accordion.Body></Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
       );
     case "progress":
       return (

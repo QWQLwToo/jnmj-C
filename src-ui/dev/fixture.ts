@@ -17,7 +17,10 @@ const initialNodes = () => [card("switch", "switch", "隔离开关", false), car
   ],
 }];
 let state: State = {
-  type: "state", section: "General", version: "1.0.4 · 隔离测试", theme: "Light", animations: true,
+  type: "state", section: "General", version: "1.0.4 · 隔离测试", versions: [
+    { name: ".NET 运行时", version: "8.0.12", detail: "客户端托管运行时" },
+    { name: "WebView2", version: "131.0.2903.112", detail: "设置页渲染运行时" },
+  ], theme: "Light", animations: true,
   dockEnabled: true, windowActive: true, windowMaximized: false, canGoBack: true, canGoForward: false,
   nodes: initialNodes(), accounts: Array.from({length:30},(_,i)=>({id:`account-${i}`,nick:`测试账号 ${i+1}`,channel:"隔离渠道",lastUsedAt:0,kind:"password"})),
   plugins: [{id:"fixture-plugin",name:"隔离插件",version:"0.0.0",enabled:false,source:"fixture",status:"未运行"}],
@@ -109,4 +112,3 @@ if (surface === "overlay") {
     : {id:"fixture-menu",kind:"menu",label:"隔离菜单",searchable:true,items:[{id:"first",text:"第一项",selected:true,danger:false},{id:"second",text:"第二项",selected:false,danger:false},{id:"disabled",text:"不可用项",selected:false,danger:false,disabled:true}]};
 }
 state.theme = params.get("theme") ?? state.theme;
-await import("../src/main");

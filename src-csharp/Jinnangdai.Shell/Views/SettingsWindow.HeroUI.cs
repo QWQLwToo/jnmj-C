@@ -316,14 +316,14 @@ public sealed partial class SettingsWindow
             "navigate" => "切换设置分类", "control" => "操作设置控件", "dialog" => "回应设置弹窗",
             "account.login" => "从凭据箱发起登录", "account.remove" => "删除已保存凭据",
             "plugin.toggle" => "切换插件启用状态", "plugin.manage" => "管理插件",
-            "plugin.install" or "plugin.install-url" => "安装插件", "plugin.apply" => "应用插件设置",
+            "plugin.install" or "plugin.install-url" or "plugin.install-content" => "安装插件", "plugin.apply" => "应用插件设置",
             "settings.retry" => "重试保存", "viewport.mode" or "viewport.scale" or "viewport.handles" => "调整游戏显示设置",
             "terminal.toggle" => "切换运行终端", "terminal.export" => "导出终端日志",
             "terminal.clear" => "清空终端视图", "terminal.view" => "更改终端显示选项", _ => null
         };
         using var record = description == null ? null : new UiOperationRecord(action, description, Text("operationId"));
         using var recordScope = record?.Activate();
-        bool exclusive = action is "account.remove" or "plugin.manage" or "plugin.install" or "plugin.install-url" or "plugin.apply" or "settings.retry";
+        bool exclusive = action is "account.remove" or "plugin.manage" or "plugin.install" or "plugin.install-url" or "plugin.install-content" or "plugin.apply" or "settings.retry";
         using var operation = exclusive ? _heroOperations.TryBegin(action) : null;
         if (exclusive && operation == null) return;
         if (exclusive) PublishHeroSettings();
@@ -381,6 +381,23 @@ public sealed partial class SettingsWindow
                     var file = ScriptFilePicker.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this));
                     if (file == null) return;
                     await InstallCustomAsync(file); break;
+                case "plugin.install-content":
+                    string filename = Text("filename");
+                    string content = Text("content");
+                    const int maximumPluginBytes = 16 * 1024 * 1024;
+                    if (!Path.GetExtension(filename).Equals(".js", StringComparison.OrdinalIgnoreCase) || content.Length > maximumPluginBytes * 4 / 3 + 8)
+                    { ShowToast("插件文件无效或超过 16 MB。", true); record?.Complete(OperationResult.Failure); return; }
+                    byte[] scriptBytes;
+                    try { scriptBytes = Convert.FromBase64String(content); }
+                    catch (FormatException) { ShowToast("插件文件编码无效。", true); record?.Complete(OperationResult.Failure); return; }
+                    if (scriptBytes.Length is 0 or > maximumPluginBytes)
+                    { ShowToast("插件文件必须大于 0 且不超过 16 MB。", true); record?.Complete(OperationResult.Failure); return; }
+                    string importDirectory = Path.Combine(Path.GetTempPath(), "Jinnangdai", "plugin-import");
+                    Directory.CreateDirectory(importDirectory);
+                    string importPath = Path.Combine(importDirectory, Guid.NewGuid().ToString("N") + "-" + Path.GetFileName(filename));
+                    try { await File.WriteAllBytesAsync(importPath, scriptBytes); await InstallCustomAsync(importPath); }
+                    finally { try { File.Delete(importPath); } catch (IOException) { } }
+                    break;
                 case "plugin.install-url":
                     if (Uri.TryCreate(Text("url"), UriKind.Absolute, out var uri) && uri.Scheme == "https") await InstallCustomAsync(uri.AbsoluteUri);
                     else
@@ -471,6 +488,10 @@ public sealed partial class SettingsWindow
             }
         }
         _heroSettings.Post(new { type = "state", section = _currentSection, version = _settings.ClientVersion,
+            versions = new[] {
+                new { name = ".NET 运行时", version = Environment.Version.ToString(), detail = "客户端托管运行时" },
+                new { name = "WebView2", version = _heroSettings.Core?.Environment?.BrowserVersionString ?? "", detail = "设置页渲染运行时" }
+            },
             slotSnapshot = _runtimeSlotSnapshot,
             dockEnabled = _settingsDock?.Enabled == true, windowMaximized = _settingsDock?.Maximized == true, windowActive = _settingsDock?.Active != false,
             theme = _settings.Current.UiThemeMode, animations = _settings.Current.UiAnimationsEnabled,

@@ -123,17 +123,13 @@ svg {
   --sidebar-width: 240px;
   border-right: 1px solid var(--border);
 }
-.settings-brand-copy { min-width: 0; white-space: nowrap; }
-.settings-save-state { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-.settings-save-state .sidebar-note { margin: 0; }
-.settings-save-state svg { width: 14px; height: 14px; }
-.settings-sidebar .version { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.settings-sidebar[data-state="collapsed"] .sidebar__header { display: none; }
-.settings-sidebar[data-state="collapsed"] .brand,
-.settings-sidebar[data-state="collapsed"] .settings-save-state { justify-content: center; gap: 0; }
-.settings-sidebar[data-state="collapsed"] .settings-brand-copy,
-.settings-sidebar[data-state="collapsed"] .sidebar-note,
-.settings-sidebar[data-state="collapsed"] .version { display: none; }
+.settings-sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.settings-sidebar-title { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.settings-search { margin: 0 12px 12px; }
+.settings-experiments { flex-shrink: 0; }
+.settings-sidebar[data-state="collapsed"] .settings-sidebar-heading { justify-content: center; }
+.settings-sidebar[data-state="collapsed"] .settings-sidebar-title,
+.settings-sidebar[data-state="collapsed"] .settings-search { display: none; }
 .settings-sidebar[data-state="collapsed"] .sidebar__footer { padding: 12px 8px; }
 .settings-sidebar[data-state="collapsed"] .sidebar__group { padding-inline: 0; }
 .settings-sidebar[data-state="collapsed"] .sidebar__menu-item { justify-content: center; }
@@ -216,6 +212,7 @@ svg {
 }
 .settings-topbar .search-field { margin-left: auto; width: min(300px, 70vw); min-width: 0; }
 .settings-topbar .search-field__input { min-width: 0; font-size: 12px; }
+.settings-sidebar[data-state="collapsed"] { --sidebar-width: 64px; }
 .section-heading .search-field { min-width: 0; max-width: 100%; }
 .settings-scroll h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .settings-footer > span { overflow-wrap: anywhere; }
@@ -245,6 +242,9 @@ svg {
   gap: 24px;
   margin-bottom: 28px;
 }
+.page-heading h1 { margin: 0; }
+.settings-save-alert { min-width: 0; flex: 1; }
+.settings-save-alert .alert__description { overflow-wrap: anywhere; }
 .eyebrow {
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -354,20 +354,22 @@ h1 {
 }
 .settings-details {
   border-top: 1px solid var(--border);
-  padding-top: 12px;
   font-size: 12px;
 }
-.settings-details .disclosure__trigger {
-  cursor: pointer;
-  padding: 4px 0;
-  color: var(--muted);
-}
-.settings-details .disclosure__content > .setting-group {
-  padding-top: 12px;
+.settings-details .accordion__trigger { padding-inline: 4px; color: var(--muted); }
+.settings-details .accordion__body-inner { padding: 10px 4px 16px; }
+.settings-details .setting-group {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+.version-table { margin-bottom: 24px; }
+.version-table .table__content { min-width: 480px; }
+.plugin-install-description { margin: 0 0 14px; color: var(--muted); line-height: 1.65; }
+.plugin-drop-zone { margin-bottom: 16px; }
+.plugin-drop-zone [data-slot="drop-zone-area"] { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; }
+.plugin-url-install { display: flex; align-items: end; gap: 10px; }
+.plugin-url-install .text-field { flex: 1; min-width: 0; }
 .setting-progress { width: 100%; }
 .section-heading {
   display: flex;
@@ -533,6 +535,7 @@ h1 {
   margin-right: auto;
   min-width: 0;
 }
+.settings-footer .settings-save-alert { margin-right: auto; }
 .settings-footer > span svg {
   width: 13px;
   height: 13px;
@@ -808,6 +811,8 @@ h1 {
     flex-basis: 100%;
     margin-bottom: 4px;
   }
+  .settings-footer .settings-save-alert { flex-basis: 100%; }
+  .plugin-url-install { align-items: stretch; flex-direction: column; }
   .market-plugin {
     padding: 16px;
   }

@@ -1,6 +1,7 @@
 import { WindowDock } from "./WindowDock";
 import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Button,
   Card,
   Chip,
@@ -8,14 +9,17 @@ import {
   Sheet,
   SearchField,
   Modal,
+  Popover,
   Switch,
+  Table,
   TextField,
 } from "@heroui/react";
+import { DropZone } from "@heroui-pro/react/drop-zone";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { ItemCard } from "@heroui-pro/react/item-card";
 import { Segment } from "@heroui-pro/react/segment";
 import { Sidebar } from "@heroui-pro/react/sidebar";
-import { Gear, Palette, Person, Display, Code, ChartColumn, ShieldCheck, ArrowDownToLine, Flask, Check } from "@gravity-ui/icons";
+import { Gear, Palette, Person, Display, Code, ChartColumn, ShieldCheck, ArrowDownToLine, Flask, FileText } from "@gravity-ui/icons";
 import {
   send,
   useHost,
@@ -101,6 +105,9 @@ export default function Settings() {
     [accountQuery, setAccountQuery] = useState(""),
     [pluginTab, setPluginTab] = useState("installed"),
     [url, setUrl] = useState(""),
+    [addPluginOpen, setAddPluginOpen] = useState(false),
+    [pluginFile, setPluginFile] = useState<File | null>(null),
+    [pluginError, setPluginError] = useState(""),
     [visibleAccounts, setVisibleAccounts] = useState(24);
   const active = sections.find((s) => s.id === state.section) || sections[0];
   const reduceMotion = useReducedMotion(state.animations);
@@ -110,6 +117,28 @@ export default function Settings() {
   const dialogFocus = useRef<HTMLElement | null>(null);
   const busy = Boolean(state.busyAction);
   const respond = (result: string) => send("dialog", { id: state.dialog?.id, result });
+  const selectPluginFile = (file: File | undefined) => {
+    setPluginError("");
+    if (!file) return;
+    if (!file.name.toLocaleLowerCase().endsWith(".js")) {
+      setPluginFile(null); setPluginError("请选择 .js 文件。");
+    } else if (file.size <= 0 || file.size > 16 * 1024 * 1024) {
+      setPluginFile(null); setPluginError("插件文件必须大于 0 且不超过 16 MB。");
+    } else setPluginFile(file);
+  };
+  const installPluginFile = async () => {
+    if (!pluginFile) return;
+    try {
+      const bytes = new Uint8Array(await pluginFile.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000)
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      send("plugin.install-content", { filename: pluginFile.name, content: btoa(binary) });
+      setAddPluginOpen(false); setPluginFile(null);
+    } catch (error) {
+      setPluginError(error instanceof Error ? error.message : "读取插件文件失败。");
+    }
+  };
   useEffect(() => {
     if (state.terminal !== "inline") return;
     let second = 0;
@@ -172,9 +201,9 @@ export default function Settings() {
     setQuery("");
     send("navigate", { section: s });
   };
-  const menu = (
-    <Sidebar.Menu aria-label="设置分类">
-      {sections.map((s) => (
+  const menu = (items: typeof sections, label: string) => (
+    <Sidebar.Menu aria-label={label}>
+      {items.map((s) => (
         <Sidebar.MenuItem
           id={s.id}
           key={s.id}
@@ -190,6 +219,11 @@ export default function Settings() {
       ))}
     </Sidebar.Menu>
   );
+  const mainMenu = menu(sections.filter((s) => s.id !== "Experiments"), "设置分类");
+  const experimentsMenu = menu(sections.filter((s) => s.id === "Experiments"), "实验性功能");
+  const feedbackStatus = state.persistencePhase === "failed" || /失败|错误/.test(state.status)
+    ? "danger" : state.busyAction || /正在保存/.test(state.status)
+      ? "accent" : state.persistencePhase === "defaults" ? "warning" : "success";
   return (
     <>
       <div className="settings-frame" data-terminal={state.terminal}>
@@ -198,53 +232,44 @@ export default function Settings() {
           <Sidebar.Provider className="settings-layout" defaultOpen reduceMotion={reduceMotion}>
             <Sidebar className="settings-sidebar">
               <Sidebar.Header>
-                <div className="brand" title="锦囊妙计 · 客户端设置">
-                  <div className="settings-brand-copy">
-                    <strong>锦囊妙计</strong>
-                    <span>客户端设置</span>
-                  </div>
+                <div className="settings-sidebar-heading">
+                  <span className="settings-sidebar-title">客户端设置</span>
+                  <Sidebar.Trigger aria-label="展开或收起客户端设置导航" />
                 </div>
               </Sidebar.Header>
               <Sidebar.Content>
-                <Sidebar.Group>{menu}</Sidebar.Group>
+                <SearchField className="settings-search" aria-label="搜索设置" value={query} onChange={setQuery}>
+                  <SearchField.Group><SearchField.SearchIcon /><SearchField.Input ref={search} placeholder="搜索设置…" /><SearchField.ClearButton aria-label="清除设置搜索" /></SearchField.Group>
+                </SearchField>
+                <Sidebar.Group>{mainMenu}</Sidebar.Group>
               </Sidebar.Content>
-              <Sidebar.Footer>
-                <div className="settings-save-state" title="偏好设置自动保存" aria-label="偏好设置自动保存">
-                  <Check aria-hidden="true" /><span className="sidebar-note">偏好设置自动保存</span>
-                </div>
-                <span className="version" title={state.version}>{state.version}</span>
-              </Sidebar.Footer>
+              <Sidebar.Footer className="settings-experiments">{experimentsMenu}</Sidebar.Footer>
             </Sidebar>
             <Sidebar.Mobile>
               <Sidebar.Header>
                 <Sheet.Heading className="settings-mobile-title">客户端设置</Sheet.Heading>
               </Sidebar.Header>
               <Sidebar.Content>
-                <Sidebar.Group>{menu}</Sidebar.Group>
+                <Sidebar.Group>{mainMenu}</Sidebar.Group>
               </Sidebar.Content>
+              <Sidebar.Footer className="settings-experiments">{experimentsMenu}</Sidebar.Footer>
             </Sidebar.Mobile>
             <Sidebar.Main className="settings-main">
-              <header className="settings-topbar">
-                <Sidebar.Trigger aria-label="展开或收起设置分类" />
-                <span>
-                  偏好设置 <span className="crumb">/</span> {active.label}
-                </span>
-                <SearchField
-                  aria-label="搜索设置"
-                  value={query}
-                  onChange={setQuery}
-                >
-                  <SearchField.Group><SearchField.SearchIcon /><SearchField.Input ref={search} placeholder="搜索当前分类或分类名称…" /><SearchField.ClearButton aria-label="清除设置搜索" /></SearchField.Group>
-                </SearchField>
-              </header>
               <main className="settings-scroll">
                 <div className="settings-content">
                   <header className="page-heading">
-                    <div>
-                      <p className="eyebrow">你的客户端 · 你的偏好</p>
-                      <h1 ref={heading} tabIndex={-1}>{active.label}</h1>
-                      <p>{active.description}</p>
-                    </div>
+                    <h1 ref={heading} tabIndex={-1}>{active.label}</h1>
+                    <Popover>
+                      <Button variant="outline" size="sm"><FileText aria-hidden="true" />说明</Button>
+                      <Popover.Content>
+                        <Popover.Dialog>
+                          <Popover.Heading>设置说明</Popover.Heading>
+                          <p>{active.description}</p>
+                          <p>设置更改会自动保存到本机。涉及联网、插件和登录的选项只在你明确启用后生效；失败时会显示原因，并提供可用的重试入口。</p>
+                          <p>使用左侧分类切换页面，搜索框可查找分类和当前页面中的设置。</p>
+                        </Popover.Dialog>
+                      </Popover.Content>
+                    </Popover>
                   </header>
                   {query && matching.length > 0 && (
                     <div className="search-results">
@@ -455,9 +480,9 @@ export default function Settings() {
                               size="sm"
                               variant="secondary"
                               isDisabled={busy}
-                              onPress={() => send("plugin.install")}
+                              onPress={() => { setPluginError(""); setPluginFile(null); setAddPluginOpen(true); }}
                             >
-                              添加脚本
+                              添加新插件
                             </Button>
                           </div>
                           <div className="plugin-grid">
@@ -524,20 +549,39 @@ export default function Settings() {
                   )}
                   {(state.section !== "Plugins" ||
                     pluginTab === "installed") && (
+                    <>
+                    {state.section === "Updates" && <section className="version-table" aria-label="版本与关于">
+                      <div className="section-heading"><div><h2>版本与组件</h2><p>客户端与运行环境信息。</p></div></div>
+                      <Table>
+                        <Table.ScrollContainer>
+                          <Table.Content aria-label="客户端版本信息">
+                            <Table.Header><Table.Column isRowHeader>项目</Table.Column><Table.Column>版本</Table.Column><Table.Column>说明</Table.Column></Table.Header>
+                            <Table.Body>
+                              <Table.Row><Table.Cell>锦囊妙计客户端</Table.Cell><Table.Cell>{state.version || "读取中"}</Table.Cell><Table.Cell>当前客户端版本</Table.Cell></Table.Row>
+                              {state.versions?.map(item => <Table.Row key={item.name}><Table.Cell>{item.name}</Table.Cell><Table.Cell>{item.version || "不可用"}</Table.Cell><Table.Cell>{item.detail}</Table.Cell></Table.Row>)}
+                            </Table.Body>
+                          </Table.Content>
+                        </Table.ScrollContainer>
+                      </Table>
+                    </section>}
                     <div className="settings-grid" key={state.section}>
                       {state.section === "Experimental" && <ViewportSettings />}
                       {cards.map((node) => (
                         <NodeView node={node} key={node.id} />
                       ))}
                     </div>
+                    </>
                   )}
                 </div>
               </main>
               <footer className="settings-footer">
-                <span role="status" aria-live="polite" aria-busy={busy}>
-                  {busy ? "正在处理，请稍候… · " : ""}
-                  {state.status}{state.savedAt && !state.status.includes("失败") && !state.status.includes("正在保存") ? ` · ${new Date(state.savedAt).toLocaleTimeString("zh-CN", { hour12: false })}` : ""}
-                </span>
+                <Alert className="settings-save-alert" status={feedbackStatus} role="status" aria-live="polite" aria-busy={busy}>
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Title>{feedbackStatus === "danger" ? "保存或操作未完成" : feedbackStatus === "accent" ? "正在处理更改" : feedbackStatus === "warning" ? "正在使用默认设置" : "设置已保存"}</Alert.Title>
+                    <Alert.Description>{busy ? "正在处理，请稍候。 " : ""}{state.status}{state.savedAt && feedbackStatus === "success" ? ` · ${new Date(state.savedAt).toLocaleTimeString("zh-CN", { hour12: false })}` : ""}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -559,6 +603,45 @@ export default function Settings() {
         </div>
         {state.terminal === "inline" && <div ref={inlineTerminal} className="inline-terminal-host"><Terminal /></div>}
       </div>
+      <Modal isOpen={addPluginOpen} onOpenChange={setAddPluginOpen}>
+        <Modal.Backdrop>
+          <Modal.Container size="md">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              <Modal.Header><Modal.Heading>添加新插件</Modal.Heading></Modal.Header>
+              <Modal.Body>
+                <p className="plugin-install-description">拖放本地 .js 文件，或选择文件；也可以粘贴标准端口 HTTPS 脚本链接。</p>
+                <DropZone.Root className="plugin-drop-zone">
+                  <DropZone.Area aria-label="拖放 JavaScript 插件文件" onDrop={async event => {
+                    const item = event.items.find(candidate => candidate.kind === "file");
+                    if (item?.kind === "file") selectPluginFile(await item.getFile());
+                  }}>
+                    <DropZone.Icon />
+                    <DropZone.Label>{pluginFile?.name ?? "将 .js 文件拖放到这里"}</DropZone.Label>
+                    <DropZone.Description>文件不会离开本机；安装前会进行脚本校验。</DropZone.Description>
+                    <DropZone.Input accept=".js,application/javascript,text/javascript" onSelect={files => selectPluginFile(files.item(0) ?? undefined)} />
+                    <DropZone.Trigger>选择本地文件</DropZone.Trigger>
+                  </DropZone.Area>
+                </DropZone.Root>
+                <div className="plugin-url-install">
+                  <TextField aria-label="插件 HTTPS 链接" value={url} onChange={setUrl}>
+                    <Input type="url" placeholder="https://…/plugin.user.js" />
+                  </TextField>
+                  <Button variant="secondary" isDisabled={!url.trim() || busy} onPress={() => {
+                    send("plugin.install-url", { url });
+                    setAddPluginOpen(false);
+                  }}>从链接下载并安装</Button>
+                </div>
+                {pluginError && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Title>无法读取该文件</Alert.Title><Alert.Description>{pluginError}</Alert.Description></Alert.Content></Alert>}
+              </Modal.Body>
+              <Modal.Footer>
+                <Button variant="tertiary" onPress={() => setAddPluginOpen(false)}>取消</Button>
+                <Button isDisabled={!pluginFile || busy} onPress={() => void installPluginFile()}>安装本地插件</Button>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
       {state.dialog && (
         <Modal
           isOpen
