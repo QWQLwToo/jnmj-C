@@ -445,6 +445,7 @@ public class GameViewportScriptTests
     [InlineData("offset-parent")]
     [InlineData("keyboard")]
     [InlineData("input-mapping")]
+    [InlineData("transformed-input")]
     [InlineData("runtime-input-owner")]
     [InlineData("observer-lifecycle")]
     [InlineData("editor-mutations")]
@@ -517,6 +518,9 @@ public class GameViewportScriptTests
                     } };
             }
             let canvas = makeCanvas(), dock = null;
+            if (data.scenario === 'transformed-input') {
+                canvas.getBoxQuads = () => [{p1:{x:80,y:40},p2:{x:80,y:640},p3:{x:-620,y:640},p4:{x:-620,y:40}}];
+            }
             const matrix = { a:1,b:0,c:0,d:1,tx:0,ty:0, setTo(a,b,c,d,tx,ty) { Object.assign(this,{a,b,c,d,tx,ty}); } };
             const root = { x:0,y:0,scaleX:1,scaleY:1,visible:true,_children:[] };
             let game = { x:200,y:250,scaleX:1,scaleY:1,visible:true,
@@ -536,6 +540,7 @@ public class GameViewportScriptTests
                 clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
                 setInterval: (fn,delay) => { const id=++nextTimer; timers.set(id,{fn,delay,interval:true}); return id; } });
             c.window = c;
+            if (data.scenario === 'transformed-input') { c.scrollX=30; c.scrollY=50; }
             function flush() {
                 for (let i=0;i<10;i++) {
                     const batch = [...timers].filter(([,t]) => !t.interval);
@@ -648,6 +653,12 @@ public class GameViewportScriptTests
                 }
                 matrix.setTo(0.8,0,0,0.8,10,20); poll(); ctl.setMode('Disabled'); flush();
                 assert.equal(matrix.a,0.8); assert.equal(matrix.tx,10); assert.equal(matrix.ty,20);
+            } else if (data.scenario === 'transformed-input') {
+                close(matrix.a,0); close(matrix.b,0.3); close(matrix.c,-0.5); close(matrix.d,0);
+                close(matrix.tx,110); close(matrix.ty,90);
+                const x=1000,y=700;
+                close(matrix.a*x+matrix.c*y+matrix.tx,-240);
+                close(matrix.b*x+matrix.d*y+matrix.ty,390);
             } else if (data.scenario === 'runtime-input-owner') {
                 assert.notEqual(matrix.a,1);
                 c.__JND={getOfficialCanvasInputDiagnostics:()=>({available:true})};

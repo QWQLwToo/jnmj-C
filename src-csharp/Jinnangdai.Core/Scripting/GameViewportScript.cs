@@ -140,10 +140,30 @@ internal static class GameViewportScript
             if (!input || !sameMatrix(matrix, input.applied)) {
                 input = controller.input = { matrix, original: Object.fromEntries(matrixNames.map(name => [name, matrix[name]])) };
             }
-            // Laya hit testing inverts this matrix before applying the stage transform.
-            // CSS dimensions alone leave buttons/cards at their old input coordinates.
-            input.applied = { a: rect.width / canvas.width, b: 0, c: 0, d: rect.height / canvas.height,
-                tx: rect.left + (window.scrollX || 0), ty: rect.top + (window.scrollY || 0) };
+            // Use the actual content quad when available. The bounding rectangle
+            // loses rotation and skew from page zoom or transformed host layouts,
+            // which makes the game draw at one location and hit-test another.
+            let quad = null;
+            try { quad = canvas.getBoxQuads?.({ box: 'content' })?.[0] || null; } catch (_) {}
+            if (quad && [quad.p1, quad.p2, quad.p3, quad.p4].every(point =>
+                point && Number.isFinite(point.x) && Number.isFinite(point.y))) {
+                const expectedRightBottomX = quad.p2.x + quad.p4.x - quad.p1.x;
+                const expectedRightBottomY = quad.p2.y + quad.p4.y - quad.p1.y;
+                if (Math.abs(expectedRightBottomX - quad.p3.x) > 0.5 ||
+                    Math.abs(expectedRightBottomY - quad.p3.y) > 0.5) { restoreInput(); return; }
+                input.applied = {
+                    a: (quad.p2.x - quad.p1.x) / canvas.width,
+                    b: (quad.p2.y - quad.p1.y) / canvas.width,
+                    c: (quad.p4.x - quad.p1.x) / canvas.height,
+                    d: (quad.p4.y - quad.p1.y) / canvas.height,
+                    tx: quad.p1.x + (window.scrollX || 0),
+                    ty: quad.p1.y + (window.scrollY || 0)
+                };
+            } else {
+                // Older WebView2 runtimes expose only the axis-aligned rectangle.
+                input.applied = { a: rect.width / canvas.width, b: 0, c: 0, d: rect.height / canvas.height,
+                    tx: rect.left + (window.scrollX || 0), ty: rect.top + (window.scrollY || 0) };
+            }
             if (!sameMatrix(matrix, input.applied)) writeMatrix(matrix, input.applied);
         };
         const findDockLeft = canvas => {

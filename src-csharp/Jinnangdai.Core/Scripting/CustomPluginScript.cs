@@ -76,6 +76,59 @@ public static class CustomPluginScript
         try { return new RegExp('^'+pattern.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*')+'$','i').test(location.href); }catch(_){return false;}
     };
     const context={token,commands:menus};window.__JND_CUSTOM=context;
+    const promoteFixedOverlay=node=>{
+        if(!node||node.nodeType!==1||node.hasAttribute('popover')||typeof node.showPopover!=='function')return;
+        let ancestor=node.parentElement,transformed=false;
+        while(ancestor){
+            const style=getComputedStyle(ancestor),zoom=style.zoom;
+            if(style.transform!=='none'||style.perspective!=='none'||style.filter!=='none'||style.backdropFilter!=='none'||
+                /(^|\s)(paint|layout|strict|content)(\s|$)/.test(style.contain||'')||
+                (style.containerType&&style.containerType!=='normal')||
+                /transform|perspective|filter/.test(style.willChange||'')||(zoom&&zoom!=='normal'&&zoom!=='1')){
+                transformed=true;break;
+            }
+            ancestor=ancestor.parentElement;
+        }
+        if(!transformed||getComputedStyle(node).position!=='fixed')return;
+        const computed=getComputedStyle(node);
+        const inlineLeft=node.style.getPropertyValue('left'),inlineRight=node.style.getPropertyValue('right');
+        const inlineTop=node.style.getPropertyValue('top'),inlineBottom=node.style.getPropertyValue('bottom');
+        const preserveLeft=inlineLeft&&inlineLeft!=='auto'&&(!inlineRight||inlineRight==='auto')||
+            !inlineLeft&&!inlineRight&&computed.left!=='auto'&&computed.right==='auto';
+        const preserveTop=inlineTop&&inlineTop!=='auto'&&(!inlineBottom||inlineBottom==='auto')||
+            !inlineTop&&!inlineBottom&&computed.top!=='auto'&&computed.bottom==='auto';
+        const changedNames=['left','right','top','bottom','margin'];
+        const original=Object.fromEntries(changedNames.map(name=>[name,{
+            value:node.style.getPropertyValue(name),priority:node.style.getPropertyPriority(name)
+        }]));
+        node.setAttribute('popover','manual');
+        node.style.setProperty('margin','0','important');
+        node.style.setProperty('left',preserveLeft?inlineLeft:'auto','important');
+        node.style.setProperty('top',preserveTop?inlineTop:'auto','important');
+        if(preserveLeft)node.style.setProperty('right','auto','important');
+        if(preserveTop)node.style.setProperty('bottom','auto','important');
+        try{node.showPopover();}
+        catch(_){
+            node.removeAttribute('popover');
+            for(const name of changedNames){
+                if(original[name].value)node.style.setProperty(name,original[name].value,original[name].priority);
+                else node.style.removeProperty(name);
+            }
+        }
+    };
+    let overlayObserver=null;
+    const watchPluginOverlays=()=>{
+        if(!document.body){document.addEventListener('DOMContentLoaded',watchPluginOverlays,{once:true});return;}
+        const inspect=node=>{
+            if(node.nodeType!==1)return;
+            try{promoteFixedOverlay(node);}catch(_){}
+            node.querySelectorAll?.('*').forEach(child=>{try{promoteFixedOverlay(child);}catch(_){}});
+        };
+        overlayObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(inspect)));
+        overlayObserver.observe(document.body,{childList:true});
+        addEventListener('pagehide',()=>overlayObserver?.disconnect(),{once:true});
+    };
+    watchPluginOverlays();
     const receive=event=>{
         const m=event.data;if(m?.type!=='jnd-custom-result'||m.token!==token||exited)return;
         if(m.change){

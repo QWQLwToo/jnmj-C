@@ -233,7 +233,13 @@ public class SettingsServiceTests
         {
             var service = new SettingsService(path);
             double? changed = null;
+            double? previewed = null;
             service.ExperimentalGameViewportScaleChanged += scale => changed = scale;
+            service.ExperimentalGameViewportScalePreviewed += scale => previewed = scale;
+
+            service.PreviewExperimentalGameViewportScale(0.63);
+            Assert.Equal(0.63, previewed);
+            Assert.Equal(1.0, new SettingsService(path).Current.ExperimentalGameViewportScale);
 
             service.SetExperimentalGameViewportScale(-1);
             Assert.Equal(0.25, changed);
@@ -242,6 +248,27 @@ public class SettingsServiceTests
             service.SetExperimentalGameViewportScale(double.NaN);
             Assert.Equal(1.0, changed);
             Assert.Equal(1.0, new SettingsService(path).Current.ExperimentalGameViewportScale);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void EnteringManualViewportModeShowsAndPersistsHandles()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"settings_viewport_handles_{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new SettingsService(path);
+            Assert.False(service.Current.GameViewportHandlesVisible);
+            service.SetExperimentalGameViewportMode(GameViewportMode.Manual);
+            Assert.True(service.Current.GameViewportHandlesVisible);
+
+            var reopened = new SettingsService(path);
+            Assert.Equal(GameViewportMode.Manual, reopened.Current.GameViewportMode);
+            Assert.True(reopened.Current.GameViewportHandlesVisible);
         }
         finally
         {

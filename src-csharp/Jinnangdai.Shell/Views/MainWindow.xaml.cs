@@ -164,6 +164,8 @@ public sealed partial class MainWindow : Window
     private bool _minimized;
     private bool _layoutQueued;
     private bool _viewportRefreshRunning, _viewportRefreshPending;
+    private bool _viewportScalePreviewQueued;
+    private double _pendingViewportScalePreview;
     private string? _windowStateSignature;
     private readonly CancellationTokenSource _windowLifetime = new();
     private DispatcherTimer? _uiLatencyTimer;
@@ -261,6 +263,7 @@ public sealed partial class MainWindow : Window
         _settings.ExperimentalGameViewportModeChanged += OnExperimentalGameViewportModeChanged;
         _settings.GameViewportHandlesVisibleChanged += OnGameViewportHandlesVisibleChanged;
         _settings.ExperimentalGameViewportScaleChanged += OnExperimentalGameViewportScaleChanged;
+        _settings.ExperimentalGameViewportScalePreviewed += OnExperimentalGameViewportScalePreviewed;
 
         // Window shutdown releases only the slots owned by this window.
         this.Closed += OnWindowClosed;
@@ -401,6 +404,7 @@ public sealed partial class MainWindow : Window
         _settings.ExperimentalGameViewportModeChanged -= OnExperimentalGameViewportModeChanged;
         _settings.GameViewportHandlesVisibleChanged -= OnGameViewportHandlesVisibleChanged;
         _settings.ExperimentalGameViewportScaleChanged -= OnExperimentalGameViewportScaleChanged;
+        _settings.ExperimentalGameViewportScalePreviewed -= OnExperimentalGameViewportScalePreviewed;
         _closed = true;
         _windowLifetime.Cancel();
         if (ShellRoot.XamlRoot is { } xamlRoot) xamlRoot.Changed -= OnXamlRootChanged;
@@ -746,6 +750,52 @@ public sealed partial class MainWindow : Window
                 }
             }
         });
+    }
+
+    private void OnExperimentalGameViewportScalePreviewed(double scale)
+    {
+        _pendingViewportScalePreview = scale;
+        if (_viewportScalePreviewQueued) return;
+        _viewportScalePreviewQueued = true;
+        if (!DispatcherQueue.TryEnqueue(async () =>
+        {
+            double appliedScale = double.NaN;
+            try
+            {
+                while (!_closed && appliedScale != _pendingViewportScalePreview)
+                {
+                    appliedScale = _pendingViewportScalePreview;
+                    await SyncExperimentalGameViewportScalePreviewAsync(appliedScale);
+                }
+            }
+            finally
+            {
+                _viewportScalePreviewQueued = false;
+                if (!_closed && appliedScale != _pendingViewportScalePreview)
+                    OnExperimentalGameViewportScalePreviewed(_pendingViewportScalePreview);
+            }
+        })) _viewportScalePreviewQueued = false;
+    }
+
+    private async Task SyncExperimentalGameViewportScalePreviewAsync(double scale)
+    {
+        string script = CoreApp.Current?.Injector.BuildGameViewportFitScaleScript(scale) ?? string.Empty;
+        if (string.IsNullOrEmpty(script)) return;
+        foreach (var tab in _tabs.ToArray())
+        {
+            var coreWebView = tab.WebView.CoreWebView2;
+            if (coreWebView != null && IsGameUrl(coreWebView.Source))
+            {
+                try { await coreWebView.ExecuteScriptAsync(script); }
+                catch (Exception ex) { DiagnosticLog.Write("viewport-preview", "Tab scale preview sync failed: " + ex.GetType().Name, level: DiagnosticLevel.Error); }
+            }
+            foreach (var frame in tab.FrameUrls.Keys.ToArray())
+            {
+                if (!tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var frameUrl) || !IsGameUrl(frameUrl)) continue;
+                try { await frame.ExecuteScriptAsync(script); }
+                catch (Exception ex) { DiagnosticLog.Write("viewport-preview", "Frame scale preview sync failed: " + ex.GetType().Name, level: DiagnosticLevel.Error); }
+            }
+        }
     }
 
     private void OnDefaultEntryChanged(string newEntryId)

@@ -293,21 +293,49 @@ internal static class HeroSettingsSmoke
             await Eval("document.querySelector('.viewport-settings .select__trigger').click()"); await Wait("document.querySelector('[role=option]')");
             await Eval("[...document.querySelectorAll('[role=option]')].find(n=>n.textContent.includes('手动调整')).click()");
             await Wait("document.querySelector('.viewport-manual input.number-field__input')");
+            if (!settings.Current.GameViewportHandlesVisible) throw new Exception("Entering manual mode did not show and persist the adjustment frame");
             await Task.Delay(350);
             await Eval("(()=>{const input=document.querySelector('.viewport-manual input.number-field__input');input.focus();input.select()})()");
             await surface.Core!.CallDevToolsProtocolMethodAsync("Input.insertText", "{\"text\":\"87\"}");
             await Task.Delay(100); await Eval("document.querySelector('.viewport-manual input.number-field__input').blur()"); await Task.Delay(150);
             await Wait("document.querySelector('.viewport-manual input.number-field__input').value==='87'");
             if (Math.Abs(settings.Current.ExperimentalGameViewportScale - .87) > .001) throw new Exception("Manual scale input was not persisted");
-            await Eval("document.querySelector('.viewport-manual .slider input').focus()");
-            await surface.Core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", "{\"type\":\"keyDown\",\"key\":\"ArrowRight\",\"code\":\"ArrowRight\",\"windowsVirtualKeyCode\":39}");
-            await surface.Core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", "{\"type\":\"keyUp\",\"key\":\"ArrowRight\",\"code\":\"ArrowRight\",\"windowsVirtualKeyCode\":39}");
-            await Task.Delay(150);
-            if (Math.Abs(settings.Current.ExperimentalGameViewportScale - .88) > .001) throw new Exception("Manual slider keyboard adjustment did not persist; stored=" + settings.Current.ExperimentalGameViewportScale + "; DOM=" + (await Eval("({slider:document.querySelector('.viewport-manual .slider input').outerHTML,active:document.activeElement?.outerHTML,output:document.querySelector('.viewport-manual').innerText})")));
-            await Click("显示调整框"); await Wait("document.body.innerText.includes('隐藏调整框')");
-            if (!settings.Current.GameViewportHandlesVisible) throw new Exception("Manual viewport handles did not persist");
+            double? previewedScale = null;
+            void CapturePreview(double scale) => previewedScale = scale;
+            settings.ExperimentalGameViewportScalePreviewed += CapturePreview;
+            try
+            {
+                var thumb = await Eval("(()=>{const r=document.querySelector('.viewport-manual .slider__thumb').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+                double dragX = thumb.GetProperty("x").GetDouble(), dragY = thumb.GetProperty("y").GetDouble();
+                await surface.Core!.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mouseMoved", x = dragX, y = dragY, button = "none", buttons = 0 }));
+                await surface.Core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mousePressed", x = dragX, y = dragY, button = "left", buttons = 1, clickCount = 1 }));
+                await surface.Core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mouseMoved", x = dragX + 30, y = dragY, button = "left", buttons = 1 }));
+                await Task.Delay(100);
+                double livePreview = double.Parse((await Eval("document.querySelector('.viewport-manual input[type=range]').value")).GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+                if (previewedScale is null || Math.Abs(settings.Current.ExperimentalGameViewportScale - .87) > .001 ||
+                    Math.Abs(livePreview / 100 - previewedScale.Value) > .011)
+                    throw new Exception("Slider drag did not preview the game scale before saving: " +
+                        JsonSerializer.Serialize(new { previewedScale, livePreview, persisted = settings.Current.ExperimentalGameViewportScale }));
+                await surface.Core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type = "mouseReleased", x = dragX + 30, y = dragY, button = "left", buttons = 0, clickCount = 1 }));
+                await Task.Delay(150);
+                if (Math.Abs(settings.Current.ExperimentalGameViewportScale - livePreview / 100) > .001)
+                    throw new Exception("Slider drag did not persist its final value");
+            }
+            finally { settings.ExperimentalGameViewportScalePreviewed -= CapturePreview; }
+
+            await Eval("document.querySelector('.viewport-manual .actions button:first-child').click()");
+            await Task.Delay(100);
+            if (settings.Current.GameViewportHandlesVisible) throw new Exception("Hiding the adjustment frame was not persisted");
+            await Eval("document.querySelector('.viewport-manual .actions button:first-child').click()");
+            await Task.Delay(100);
+            if (!settings.Current.GameViewportHandlesVisible) throw new Exception("Showing the adjustment frame was not persisted");
+            var reopenedViewport = new SettingsService(Path.Combine(root, "settings.json")).Current;
+            if (reopenedViewport.GameViewportMode != Jinnangdai.Common.Models.GameViewportMode.Manual ||
+                Math.Abs(reopenedViewport.ExperimentalGameViewportScale - settings.Current.ExperimentalGameViewportScale) > .001 ||
+                !reopenedViewport.GameViewportHandlesVisible)
+                throw new Exception("Manual mode, slider value, and frame visibility did not read back after reopening");
             await Wait("/\\d{1,2}:\\d{2}:\\d{2}/.test(document.querySelector('.settings-footer [role=status]').textContent)");
-            await Capture("settings-viewport"); report.Add("VIEWPORT manual typed 87% -> slider 88% -> handles; persisted with saved time");
+            await Capture("settings-viewport"); report.Add("VIEWPORT manual mode shows adjustment frame; slider drag previews before commit; scale and frame visibility read back after reopening");
             surface.Post(new { type = "toast", text = "界面验证提示", error = false });
             await Wait("document.querySelector('.toast')");
             await Task.Delay(450);

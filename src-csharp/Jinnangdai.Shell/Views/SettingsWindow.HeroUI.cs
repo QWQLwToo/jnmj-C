@@ -424,6 +424,11 @@ public sealed partial class SettingsWindow
                         _settings.SetExperimentalGameViewportScale(Math.Clamp(scale, 25, 150) / 100);
                     else return;
                     break;
+                case "viewport.previewScale":
+                    if (message.TryGetProperty("value", out var previewPercent) && previewPercent.TryGetDouble(out var previewScale) && double.IsFinite(previewScale))
+                        _settings.PreviewExperimentalGameViewportScale(Math.Clamp(previewScale, 25, 150) / 100);
+                    else return;
+                    break;
                 case "viewport.handles":
                     if (message.TryGetProperty("value", out var handles) && handles.ValueKind is JsonValueKind.True or JsonValueKind.False)
                         _settings.SetGameViewportHandlesVisible(handles.GetBoolean());
@@ -433,7 +438,7 @@ public sealed partial class SettingsWindow
             }
             if ((action is "control" or "viewport.mode" or "viewport.scale" or "viewport.handles") && _settings.LastPersistenceError != null) record?.Fail();
             record?.Complete(_closed ? OperationResult.Cancelled : OperationResult.Success);
-            PublishHeroSettings();
+            if (action != "viewport.previewScale") PublishHeroSettings();
         }
         catch (OperationCanceledException) { record?.Complete(OperationResult.Cancelled); }
         catch (Exception ex)

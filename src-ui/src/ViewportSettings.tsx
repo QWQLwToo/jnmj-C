@@ -7,13 +7,30 @@ export function ViewportSettings() {
   const { viewport } = useHost();
   const [percent, setPercent] = useState(viewport?.percent ?? 100);
   const dragging = useRef(false);
+  const previewFrame = useRef<number | null>(null);
   useEffect(() => { if (!dragging.current && viewport) setPercent(viewport.percent); }, [viewport?.percent]);
+  useEffect(() => () => {
+    if (previewFrame.current !== null) cancelAnimationFrame(previewFrame.current);
+  }, []);
   if (!viewport) return null;
   const commit = (value: number) => {
     dragging.current = false;
+    if (previewFrame.current !== null) {
+      cancelAnimationFrame(previewFrame.current);
+      previewFrame.current = null;
+    }
     if (!Number.isFinite(value)) { setPercent(viewport.percent); return; }
     const next = Math.round(Math.min(150, Math.max(25, value)) * 100) / 100;
     setPercent(next); send("viewport.scale", { value: next });
+  };
+  const preview = (value: number) => {
+    dragging.current = true;
+    setPercent(value);
+    if (previewFrame.current !== null) cancelAnimationFrame(previewFrame.current);
+    previewFrame.current = requestAnimationFrame(() => {
+      previewFrame.current = null;
+      send("viewport.previewScale", { value });
+    });
   };
   return <Card className="setting-card viewport-settings">
     <Card.Header><Card.Title>游戏画面适配</Card.Title><Card.Description>选择显示模式；手动模式支持滑块、百分比和游戏四角调整框。</Card.Description></Card.Header>
@@ -22,7 +39,7 @@ export function ViewportSettings() {
         onChange={key => send("viewport.mode", { value: Number(key) })} />
       {viewport.mode === 2 && <div className="viewport-manual">
         <Slider aria-label="画面缩放" minValue={25} maxValue={150} step={1} value={percent}
-          onChange={(value) => { dragging.current = true; setPercent(Number(value)); }} onChangeEnd={(value) => commit(Number(value))}>
+          onChange={(value) => preview(Number(value))} onChangeEnd={(value) => commit(Number(value))}>
           <Label>画面缩放（25%–150%）</Label><Slider.Output>{({ state }) => `${state.values[0]}%`}</Slider.Output>
           <Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track>
         </Slider>

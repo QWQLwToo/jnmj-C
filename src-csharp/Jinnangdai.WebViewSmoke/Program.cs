@@ -25,7 +25,7 @@ internal static class Program
         if (args.Contains("--component-lifecycle")) { HiddenComponentSmoke.RunHidden(args); return; }
         // A nonzero opacity keeps Chromium animation frames/input processing active
         // for the viewport integration check without obscuring the user's desktop.
-        using var form = new Form { Width = 1200, Height = 800, ShowInTaskbar = false, Opacity = args.Contains("--viewport") || args.Contains("--lobby-background") || args.Contains("--inputs") || args.Contains("--stability") ? 0.01 : 0 };
+        using var form = new Form { Width = 1200, Height = 800, ShowInTaskbar = false, Opacity = args.Contains("--viewport") || args.Contains("--lobby-background") || args.Contains("--inputs") || args.Contains("--plugin-pointer") || args.Contains("--stability") ? 0.01 : 0 };
         var web = new WebView2 { Dock = DockStyle.Fill };
         form.Controls.Add(web);
         form.Shown += async (_, _) =>
@@ -45,7 +45,7 @@ internal static class Program
         string root = args.Length > 0 ? Path.GetFullPath(args[0]) : Directory.GetCurrentDirectory();
         string work = Path.Combine(Path.GetTempPath(), "jnd-webview-smoke-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(work, "site", "yxxsgs", "pc"));
-        var options = args.Contains("--viewport") || args.Contains("--lobby-background") || args.Contains("--inputs") ? new CoreWebView2EnvironmentOptions(
+        var options = args.Contains("--viewport") || args.Contains("--lobby-background") || args.Contains("--inputs") || args.Contains("--plugin-pointer") ? new CoreWebView2EnvironmentOptions(
             "--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling") : null;
         if (args.Contains("--stable-runtime")) { options ??= new CoreWebView2EnvironmentOptions(); options.ReleaseChannels = CoreWebView2ReleaseChannels.Stable; }
         var env = await CoreWebView2Environment.CreateAsync(Environment.GetEnvironmentVariable("JND_WEBVIEW_RUNTIME"), Path.Combine(work, "profile"), options);
@@ -60,6 +60,13 @@ internal static class Program
         if (args.Contains("--inputs"))
         {
             await InputAlignmentSmoke.Run(core, root, work);
+            return;
+        }
+        if (args.Contains("--plugin-pointer"))
+        {
+            int index = Array.IndexOf(args, "--plugin-pointer");
+            if (index < 0 || index + 1 >= args.Length) throw new ArgumentException("--plugin-pointer requires a userscript path");
+            await PluginPointerSmoke.Run(core, work, Path.GetFullPath(args[index + 1]));
             return;
         }
         if (args.Contains("--custom"))
@@ -281,7 +288,9 @@ internal static class ViewportSmoke
             string installed = await core.ExecuteScriptAsync(install);
             if (!installed.Contains("\"ok\":true")) throw new Exception("Viewport injection failed: " + installed);
             await Task.Delay(400);
-            if ((await Evaluate(core, "!!document.querySelector('#jnd-game-viewport-handles')")).GetBoolean()) throw new Exception("Manual handles should be hidden by default");
+            await core.ExecuteScriptAsync(injector.BuildGameViewportHandlesScript(false));
+            await Task.Delay(100);
+            if ((await Evaluate(core, "!!document.querySelector('#jnd-game-viewport-handles')")).GetBoolean()) throw new Exception("Explicitly hidden manual handles were still visible");
             await core.ExecuteScriptAsync(injector.BuildGameViewportHandlesScript(true));
             await Task.Delay(100);
             foreach (double scale in new[] { 0.5, 1.0, 1.5 })

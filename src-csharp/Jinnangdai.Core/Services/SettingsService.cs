@@ -125,6 +125,7 @@ public class SettingsService
     public event Action<bool>? AutoUpdateBuiltInPluginsChanged;
     public event Action<GameViewportMode>? ExperimentalGameViewportModeChanged;
     public event Action<double>? ExperimentalGameViewportScaleChanged;
+    public event Action<double>? ExperimentalGameViewportScalePreviewed;
     public event Action<bool>? GameViewportHandlesVisibleChanged;
     public void SetGameViewportHandlesVisible(bool visible)
     {
@@ -263,15 +264,21 @@ public class SettingsService
     public void SetExperimentalGameViewportMode(GameViewportMode mode)
     {
         if (!Enum.IsDefined(mode)) mode = GameViewportMode.SmartMatch;
+        bool handlesChanged;
         lock (_lock)
         {
-            if (Current.GameViewportMode == mode) return;
+            handlesChanged = mode == GameViewportMode.Manual && !Current.GameViewportHandlesVisible;
+            if (Current.GameViewportMode == mode && !handlesChanged) return;
             Current.GameViewportMode = mode;
+            if (handlesChanged) Current.GameViewportHandlesVisible = true;
             if (!Save()) return;
         }
         ExperimentalGameViewportModeChanged?.Invoke(mode);
         SettingsChanged?.Invoke(Current);
     }
+
+    public void PreviewExperimentalGameViewportScale(double scale) =>
+        ExperimentalGameViewportScalePreviewed?.Invoke(GameViewportFit.NormalizeScale(scale));
 
     public void SetExperimentalGameViewportScale(double scale)
     {
