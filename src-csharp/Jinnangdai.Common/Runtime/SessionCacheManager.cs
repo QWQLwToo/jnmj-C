@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Jinnangdai.Common.Diagnostics;
 
 namespace Jinnangdai.Common.Runtime;
@@ -14,6 +15,10 @@ public sealed class SessionCacheManager : IDisposable, IAsyncDisposable
         string InstallId, string UserHash, int SchemaVersion = 1);
     private const long SessionLimitBytes = 16 * 1024 * 1024;
     private const long InstallUserLimitBytes = 64 * 1024 * 1024;
+    private const long ScriptBundleEntryLimitBytes = 12 * 1024 * 1024;
+    private const string ScriptBundleMagic = "JND-GENERATED-BUNDLE-V1\n";
+    private static readonly byte[] ScriptBundleMagicBytes = Encoding.ASCII.GetBytes(ScriptBundleMagic);
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly string _installRoot;
     private readonly string _installId;
     private readonly string _userHash;
@@ -107,6 +112,152 @@ public sealed class SessionCacheManager : IDisposable, IAsyncDisposable
                 DiagnosticLog.Write("session-cache-write-unavailable", "surface=" + surface + "; type=" + error.GetType().Name);
                 return false;
             }
+        }
+    }
+
+    // Generated, account-independent injection bundles may spill to the session cache.
+    // This cache never accepts browser data, credentials, cookies, or user plugin bodies.
+    public bool TryReadGeneratedBundle(string key, out string? code)
+    {
+        code = null;
+        if (!IsBundleKey(key)) return false;
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            string path = Path.Combine(_sessionRoot, "bundle-" + key + ".cache");
+            try
+            {
+                using var quota = AcquireQuota();
+                EnsureNoReparsePoints(Path.GetPathRoot(_sessionRoot)!, path);
+                VerifyOwner(_sessionRoot);
+                EnsureKnownSessionContents(_sessionRoot);
+                if (!File.Exists(path)) return false;
+                var info = new FileInfo(path);
+                if (info.Length <= ScriptBundleMagic.Length + 64 || info.Length > ScriptBundleMagic.Length + 64 + ScriptBundleEntryLimitBytes)
+                { File.Delete(path); return false; }
+
+                int headerLength = ScriptBundleMagicBytes.Length + 64 + 1;
+                bool invalid;
+                string? loaded = null;
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024, FileOptions.SequentialScan))
+                {
+                    Span<byte> magic = stackalloc byte[ScriptBundleMagicBytes.Length];
+                    stream.ReadExactly(magic);
+                    Span<byte> expectedDigestBytes = stackalloc byte[64];
+                    stream.ReadExactly(expectedDigestBytes);
+                    int newline = stream.ReadByte();
+                    invalid = !magic.SequenceEqual(ScriptBundleMagicBytes) || newline != '\n' || stream.Length <= headerLength;
+                    if (!invalid)
+                    {
+                        string expectedHash = Encoding.ASCII.GetString(expectedDigestBytes);
+                        string actualHash = Convert.ToHexString(SHA256.HashData(stream));
+                        invalid = !actualHash.Equals(expectedHash, StringComparison.OrdinalIgnoreCase);
+                    }
+                    if (!invalid)
+                    {
+                        stream.Position = headerLength;
+                        using var reader = new StreamReader(stream, StrictUtf8, detectEncodingFromByteOrderMarks: false, 64 * 1024, leaveOpen: true);
+                        loaded = reader.ReadToEnd();
+                        invalid = string.IsNullOrEmpty(loaded);
+                    }
+                }
+                if (invalid) { File.Delete(path); return false; }
+                code = loaded;
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+                return true;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException or DecoderFallbackException)
+            {
+                DiagnosticLog.Write("session-cache-bundle-read", error.GetType().Name);
+                return false;
+            }
+        }
+    }
+
+    public bool TryWriteGeneratedBundle(string key, string code)
+    {
+        if (!IsBundleKey(key) || string.IsNullOrEmpty(code)) return false;
+        long payloadLength;
+        try { payloadLength = StrictUtf8.GetByteCount(code); }
+        catch (EncoderFallbackException) { return false; }
+        if (payloadLength == 0 || payloadLength > ScriptBundleEntryLimitBytes) return false;
+
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            string target = Path.Combine(_sessionRoot, "bundle-" + key + ".cache");
+            string temporary = Path.Combine(_sessionRoot, "bundle-" + key + "." + Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                using var quota = AcquireQuota();
+                EnsureNoReparsePoints(Path.GetPathRoot(_sessionRoot)!, target);
+                VerifyOwner(_sessionRoot);
+                EnsureKnownSessionContents(_sessionRoot);
+                long totalLength = ScriptBundleMagicBytes.Length + 64 + 1 + payloadLength;
+                long existing = MeasureTree(_sessionRoot);
+                long shared = MeasureTree(_installUserRoot);
+                long previous = File.Exists(target) ? new FileInfo(target).Length : 0;
+                while (existing - previous + totalLength > SessionLimitBytes || shared - previous + totalLength > InstallUserLimitBytes)
+                {
+                    string? oldest = Directory.EnumerateFiles(_sessionRoot, "bundle-*.cache")
+                        .Where(path => !path.Equals(target, StringComparison.OrdinalIgnoreCase))
+                        .OrderBy(File.GetLastWriteTimeUtc).FirstOrDefault();
+                    if (oldest == null)
+                    {
+                        DiagnosticLog.Write("session-cache-bundle-quota-refused", "scope=session-or-install-user");
+                        return false;
+                    }
+                    EnsureNoReparsePoints(Path.GetPathRoot(_sessionRoot)!, oldest);
+                    long removed = new FileInfo(oldest).Length;
+                    File.Delete(oldest);
+                    existing -= removed;
+                    shared -= removed;
+                }
+
+                string hash = ComputeUtf8Sha256(code);
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 64 * 1024, FileOptions.WriteThrough))
+                {
+                    byte[] header = Encoding.ASCII.GetBytes(ScriptBundleMagic + hash + "\n");
+                    stream.Write(header);
+                    using (var writer = new StreamWriter(stream, StrictUtf8, 64 * 1024, leaveOpen: true))
+                    {
+                        writer.Write(code);
+                        writer.Flush();
+                    }
+                    stream.Flush(true);
+                }
+                EnsureNoReparsePoints(Path.GetPathRoot(_sessionRoot)!, temporary);
+                File.Move(temporary, target, true);
+                return true;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException)
+            {
+                DiagnosticLog.Write("session-cache-bundle-write", error.GetType().Name);
+                try { File.Delete(temporary); } catch { }
+                return false;
+            }
+        }
+    }
+
+    public void ClearGeneratedBundles()
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            try
+            {
+                using var quota = AcquireQuota();
+                VerifyOwner(_sessionRoot);
+                EnsureKnownSessionContents(_sessionRoot);
+                foreach (string path in Directory.EnumerateFiles(_sessionRoot, "bundle-*.cache"))
+                {
+                    if (!IsBundleCacheName(Path.GetFileName(path))) continue;
+                    EnsureNoReparsePoints(Path.GetPathRoot(_sessionRoot)!, path);
+                    File.Delete(path);
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException)
+            { DiagnosticLog.Write("session-cache-bundle-clear", error.GetType().Name); }
         }
     }
 
@@ -212,9 +363,23 @@ public sealed class SessionCacheManager : IDisposable, IAsyncDisposable
         {
             string name = Path.GetFileName(entry);
             if (Directory.Exists(entry) || name != "lease.json" && name is not
-                ("layout-main.json" or "layout-settings.json" or "layout-terminal.json" or "layout-menu.json" or "layout-update.json" or "layout-splash.json"))
+                ("layout-main.json" or "layout-settings.json" or "layout-terminal.json" or "layout-menu.json" or "layout-update.json" or "layout-splash.json") &&
+                !IsBundleCacheName(name) && !IsBundleTemporaryName(name))
                 throw new IOException("Cache contains unrecognized material; preserved for inspection.");
         }
+    }
+
+    private static bool IsBundleKey(string key) => Regex.IsMatch(key, "^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
+    private static bool IsBundleCacheName(string name) => Regex.IsMatch(name, "^bundle-[0-9a-f]{64}\\.cache$", RegexOptions.CultureInvariant);
+    private static bool IsBundleTemporaryName(string name) => Regex.IsMatch(name, "^bundle-[0-9a-f]{64}\\.[0-9a-f]{32}\\.tmp$", RegexOptions.CultureInvariant);
+
+    private static string ComputeUtf8Sha256(string value)
+    {
+        using var sha = SHA256.Create();
+        using var crypto = new CryptoStream(Stream.Null, sha, CryptoStreamMode.Write, leaveOpen: true);
+        using (var writer = new StreamWriter(crypto, StrictUtf8, 64 * 1024, leaveOpen: true)) writer.Write(value);
+        crypto.FlushFinalBlock();
+        return Convert.ToHexString(sha.Hash!);
     }
 
     private void RestrictToCurrentUser(string directory)

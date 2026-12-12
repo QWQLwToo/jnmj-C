@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Jinnangdai.Common.Presentation;
 using Jinnangdai.Core.Caching;
@@ -6,6 +7,7 @@ using Jinnangdai.Core.Services;
 using Jinnangdai.Core.Scripting;
 using Jinnangdai.Core.Plugins;
 using Jinnangdai.Common.Models;
+using Jinnangdai.Common.Runtime;
 using Xunit;
 
 namespace Jinnangdai.Tests;
@@ -115,6 +117,54 @@ public sealed class HeroPerformanceAndProfileTests
         Assert.Equal(1, cache.Count);
         cache.Clear();
         Assert.Equal(0, cache.Count);
+    }
+
+    [Fact]
+    public void LargeGeneratedBundlesSpillToSessionTmpAndAreReusedWithoutLongTermRetention()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-bundle-disk-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        string? sessionRoot = null;
+        SessionCacheManager? session = null;
+        try
+        {
+            session = SessionCacheManager.Initialize(root, Guid.NewGuid().ToString("N"));
+            sessionRoot = session.RootPath;
+            var first = new ScriptBundleCache();
+            first.ConfigureSessionCache(session);
+            int builds = 0;
+            string source = "window.fixture = true;/*" + new string('x', 3 * 1024 * 1024) + "*/";
+
+            string created = first.GetOrAdd("stable-key", () => { builds++; return source; });
+            Assert.Equal(source, created);
+            Assert.Equal(1, builds);
+            Assert.Equal(1, first.DiskWrites);
+            Assert.Equal(0, first.Count);
+            Assert.Equal(0, first.InMemoryBytes);
+            string bundleFile = Assert.Single(Directory.EnumerateFiles(sessionRoot, "bundle-*.cache"));
+            Assert.True(new FileInfo(bundleFile).Length <= session.CapacityBytes);
+
+            var second = new ScriptBundleCache();
+            second.ConfigureSessionCache(session);
+            string reused = second.GetOrAdd("stable-key", () => throw new Xunit.Sdk.XunitException("disk hit unexpectedly rebuilt the bundle"));
+            Assert.Equal(source, reused);
+            Assert.Equal(1, second.DiskReads);
+            Assert.Equal(0, second.InMemoryBytes);
+
+            File.WriteAllText(bundleFile, "corrupt-cache");
+            Assert.False(session.TryReadGeneratedBundle(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("stable-key"))).ToLowerInvariant(), out _));
+            Assert.False(File.Exists(bundleFile));
+
+            second.Clear();
+            Assert.Empty(Directory.EnumerateFiles(sessionRoot, "bundle-*.cache"));
+            session.Dispose(); session = null;
+            Assert.False(Directory.Exists(sessionRoot));
+        }
+        finally
+        {
+            session?.Dispose();
+            try { Directory.Delete(root, true); } catch { }
+        }
     }
 
     [Fact]

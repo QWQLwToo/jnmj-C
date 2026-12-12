@@ -14,6 +14,10 @@ using Xunit;
 
 namespace Jinnangdai.Tests;
 
+[CollectionDefinition("Global diagnostic and process fixtures", DisableParallelization = true)]
+public sealed class GlobalDiagnosticAndProcessFixtureCollection { }
+
+[Collection("Global diagnostic and process fixtures")]
 public class BuiltInPluginUpdateTests
 {
     [Theory]

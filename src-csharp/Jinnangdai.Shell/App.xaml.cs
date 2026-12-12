@@ -171,6 +171,7 @@ public partial class App : Application
         startup.Register(new("initialize-core", "初始化客户端", ["session-cache"], async context =>
         {
             await Task.Run(() => _initializeCore?.Invoke(), context.CancellationToken);
+            _core.ConfigureSessionCache(Program.SessionCache);
             splash.ApplyInitializedTheme();
             context.Report(Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm);
         }, Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm));

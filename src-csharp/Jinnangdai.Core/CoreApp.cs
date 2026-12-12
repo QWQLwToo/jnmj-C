@@ -70,6 +70,9 @@ public class CoreApp : ICoreApp
         if (!Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic) BuiltInPluginUpdates.StartIfEnabled();
     }
 
+    public void ConfigureSessionCache(Jinnangdai.Common.Runtime.SessionCacheManager? sessionCache)
+        => Injector?.ConfigureSessionCache(sessionCache);
+
     private static void ConfigureDirectedAcceleration(bool enabled, int localPort, bool disclaimerAccepted)
     {
         var relay = enabled && disclaimerAccepted && localPort is >= 1 and <= 65535

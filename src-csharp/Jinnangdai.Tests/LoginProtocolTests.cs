@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Jinnangdai.Tests;
 
+[Collection("Global diagnostic and process fixtures")]
 public sealed class LoginProtocolTests
 {
     [Fact]

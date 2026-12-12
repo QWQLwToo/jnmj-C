@@ -68,6 +68,9 @@ public class ScriptInjector
         lock (_selectionGate) { _bundles.Clear(); _bundleGeneration = null; }
     }
 
+    internal void ConfigureSessionCache(Jinnangdai.Common.Runtime.SessionCacheManager? sessionCache)
+        => _bundles.ConfigureSessionCache(sessionCache);
+
     private string? _bundledRuntimeHash;
     private (string Code, string Version, string Hash) SelectRuntime()
     {
