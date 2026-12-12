@@ -14,7 +14,7 @@ https://github.com/microsoft/CsWinRT
 
 锦囊袋运行组件 1.7.3
 来源：https://sh-sgs.net/script/jinnangdai.version.json
-三国杀打小抄一将成名 1.20.0 — 原作者：哈哈
+三国杀打小抄一将成名 1.21.0 — 原作者：哈哈
 来源：https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.user.js
 用户脚本的原始元数据与声明保存在内嵌资源中。
 

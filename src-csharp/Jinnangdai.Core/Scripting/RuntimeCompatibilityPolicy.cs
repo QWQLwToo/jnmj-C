@@ -1,4 +1,5 @@
 using Jinnangdai.Common.Diagnostics;
+using System.Text.Json;
 
 namespace Jinnangdai.Core.Scripting;
 
@@ -9,6 +10,11 @@ internal static class RuntimeCompatibilityPolicy
     // arbitrary FPS literals in a newer, unknown runtime.
     internal const string Contract = "DESIGN_WIDTH:876,DESIGN_HEIGHT:632,TARGET_FPS:60,FALLBACK_FPS:50,FPS_WINDOW_MS:3e3,SLOW_WINDOW_LIMIT:2";
     internal const string CompatibleContract = "DESIGN_WIDTH:876,DESIGN_HEIGHT:632,TARGET_FPS:60,FALLBACK_FPS:0,FPS_WINDOW_MS:3e3,SLOW_WINDOW_LIMIT:2";
+    internal static bool SupportsHostBackgroundAdapter(JsonElement record)
+    {
+        try { return BackgroundBridgeScript.SupportsHostBackgroundAdapter(record.GetProperty("code").GetString() ?? ""); }
+        catch { return false; }
+    }
     internal static string Prepare(string code)
     {
         code = BackgroundBridgeScript.Prepare(code);

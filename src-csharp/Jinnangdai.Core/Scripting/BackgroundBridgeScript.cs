@@ -27,6 +27,12 @@ public static class BackgroundBridgeScript
     // use development-only APIs or patch a future, unknown component contract.
     internal const string CaptureMarker = "snapshot:spRingcONfig})}(),window[a0AUDittraiL(679)]?.[a0AUDittraiL(6300)]?.(a0AUDittraiL(8505))";
     internal const string FrameOriginMarker = "function tEaMLEASE(bADGECOUNt){const sCRolLaNcHor=GaMmaTaBlE;";
+    internal static bool SupportsHostBackgroundAdapter(string code)
+    {
+        string prepared = Prepare(code);
+        return !string.Equals(prepared, code, StringComparison.Ordinal) &&
+            prepared.Contains("window.__JND_HOST_BACKGROUND={architecture:a,state:a.stateFor('controller')}", StringComparison.Ordinal);
+    }
     internal static string Prepare(string code)
     {
         if (!Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code))).Equals(BundledHash, StringComparison.Ordinal)) return code;

@@ -30,6 +30,7 @@ public sealed class BuiltInPluginUpdateService
     private readonly HttpClient _client;
     private readonly RuntimePayloadStore _runtimeStore;
     private readonly BuiltInPluginPayloadStore _pluginStore;
+    private readonly Func<string, bool> _runtimeCompatibilityValidator;
     private readonly SemaphoreSlim _checkGate = new(1, 1);
     private readonly object _stateLock = new();
     private string BundledVersion(string component) => component == "jinnangdai"
@@ -37,7 +38,11 @@ public sealed class BuiltInPluginUpdateService
     private string AvailableVersion(string component)
     {
         string bundled = BundledVersion(component);
-        string? cached = component == "jinnangdai" ? _runtimeStore.Load()?.GetProperty("version").GetString() : _pluginStore.LoadNewest("daxiaochao")?.Version;
+        string? cached = component == "jinnangdai" ? _runtimeStore.Load(record =>
+        {
+            try { return _runtimeCompatibilityValidator(record.GetProperty("code").GetString() ?? ""); }
+            catch { return false; }
+        })?.GetProperty("version").GetString() : _pluginStore.LoadNewest("daxiaochao")?.Version;
         return cached != null && RuntimePayloadStore.IsNewer(cached, bundled) ? cached : bundled;
     }
     private sealed record ComponentState(string Phase = "idle", string? Version = null, string? Error = null, string? OperationId = null);
@@ -205,18 +210,25 @@ public sealed class BuiltInPluginUpdateService
     }
 
     public BuiltInPluginUpdateService()
-        : this(CreateClient(), new RuntimePayloadStore(), new BuiltInPluginPayloadStore()) { }
+        : this(CreateClient(), new RuntimePayloadStore(), new BuiltInPluginPayloadStore(), RuntimeMetadataUri, DaxiaochaoMetadataUri,
+            code => BackgroundBridgeScript.SupportsHostBackgroundAdapter(code)) { }
 
     internal BuiltInPluginUpdateService(HttpClient client, RuntimePayloadStore runtimeStore,
         BuiltInPluginPayloadStore pluginStore)
-        : this(client, runtimeStore, pluginStore, RuntimeMetadataUri, DaxiaochaoMetadataUri) { }
+        : this(client, runtimeStore, pluginStore, RuntimeMetadataUri, DaxiaochaoMetadataUri, _ => true) { }
 
     internal BuiltInPluginUpdateService(HttpClient client, RuntimePayloadStore runtimeStore,
-        BuiltInPluginPayloadStore pluginStore, Uri runtimeMetadataUri, Uri daxiaochaoMetadataUri)
+        BuiltInPluginPayloadStore pluginStore, Func<string, bool> runtimeCompatibilityValidator)
+        : this(client, runtimeStore, pluginStore, RuntimeMetadataUri, DaxiaochaoMetadataUri, runtimeCompatibilityValidator) { }
+
+    internal BuiltInPluginUpdateService(HttpClient client, RuntimePayloadStore runtimeStore,
+        BuiltInPluginPayloadStore pluginStore, Uri runtimeMetadataUri, Uri daxiaochaoMetadataUri,
+        Func<string, bool> runtimeCompatibilityValidator)
     {
         _client = client;
         _runtimeStore = runtimeStore;
         _pluginStore = pluginStore;
+        _runtimeCompatibilityValidator = runtimeCompatibilityValidator;
         RuntimeMetadata = runtimeMetadataUri;
         DaxiaochaoMetadata = daxiaochaoMetadataUri;
     }
@@ -286,6 +298,8 @@ public sealed class BuiltInPluginUpdateService
         string code = DecodeUtf8(bytes);
         if (!Regex.IsMatch(code, @"jinnangdai-runtime-version:\s*" + Regex.Escape(version) + @"(?:\s|\r|\n|$)"))
             throw new InvalidDataException("锦囊袋脚本版本标记与更新清单不一致");
+        if (!_runtimeCompatibilityValidator(code))
+            throw new InvalidDataException("锦囊袋版本尚未通过当前客户端宿主适配验证，已保留现有版本");
         using JsonDocument update = JsonDocument.Parse(JsonSerializer.Serialize(new
         {
             schema = 1, version, code, bytes = bytes.Length, sha256 = sha256.ToLowerInvariant()

@@ -118,7 +118,7 @@ public static class CustomPluginScript
     };
     let overlayObserver=null;
     const watchPluginOverlays=()=>{
-        if(!document.body){document.addEventListener('DOMContentLoaded',watchPluginOverlays,{once:true});return;}
+        if(!document.body){document.addEventListener?.('DOMContentLoaded',watchPluginOverlays,{once:true});return;}
         const inspect=node=>{
             if(node.nodeType!==1)return;
             try{promoteFixedOverlay(node);}catch(_){}

@@ -155,6 +155,29 @@ public class BuiltInPluginUpdateTests
     }
 
     [Fact]
+    public async Task UnadaptedRuntimeIsNotStaged()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-update-incompatible-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            byte[] runtime = Encoding.UTF8.GetBytes("// jinnangdai-runtime-version: 99.0.0\nwindow.runtime=true;");
+            string hash = Convert.ToHexString(SHA256.HashData(runtime)).ToLowerInvariant();
+            string dxc = "// ==UserScript==\n// @name 三国杀打小抄\n// @version 1.21.0\n// @downloadURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.user.js\n// @updateURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.meta.js\n// ==/UserScript==";
+            using var client = new HttpClient(new UpdateHandler(runtime, hash, dxc));
+            var runtimeStore = new RuntimePayloadStore(Path.Combine(root, "runtime"));
+            var service = new BuiltInPluginUpdateService(client, runtimeStore,
+                new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")), _ => false);
+            long eventCursor = DiagnosticLog.OutputSequence;
+            Assert.Equal(OperationResult.Failure, await service.CheckWithResultAsync(manual: true));
+            AssertUpdateEvents(eventCursor, "failure", "success");
+            Assert.Null(runtimeStore.Load());
+            Assert.Contains("尚未通过当前客户端宿主适配验证", service.Status);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public async Task ContainedCancellationReturnsCancelledAndReleasesCheckGate()
     {
         string root = Path.Combine(Path.GetTempPath(), "jnd-update-cancel-" + Guid.NewGuid().ToString("N"));

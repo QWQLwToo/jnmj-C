@@ -79,6 +79,7 @@ public sealed class BattleBackgroundLifecycleTests
         var payload = PayloadArchiveHelper.DecryptAndLoadPayload(ResourceAssemblyLoader.ReadEncrypted(AppContext.BaseDirectory,"Payload"));
         string original = payload["jinnangdai.runtime.js"];
         Assert.Equal(BackgroundBridgeScript.BundledHash, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(original))));
+        Assert.True(BackgroundBridgeScript.SupportsHostBackgroundAdapter(original));
         string prepared = BackgroundBridgeScript.Prepare(original);
         Assert.Contains("window.__JND_HOST_BACKGROUND={architecture:a,state:a.stateFor('controller')}",prepared);
         Assert.Contains("window.__JND_HOST_FRAME_COORDINATOR?.allowsOrigin?.(bADGECOUNt)",prepared);
@@ -86,6 +87,7 @@ public sealed class BattleBackgroundLifecycleTests
         Assert.Equal(prepared, BackgroundBridgeScript.Prepare(prepared));
         string future = original + "\n// changed component";
         Assert.Equal(future, BackgroundBridgeScript.Prepare(future));
+        Assert.False(BackgroundBridgeScript.SupportsHostBackgroundAdapter(future));
         Assert.Contains(BackgroundBridgeScript.CaptureMarker, original);
     }
 }

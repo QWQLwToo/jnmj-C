@@ -18,6 +18,7 @@ public class ScriptInjector
     private readonly string _unifiedLoginCode;
     private readonly string _daxiaochaoCode;
     private readonly RuntimePayloadStore _runtimeStore;
+    private readonly Func<JsonElement, bool> _runtimeCacheValidator;
     private readonly object _selectionGate = new();
     private readonly ScriptBundleCache _bundles = new();
     private string? _bundleGeneration;
@@ -74,7 +75,7 @@ public class ScriptInjector
     private string? _bundledRuntimeHash;
     private (string Code, string Version, string Hash) SelectRuntime()
     {
-        var cached = _runtimeStore.Load();
+        var cached = _runtimeStore.Load(_runtimeCacheValidator);
         if (cached is { } record && RuntimePayloadStore.IsNewer(record.GetProperty("version").GetString()!, _runtimeVersion))
         {
             lock (_selectionGate)
@@ -100,9 +101,11 @@ public class ScriptInjector
 
     public ScriptInjector(string baseDirectory) : this(baseDirectory, null, null, false) { }
 
-    internal ScriptInjector(string baseDirectory, string? runtimeCacheDirectory, string? builtInPluginDirectory, bool allowDevelopmentPayload = true)
+    internal ScriptInjector(string baseDirectory, string? runtimeCacheDirectory, string? builtInPluginDirectory,
+        bool allowDevelopmentPayload = true, Func<JsonElement, bool>? runtimeCacheValidator = null)
     {
         _runtimeStore = new RuntimePayloadStore(runtimeCacheDirectory);
+        _runtimeCacheValidator = runtimeCacheValidator ?? RuntimeCompatibilityPolicy.SupportsHostBackgroundAdapter;
         _builtInPluginStore = new BuiltInPluginPayloadStore(builtInPluginDirectory);
         if (File.Exists(Path.Combine(baseDirectory, "Jinnangdai.Resources.dll")))
         {

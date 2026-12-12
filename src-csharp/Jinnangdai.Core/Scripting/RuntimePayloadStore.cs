@@ -15,6 +15,8 @@ internal sealed class RuntimePayloadStore
     private readonly string _directory;
     private string? _fingerprint;
     private JsonElement? _snapshot;
+    private string? _compatibleFingerprint;
+    private JsonElement? _compatibleSnapshot;
     private string Fingerprint()
     {
         try { return string.Join("|", Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories).Order().Select(path => { var f = new FileInfo(path); return $"{path}:{f.Length}:{f.LastWriteTimeUtc.Ticks}"; })); }
@@ -63,12 +65,13 @@ internal sealed class RuntimePayloadStore
         catch { return false; }
     }
 
-    public JsonElement? Load()
+    public JsonElement? Load(Func<JsonElement, bool>? accept = null)
     {
         lock (Gate)
         {
             string fingerprint = Fingerprint();
-            if (_fingerprint == fingerprint) return _snapshot;
+            if (accept == null && _fingerprint == fingerprint) return _snapshot;
+            if (accept != null && _compatibleFingerprint == fingerprint) return _compatibleSnapshot;
             JsonElement? selected = null;
             foreach (string name in new[] { "current.json", "last-known-good.json" })
             {
@@ -78,13 +81,14 @@ internal sealed class RuntimePayloadStore
                     if (new FileInfo(path).Length > 150 * 1024 * 1024) continue;
                     using var doc = JsonDocument.Parse(File.ReadAllText(path));
                     var record = doc.RootElement;
-                    if (Verify(record) && (selected == null || IsNewer(record.GetProperty("version").GetString()!, selected.Value.GetProperty("version").GetString()!)))
+                    if (Verify(record) && (accept == null || accept(record)) &&
+                        (selected == null || IsNewer(record.GetProperty("version").GetString()!, selected.Value.GetProperty("version").GetString()!)))
                         selected = record.Clone();
                 }
                 catch { /* An invalid cache falls back to the other record or bundled seed. */ }
             }
-            _snapshot = selected;
-            _fingerprint = fingerprint;
+            if (accept == null) { _snapshot = selected; _fingerprint = fingerprint; }
+            else { _compatibleSnapshot = selected; _compatibleFingerprint = fingerprint; }
             return selected;
         }
     }
@@ -100,6 +104,7 @@ internal sealed class RuntimePayloadStore
             if (previous != null) AtomicWrite("last-known-good.json", previous.Value.GetRawText());
             AtomicWrite("current.json", record.GetRawText());
             _fingerprint = null;
+            _compatibleFingerprint = null;
         }
     }
 

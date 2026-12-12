@@ -204,7 +204,7 @@ public sealed class V103PersistenceTests : IDisposable
         string runtimeDirectory = Path.Combine(_directory, "runtime");
         var store = new RuntimePayloadStore(runtimeDirectory);
         store.Commit(Record("2.0.0", "window.snapshotTwo=true;"));
-        var injector = new ScriptInjector(_directory, runtimeDirectory, Path.Combine(_directory, "plugins"));
+        var injector = new ScriptInjector(_directory, runtimeDirectory, Path.Combine(_directory, "plugins"), runtimeCacheValidator: _ => true);
         var snapshot = injector.CaptureComponents();
         store.Commit(Record("3.0.0", "window.snapshotThree=true;"));
         string oldDocument = injector.BuildGameEnhancementsScript(1, "guanfu", [], snapshot: snapshot);
@@ -212,6 +212,26 @@ public sealed class V103PersistenceTests : IDisposable
         Assert.DoesNotContain("window.snapshotThree=true;", oldDocument);
         Assert.Equal("3.0.0", injector.CaptureComponents().RuntimeVersion);
         Assert.Contains("get currentRuntimeVersion()", injector.BuildBootstrapScript(1, "guanfu"));
+    }
+
+    [Fact]
+    public void UnadaptedCachedRuntimeFallsBackToBundledPayload()
+    {
+        string payload = Path.Combine(_directory, "payload");
+        Directory.CreateDirectory(payload);
+        File.WriteAllText(Path.Combine(payload, "jinnangdai.runtime.js"), "// jinnangdai-runtime-version: 1.7.3\nwindow.seed=true;");
+        File.WriteAllText(Path.Combine(payload, "daxiaochao.user.js"), "// @version 1.21.0\nwindow.small=true;");
+        File.WriteAllText(Path.Combine(payload, "unified-login.user.js"), "window.login=true;");
+        string runtimeDirectory = Path.Combine(_directory, "runtime");
+        new RuntimePayloadStore(runtimeDirectory).Commit(Record("1.8.0", "// jinnangdai-runtime-version: 1.8.0\nwindow.unadapted=true;"));
+
+        var injector = new ScriptInjector(_directory, runtimeDirectory, Path.Combine(_directory, "plugins"));
+        var snapshot = injector.CaptureComponents();
+
+        Assert.Equal("1.7.3", snapshot.RuntimeVersion);
+        Assert.Equal("bundled", snapshot.RuntimeSource);
+        Assert.Contains("window.seed=true", snapshot.RuntimeCode);
+        Assert.DoesNotContain("window.unadapted=true", snapshot.RuntimeCode);
     }
 
     [Theory]
