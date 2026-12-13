@@ -21,6 +21,7 @@ public sealed partial class SettingsWindow
     private readonly Jinnangdai.Common.Presentation.UiOperationGate _heroOperations = new();
     private readonly Queue<(string Text, bool Error)> _heroPendingToasts = new();
     private bool _heroReady, _heroTerminalInline, _heroTerminalOpen;
+    private bool _heroViewportPreviewActive;
     private RuntimeSlotSnapshot? _runtimeSlotSnapshot;
     internal void SetRuntimeSlotSnapshot(RuntimeSlotSnapshot snapshot)
     {
@@ -179,10 +180,14 @@ public sealed partial class SettingsWindow
     private bool _heroTerminalReady, _heroTerminalPaused, _heroTerminalErrors, _heroTerminalFollow = true;
     private string _heroTerminalQuery = "";
     private string _heroTerminalSource = "";
+    private string _heroTerminalLevel = "", _heroTerminalSlot = "";
+    private long _heroWarningCount = -1;
     private sealed record HeroOutputLine(long id, string time, string level, string category, string text,
         string? source, string? action, string? result, int? slot);
     private readonly List<HeroOutputLine> _heroTerminalHistory = new();
-    private object HeroTerminalView() => new { query = _heroTerminalQuery, source = _heroTerminalSource, paused = _heroTerminalPaused, errors = _heroTerminalErrors, follow = _heroTerminalFollow };
+    private object HeroTerminalView() => new { query = _heroTerminalQuery, source = _heroTerminalSource, level = _heroTerminalLevel,
+        slot = _heroTerminalSlot, paused = _heroTerminalPaused, errors = _heroTerminalErrors, follow = _heroTerminalFollow,
+        diagnostics = MainWindow.ScriptDiagnosticsEnabled };
     private readonly Dictionary<string, (string Entry, string Account)> _heroAccounts = new();
     private void InitializeHeroSettings()
     {
@@ -229,7 +234,14 @@ public sealed partial class SettingsWindow
     }
     private void OnHeroRefreshTick(object? sender, object args)
     { _heroRefreshTimer?.Stop(); PublishHeroSettings(); }
-    private void OnHeroOutputTick(object? sender, object args) => PublishHeroOutput();
+    private void OnHeroOutputTick(object? sender, object args)
+    {
+        PublishHeroOutput();
+        long warnings = DiagnosticLog.WarningCount;
+        if (_heroWarningCount == warnings) return;
+        _heroWarningCount = warnings;
+        _heroSettings?.Post(new { type = "state", warningCount = warnings });
+    }
     private void OnHeroSettingsClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
     {
         if (!_keepPrepared) return;
@@ -238,6 +250,7 @@ public sealed partial class SettingsWindow
     }
     private void HideOrCloseHeroSettings()
     {
+        CancelHeroViewportPreview();
         if (!_keepPrepared) { Close(); return; }
         _heroDialogResult?.TrySetResult(ContentDialogResult.None);
         AppWindow.Hide(); AppWindow.IsShownInSwitchers = false;
@@ -310,22 +323,27 @@ public sealed partial class SettingsWindow
     {
         if (_closed || !message.TryGetProperty("action", out var actionValue) || actionValue.ValueKind != JsonValueKind.String) return;
         string action = actionValue.GetString()!;
+        if (action.StartsWith("plugin.upload.", StringComparison.Ordinal)) { HandlePluginUpload(action, message); return; }
         string Text(string key) => message.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
         string? description = action switch
         {
             "navigate" => "切换设置分类", "control" => "操作设置控件", "dialog" => "回应设置弹窗",
             "account.login" => "从凭据箱发起登录", "account.remove" => "删除已保存凭据",
             "plugin.toggle" => "切换插件启用状态", "plugin.manage" => "管理插件",
-            "plugin.install" or "plugin.install-url" or "plugin.install-content" => "安装插件", "plugin.apply" => "应用插件设置",
+            "plugin.install" or "plugin.install-url" or "plugin.install-upload" => "安装插件", "plugin.apply" => "应用插件设置",
             "settings.retry" => "重试保存", "viewport.mode" or "viewport.scale" or "viewport.handles" => "调整游戏显示设置",
             "terminal.toggle" => "切换运行终端", "terminal.export" => "导出终端日志",
             "terminal.clear" => "清空终端视图", "terminal.view" => "更改终端显示选项", _ => null
         };
         using var record = description == null ? null : new UiOperationRecord(action, description, Text("operationId"));
         using var recordScope = record?.Activate();
-        bool exclusive = action is "account.remove" or "plugin.manage" or "plugin.install" or "plugin.install-url" or "plugin.install-content" or "plugin.apply" or "settings.retry";
+        bool exclusive = action is "account.remove" or "plugin.manage" or "plugin.install" or "plugin.install-url" or "plugin.install-upload" or "plugin.apply" or "settings.retry";
         using var operation = exclusive ? _heroOperations.TryBegin(action) : null;
-        if (exclusive && operation == null) return;
+        if (exclusive && operation == null)
+        {
+            if (action is "plugin.install-url" or "plugin.install-upload") ReplyPluginInstall(Text("operationId"), "已有设置操作正在处理。");
+            return;
+        }
         if (exclusive) PublishHeroSettings();
         try
         {
@@ -381,31 +399,23 @@ public sealed partial class SettingsWindow
                     var file = ScriptFilePicker.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this));
                     if (file == null) return;
                     await InstallCustomAsync(file); break;
-                case "plugin.install-content":
-                    string filename = Text("filename");
-                    string content = Text("content");
-                    const int maximumPluginBytes = 16 * 1024 * 1024;
-                    if (!Path.GetExtension(filename).Equals(".js", StringComparison.OrdinalIgnoreCase) || content.Length > maximumPluginBytes * 4 / 3 + 8)
-                    { ShowToast("插件文件无效或超过 16 MB。", true); record?.Complete(OperationResult.Failure); return; }
-                    byte[] scriptBytes;
-                    try { scriptBytes = Convert.FromBase64String(content); }
-                    catch (FormatException) { ShowToast("插件文件编码无效。", true); record?.Complete(OperationResult.Failure); return; }
-                    if (scriptBytes.Length is 0 or > maximumPluginBytes)
-                    { ShowToast("插件文件必须大于 0 且不超过 16 MB。", true); record?.Complete(OperationResult.Failure); return; }
-                    string importDirectory = Path.Combine(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, ".tmp", "plugin-import");
-                    Directory.CreateDirectory(importDirectory);
-                    string importPath = Path.Combine(importDirectory, Guid.NewGuid().ToString("N") + "-" + Path.GetFileName(filename));
-                    try { await File.WriteAllBytesAsync(importPath, scriptBytes); await InstallCustomAsync(importPath); }
-                    finally { try { File.Delete(importPath); } catch (IOException) { } }
-                    break;
+                case "plugin.install-upload":
                 case "plugin.install-url":
-                    if (Uri.TryCreate(Text("url"), UriKind.Absolute, out var uri) && uri.Scheme == "https") await InstallCustomAsync(uri.AbsoluteUri);
-                    else
+                    string? installError;
+                    if (action == "plugin.install-url")
                     {
-                        ShowToast("请输入有效的 HTTPS 脚本链接。", true);
-                        record?.Complete(OperationResult.Failure);
-                        return;
+                        installError = Uri.TryCreate(Text("url"), UriKind.Absolute, out var uri) && uri.Scheme == "https" && uri.Port == 443 && uri.UserInfo.Length == 0
+                            ? await InstallCustomAsync(uri.AbsoluteUri) : "请输入使用标准端口的 HTTPS 脚本链接。";
                     }
+                    else if (_pluginUpload is { } upload && upload.Id == Text("uploadId") && upload.Offset == upload.Length)
+                    {
+                        _pluginUpload = null;
+                        try { installError = await InstallCustomAsync(upload.Path); }
+                        finally { Jinnangdai.Common.Runtime.TemporaryWorkspace.Release(upload.Path); }
+                    }
+                    else installError = "脚本文件传输不完整，请重试。";
+                    if (installError != null) record?.Fail();
+                    ReplyPluginInstall(Text("operationId"), installError);
                     break;
                 case "plugin.apply": await ApplyPluginsAsync(); break;
                 case "settings.retry":
@@ -425,7 +435,12 @@ public sealed partial class SettingsWindow
                 case "terminal.view":
                     if (message.TryGetProperty("query", out var query) && query.ValueKind == JsonValueKind.String) _heroTerminalQuery = (query.GetString() ?? "")[..Math.Min(query.GetString()?.Length ?? 0, 256)];
                     string source = Text("source");
-                    if (message.TryGetProperty("source", out _) && source is "" or "Client" or "Daxiaochao" or "Jinnangdai") _heroTerminalSource = source;
+                    if (message.TryGetProperty("source", out _) && source is "" or "Client" or "Daxiaochao" or "Jinnangdai" or "CustomPlugin" or "ChannelProtocol") _heroTerminalSource = source;
+                    string level = Text("level"), slot = Text("slot");
+                    if (message.TryGetProperty("level", out _) && level is "" or "INFO" or "OK" or "WARN" or "ERROR") _heroTerminalLevel = level;
+                    if (message.TryGetProperty("slot", out _) && (slot == "" || int.TryParse(slot, out int slotNumber) && slotNumber > 0)) _heroTerminalSlot = slot;
+                    if (message.TryGetProperty("diagnostics", out var diagnostics) && diagnostics.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                        MainWindow.SetScriptDiagnostics(diagnostics.GetBoolean());
                     if (message.TryGetProperty("paused", out var paused) && paused.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalPaused = paused.GetBoolean();
                     if (message.TryGetProperty("errors", out var errors) && errors.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalErrors = errors.GetBoolean();
                     if (message.TryGetProperty("follow", out var follow) && follow.ValueKind is JsonValueKind.True or JsonValueKind.False) _heroTerminalFollow = follow.GetBoolean();
@@ -433,20 +448,32 @@ public sealed partial class SettingsWindow
                 case "terminal.export": ShowToast("日志已导出到：" + DiagnosticLog.Export()); break;
                 case "viewport.mode":
                     if (message.TryGetProperty("value", out var mode) && mode.TryGetInt32(out int modeNumber) && modeNumber is >= 0 and <= 2)
+                    {
+                        CancelHeroViewportPreview();
                         _settings.SetExperimentalGameViewportMode((Jinnangdai.Common.Models.GameViewportMode)modeNumber);
+                    }
                     else return;
                     break;
                 case "viewport.scale":
+                    if (_settings.Current.GameViewportMode != Jinnangdai.Common.Models.GameViewportMode.Manual) return;
                     if (message.TryGetProperty("value", out var percent) && percent.TryGetDouble(out var scale) && double.IsFinite(scale))
+                    {
+                        CancelHeroViewportPreview();
                         _settings.SetExperimentalGameViewportScale(Math.Clamp(scale, 25, 150) / 100);
+                    }
                     else return;
                     break;
                 case "viewport.previewScale":
+                    if (_currentSection != "Experimental" || !AppWindow.IsVisible || _settings.Current.GameViewportMode != Jinnangdai.Common.Models.GameViewportMode.Manual) return;
                     if (message.TryGetProperty("value", out var previewPercent) && previewPercent.TryGetDouble(out var previewScale) && double.IsFinite(previewScale))
+                    {
+                        _heroViewportPreviewActive = true;
                         _settings.PreviewExperimentalGameViewportScale(Math.Clamp(previewScale, 25, 150) / 100);
+                    }
                     else return;
                     break;
                 case "viewport.handles":
+                    if (_settings.Current.GameViewportMode != Jinnangdai.Common.Models.GameViewportMode.Manual) return;
                     if (message.TryGetProperty("value", out var handles) && handles.ValueKind is JsonValueKind.True or JsonValueKind.False)
                         _settings.SetGameViewportHandlesVisible(handles.GetBoolean());
                     else return;
@@ -461,6 +488,7 @@ public sealed partial class SettingsWindow
         catch (Exception ex)
         {
             record?.Complete(OperationResult.Failure);
+            if (action is "plugin.install-url" or "plugin.install-upload") ReplyPluginInstall(Text("operationId"), ex.Message);
             ShowToast("操作未完成：" + ex.Message, true);
         }
         finally
@@ -512,6 +540,7 @@ public sealed partial class SettingsWindow
             viewport = _currentSection == "Experimental" ? new { mode = (int)_settings.Current.GameViewportMode,
                 percent = _settings.Current.ExperimentalGameViewportScale * 100, handles = _settings.Current.GameViewportHandlesVisible } : null,
             terminalView = HeroTerminalView(),
+            warningCount = DiagnosticLog.WarningCount,
             terminalRevision = _heroTerminalOpenRevision,
             // A cold/offscreen host is not an opened dock. Do not announce the
             // visible state until its single preparation/first-paint gate ends.
@@ -549,7 +578,7 @@ public sealed partial class SettingsWindow
         }
         else _statusDock?.SetExpanded(false);
         bool visible = AppWindow.IsVisible && AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized };
-        if (_heroTerminalOpen && visible) _heroOutputTimer?.Start(); else _heroOutputTimer?.Stop();
+        if (visible) _heroOutputTimer?.Start(); else _heroOutputTimer?.Stop();
         if (oldInline != _heroTerminalInline) { QueueHeroRefresh(); PublishHeroOutput(true); }
         else PublishHeroOutput();
     }
@@ -623,7 +652,7 @@ public sealed partial class SettingsWindow
         {
             var batch = DiagnosticLog.ReadOutput(_heroOutputCursor); _heroOutputCursor = batch.Cursor;
             added = batch.Entries.Select(e => new HeroOutputLine(e.Sequence, e.Time.ToString("HH:mm:ss.fff"), e.LevelLabel,
-                RuntimeLogPresentation.Group(e.Category), RuntimeLogPresentation.Message(e, false), e.Operation?.Source.ToString(),
+            RuntimeLogPresentation.Group(e.Category), RuntimeLogPresentation.Message(e, false), e.Operation?.Source.ToString() ?? "Client",
                 e.Operation?.Action, e.Operation?.Result.ToString(), e.Operation?.DisplaySlot)).ToArray();
             if (batch.Dropped > 0)
                 added = [new(_heroOutputCursor - batch.Entries.Length, DateTime.Now.ToString("HH:mm:ss.fff"), "WARN", "终端",
@@ -634,8 +663,17 @@ public sealed partial class SettingsWindow
         surface.Post(new { type = "operation-counts", counts = DiagnosticLog.OperationCounts });
         if (reset || added.Length > 0) surface.Post(new { type = "output", reset, lines = reset ? _heroTerminalHistory.ToArray() : added });
     }
+    private void CancelHeroViewportPreview()
+    {
+        if (!_heroViewportPreviewActive) return;
+        _heroViewportPreviewActive = false;
+        _settings.CancelExperimentalGameViewportScalePreview();
+    }
+
     private void CloseHeroSettings()
     {
+        CancelHeroViewportPreview();
+        ReleasePluginUpload();
         _heroPrepareLease++;
         _heroPrepareCancellation?.Cancel();
         _heroPrepareCancellation?.Dispose();

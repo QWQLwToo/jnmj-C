@@ -66,7 +66,8 @@ export type State = {
   status: string;
   terminal: string;
   terminalRevision?: number;
-  terminalView?: { query: string; source?: string; paused: boolean; errors: boolean; follow: boolean };
+  warningCount?: number;
+  terminalView?: { query: string; source?: string; level?: string; slot?: string; paused: boolean; errors: boolean; follow: boolean; diagnostics?: boolean };
   pages: { id: string; title: string }[];
   tabs: {
     id: string;
@@ -133,14 +134,14 @@ export type Line = {
   level: string;
   category: string;
   text: string;
-  source?: "Client" | "Daxiaochao" | "Jinnangdai" | null;
+  source?: "Client" | "Daxiaochao" | "Jinnangdai" | "CustomPlugin" | "ChannelProtocol" | null;
   action?: string | null;
   result?: "Accepted" | "Success" | "Cancelled" | "Failure" | null;
   slot?: number | null;
 };
 let output: Line[] = [];
 const outputListeners = new Set<() => void>();
-type OperationCounts = { total: number; client: number; daxiaochao: number; jinnangdai: number };
+type OperationCounts = { total: number; client: number; daxiaochao: number; jinnangdai: number; customPlugin?: number };
 let counts: OperationCounts = { total: 0, client: 0, daxiaochao: 0, jinnangdai: 0 };
 const countListeners = new Set<() => void>();
 window.chrome?.webview?.addEventListener("message", (e) => {

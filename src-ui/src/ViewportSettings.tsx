@@ -8,17 +8,21 @@ export function ViewportSettings() {
   const [percent, setPercent] = useState(viewport?.percent ?? 100);
   const dragging = useRef(false);
   const previewFrame = useRef<number | null>(null);
-  useEffect(() => { if (!dragging.current && viewport) setPercent(viewport.percent); }, [viewport?.percent]);
+  useEffect(() => { if (!dragging.current && viewport) setPercent(viewport.percent); }, [viewport?.percent, viewport?.mode]);
   useEffect(() => () => {
     if (previewFrame.current !== null) cancelAnimationFrame(previewFrame.current);
   }, []);
   if (!viewport) return null;
-  const commit = (value: number) => {
+  const cancelPreview = () => {
     dragging.current = false;
     if (previewFrame.current !== null) {
       cancelAnimationFrame(previewFrame.current);
       previewFrame.current = null;
     }
+  };
+  const commit = (value: number) => {
+    cancelPreview();
+    if (viewport.mode !== 2) return;
     if (!Number.isFinite(value)) { setPercent(viewport.percent); return; }
     const next = Math.round(Math.min(150, Math.max(25, value)) * 100) / 100;
     setPercent(next); send("viewport.scale", { value: next });
@@ -36,7 +40,7 @@ export function ViewportSettings() {
     <Card.Header><Card.Title>游戏画面适配</Card.Title><Card.Description>选择显示模式；手动模式支持滑块、百分比和游戏四角调整框。</Card.Description></Card.Header>
     <Card.Content className="setting-controls">
       <ChoiceSelect label="显示模式" showLabel value={String(viewport.mode)} options={["无", "智能匹配", "手动调整"]}
-        onChange={key => send("viewport.mode", { value: Number(key) })} />
+        onChange={key => { cancelPreview(); setPercent(viewport.percent); send("viewport.mode", { value: Number(key) }); }} />
       {viewport.mode === 2 && <div className="viewport-manual">
         <Slider aria-label="画面缩放" minValue={25} maxValue={150} step={1} value={percent}
           onChange={(value) => preview(Number(value))} onChangeEnd={(value) => commit(Number(value))}>

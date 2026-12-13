@@ -124,7 +124,7 @@ public sealed partial class MainWindow
         string? operation = action switch
         {
             "dock.back" => "后退", "dock.forward" => "前进", "dock.refresh" => "刷新",
-            "dock.mute" => "切换全局静音", "dock.settings" => "打开设置",
+            "dock.mute" => "切换全体静音", "dock.settings" => "打开设置",
             "tabs.add" => "新建卡槽",
             "tabs.select" when tab != null && _activeTab != tab => "切换当前卡槽",
             "tabs.close" when tab != null => "关闭卡槽", "tabs.mute" when tab != null => "切换卡槽静音",
@@ -156,9 +156,7 @@ public sealed partial class MainWindow
             case "tabs.select" when tab != null: MainTabView.SelectedItem = tab.TabItem; break;
             case "tabs.close" when tab != null: CloseTab(tab); break;
             case "tabs.mute" when tab != null:
-                tab.Muted = !tab.Muted;
-                if (tab.WebView.CoreWebView2 != null) tab.WebView.CoreWebView2.IsMuted = tab.Muted;
-                UpdateTabHeader(tab); break;
+                SetTabMuted(tab, !tab.Muted); break;
             case "tabs.channel" when tab != null:
                 ShowHeroDockFlyout(tab.HeaderChannelFlyout, BtnSettings); break;
             case "tabs.previous" when tab != null: MoveHeroTab(tab, -1); break;
@@ -175,7 +173,7 @@ public sealed partial class MainWindow
             case "tabs.detach" when tab != null:
                 string entry = tab.EntryId; string? provider = tab.ProviderId; int slot = tab.Slot;
                 CloseTab(tab, createReplacement: false);
-                var window = new MainWindow(_core, entry, provider, slot); _ = window.ShowPreparedAsync();
+                var window = new MainWindow(_core, entry, provider, slot, initialMuted: tab.Muted); _ = window.ShowPreparedAsync();
                 if (_tabs.Count == 0) RequestWindowClose(); break;
             case "tabs.shortcut":
                 string key = message.TryGetProperty("key", out var k) ? k.GetString() ?? "" : "";

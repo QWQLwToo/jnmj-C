@@ -300,7 +300,10 @@ public class SharedAssetCache
 
     private async Task<SharedAssetResponse?> DownloadTemporaryAsync(Uri uri, string? referrer, CancellationToken cancellationToken)
     {
-        string folder = Path.Combine(Path.GetTempPath(), "jnd-assets", Guid.NewGuid().ToString("N"));
+        string folder;
+        try { folder = Jinnangdai.Common.Runtime.TemporaryWorkspace.Create("asset-fallback"); }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
         string path = Path.Combine(folder, Path.GetFileName(GetCachePath(uri)));
         bool handedOff = false;
         try

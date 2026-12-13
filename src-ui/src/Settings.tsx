@@ -14,7 +14,7 @@ import {
   Table,
   TextField,
 } from "@heroui/react";
-import { DropZone } from "@heroui-pro/react/drop-zone";
+import { PluginInstallDialog } from "./PluginInstallDialog";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { ItemCard } from "@heroui-pro/react/item-card";
 import { Segment } from "@heroui-pro/react/segment";
@@ -104,10 +104,6 @@ export default function Settings() {
     [query, setQuery] = useState(""),
     [accountQuery, setAccountQuery] = useState(""),
     [pluginTab, setPluginTab] = useState("installed"),
-    [url, setUrl] = useState(""),
-    [addPluginOpen, setAddPluginOpen] = useState(false),
-    [pluginFile, setPluginFile] = useState<File | null>(null),
-    [pluginError, setPluginError] = useState(""),
     [visibleAccounts, setVisibleAccounts] = useState(24);
   const active = sections.find((s) => s.id === state.section) || sections[0];
   const reduceMotion = useReducedMotion(state.animations);
@@ -117,28 +113,6 @@ export default function Settings() {
   const dialogFocus = useRef<HTMLElement | null>(null);
   const busy = Boolean(state.busyAction);
   const respond = (result: string) => send("dialog", { id: state.dialog?.id, result });
-  const selectPluginFile = (file: File | undefined) => {
-    setPluginError("");
-    if (!file) return;
-    if (!file.name.toLocaleLowerCase().endsWith(".js")) {
-      setPluginFile(null); setPluginError("请选择 .js 文件。");
-    } else if (file.size <= 0 || file.size > 16 * 1024 * 1024) {
-      setPluginFile(null); setPluginError("插件文件必须大于 0 且不超过 16 MB。");
-    } else setPluginFile(file);
-  };
-  const installPluginFile = async () => {
-    if (!pluginFile) return;
-    try {
-      const bytes = new Uint8Array(await pluginFile.arrayBuffer());
-      let binary = "";
-      for (let offset = 0; offset < bytes.length; offset += 0x8000)
-        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-      send("plugin.install-content", { filename: pluginFile.name, content: btoa(binary) });
-      setAddPluginOpen(false); setPluginFile(null);
-    } catch (error) {
-      setPluginError(error instanceof Error ? error.message : "读取插件文件失败。");
-    }
-  };
   useEffect(() => {
     if (state.terminal !== "inline") return;
     let second = 0;
@@ -193,7 +167,7 @@ export default function Settings() {
       n.kind !== "hero-header" &&
       (!normalizedQuery || nodeText(n).toLocaleLowerCase().includes(normalizedQuery)),
   );
-  const matching = sections.filter((s) => s.label.toLocaleLowerCase().includes(normalizedQuery));
+  const matching = sections.filter((s) => s.id !== "Experiments" && s.label.toLocaleLowerCase().includes(normalizedQuery));
   const accounts = state.accounts.filter((a) =>
     `${a.nick} ${a.channel}`.toLocaleLowerCase().includes(accountQuery.trim().toLocaleLowerCase()),
   );
@@ -230,7 +204,7 @@ export default function Settings() {
       <div className="settings-frame" data-terminal={state.terminal}>
         <div className="settings-workspace">
           <WindowDock title="设置 · 锦囊妙计" />
-          <Sidebar.Provider className="settings-layout" defaultOpen reduceMotion={reduceMotion}>
+          <Sidebar.Provider className="settings-layout" defaultOpen collapsible="icon" reduceMotion={reduceMotion}>
             <Sidebar className="settings-sidebar">
               <Sidebar.Header>
                 <div className="settings-sidebar-heading">
@@ -259,6 +233,7 @@ export default function Settings() {
               <main className="settings-scroll">
                 <div className="settings-content">
                   <header className="page-heading">
+                    <Sidebar.Trigger className="settings-mobile-trigger" aria-label="打开客户端设置导航" />
                     <h1 ref={heading} tabIndex={-1}>{active.label}</h1>
                     <Popover>
                       <Button variant="outline" size="sm"><FileText aria-hidden="true" />说明</Button>
@@ -377,7 +352,7 @@ export default function Settings() {
                   )}
                   {state.section === "Plugins" && (
                     <>
-                      <Segment
+                      <div className="plugin-page-actions"><Segment
                         aria-label="插件页面"
                         selectedKey={pluginTab}
                         onSelectionChange={(key) => {
@@ -394,7 +369,7 @@ export default function Settings() {
                             插件市场
                           </Segment.Item>
                         )}
-                      </Segment>
+                      </Segment><PluginInstallDialog busy={busy} blocked={Boolean(state.dialog)} /></div>
                       {pluginTab === "market" && state.marketAvailable ? (
                         <Card className="market-panel">
                           <Card.Header>
@@ -411,30 +386,6 @@ export default function Settings() {
                               title="准备好添加你的第一个插件"
                               text="目前支持本地脚本和 HTTPS 脚本链接。远程目录尚未开放。"
                             />
-                            <div className="install-row">
-                              <TextField
-                                aria-label="插件 HTTPS 链接"
-                                value={url}
-                                onChange={setUrl}
-                              >
-                                <Input placeholder="https://…/plugin.user.js" />
-                              </TextField>
-                              <Button
-                                onPress={() =>
-                                  send("plugin.install-url", { url })
-                                }
-                                isDisabled={!url.trim() || busy}
-                              >
-                                从链接安装
-                              </Button>
-                              <Button
-                                variant="secondary"
-                                isDisabled={busy}
-                                onPress={() => send("plugin.install")}
-                              >
-                                选择本地脚本
-                              </Button>
-                            </div>
                           </Card.Content>
                         </Card>
                       ) : (
@@ -477,53 +428,6 @@ export default function Settings() {
                                 安装后无需逐次确认，会在匹配的游戏页直接运行。安全预检会拦截可识别的账号、密码、令牌、Cookie 与会话存储读取；混淆或动态生成代码可能绕过检查。
                               </p>
                             </div>
-                            <Modal isOpen={addPluginOpen} onOpenChange={setAddPluginOpen}>
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                isDisabled={busy}
-                                onPress={() => { setPluginError(""); setPluginFile(null); setAddPluginOpen(true); }}
-                              >
-                                添加新插件
-                              </Button>
-                              <Modal.Backdrop>
-                                <Modal.Container size="md">
-                                  <Modal.Dialog>
-                                    <Modal.CloseTrigger />
-                                    <Modal.Header><Modal.Heading>添加新插件</Modal.Heading></Modal.Header>
-                                    <Modal.Body>
-                                      <p className="plugin-install-description">拖放本地 .js 文件，或选择文件；也可以粘贴标准端口 HTTPS 脚本链接。</p>
-                                      <DropZone.Root className="plugin-drop-zone">
-                                        <DropZone.Area aria-label="拖放 JavaScript 插件文件" onDrop={async event => {
-                                          const item = event.items.find(candidate => candidate.kind === "file");
-                                          if (item?.kind === "file") selectPluginFile(await item.getFile());
-                                        }}>
-                                          <DropZone.Icon />
-                                          <DropZone.Label>{pluginFile?.name ?? "将 .js 文件拖放到这里"}</DropZone.Label>
-                                          <DropZone.Description>文件不会离开本机；安装前会进行脚本校验。</DropZone.Description>
-                                          <DropZone.Input accept=".js,application/javascript,text/javascript" onSelect={files => selectPluginFile(files.item(0) ?? undefined)} />
-                                          <DropZone.Trigger>选择本地文件</DropZone.Trigger>
-                                        </DropZone.Area>
-                                      </DropZone.Root>
-                                      <div className="plugin-url-install">
-                                        <TextField aria-label="插件 HTTPS 链接" value={url} onChange={setUrl}>
-                                          <Input type="url" placeholder="https://…/plugin.user.js" />
-                                        </TextField>
-                                        <Button variant="secondary" isDisabled={!url.trim() || busy} onPress={() => {
-                                          send("plugin.install-url", { url });
-                                          setAddPluginOpen(false);
-                                        }}>从链接下载并安装</Button>
-                                      </div>
-                                      {pluginError && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Title>无法读取该文件</Alert.Title><Alert.Description>{pluginError}</Alert.Description></Alert.Content></Alert>}
-                                    </Modal.Body>
-                                    <Modal.Footer>
-                                      <Button variant="tertiary" onPress={() => setAddPluginOpen(false)}>取消</Button>
-                                      <Button isDisabled={!pluginFile || busy} onPress={() => void installPluginFile()}>安装本地插件</Button>
-                                    </Modal.Footer>
-                                  </Modal.Dialog>
-                                </Modal.Container>
-                              </Modal.Backdrop>
-                            </Modal>
                           </div>
                           <div className="plugin-grid">
                             {state.plugins.map((p) => (
@@ -583,7 +487,7 @@ export default function Settings() {
                           {state.plugins.length === 0 && (
                             <Blank
                               title="还没有自定义插件"
-                              text="点击“添加新插件”，选择本地 .js 文件或输入 HTTPS 链接。"
+                              text="通过“新增脚本”安装本地文件或 HTTPS 链接。"
                             />
                           )}
                         </>
@@ -618,21 +522,15 @@ export default function Settings() {
                 </div>
               </main>
               <footer className="settings-footer">
-                <Alert className="settings-save-alert" status={feedbackStatus} role="status" aria-live="polite" aria-busy={busy}>
-                  <Alert.Indicator />
-                  <Alert.Content>
-                    <Alert.Title>{feedbackTitles[feedbackStatus]}</Alert.Title>
-                    <Alert.Description>{busy ? "正在处理，请稍候。 " : ""}{state.status}{state.savedAt && feedbackStatus === "success" ? ` · ${new Date(state.savedAt).toLocaleTimeString("zh-CN", { hour12: false })}` : ""}</Alert.Description>
-                  </Alert.Content>
-                </Alert>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => send("settings.retry")}
-                  isDisabled={busy || state.persistencePhase !== "failed"}
-                >
-                  重试保存
-                </Button>
+                <div className="settings-footer-status" role="status" aria-live="polite" aria-busy={busy}>
+                  <Chip size="sm" variant="soft" color={feedbackStatus}>{feedbackTitles[feedbackStatus]}</Chip>
+                  <Popover><Button variant="ghost" size="sm">详情</Button><Popover.Content><Popover.Dialog>
+                    <Popover.Heading>{feedbackTitles[feedbackStatus]}</Popover.Heading>
+                    <p>{state.status}{state.savedAt && feedbackStatus === "success" ? ` · ${new Date(state.savedAt).toLocaleTimeString("zh-CN", { hour12: false })}` : ""}</p>
+                  </Popover.Dialog></Popover.Content></Popover>
+                  {state.persistencePhase === "failed" && <Button size="sm" variant="secondary" onPress={() => send("settings.retry")} isDisabled={busy}>重试保存</Button>}
+                </div>
+                <span className="settings-warning-count">警告与错误 {state.warningCount ?? 0}</span>
                 <Button
                   size="sm"
                   variant="secondary"

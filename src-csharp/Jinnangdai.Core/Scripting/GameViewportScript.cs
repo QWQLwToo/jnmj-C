@@ -20,7 +20,8 @@ internal static class GameViewportScript
             paused: false, timeout: null, animation: null, dockDirty: true, dockNodes: [] };
         window.__JND_GAME_VIEWPORT_FIT_CONTROLLER = controller;
         const persistScale = () => {
-            try { window.chrome?.webview?.postMessage({ type: 'jnd-game-viewport-scale', scale: controller.scale }); } catch (_) {}
+            if (controller.mode !== 'Manual') return;
+            try { window.chrome?.webview?.postMessage({ type: 'jnd-game-viewport-scale', scale: controller.scale, revision: window.__JND_GAME_VIEWPORT_REVISION ?? 0 }); } catch (_) {}
         };
         const finishDrag = event => {
             const drag = controller.drag;
@@ -31,7 +32,9 @@ internal static class GameViewportScript
             persistScale();
         };
         const removeOverlay = () => {
-            finishDrag();
+            const drag = controller.drag;
+            controller.drag = null;
+            try { drag?.handle.releasePointerCapture(drag.id); } catch (_) {}
             controller.overlay?.remove();
             controller.overlay = null;
         };
@@ -167,7 +170,7 @@ internal static class GameViewportScript
             if (!sameMatrix(matrix, input.applied)) writeMatrix(matrix, input.applied);
         };
         const findDockLeft = canvas => {
-            let dockLeft = window.innerWidth;
+            let dockLeft = document.documentElement.clientWidth || window.innerWidth;
             if (controller.dockDirty) {
                 controller.dockDirty = false;
                 controller.dockNodes = Array.from(document.body ? document.body.querySelectorAll('*') : []).slice(0, 2500).filter(node => {
@@ -373,8 +376,10 @@ internal static class GameViewportScript
             }, 250);
         };
         controller.setMode = mode => {
-            finishDrag();
-            controller.mode = ['Disabled', 'SmartMatch', 'Manual'].includes(mode) ? mode : 'Disabled';
+            const next = ['Disabled', 'SmartMatch', 'Manual'].includes(mode) ? mode : 'Disabled';
+            if (next === controller.mode) { schedule(); return; }
+            controller.mode = next;
+            if (next !== 'Manual') removeOverlay();
             controller.dockDirty = true;
             updateTimer();
             if (controller.mode === 'Disabled') { cancelScheduled(); restoreQuality(); restore(); } else render();

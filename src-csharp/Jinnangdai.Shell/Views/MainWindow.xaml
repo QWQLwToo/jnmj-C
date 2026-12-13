@@ -66,7 +66,7 @@
 
             <!-- 右侧快捷控制与集中设置入口 -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" Spacing="4">
-                <Button x:Name="BtnMuteAll" AutomationProperties.Name="全局静音开关" Style="{StaticResource HeroIconButton}" Click="BtnMuteAll_Click" ToolTipService.ToolTip="全局静音开关" ToolTipService.Placement="Bottom">
+                <Button x:Name="BtnMuteAll" AutomationProperties.Name="全体静音" Style="{StaticResource HeroIconButton}" Click="BtnMuteAll_Click" ToolTipService.ToolTip="全体静音" ToolTipService.Placement="Bottom">
                     <FontIcon x:Name="IconMuteAll" Glyph="&#xE767;" FontSize="13" />
                 </Button>
                 <Button x:Name="BtnSettings" AutomationProperties.Name="客户端设置" Style="{StaticResource HeroIconButton}" Click="BtnSettings_Click" ToolTipService.ToolTip="偏好与渠道设置 (Ctrl+Shift+S)" ToolTipService.Placement="Bottom">

@@ -113,7 +113,7 @@ public sealed class TemporaryAssetStreamTests : IDisposable
         try
         {
             await source.Waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            string[] partials = Directory.GetFiles(Path.Combine(Path.GetTempPath(), "jnd-assets"),
+            string[] partials = Directory.GetFiles(Path.Combine(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, ".tmp", "asset-fallback"),
                 Path.GetFileName(cache.GetCachePath(uri)) + ".*.tmp", SearchOption.AllDirectories);
             string folder = Path.GetDirectoryName(Assert.Single(partials))!;
             if (cancel) cancellation.Cancel();

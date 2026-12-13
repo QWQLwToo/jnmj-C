@@ -13,11 +13,11 @@ internal sealed record RuntimeOutput(long Sequence, DateTimeOffset Time, string 
 }
 
 internal sealed record RuntimeOutputBatch(RuntimeOutput[] Entries, long Cursor, long Dropped);
-internal enum OperationSource { Client, Daxiaochao, Jinnangdai, ChannelProtocol }
+internal enum OperationSource { Client, Daxiaochao, Jinnangdai, ChannelProtocol, CustomPlugin }
 internal enum OperationResult { Accepted, Success, Cancelled, Failure }
 internal sealed record RuntimeOperation(OperationSource Source, string Action, OperationResult Result, int? DisplaySlot,
     string? OperationId = null, bool Count = true, long Generation = 0, string Phase = "completed", string? ErrorCode = null);
-internal sealed record RuntimeOperationCounts(long total, long client, long daxiaochao, long jinnangdai, long channelProtocol = 0);
+internal sealed record RuntimeOperationCounts(long total, long client, long daxiaochao, long jinnangdai, long channelProtocol = 0, long customPlugin = 0);
 public sealed record RuntimeEvent(int SchemaVersion, long Sequence, DateTimeOffset TimestampUtc, long ElapsedMilliseconds,
     string Source, string Module, string Action, string? OperationId, long Generation, string Phase, string Result,
     string? ErrorCode, int? DisplaySlot, string Detail);
@@ -55,13 +55,15 @@ internal sealed class RuntimeOutputBuffer(int capacity = 1000)
     private readonly int _capacity = Math.Clamp(capacity, 1, 2000);
     private long _sequence;
     private long _clientOperations, _daxiaochaoOperations, _jinnangdaiOperations, _channelProtocolOperations;
+    private long _customOperations, _warnings;
+    internal long WarningCount { get { lock (_gate) return _warnings; } }
     private readonly HashSet<(OperationSource, string)> _counted = [];
     private readonly Queue<(OperationSource, string)> _countedOrder = new();
     internal long LatestSequence { get { lock (_gate) return _sequence; } }
     internal RuntimeOperationCounts OperationCounts
     {
-        get { lock (_gate) return new(_clientOperations + _daxiaochaoOperations + _jinnangdaiOperations + _channelProtocolOperations,
-            _clientOperations, _daxiaochaoOperations, _jinnangdaiOperations, _channelProtocolOperations); }
+        get { lock (_gate) return new(_clientOperations + _daxiaochaoOperations + _jinnangdaiOperations + _channelProtocolOperations + _customOperations,
+            _clientOperations, _daxiaochaoOperations, _jinnangdaiOperations, _channelProtocolOperations, _customOperations); }
     }
 
     internal RuntimeOutput Append(string category, string message, DiagnosticLevel level, RuntimeOperation? operation = null)
@@ -89,7 +91,9 @@ internal sealed class RuntimeOutputBuffer(int capacity = 1000)
                 case OperationSource.Daxiaochao: _daxiaochaoOperations++; break;
                 case OperationSource.Jinnangdai: _jinnangdaiOperations++; break;
                 case OperationSource.ChannelProtocol: _channelProtocolOperations++; break;
+                case OperationSource.CustomPlugin: _customOperations++; break;
             }
+            if (level is DiagnosticLevel.Warning or DiagnosticLevel.Error) _warnings++;
             _entries.Enqueue(entry);
             while (_entries.Count > _capacity) _entries.Dequeue();
             return entry;
@@ -124,7 +128,7 @@ internal sealed class RuntimeOutputBuffer(int capacity = 1000)
     }
 
     private static string SourceName(OperationSource source) => source switch
-    { OperationSource.ChannelProtocol => "channel-protocol", OperationSource.Daxiaochao => "daxiaochao", OperationSource.Jinnangdai => "jinnangdai", _ => "client" };
+    { OperationSource.ChannelProtocol => "channel-protocol", OperationSource.Daxiaochao => "daxiaochao", OperationSource.Jinnangdai => "jinnangdai", OperationSource.CustomPlugin => "custom-plugin", _ => "client" };
     private static string ModuleName(RuntimeOperation operation) => operation.Source == OperationSource.ChannelProtocol
         ? operation.Action.Split('.', 2)[0] : SourceName(operation.Source);
     private static string ResultName(OperationResult result) => result.ToString().ToLowerInvariant();

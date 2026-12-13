@@ -44,6 +44,7 @@ internal sealed class BrowserPopupManager
     internal event Action? PresentationChanged;
     internal bool HeroFeedback { get; set; }
     internal IEnumerable<Popup> AvailablePages => _windows.Where(p => !p.Closing && p.HasContent && _ownerVisible(p.PresentationOwner));
+    internal IEnumerable<Popup> PagesFor(object owner) => _windows.Where(p => !p.Closing && ReferenceEquals(p.PresentationOwner, owner));
     internal void Show(Popup popup) { if (_windows.Contains(popup) && !popup.Closing) Activate(popup); }
 
     internal void RefreshPresentation()

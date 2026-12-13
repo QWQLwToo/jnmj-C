@@ -126,6 +126,7 @@ public class SettingsService
     public event Action<GameViewportMode>? ExperimentalGameViewportModeChanged;
     public event Action<double>? ExperimentalGameViewportScaleChanged;
     public event Action<double>? ExperimentalGameViewportScalePreviewed;
+    public event Action? ExperimentalGameViewportScalePreviewCancelled;
     public event Action<bool>? GameViewportHandlesVisibleChanged;
     public void SetGameViewportHandlesVisible(bool visible)
     {
@@ -264,13 +265,10 @@ public class SettingsService
     public void SetExperimentalGameViewportMode(GameViewportMode mode)
     {
         if (!Enum.IsDefined(mode)) mode = GameViewportMode.SmartMatch;
-        bool handlesChanged;
         lock (_lock)
         {
-            handlesChanged = mode == GameViewportMode.Manual && !Current.GameViewportHandlesVisible;
-            if (Current.GameViewportMode == mode && !handlesChanged) return;
+            if (Current.GameViewportMode == mode) return;
             Current.GameViewportMode = mode;
-            if (handlesChanged) Current.GameViewportHandlesVisible = true;
             if (!Save()) return;
         }
         ExperimentalGameViewportModeChanged?.Invoke(mode);
@@ -280,14 +278,19 @@ public class SettingsService
     public void PreviewExperimentalGameViewportScale(double scale) =>
         ExperimentalGameViewportScalePreviewed?.Invoke(GameViewportFit.NormalizeScale(scale));
 
+    public void CancelExperimentalGameViewportScalePreview() =>
+        ExperimentalGameViewportScalePreviewCancelled?.Invoke();
+
     public void SetExperimentalGameViewportScale(double scale)
     {
         double normalized = GameViewportFit.NormalizeScale(scale);
         lock (_lock)
         {
-            if (Current.ExperimentalGameViewportScale == normalized) return;
-            Current.ExperimentalGameViewportScale = normalized;
-            if (!Save()) return;
+            if (Current.ExperimentalGameViewportScale != normalized)
+            {
+                Current.ExperimentalGameViewportScale = normalized;
+                if (!Save()) return;
+            }
         }
         ExperimentalGameViewportScaleChanged?.Invoke(normalized);
         SettingsChanged?.Invoke(Current);

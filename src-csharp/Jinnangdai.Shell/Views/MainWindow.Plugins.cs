@@ -101,12 +101,22 @@ public sealed partial class MainWindow
         try
         {
             bool Has(string name) => plugin.Grants.Contains("GM_" + name) || plugin.Grants.Contains("GM." + (name == "xmlhttpRequest" ? "xmlHttpRequest" : name));
+            string label = plugin.Name.Length <= 100 ? plugin.Name : plugin.Name[..100];
+            int slot = (RootTab(tab) ?? tab).DisplaySlot;
+            if (action == "diagnostic") { ReportScriptDiagnostic(tab, message, OperationSource.CustomPlugin, label + " · "); return; }
             if (action == "state")
             {
                 var commands = message.GetProperty("commands").EnumerateArray().Take(50).Select(x => (x.GetString() ?? "")[..Math.Min(120, (x.GetString() ?? "").Length)]).ToArray();
                 string state = message.GetProperty("state").GetString() ?? "";
                 string detail = message.GetProperty("error").GetString() ?? "";
                 PluginWorkspace.Current.Report(PageId(tab), new(id, version, state, detail, commands));
+                var key = (frame, "custom:" + id);
+                if (state == "等待运行时机" && tab.RunningScripts.TryAdd(key, (OperationSource.CustomPlugin, label)))
+                    DiagnosticLog.RecordOperation(OperationSource.CustomPlugin, "script.load", OperationResult.Accepted, label + " 等待执行", slot);
+                if (state == "正在运行" && tab.StartedCustomScripts.Add(key))
+                    DiagnosticLog.RecordOperation(OperationSource.CustomPlugin, "script.start", OperationResult.Success, label + " 已启动", slot, count: false);
+                if (state is "执行异常" or "存储故障" or "权限不支持" or "依赖失败")
+                    DiagnosticLog.RecordOperation(OperationSource.CustomPlugin, "script.failure", OperationResult.Failure, label + " · " + state, slot, count: false);
                 tab.CustomMenus[id] = (token, frame);
                 return;
             }

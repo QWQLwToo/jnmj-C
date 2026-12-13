@@ -103,13 +103,47 @@ public sealed partial class MainWindow
                 await tab.WebView.CoreWebView2.ExecuteScriptAsync("window.fixturePopup=window.open('https://web.sanguosha.com/auth','diagnostic-channel');");
                 await UntilAsync(() => _popups.Presented != null);
                 if (!ReferenceEquals(_popups.Presented!.PresentationOwner, tab)) throw new IOException("渠道网页归属错误。");
+                var otherTabs = _tabs.Where(candidate => candidate != tab).ToDictionary(candidate => candidate, candidate => candidate.Muted);
                 SetTabMuted(tab, true);
-                if (!_popups.Presented.View.CoreWebView2.IsMuted) throw new IOException("渠道子页面没有跟随账号静音。");
+                if (!tab.WebView.CoreWebView2.IsMuted || !_popups.Presented.View.CoreWebView2.IsMuted ||
+                    otherTabs.Any(pair => pair.Key.Muted != pair.Value || pair.Key.WebView.CoreWebView2.IsMuted != pair.Value))
+                    throw new IOException("单标签静音影响了其他标签，或渠道子页面未同步。");
                 SetTabMuted(tab, false);
-                DiagnosticLog.Write("diagnostic-channel-popup", "entry=" + entry.Id + "; inline=true; muted=true");
+                BtnMuteAll_Click(BtnMuteAll, new());
+                if (!_allMuted || _tabs.Any(candidate => !candidate.WebView.CoreWebView2.IsMuted) || !_popups.Presented.View.CoreWebView2.IsMuted)
+                    throw new IOException("全体静音未覆盖当前窗口全部标签和子页面。");
+                BtnMuteAll_Click(BtnMuteAll, new());
+                if (_allMuted || _tabs.Any(candidate => candidate.WebView.CoreWebView2.IsMuted) || _popups.Presented.View.CoreWebView2.IsMuted)
+                    throw new IOException("取消全体静音后仍有标签或子页面静音。");
+                DiagnosticLog.Write("diagnostic-channel-popup", "entry=" + entry.Id + "; inline=true; singleMute=true; windowMute=true");
             }
             await RunViewOperationAsync(tab, () => SwitchTabEntryCoreAsync(tab, "guanfu"));
             await ReadyAsync();
+            SetTabMuted(tab, true);
+            await RunViewOperationAsync(tab, () => RecreateTabWebViewAsync(tab));
+            await ReadyAsync();
+            if (!tab.WebView.CoreWebView2.IsMuted) throw new IOException("WebView 重建后丢失单标签静音状态。");
+            RequestWebUrlForTab(tab, "qq");
+            var attempt = _authorizationAttempt ?? throw new IOException("隔离授权会话没有初始化。");
+            await EnsureWebSheetRetirementAsync();
+            await WebViewEnvironmentManager.Shared.InitializeShellAsync(WebSheetWebView);
+            var authorization = WebSheetWebView.CoreWebView2;
+            AttachAuthorizationController(tab, attempt, authorization, _webSheetSubscriptions);
+            if (!authorization.IsMuted) throw new IOException("打开官方授权页时未继承标签静音状态。");
+            var authorizationPopup = await _popups.OpenAsync(attempt, authorization, "diagnostic-web-mute", false, child =>
+            {
+                AttachAuthorizationController(tab, attempt, child.View.CoreWebView2, child.Subscriptions);
+                return Task.CompletedTask;
+            }, attempt.Token);
+            if (!authorizationPopup.View.CoreWebView2.IsMuted) throw new IOException("官方授权弹窗未继承标签静音状态。");
+            SetTabMuted(tab, false);
+            if (authorization.IsMuted || authorizationPopup.View.CoreWebView2.IsMuted) throw new IOException("取消单标签静音后官方授权页仍然静音。");
+            BtnMuteAll_Click(BtnMuteAll, new());
+            if (!authorization.IsMuted || !authorizationPopup.View.CoreWebView2.IsMuted) throw new IOException("全体静音未覆盖官方授权页和弹窗。");
+            BtnMuteAll_Click(BtnMuteAll, new());
+            CloseWebSheet();
+            await _webSheetRetirement;
+            DiagnosticLog.Write("diagnostic-authorization-mute", "singleMute=true; windowMute=true; viewRecreated=true");
         }
         for (int i = 0; i < cycles; i++)
         {

@@ -331,7 +331,22 @@ internal static class ViewportSmoke
             using (var file = File.Create(screenshot)) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
             Console.WriteLine("VIEWPORT_SCREENSHOT " + screenshot);
             await RepeatedResize(core, injector, host);
-            await core.ExecuteScriptAsync(injector.BuildGameViewportModeScript(GameViewportMode.Disabled));
+            await core.ExecuteScriptAsync(injector.BuildGameViewportModeScript(GameViewportMode.Manual, 0.75, true, 1));
+            await Task.Delay(100);
+            var switchingHandle = await Evaluate(core, "(()=>{const r=document.querySelector('#jnd-game-viewport-handles').lastElementChild.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+            await Mouse(core, "mousePressed", switchingHandle);
+            if (!(await Evaluate(core, "!!window.__JND_GAME_VIEWPORT_FIT_CONTROLLER.drag")).GetBoolean())
+                throw new Exception("Expected active manual drag before switching mode");
+            await core.ExecuteScriptAsync(injector.BuildGameViewportModeScript(GameViewportMode.SmartMatch, 0.75, true, 2));
+            await Mouse(core, "mouseReleased", switchingHandle);
+            await core.ExecuteScriptAsync(injector.BuildGameViewportModeScript(GameViewportMode.Manual, 1.25, true, 1));
+            if (!(await Evaluate(core, "(()=>{const v=window.__JND_GAME_VIEWPORT_FIT_CONTROLLER;return v.mode==='SmartMatch' && !v.drag && !v.overlay && v.scale===0.75})()")).GetBoolean())
+                throw new Exception("Mode switch left a drag or overlay, or accepted an older revision");
+            await core.ExecuteScriptAsync(injector.BuildGameViewportModeScript(GameViewportMode.Manual, 0.75, true, 3));
+            await Task.Delay(100);
+            if (!(await Evaluate(core, "!!document.querySelector('#jnd-game-viewport-handles')")).GetBoolean())
+                throw new Exception("Returning to manual mode did not restore the saved handle preference");
+            await core.ExecuteScriptAsync(injector.BuildGameViewportModeScript(GameViewportMode.Disabled, 0.75, true, 4));
             await Task.Delay(100);
             if ((await Evaluate(core, "!!document.querySelector('#jnd-game-viewport-handles')")).GetBoolean()) throw new Exception("Disabling viewport left handles behind");
             if (!(await Evaluate(core, "fixture.originalStyle === fixture.snapshotStyle()")).GetBoolean())

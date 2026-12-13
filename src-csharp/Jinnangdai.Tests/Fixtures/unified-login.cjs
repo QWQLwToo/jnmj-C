@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const crypto = require('node:crypto').webcrypto;
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(0, 'utf8');
+const source = fs.readFileSync(process.argv[2] || 0, 'utf8');
 
 function harness(gm = () => { throw new Error('unexpected request'); }) {
   const window = {}; window.top = window;

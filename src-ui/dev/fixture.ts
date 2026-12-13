@@ -87,18 +87,25 @@ const host = {
       state.dialog = undefined;
     } else if (action === "settings.retry") { state.persistencePhase="saved"; state.status="所有更改已保存到本机"; }
     else if (action === "terminal.toggle") state.terminal = state.terminal === "closed" ? "inline" : "closed";
+    else if (action === "terminal.view") state.terminalView = { query: "", paused: false, errors: false, follow: true, ...state.terminalView, ...message };
+    else if (typeof action === "string" && (action.startsWith("plugin.upload.") || action === "plugin.install-url" || action === "plugin.install-upload")) {
+      queueMicrotask(() => callbacks.forEach(callback => callback(new MessageEvent("message", {data: {
+        type: "plugin-install-result", operationId: message.operationId, error: action === "plugin.install-url" ? "测试服务器暂不可用。" : null,
+      }}))));
+    }
     else if (action === "plugin.toggle") {
       if (message.id === "shell-marketplace") state.marketEnabled = Boolean(message.enabled);
       else state.plugins = state.plugins.map(plugin => plugin.id === message.id ? {...plugin,enabled:Boolean(message.enabled)} : plugin);
     } else if (action === "tabs.select") state.tabs = state.tabs.map(tab => ({...tab,active:tab.id===message.id}));
     else if (action === "tabs.mute") state.tabs = state.tabs.map(tab => tab.id===message.id ? {...tab,muted:!tab.muted} : tab);
-    else if (action === "dock.mute") state.allMuted = !state.allMuted;
+    else if (action === "dock.mute") state.tabs = state.tabs.map(tab => ({...tab,muted:!state.allMuted}));
     else if (action === "tabs.add") { const slot=state.tabs.length+1; state.tabs.push({id:`tab-${slot}`,slot,nick:"",channel:"官服",muted:false,active:false}); state.slotSnapshot = {...state.slotSnapshot!,sequence:state.slotSnapshot!.sequence+1,activeSlotCount:state.slotSnapshot!.activeSlotCount+1,windowSlotCount:state.slotSnapshot!.windowSlotCount+1}; }
     else if (action === "overlay.open") state.openOverlayToken = String(message.token);
     else if (action === "viewport.scale" && state.viewport) state.viewport.percent = Number(message.value);
     else if (action === "viewport.mode" && state.viewport) state.viewport.mode = Number(message.value);
     else if (action === "viewport.handles" && state.viewport) state.viewport.handles = Boolean(message.value);
     else if (action === "window.maximize") state.windowMaximized = !state.windowMaximized;
+    state.allMuted = state.tabs.length > 0 && state.tabs.every(tab => tab.muted);
     if (fixture.delay) setTimeout(emit,fixture.delay); else queueMicrotask(emit);
   },
 };
@@ -112,3 +119,4 @@ if (surface === "overlay") {
     : {id:"fixture-menu",kind:"menu",label:"隔离菜单",searchable:true,items:[{id:"first",text:"第一项",selected:true,danger:false},{id:"second",text:"第二项",selected:false,danger:false},{id:"disabled",text:"不可用项",selected:false,danger:false,disabled:true}]};
 }
 state.theme = params.get("theme") ?? state.theme;
+await import("../src/main");
