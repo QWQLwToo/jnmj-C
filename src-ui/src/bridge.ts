@@ -27,6 +27,7 @@ export type Plugin = {
   enabled: boolean;
   source: string;
   status: string;
+  note?: string;
 };
 export type State = {
   type: string;

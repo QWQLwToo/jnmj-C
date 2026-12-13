@@ -392,7 +392,7 @@ public sealed partial class SettingsWindow
                     catch (FormatException) { ShowToast("插件文件编码无效。", true); record?.Complete(OperationResult.Failure); return; }
                     if (scriptBytes.Length is 0 or > maximumPluginBytes)
                     { ShowToast("插件文件必须大于 0 且不超过 16 MB。", true); record?.Complete(OperationResult.Failure); return; }
-                    string importDirectory = Path.Combine(Path.GetTempPath(), "Jinnangdai", "plugin-import");
+                    string importDirectory = Path.Combine(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, ".tmp", "plugin-import");
                     Directory.CreateDirectory(importDirectory);
                     string importPath = Path.Combine(importDirectory, Guid.NewGuid().ToString("N") + "-" + Path.GetFileName(filename));
                     try { await File.WriteAllBytesAsync(importPath, scriptBytes); await InstallCustomAsync(importPath); }
@@ -487,17 +487,24 @@ public sealed partial class SettingsWindow
                     kind = string.IsNullOrEmpty(account.Provider) ? "password" : "authorization" });
             }
         }
-        _heroSettings.Post(new { type = "state", section = _currentSection, version = _settings.ClientVersion,
-            versions = new[] {
-                new { name = ".NET 运行时", version = Environment.Version.ToString(), detail = "客户端托管运行时" },
-                new { name = "WebView2", version = _heroSettings.Core?.Environment?.BrowserVersionString ?? "", detail = "设置页渲染运行时" }
-            },
+        var versions = new List<object>();
+        if (_currentSection == "Updates")
+        {
+            versions.Add(new { name = ".NET 运行时", version = Environment.Version.ToString(), detail = "客户端托管运行时" });
+            versions.Add(new { name = "WebView2", version = _heroSettings.Core?.Environment?.BrowserVersionString, detail = "设置页渲染运行时" });
+            if (CoreApp.Current?.Injector is { } injector)
+            {
+                versions.Add(new { name = "锦囊袋", version = injector.BundledRuntimeVersion, detail = "随客户端内置" });
+                versions.Add(new { name = "小抄", version = injector.BundledDaxiaochaoVersion, detail = "随客户端内置" });
+            }
+        }
+        _heroSettings.Post(new { type = "state", section = _currentSection, version = _settings.ClientVersion, versions,
             slotSnapshot = _runtimeSlotSnapshot,
             dockEnabled = _settingsDock?.Enabled == true, windowMaximized = _settingsDock?.Maximized == true, windowActive = _settingsDock?.Active != false,
             theme = _settings.Current.UiThemeMode, animations = _settings.Current.UiAnimationsEnabled,
-            nodes = _heroProjection?.Read(ContentPanel, n => !ReferenceEquals(n, _accountsEmpty) && !ReferenceEquals(n, _customEmpty)) ?? [], accounts,
+            nodes = _heroProjection?.Read(ContentPanel, n => !ReferenceEquals(n, _accountsEmpty) && !ReferenceEquals(n, _customEmpty) && !ReferenceEquals(n, _nativePluginInstall)) ?? [], accounts,
             plugins = _currentSection == "Plugins" ? _plugins.ListSummaries().Select(p => new { id = p.Id, name = p.Name, version = p.Version,
-                enabled = p.Enabled, source = p.Source, status = RuntimeState(p.Id, p.Enabled, p.Version) }).ToArray() : [],
+                enabled = p.Enabled, source = p.Source, note = p.Note, status = RuntimeState(p.Id, p.Enabled, p.Version) }).ToArray() : [],
             marketAvailable = ShellMarketplacePlugin.IsAvailable(_settings.ClientVersion), marketEnabled = ShellMarketplacePlugin.IsEnabled(_settings),
             status = _credentials.LastPersistenceError ?? _settings.LastPersistenceError ?? (_settings.HasPendingSave ? "正在保存…" : _settings.Persistence.Phase == "defaults" ? "当前使用默认设置" : "所有更改已保存到本机"),
             persistencePhase = _credentials.LastPersistenceError != null ? "failed" : _settings.Persistence.Phase, savedAt = _settings.Persistence.SavedAt?.ToString("O"),

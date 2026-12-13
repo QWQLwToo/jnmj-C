@@ -49,4 +49,38 @@ public class RuntimePayloadStoreTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void RuntimeStoreFingerprintTracksOnlyItsTwoRecords()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "jnd-runtime-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new RuntimePayloadStore(dir);
+            store.Commit(Record("1.7.3", "// cached"));
+            Assert.Equal("1.7.3", store.Load()!.Value.GetProperty("version").GetString());
+            File.WriteAllText(Path.Combine(dir, "unrelated.tmp"), "ignored");
+            Assert.Equal("1.7.3", store.Load()!.Value.GetProperty("version").GetString());
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void DefaultStoreMovesVerifiedLegacyCacheUnderTemporaryData()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-runtime-migration-" + Guid.NewGuid().ToString("N"));
+        string legacy = Path.Combine(root, "runtime-cache");
+        try
+        {
+            Directory.CreateDirectory(legacy);
+            File.WriteAllText(Path.Combine(legacy, "current.json"), Record("1.7.3", "// verified").GetRawText());
+            var store = new RuntimePayloadStore(Path.Combine(root, ".tmp", "runtime-cache"), legacy);
+            Assert.Equal("1.7.3", store.Load()!.Value.GetProperty("version").GetString());
+            Assert.True(File.Exists(Path.Combine(root, ".tmp", "runtime-cache", "current.json")));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
 }

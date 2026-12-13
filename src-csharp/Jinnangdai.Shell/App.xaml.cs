@@ -175,6 +175,11 @@ public partial class App : Application
             splash.ApplyInitializedTheme();
             context.Report(Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm);
         }, Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm));
+        startup.Register(new("custom-components", "检查自定义组件", ["initialize-core"], async context =>
+        {
+            await Task.Run(() => Jinnangdai.Core.CoreApp.Current?.Plugins.PreflightCredentialAccess(context.CancellationToken), context.CancellationToken);
+            context.Report(Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm);
+        }, Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm));
         startup.Register(new("create-main-window", "准备主窗口和浏览器", ["initialize-core"], async context =>
         {
             if (Jinnangdai.Core.Services.SettingsService.Instance.ReadHealth == Jinnangdai.Common.Storage.StorageHealth.Blocked)
@@ -225,10 +230,7 @@ public partial class App : Application
                 main.CompleteStartupPreparation();
                 main.StartupHandoffMilliseconds = startupClock.ElapsedMilliseconds;
                 DiagnosticLog.Write("startup-handoff", $"elapsedMs={main.StartupHandoffMilliseconds}");
-                main.AppWindow.Hide();
-                main.AppWindow.MoveAndResize(bounds);
-                main.AppWindow.IsShownInSwitchers = true;
-                await main.ActivateAndWaitForStartupInteractiveAsync(lifetime.Token);
+                await main.ActivateAndWaitForStartupInteractiveAsync(bounds, lifetime.Token);
                 startup.MarkInteractive("create-main-window");
                 Helpers.PrimaryInstanceCoordinator.Bind(main.DispatcherQueue, () => (MainWindow.LiveWindows.LastOrDefault() ?? main).Activate());
                 if (launch.Diagnostic) _ = Helpers.ReleaseStartupFixture.ExerciseAsync(main);

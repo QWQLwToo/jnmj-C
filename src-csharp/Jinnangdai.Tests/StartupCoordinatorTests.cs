@@ -31,6 +31,41 @@ public sealed class StartupCoordinatorTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => coordinator.RunAsync(CancellationToken.None));
     }
 
+    [Fact]
+    public async Task IndependentModulesOverlapWithinBoundAndDependentsWaitForCompletion()
+    {
+        var coordinator = new StartupCoordinator();
+        var bothStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int active = 0, maximumActive = 0;
+        async Task Prepare(StartupModuleContext context)
+        {
+            int current = Interlocked.Increment(ref active);
+            int previous;
+            do { previous = Volatile.Read(ref maximumActive); }
+            while (current > previous && Interlocked.CompareExchange(ref maximumActive, current, previous) != previous);
+            if (current == 2) bothStarted.TrySetResult();
+            try
+            {
+                await bothStarted.Task.WaitAsync(context.CancellationToken);
+                context.Report(StartupReadiness.SurfaceReady);
+            }
+            finally { Interlocked.Decrement(ref active); }
+        }
+
+        coordinator.Register(new("first", "First", [], Prepare, Timeout: TimeSpan.FromSeconds(2)));
+        coordinator.Register(new("second", "Second", [], Prepare, Timeout: TimeSpan.FromSeconds(2)));
+        coordinator.Register(new("dependent", "Dependent", ["first", "second"], context =>
+        {
+            Assert.Equal(0, Volatile.Read(ref active));
+            context.Report(StartupReadiness.SurfaceReady);
+            return Task.CompletedTask;
+        }));
+
+        await coordinator.RunAsync(CancellationToken.None);
+        Assert.Equal(2, maximumActive);
+        Assert.All(coordinator.Snapshot, snapshot => Assert.Equal(StartupReadiness.SurfaceReady, snapshot.Phase));
+    }
+
     [Theory]
     [InlineData(false, "startup.dependency.missing")]
     [InlineData(true, "startup.dependency.cycle")]
@@ -115,5 +150,49 @@ public sealed class StartupCoordinatorTests
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
         Assert.All(coordinator.Snapshot, snapshot => Assert.Equal(StartupReadiness.Cancelled, snapshot.Phase));
+    }
+
+    [Fact]
+    public async Task CancellationWaitsForEveryRunningModuleBeforeReturning()
+    {
+        var coordinator = new StartupCoordinator();
+        using var cancellation = new CancellationTokenSource();
+        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstObservedCancellation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstMayFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int ended = 0, dependentStarted = 0;
+
+        coordinator.Register(new("first", "First", [], async context =>
+        {
+            firstStarted.TrySetResult();
+            try { await Task.Delay(Timeout.Infinite, context.CancellationToken); }
+            catch (OperationCanceledException)
+            {
+                firstObservedCancellation.TrySetResult();
+                await firstMayFinish.Task;
+            }
+            finally { Interlocked.Increment(ref ended); }
+        }));
+        coordinator.Register(new("second", "Second", [], context =>
+        {
+            context.Report(StartupReadiness.SurfaceReady);
+            cancellation.Cancel();
+            Interlocked.Increment(ref ended);
+            return Task.CompletedTask;
+        }));
+        coordinator.Register(new("dependent", "Dependent", ["first", "second"], _ =>
+        { Interlocked.Increment(ref dependentStarted); return Task.CompletedTask; }));
+
+        var run = coordinator.RunAsync(cancellation.Token);
+        await firstStarted.Task;
+        await firstObservedCancellation.Task;
+        Assert.False(run.IsCompleted);
+        firstMayFinish.TrySetResult();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+        Assert.Equal(2, ended);
+        Assert.Equal(0, dependentStarted);
+        Assert.Equal(StartupReadiness.Cancelled, coordinator.Snapshot.Single(item => item.ModuleId == "first").Phase);
+        Assert.Equal(StartupReadiness.SurfaceReady, coordinator.Snapshot.Single(item => item.ModuleId == "second").Phase);
+        Assert.Equal(StartupReadiness.Cancelled, coordinator.Snapshot.Single(item => item.ModuleId == "dependent").Phase);
     }
 }

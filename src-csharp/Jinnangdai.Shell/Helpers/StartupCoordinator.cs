@@ -6,6 +6,7 @@ namespace Jinnangdai.Shell.Helpers;
 
 internal sealed class StartupCoordinator
 {
+    private const int MaximumConcurrentModules = 2;
     private static int _nextGeneration;
     private readonly List<StartupModuleDescriptor> _modules = [];
     private readonly Dictionary<string, StartupModuleSnapshot> _snapshots = new(StringComparer.Ordinal);
@@ -62,106 +63,45 @@ internal sealed class StartupCoordinator
             publish?.Invoke(Snapshot);
             throw;
         }
-        foreach (var module in ordered)
+        var pending = ordered.ToList();
+        var completed = new HashSet<string>(StringComparer.Ordinal);
+        var running = new Dictionary<string, (StartupModuleDescriptor Module, Task Task)>(StringComparer.Ordinal);
+        using var schedulerCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        while (pending.Count > 0 || running.Count > 0)
         {
-            cancellation.ThrowIfCancellationRequested();
-            var elapsed = Stopwatch.StartNew();
-            for (int attempt = 0; ; attempt++)
+            if (cancellation.IsCancellationRequested)
             {
+                schedulerCancellation.Cancel();
+                await ObserveAllAsync(running.Values.Select(item => item.Task));
                 cancellation.ThrowIfCancellationRequested();
-                if (attempt > 0) Set(module.ModuleId, module.Label, StartupReadiness.Retrying, 0, null, elapsed.ElapsedMilliseconds);
-                try
-                {
-                    var timeout = module.Timeout ?? TimeSpan.FromSeconds(30);
-                    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-                    deadline.CancelAfter(timeout);
-                    int acceptingReports = 1;
-                    var context = new StartupModuleContext(module.ModuleId, Generation, deadline.Token,
-                        (phase, progress) =>
-                        {
-                            if (Volatile.Read(ref acceptingReports) == 0 || deadline.IsCancellationRequested) return;
-                            if (phase is not (StartupReadiness.ResourcesWarm or StartupReadiness.SurfaceReady or StartupReadiness.Interactive))
-                                throw new ArgumentException("Modules may only report readiness phases.");
-                            lock (_gate)
-                            {
-                                if (Rank(phase) < Rank(_snapshots[module.ModuleId].Phase)) return;
-                                Set(module.ModuleId, module.Label, phase, progress, null, elapsed.ElapsedMilliseconds);
-                            }
-                        });
-                    Task operation = module.Start(context);
-                    try { await operation.WaitAsync(deadline.Token); }
-                    catch (OperationCanceledException)
-                    {
-                        deadline.Cancel();
-                        bool unresponsive = false;
-                        if (!operation.IsCompleted)
-                        {
-                            try { await operation.WaitAsync(TimeSpan.FromSeconds(2)); }
-                            catch (TimeoutException)
-                            {
-                                _ = operation.ContinueWith(task => _ = task.Exception, CancellationToken.None,
-                                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                                unresponsive = true;
-                            }
-                            catch (OperationCanceledException) { }
-                            catch { }
-                        }
-                        if (cancellation.IsCancellationRequested)
-                        {
-                            Set(module.ModuleId, module.Label, StartupReadiness.Cancelled, 0, "startup.cancelled", elapsed.ElapsedMilliseconds);
-                            throw new OperationCanceledException(cancellation);
-                        }
-                        if (unresponsive) throw new StartupModuleException("startup.timeout.unresponsive", module.ModuleId);
-                        throw new TimeoutException("Startup module deadline elapsed: " + module.ModuleId);
-                    }
-                    finally { Interlocked.Exchange(ref acceptingReports, 0); }
-                    StartupModuleSnapshot current;
-                    lock (_gate) current = _snapshots[module.ModuleId];
-                    if (current.Phase is StartupReadiness.Failed or StartupReadiness.Cancelled)
-                        throw new StartupModuleException(current.ErrorCode ?? "startup.module.failed", module.ModuleId);
-                    if (Rank(current.Phase) < Rank(module.ReadyWhen))
-                        throw new StartupModuleException("startup.readiness.missing", module.ModuleId);
-                    Set(module.ModuleId, module.Label, current.Phase, 1, null, elapsed.ElapsedMilliseconds);
-                    DiagnosticLog.Write("startup-module-ready", $"module={module.ModuleId}; phase={_snapshots[module.ModuleId].Phase}; elapsedMs={elapsed.ElapsedMilliseconds}; attempt={attempt + 1}");
-                    publish?.Invoke(Snapshot);
-                    break;
-                }
-                catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-                {
-                    Set(module.ModuleId, module.Label, StartupReadiness.Cancelled, 0, "startup.cancelled", elapsed.ElapsedMilliseconds);
-                    publish?.Invoke(Snapshot);
-                    throw;
-                }
-                catch (Exception error)
-                {
-                    if (cancellation.IsCancellationRequested)
-                    {
-                        Set(module.ModuleId, module.Label, StartupReadiness.Cancelled, 0, "startup.cancelled", elapsed.ElapsedMilliseconds);
-                        publish?.Invoke(Snapshot);
-                        throw new OperationCanceledException(cancellation);
-                    }
-                    string errorCode = error is StartupModuleException moduleError ? moduleError.Code :
-                        error is TimeoutException ? "startup.module.timeout" : "startup.module.failed";
-                    DiagnosticLog.Write("startup-module-failure", $"module={module.ModuleId}; code={errorCode}; type={error.GetType().Name}; attempt={attempt + 1}");
-                    if (attempt < module.Retries && errorCode != "startup.timeout.unresponsive")
-                    {
-                        Set(module.ModuleId, module.Label, StartupReadiness.Retrying, 0, errorCode, elapsed.ElapsedMilliseconds);
-                        publish?.Invoke(Snapshot);
-                        try { await Task.Delay(TimeSpan.FromMilliseconds(200 * (attempt + 1)), cancellation); }
-                        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-                        {
-                            Set(module.ModuleId, module.Label, StartupReadiness.Cancelled, 0, "startup.cancelled", elapsed.ElapsedMilliseconds);
-                            publish?.Invoke(Snapshot);
-                            throw;
-                        }
-                        continue;
-                    }
-                    Set(module.ModuleId, module.Label, StartupReadiness.Failed, 0, errorCode, elapsed.ElapsedMilliseconds);
-                    publish?.Invoke(Snapshot);
-                    throw;
-                }
             }
-            publish?.Invoke(Snapshot);
+            while (!cancellation.IsCancellationRequested && running.Count < MaximumConcurrentModules)
+            {
+                var next = pending.FirstOrDefault(module => module.Dependencies.All(completed.Contains));
+                if (next == null) break;
+                pending.Remove(next);
+                // Starts on the caller's dispatcher. WinUI/WebView creation stays
+                // on the UI thread; modules choose Task.Run for background work.
+                running.Add(next.ModuleId, (next, RunModuleAsync(next, schedulerCancellation.Token, publish)));
+            }
+            if (running.Count == 0 && pending.Count > 0)
+                throw new StartupModuleException("startup.dependency.cycle", string.Join(',', pending.Select(module => module.ModuleId)));
+
+            if (running.Count == 0) continue;
+            var finished = await Task.WhenAny(running.Values.Select(item => item.Task));
+            var completedEntry = running.Values.First(item => item.Task == finished);
+            running.Remove(completedEntry.Module.ModuleId);
+            try
+            {
+                await finished;
+                completed.Add(completedEntry.Module.ModuleId);
+            }
+            catch
+            {
+                schedulerCancellation.Cancel();
+                await ObserveAllAsync(running.Values.Select(item => item.Task));
+                throw;
+            }
         }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -179,6 +119,114 @@ internal sealed class StartupCoordinator
             throw;
         }
         finally { Volatile.Write(ref _running, 0); }
+    }
+
+    private static async Task ObserveAllAsync(IEnumerable<Task> tasks)
+    {
+        try { await Task.WhenAll(tasks); }
+        catch { /* Preserve the primary cancellation or module failure after observing every sibling. */ }
+    }
+
+    private async Task RunModuleAsync(StartupModuleDescriptor module, CancellationToken cancellation,
+        Action<IReadOnlyList<StartupModuleSnapshot>>? publish)
+    {
+        var elapsed = Stopwatch.StartNew();
+        for (int attempt = 0; ; attempt++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (attempt > 0) Set(module.ModuleId, module.Label, StartupReadiness.Retrying, 0, null, elapsed.ElapsedMilliseconds);
+            try
+            {
+                var timeout = module.Timeout ?? TimeSpan.FromSeconds(30);
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                deadline.CancelAfter(timeout);
+                int acceptingReports = 1;
+                var context = new StartupModuleContext(module.ModuleId, Generation, deadline.Token,
+                    (phase, progress) =>
+                    {
+                        if (Volatile.Read(ref acceptingReports) == 0 || deadline.IsCancellationRequested) return;
+                        if (phase is not (StartupReadiness.ResourcesWarm or StartupReadiness.SurfaceReady or StartupReadiness.Interactive))
+                            throw new ArgumentException("Modules may only report readiness phases.");
+                        lock (_gate)
+                        {
+                            if (Rank(phase) < Rank(_snapshots[module.ModuleId].Phase)) return;
+                            Set(module.ModuleId, module.Label, phase, progress, null, elapsed.ElapsedMilliseconds);
+                        }
+                    });
+                Task operation = module.Start(context);
+                try { await operation.WaitAsync(deadline.Token); }
+                catch (OperationCanceledException)
+                {
+                    deadline.Cancel();
+                    bool unresponsive = false;
+                    if (!operation.IsCompleted)
+                    {
+                        try { await operation.WaitAsync(TimeSpan.FromSeconds(2)); }
+                        catch (TimeoutException)
+                        {
+                            _ = operation.ContinueWith(task => _ = task.Exception, CancellationToken.None,
+                                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                            unresponsive = true;
+                        }
+                        catch (OperationCanceledException) { }
+                        catch { }
+                    }
+                    if (cancellation.IsCancellationRequested)
+                    {
+                        Set(module.ModuleId, module.Label, StartupReadiness.Cancelled, 0, "startup.cancelled", elapsed.ElapsedMilliseconds);
+                        publish?.Invoke(Snapshot);
+                        throw new OperationCanceledException(cancellation);
+                    }
+                    if (unresponsive) throw new StartupModuleException("startup.timeout.unresponsive", module.ModuleId);
+                    throw new TimeoutException("Startup module deadline elapsed: " + module.ModuleId);
+                }
+                finally { Interlocked.Exchange(ref acceptingReports, 0); }
+                StartupModuleSnapshot current;
+                lock (_gate) current = _snapshots[module.ModuleId];
+                if (current.Phase is StartupReadiness.Failed or StartupReadiness.Cancelled)
+                    throw new StartupModuleException(current.ErrorCode ?? "startup.module.failed", module.ModuleId);
+                if (Rank(current.Phase) < Rank(module.ReadyWhen))
+                    throw new StartupModuleException("startup.readiness.missing", module.ModuleId);
+                Set(module.ModuleId, module.Label, current.Phase, 1, null, elapsed.ElapsedMilliseconds);
+                DiagnosticLog.Write("startup-module-ready", $"module={module.ModuleId}; phase={_snapshots[module.ModuleId].Phase}; elapsedMs={elapsed.ElapsedMilliseconds}; attempt={attempt + 1}");
+                publish?.Invoke(Snapshot);
+                return;
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+                Set(module.ModuleId, module.Label, StartupReadiness.Cancelled, 0, "startup.cancelled", elapsed.ElapsedMilliseconds);
+                publish?.Invoke(Snapshot);
+                throw;
+            }
+            catch (Exception error)
+            {
+                if (cancellation.IsCancellationRequested)
+                {
+                    Set(module.ModuleId, module.Label, StartupReadiness.Cancelled, 0, "startup.cancelled", elapsed.ElapsedMilliseconds);
+                    publish?.Invoke(Snapshot);
+                    throw new OperationCanceledException(cancellation);
+                }
+                string errorCode = error is StartupModuleException moduleError ? moduleError.Code :
+                    error is TimeoutException ? "startup.module.timeout" : "startup.module.failed";
+                DiagnosticLog.Write("startup-module-failure", $"module={module.ModuleId}; code={errorCode}; type={error.GetType().Name}; attempt={attempt + 1}");
+                if (attempt < module.Retries && errorCode != "startup.timeout.unresponsive")
+                {
+                    Set(module.ModuleId, module.Label, StartupReadiness.Retrying, 0, errorCode, elapsed.ElapsedMilliseconds);
+                    publish?.Invoke(Snapshot);
+                    try { await Task.Delay(TimeSpan.FromMilliseconds(200 * (attempt + 1)), cancellation); }
+                    catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+                    {
+                        Set(module.ModuleId, module.Label, StartupReadiness.Cancelled, 0, "startup.cancelled", elapsed.ElapsedMilliseconds);
+                        publish?.Invoke(Snapshot);
+                        throw;
+                    }
+                    continue;
+                }
+                Set(module.ModuleId, module.Label, StartupReadiness.Failed, 0, errorCode, elapsed.ElapsedMilliseconds);
+                publish?.Invoke(Snapshot);
+                throw;
+            }
+        }
     }
 
     internal void MarkInteractive(string moduleId)

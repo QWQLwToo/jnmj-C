@@ -43,8 +43,22 @@ public class SharedAssetCache
         _enableBackgroundPruning = enableBackgroundPruning;
         if (string.IsNullOrEmpty(cacheDir))
         {
-            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            _cacheDir = Path.Combine(Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, "shared-assets");
+            string dataRoot = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot;
+            string temporaryRoot = Path.Combine(dataRoot, ".tmp");
+            string legacy = Path.Combine(dataRoot, "shared-assets");
+            _cacheDir = Path.Combine(temporaryRoot, "shared-assets");
+            if (Directory.Exists(legacy) && !Directory.Exists(_cacheDir))
+            {
+                try
+                {
+                    Directory.CreateDirectory(temporaryRoot);
+                    Directory.Move(legacy, _cacheDir);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    if (!Directory.Exists(_cacheDir) && Directory.Exists(legacy)) _cacheDir = legacy;
+                }
+            }
         }
         else
         {
@@ -349,7 +363,7 @@ public class SharedAssetCache
             var info = new FileInfo(path);
             var manifest = new FileInfo(path + ".meta");
             if (!info.Exists || !manifest.Exists || manifest.Length > 4096) return false;
-            metadata = JsonSerializer.Deserialize<AssetMetadata>(File.ReadAllText(manifest.FullName));
+            metadata = ReadMetadata(manifest.FullName);
             if (metadata == null || metadata.Expires <= DateTimeOffset.UtcNow || metadata.Bytes <= 0 || metadata.Bytes != info.Length ||
                 metadata.ContentType.Contains('\r') || metadata.ContentType.Contains('\n') ||
                 metadata.AccessControlAllowOrigin?.Contains('\r') == true || metadata.AccessControlAllowOrigin?.Contains('\n') == true) return false;
@@ -367,6 +381,12 @@ public class SharedAssetCache
             return true;
         }
         catch { return false; }
+    }
+
+    private static AssetMetadata? ReadMetadata(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return stream.Length <= 4096 ? JsonSerializer.Deserialize<AssetMetadata>(stream) : null;
     }
 
     private void QueuePrune()
@@ -395,7 +415,7 @@ public class SharedAssetCache
                     lock (_commitGate)
                     {
                         if (_inflight.ContainsKey(asset.FullName) || _observing.ContainsKey(asset.FullName)) continue;
-                        var metadata = manifest.Length <= 4096 ? JsonSerializer.Deserialize<AssetMetadata>(File.ReadAllText(name)) : null;
+                        var metadata = ReadMetadata(name);
                         asset.Refresh();
                         if (!asset.Exists || metadata == null || metadata.Expires <= DateTimeOffset.UtcNow || metadata.Bytes != asset.Length)
                         { DeleteEntry(asset, manifest); continue; }

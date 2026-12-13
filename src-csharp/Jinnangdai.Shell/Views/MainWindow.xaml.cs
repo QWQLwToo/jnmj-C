@@ -1752,7 +1752,9 @@ public sealed partial class MainWindow : Window
                 string operation = root.GetProperty("operation").GetString() ?? "";
                 int requestId = root.TryGetProperty("requestId", out var request) ? request.GetInt32() : 0;
                 string? error = null;
-                try
+                if (!Jinnangdai.Core.Plugins.ShellMarketplacePlugin.IsAvailable(Jinnangdai.Core.Services.SettingsService.Instance.ClientVersion))
+                    error = "插件市场仅在 Dev 客户端开放。";
+                else try
                 {
                     var market = CoreApp.Current!.Marketplace;
                     if (operation == "catalog")

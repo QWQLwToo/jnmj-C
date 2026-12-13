@@ -38,7 +38,7 @@ public sealed partial class MainWindow
         catch (Exception error) { DiagnosticLog.Write("main-first-show", error.GetType().Name); }
         finally { _preparedShowPending = false; }
         if (_closed) return;
-        AppWindow.Hide(); AppWindow.MoveAndResize(bounds); AppWindow.IsShownInSwitchers = true; Activate();
+        RevealInSwitcher(bounds); Activate();
     }
     private void InitializeHeroTabs()
     {

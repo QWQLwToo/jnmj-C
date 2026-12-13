@@ -105,14 +105,19 @@
             const clean = items.filter(x => !x?.__jndHostBackground);
             if (!available()) return clean;
             const random = clean.findIndex(x => x?.IsRandomBg === true || Number(x?.ID) === 0);
-            if (random < 0) return clean; // Never manufacture a game-owned entry.
-            const first = clean.splice(random, 1)[0];
+            if (clean.length === 0) return clean;
+            // Keep the local choice at index 1 even when newer game builds omit
+            // the random-background anchor from their candidate list.
+            const first = clean.splice(random >= 0 ? random : 0, 1)[0];
             return [first,customItem(),...clean];
         },
         filterItems(filtered, all) {
             if (!available()) return filtered;
-            const pinned = all.filter(x => x?.__jndHostBackground || x?.IsRandomBg === true || Number(x?.ID) === 0);
-            return [...pinned,...filtered.filter(x => !pinned.includes(x) && !x?.__jndHostBackground)];
+            const clean = filtered.filter(x => !x?.__jndHostBackground);
+            const source = Array.isArray(all) ? all.filter(x => !x?.__jndHostBackground) : clean;
+            const first = source.find(x => x?.IsRandomBg === true || Number(x?.ID) === 0) ?? source[0];
+            if (!first) return [customItem()];
+            return [first,customItem(),...clean.filter(x => x !== first)];
         },
         overrideChoice(original) {
             return available() && customSelected() ? {kind:'host-custom',useDynamic:false,formIndex:0} : original;

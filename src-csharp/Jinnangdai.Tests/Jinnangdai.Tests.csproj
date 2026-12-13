@@ -24,6 +24,7 @@
     <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml" LogicalName="ThemeContracts.App.xaml" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml.cs" LogicalName="StartupContracts.App.xaml.cs" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\Views\StartupSplash.cs" LogicalName="StartupContracts.StartupSplash.cs" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\Views\MainWindow.StartupLifecycle.cs" LogicalName="StartupContracts.MainWindow.StartupLifecycle.cs" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\Views\MainWindow.HeroUI.cs" LogicalName="StartupContracts.MainWindow.HeroUI.cs" />
     <EmbeddedResource Include="..\Jinnangdai.Shell\Views\Settings*.cs" LogicalName="ThemeContracts.%(Filename)%(Extension)" />
     <Compile Include="..\Jinnangdai.Shell\Updater\OverwriteUpdater.cs" Link="Updater\OverwriteUpdater.cs" />

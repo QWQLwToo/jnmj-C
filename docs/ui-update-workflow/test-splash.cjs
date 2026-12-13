@@ -19,23 +19,34 @@ fs.mkdirSync(output, { recursive: true });
     console.log(name + ': ' + checks.at(-1).status);
   }
   const patch = value => page.evaluate(p => window.__fixture.patch(p), value);
-  const boot = (phase, extra = {}) => patch({ splash: { stage: '受控本地准备', completed: 2, total: 4, modules: ['客户端', '主窗口', '设置', '终端'], phase, ...extra } });
+  const boot = (phase, extra = {}) => page.evaluate(({ phase, extra }) => {
+    const current = window.__fixture.state.startup;
+    const source = extra.modules ?? current.modules;
+    const modules = source.map((value, index) => {
+      const module = typeof value === 'string' ? { moduleId: `extension-${index}`, label: value } : value;
+      const failed = phase === 'failed' && index === 3;
+      const ready = phase === 'ready' || (phase !== 'timeout' && index < 3);
+      return { ...module, generation: current.generation, phase: failed ? 'failed' : ready ? 'interactive' : phase === 'loading' && index === 3 ? 'resourcesWarm' : 'registered', progress: failed ? 0 : ready ? 1 : phase === 'loading' && index === 3 ? .5 : 0 };
+    });
+    window.__fixture.patch({ startup: { ...current, retrying: !!extra.retrying, errorCode: phase === 'failed' || phase === 'timeout' ? 'startup-timeout' : null, modules } });
+  }, { phase, extra });
   await page.goto(`http://127.0.0.1:${process.env.UI_PORT || 5173}/interaction-fixture.html?surface=splash`);
   await page.waitForFunction(() => window.__fixture && document.querySelector('.startup-card'));
   await check('actual-heroui-components-brand-and-loading', async () => {
     assert.equal(await page.locator('.card .progress-bar__fill').count(), 1);
     await page.waitForFunction(() => document.querySelector('.startup-heading img').naturalWidth > 0);
-    const progress = page.getByRole('progressbar', { name: '本地界面预加载进度' });
-    assert.equal(await progress.getAttribute('aria-valuenow'), '3');
-    assert.equal(await progress.getAttribute('aria-valuemax'), '6');
+    const progress = page.getByRole('progressbar', { name: '本地启动进度' });
+    assert.equal(await progress.getAttribute('aria-valuenow'), '50');
+    assert.equal(await progress.getAttribute('aria-valuemax'), '100');
+    assert.equal(await page.locator('.startup-modules').count(), 0);
     await page.keyboard.press('Tab');
     assert.equal(await page.getByRole('button', { name: '取消启动并退出' }).evaluate(el => el === document.activeElement), true);
     await page.screenshot({ path: path.join(output, 'loading.png') });
   });
   await check('registry-ready-failure-timeout-and-retry-focus', async () => {
     await boot('ready', { completed: 4 });
-    await page.getByText('准备就绪', { exact: true }).waitFor();
-    assert.equal(await page.locator('.startup-modules li[data-state=ready]').count(), 4);
+    await page.getByText('启动模块已完成报告', { exact: true }).waitFor();
+    assert.equal(await page.locator('.startup-modules').count(), 0);
     await boot('failed', { error: '隔离失败，不删除用户资料。' });
     await page.getByText('初始化未完成', { exact: true }).waitFor();
     const retry = page.getByRole('button', { name: '以兼容模式重试', exact: true });
@@ -45,26 +56,31 @@ fs.mkdirSync(output, { recursive: true });
     await boot('failed', { retrying: true });
     assert.equal(await page.getByRole('button', { name: '正在重新启动…', exact: true }).isDisabled(), true);
     await boot('timeout');
-    await page.getByText('初始化超时', { exact: true }).waitFor();
+    await page.getByText(/启动模块响应超时/).waitFor();
     await page.screenshot({ path: path.join(output, 'timeout.png') });
   });
   await check('small-height-long-labels-scroll-keyboard-and-exit', async () => {
-    await page.setViewportSize({ width: 390, height: 300 });
+    await page.setViewportSize({ width: 390, height: 320 });
     await boot('failed', { modules: Array.from({ length: 12 }, (_, i) => '扩展模块' + i + 'X'.repeat(80)), total: 12 });
-    await page.waitForFunction(() => document.querySelectorAll('.startup-modules li').length === 12);
+    await page.waitForFunction(() => document.querySelector('.startup-card .card__title')?.textContent.includes('扩展模块3'));
+    assert.equal(await page.locator('.startup-modules').count(), 0);
     const layout = await page.evaluate(() => {
       const root = document.querySelector('.startup-splash');
-      return { horizontalOverflow: document.documentElement.scrollWidth > innerWidth, scroll: root.scrollHeight, height: root.clientHeight };
+      const actions = [...root.querySelectorAll('.card__footer button')].map(button => {
+        const rect = button.getBoundingClientRect(); return rect.top >= 0 && rect.bottom <= innerHeight;
+      });
+      return { horizontalOverflow: document.documentElement.scrollWidth > innerWidth, scroll: root.scrollHeight, height: root.clientHeight, actionsVisible: actions.length === 2 && actions.every(Boolean) };
     });
     assert.equal(layout.horizontalOverflow, false);
-    assert(layout.scroll > layout.height);
+    assert(layout.scroll <= layout.height);
+    assert.equal(layout.actionsVisible, true);
     const retry = page.getByRole('button', { name: '以兼容模式重试', exact: true });
     await retry.focus();
     await page.keyboard.press('Tab');
     assert.equal(await page.getByRole('button', { name: '退出', exact: true }).evaluate(el => el === document.activeElement), true);
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => window.__fixture.messages.filter(m => m.action === 'startup.cancel').length), 1);
-    await page.screenshot({ path: path.join(output, 'small-scrolled-actions.png') });
+    await page.screenshot({ path: path.join(output, 'small-actions.png') });
     return layout;
   });
   await check('dark-and-live-reduced-motion', async () => {

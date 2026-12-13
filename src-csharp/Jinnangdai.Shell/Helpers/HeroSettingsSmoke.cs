@@ -378,20 +378,26 @@ internal static class HeroSettingsSmoke
             if ((await Eval("/bulk-password|bulk-fixture-/.test(document.documentElement.outerHTML)")).GetBoolean()) throw new Exception("Bulk vault leaked secret account fields");
             for (int index = 0; index < 50; index++) vault.Remove("guanfu", "bulk-fixture-" + index);
             report.Add("VAULT 51 verified fixtures paged 24 -> 48; search empty/reset; secret fields excluded");
-            window.NavigateToSection("Plugins"); await Wait("document.querySelector('.market-plugin')");
+            window.NavigateToSection("Plugins"); await Wait("document.querySelector('.plugin-card')");
+            await Click("添加新插件");
+            await Wait("document.querySelector('[role=dialog] input[type=file]') && document.querySelector('[role=dialog] input[type=url]')");
+            await Click("取消"); await Wait("!document.querySelector('[role=dialog]')");
+            report.Add("PLUGIN install modal exposes local file drop zone and HTTPS link");
             await Eval("document.querySelector('.plugin-card button').click()"); await Wait("document.querySelector('[role=dialog]')");
             await Click("关闭"); await Wait("!document.querySelector('[role=dialog]')");
             if (plugins.ListSummaries().Count() != 1) throw new Exception("Plugin management cancellation removed fixture");
             report.Add("PLUGIN management actual HeroUI Modal; cancellation preserved installed script");
-            await Wait("document.querySelector('.settings-details [data-slot=accordion-trigger][aria-expanded=true]')");
-            await Eval("document.querySelector('.settings-details [data-slot=accordion-trigger]').click()");
+            window.NavigateToSection("General");
             await Wait("document.querySelector('.settings-details [data-slot=accordion-trigger][aria-expanded=false]')");
             await Eval("document.querySelector('.settings-details [data-slot=accordion-trigger]').click()");
             await Wait("document.querySelector('.settings-details [data-slot=accordion-trigger][aria-expanded=true]')");
-            report.Add("DISCLOSURE native initial expansion and HeroUI collapse/expand synchronized");
+            await Eval("document.querySelector('.settings-details [data-slot=accordion-trigger]').click()");
+            await Wait("document.querySelector('.settings-details [data-slot=accordion-trigger][aria-expanded=false]')");
+            report.Add("DISCLOSURE native initial collapse and HeroUI expand/collapse synchronized");
+            window.NavigateToSection("Plugins"); await Wait("document.querySelector('.plugin-card')");
             bool available = ShellMarketplacePlugin.IsAvailable(settings.ClientVersion);
-            bool disabled = (await Eval("document.querySelector('[aria-label=\"启用插件市场\"]')?.matches(':disabled,[aria-disabled=true]') || document.querySelector('[aria-label=\"启用插件市场\"] input')?.disabled===true")).GetBoolean();
-            if (!available && !disabled) throw new Exception("Stable marketplace switch not disabled");
+            if (!available && (await Eval("Boolean(document.querySelector('.market-plugin'))")).GetBoolean())
+                throw new Exception("Stable builds must hide the marketplace switch");
             if (available)
             {
                 await Eval("document.querySelector('[aria-label=\"启用插件市场\"] input, input[aria-label=\"启用插件市场\"]').click()");

@@ -78,6 +78,8 @@ public static class CustomPluginScript
     const context={token,commands:menus};window.__JND_CUSTOM=context;
     const promoteFixedOverlay=node=>{
         if(!node||node.nodeType!==1||node.hasAttribute('popover')||typeof node.showPopover!=='function')return;
+        const computed=getComputedStyle(node);
+        if(computed.position!=='fixed')return;
         let ancestor=node.parentElement,transformed=false;
         while(ancestor){
             const style=getComputedStyle(ancestor),zoom=style.zoom;
@@ -89,8 +91,7 @@ public static class CustomPluginScript
             }
             ancestor=ancestor.parentElement;
         }
-        if(!transformed||getComputedStyle(node).position!=='fixed')return;
-        const computed=getComputedStyle(node);
+        if(!transformed)return;
         const inlineLeft=node.style.getPropertyValue('left'),inlineRight=node.style.getPropertyValue('right');
         const inlineTop=node.style.getPropertyValue('top'),inlineBottom=node.style.getPropertyValue('bottom');
         const preserveLeft=inlineLeft&&inlineLeft!=='auto'&&(!inlineRight||inlineRight==='auto')||

@@ -15,6 +15,7 @@ public sealed partial class SettingsWindow
 {
     private VirtualSettingsList? _customCards;
     private TextBlock? _customEmpty;
+    private Expander? _nativePluginInstall;
     private ComboBox? _pluginPageSelector;
     private bool _refreshingPluginCards, _workspaceQueued;
     private string? SelectedPluginPage => (_pluginPageSelector?.SelectedItem as ComboBoxItem)?.Tag as string;
@@ -66,7 +67,8 @@ public sealed partial class SettingsWindow
         };
         remote.Click += async (_, _) => await InstallCustomAsync(url.Text.Trim());
         actions.Children.Add(local); actions.Children.Add(remote); installPanel.Children.Add(actions);
-        ContentPanel.Children.Add(new Expander { Header = "安装入口", IsExpanded = true, Content = installPanel, HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch });
+        _nativePluginInstall = new Expander { Header = "安装入口", IsExpanded = true, Content = installPanel, HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch };
+        ContentPanel.Children.Add(_nativePluginInstall);
         RefreshPluginCards();
     }
 

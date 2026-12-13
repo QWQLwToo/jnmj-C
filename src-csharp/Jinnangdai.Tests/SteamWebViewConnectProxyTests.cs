@@ -58,7 +58,7 @@ public sealed class SteamWebViewConnectProxyTests
             Assert.Equal("login.steampowered.com", host);
             Assert.Equal(443, port);
             Assert.Equal(DirectedTrafficPurpose.SteamAuthentication, purpose);
-            Assert.Equal(DirectedRouteMode.PreferApprovedRelay, mode);
+            Assert.Equal(DirectedRouteMode.DirectOnly, mode);
             return ConnectAsync(destinationPort, token);
         });
 
@@ -116,7 +116,7 @@ public sealed class SteamWebViewConnectProxyTests
             Assert.Equal("steamcommunity.com", host);
             Assert.Equal(443, port);
             Assert.Equal(DirectedTrafficPurpose.SteamAuthentication, purpose);
-            Assert.Equal(DirectedRouteMode.PreferApprovedRelay, mode);
+            Assert.Equal(DirectedRouteMode.DirectOnly, mode);
             return Task.FromResult<Stream>(new MemoryStream());
         });
         await using var proxy = await SteamWebViewConnectProxy.StartAsync(transport);

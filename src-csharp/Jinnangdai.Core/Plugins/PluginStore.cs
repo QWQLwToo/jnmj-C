@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Threading;
 using Jinnangdai.Common.Models;
+using Jinnangdai.Core.Scripting;
 
 namespace Jinnangdai.Core.Plugins;
 
@@ -23,6 +24,7 @@ public class PluginStore
     private readonly string _indexPath;
     private readonly HttpClient _http;
     private readonly object _lock = new();
+    private readonly Dictionary<string, (long Length, long LastWriteTicks, long UpdatedAt)> _credentialChecks = new(StringComparer.Ordinal);
     private readonly System.Threading.SemaphoreSlim _installGate = new(1, 1);
     private List<PluginMeta> _plugins = new();
     public string? LastReadError { get; private set; }
@@ -220,6 +222,10 @@ public class PluginStore
         if (parsed.Requires.Count > 16 || parsed.Resources.Count > 16) throw new FormatException("插件依赖或资源过多。");
         foreach (string required in parsed.Requires) dependencies.AppendLine(await FetchRemoteScriptAsync(new Uri(required, UriKind.Absolute), cancellationToken));
         parsed.DependencyCode = dependencies.ToString();
+        string? credentialAccess = CustomPluginCredentialPolicy.FindCredentialAccess(CustomPluginCredentialPolicy.ExecutableBody(parsed.Code))
+            ?? CustomPluginCredentialPolicy.FindCredentialAccess(parsed.DependencyCode);
+        if (credentialAccess != null)
+            throw new InvalidDataException($"已拒绝安装：检测到脚本可能读取{credentialAccess}。请移除相关代码后重新导入。");
         foreach (var resource in parsed.Resources)
         {
             byte[] bytes = await FetchRemoteBytesAsync(new Uri(resource.Value, UriKind.Absolute), cancellationToken);
@@ -274,6 +280,8 @@ public class PluginStore
                 if (File.Exists(_indexPath)) File.Copy(_indexPath, _indexPath + ".bak", true);
                 File.Move(temporaryIndex, _indexPath, true);
                 _plugins = updatedPlugins;
+                var installedFile = new FileInfo(scriptPath);
+                _credentialChecks[id] = (installedFile.Length, installedFile.LastWriteTimeUtc.Ticks, parsed.UpdatedAt);
                 if (backedUp) { try { File.Delete(backupScript); } catch { } }
             }
             catch
@@ -342,8 +350,52 @@ public class PluginStore
             _plugins = previous.Where(p => p.Id != id).ToList();
             if (previous.Count == _plugins.Count) return false;
             try { Save(); } catch { _plugins = previous; throw; }
+            _credentialChecks.Remove(id);
             try { File.Delete(Path.Combine(_storeDir, id + ".user.js")); } catch { }
             return true;
+        }
+    }
+
+    public void PreflightCredentialAccess(CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            bool disabledUnsafePlugin = false;
+            foreach (var plugin in _plugins.Where(plugin => plugin.Enabled).ToArray())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string path = Path.Combine(_storeDir, $"{plugin.Id}.user.js");
+                try
+                {
+                    if (!File.Exists(path)) continue;
+                    var info = new FileInfo(path);
+                    var fingerprint = (info.Length, info.LastWriteTimeUtc.Ticks, plugin.UpdatedAt);
+                    if (_credentialChecks.TryGetValue(plugin.Id, out var checkedVersion) && checkedVersion == fingerprint) continue;
+
+                    string code = File.ReadAllText(path);
+                    string? credentialAccess = CustomPluginCredentialPolicy.FindCredentialAccess(CustomPluginCredentialPolicy.ExecutableBody(code))
+                        ?? CustomPluginCredentialPolicy.FindCredentialAccess(plugin.DependencyCode);
+                    if (credentialAccess != null)
+                    {
+                        BlockPluginForCredentialAccess(plugin, credentialAccess);
+                        disabledUnsafePlugin = true;
+                    }
+                    else _credentialChecks[plugin.Id] = fingerprint;
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                catch
+                {
+                    // If source cannot be checked, do not inject a cached older copy.
+                    BlockPluginForCredentialAccess(plugin, "组件无法完成安全检查");
+                    disabledUnsafePlugin = true;
+                }
+            }
+
+            if (disabledUnsafePlugin)
+            {
+                try { Save(); }
+                catch { /* The in-memory disable still blocks injection in this process. */ }
+            }
         }
     }
 
@@ -369,30 +421,65 @@ public class PluginStore
         lock (_lock)
         {
             var dict = new Dictionary<string, PluginMeta>();
-            foreach (var p in List().Where(x => x.Enabled))
+            bool disabledUnsafePlugin = false;
+            foreach (var p in _plugins.Where(x => x.Enabled).ToArray())
             {
                 string file = Path.Combine(_storeDir, $"{p.Id}.user.js");
-                if (File.Exists(file))
+                if (!File.Exists(file))
                 {
-                    try
-                    {
-                        p.Code = File.ReadAllText(file);
-                        // Older indexes predate userscript timing/grant support. Rebuild declarations
-                        // from the authoritative installed script, retaining prepared resource bytes.
-                        var declarations = ParseHeader(p.Code);
-                        bool userScript = p.Code.Contains("// ==UserScript==", StringComparison.Ordinal);
-                        p.Match = userScript ? declarations.Match : new();
-                        p.Exclude = declarations.Exclude; p.RunAt = declarations.RunAt;
-                        p.NoFrames = declarations.NoFrames; p.Grants = declarations.Grants;
-                        p.Connect = declarations.Connect; p.Requires = declarations.Requires;
-                        p.Resources = declarations.Resources;
-                        dict[p.Id] = p;
-                    }
-                    catch (Exception ex) { p.Note = "读取失败：" + ex.GetType().Name; dict[p.Id] = p; }
+                    BlockPluginForCredentialAccess(p, "组件脚本文件缺失");
+                    disabledUnsafePlugin = true;
+                    continue;
                 }
+                try
+                {
+                    p.Code = File.ReadAllText(file);
+                    var fileInfo = new FileInfo(file);
+                    var fingerprint = (fileInfo.Length, fileInfo.LastWriteTimeUtc.Ticks, p.UpdatedAt);
+                    if (!_credentialChecks.TryGetValue(p.Id, out var checkedVersion) || checkedVersion != fingerprint)
+                    {
+                        string? credentialAccess = CustomPluginCredentialPolicy.FindCredentialAccess(CustomPluginCredentialPolicy.ExecutableBody(p.Code))
+                            ?? CustomPluginCredentialPolicy.FindCredentialAccess(p.DependencyCode);
+                        if (credentialAccess != null)
+                        {
+                            BlockPluginForCredentialAccess(p, credentialAccess);
+                            disabledUnsafePlugin = true;
+                            continue;
+                        }
+                        _credentialChecks[p.Id] = fingerprint;
+                    }
+                    // Older indexes predate userscript timing/grant support. Rebuild declarations
+                    // from the authoritative installed script, retaining prepared resource bytes.
+                    var declarations = ParseHeader(p.Code);
+                    bool userScript = p.Code.Contains("// ==UserScript==", StringComparison.Ordinal);
+                    p.Match = userScript ? declarations.Match : new();
+                    p.Exclude = declarations.Exclude; p.RunAt = declarations.RunAt;
+                    p.NoFrames = declarations.NoFrames; p.Grants = declarations.Grants;
+                    p.Connect = declarations.Connect; p.Requires = declarations.Requires;
+                    p.Resources = declarations.Resources;
+                    dict[p.Id] = p;
+                }
+                catch (Exception ex)
+                {
+                    BlockPluginForCredentialAccess(p, "组件读取或解析失败（" + ex.GetType().Name + "）");
+                    disabledUnsafePlugin = true;
+                }
+            }
+            if (disabledUnsafePlugin)
+            {
+                try { Save(); }
+                catch { /* The in-memory disable still blocks this process from injecting it. */ }
             }
             return dict;
         }
+    }
+
+    private static void BlockPluginForCredentialAccess(PluginMeta plugin, string reason)
+    {
+        plugin.Enabled = false;
+        if (plugin.Note.StartsWith(CustomPluginCredentialPolicy.BlockedNotePrefix, StringComparison.Ordinal)) return;
+        plugin.Note = CustomPluginCredentialPolicy.BlockedNotePrefix + reason +
+            (string.IsNullOrWhiteSpace(plugin.Note) ? string.Empty : "；原说明：" + plugin.Note);
     }
 
     private void Load()

@@ -196,6 +196,11 @@ process.stdin.on('end', async () => { try {
         const ordered=h.orderItems(defaults);assert.equal(ordered[0].ID,0);assert(ordered[1].__jndHostBackground);assert.equal(ordered[2].ID,11);
         assert.equal(h.orderItems(ordered).filter(x=>x.__jndHostBackground).length,1);
         assert.deepEqual(Array.from(h.filterItems([],ordered),x=>x.ID),[0,-2147483648]);
+        const modern=[{ID:31,Name:'新版背景一'},{ID:41,Name:'新版背景二'},{ID:51,Name:'新版背景三'}];
+        const modernOrdered=h.orderItems(modern),local=modernOrdered[1];
+        assert.deepEqual(Array.from(modernOrdered,x=>x.__jndHostBackground?'local':x.ID),[31,'local',41,51]);
+        assert.strictEqual(h.orderItems(modernOrdered)[1],local,'new game candidates cannot replace the locally pinned item');
+        assert.deepEqual(Array.from(h.filterItems([modern[1],modern[2]],modern),x=>x.__jndHostBackground?'local':x.ID),[31,'local',41,51]);
         const win={panel:{DataProvider:ordered,SetSelected(i){this.selected=i;}}};
         assert(h.selectItem(win,1,ordered[1]));
         const selected=a.messages.find(m=>m.type==='jnd-background-select');assert.equal(selected.choice.kind,'custom');

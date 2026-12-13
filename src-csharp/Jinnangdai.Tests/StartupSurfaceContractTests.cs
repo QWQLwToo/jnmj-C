@@ -22,6 +22,16 @@ public sealed class StartupSurfaceContractTests
         Assert.DoesNotContain("new SettingsWindow", source);
         Assert.Contains("await main.PrepareStartupMainAsync().WaitAsync(context.CancellationToken)", source);
         Assert.Contains("HeroOverlayWindow.PrepareStartupAsync(main)", source);
+        Assert.Contains("custom-components", source);
+    }
+
+    [Fact]
+    public void StartupHandoffShowsMainWindowInTheWindowsSwitcher()
+    {
+        string source = Source("MainWindow.StartupLifecycle.cs");
+        Assert.Contains("AppWindow.IsShownInSwitchers = true", source);
+        Assert.Contains("AppWindow.Show(true)", source);
+        Assert.Contains("!AppWindow.IsVisible || !AppWindow.IsShownInSwitchers", source);
     }
 
     [Fact]

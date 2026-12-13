@@ -103,7 +103,7 @@ internal static class HeroPreloadSmoke
             }
             async Task Capture(string name)
             {
-                var state = await core.ExecuteScriptAsync("({text:document.body.innerText,active:document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent||'',modules:[...document.querySelectorAll('.startup-modules li')].map(x=>x.textContent)})");
+                var state = await core.ExecuteScriptAsync("({text:document.body.innerText,active:document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent||'',progress:document.querySelector('.progress-bar')?.getAttribute('aria-valuenow')})");
                 File.WriteAllText(Path.Combine(output, name + ".json"), state);
             }
             await Task.Delay(100);
@@ -113,7 +113,7 @@ internal static class HeroPreloadSmoke
             File.WriteAllText(Path.Combine(output, $"splash-loading-{animations}-frames.json"), loadingFrame.ToString());
             await coordinator.RunAsync(CancellationToken.None, snapshots => splash.SetStartupSnapshots(coordinator.Generation, snapshots));
             if (!order.SequenceEqual(["first", "second"])) throw new Exception("Splash module dependency order");
-            await Until("document.querySelectorAll('.startup-modules li').length===2 && document.querySelector('.startup-modules').textContent.includes('模块一已准备')", "Splash registry modules");
+            await Until("document.querySelector('.startup-card') && !document.querySelector('.startup-modules')", "Splash progress-only surface");
             await Until("document.querySelector('.startup-heading img')?.naturalWidth>0", "Splash bundled brand image");
             await Capture("splash-ready");
             try { coordinator.Register(new("first", "重复模块", [], _ => Task.CompletedTask)); throw new Exception("Duplicate module accepted"); }
@@ -194,19 +194,19 @@ internal static class HeroPreloadSmoke
             splash.ShowFailure("startup.module.timeout");
             await Until("document.body.innerText.includes('启动模块响应超时')", "Splash HeroUI timeout");
             await Capture("splash-timeout");
-            // Registry growth and unknown module IDs must remain usable in a small viewport.
+            // Registry growth must remain usable without a scrollable module list.
             var expanded = new StartupCoordinator();
             for (int index = 0; index < 12; index++)
                 expanded.Register(new("extension-" + index + new string('x', 80), "扩展模块", [], _ => Task.CompletedTask));
             splash.SetStartupSnapshots(expanded.Generation, expanded.Snapshot);
-            splash.AppWindow.Resize(new(390, 300));
-            await Until("document.querySelectorAll('.startup-modules li').length===12", "Splash extended registry");
-            await Until("(()=>{const s=document.querySelector('.startup-splash');return s.scrollHeight>s.clientHeight && document.documentElement.scrollWidth<=innerWidth})()", "Splash scroll without horizontal overflow");
+            splash.ShowFailure("startup.module.timeout");
+            splash.AppWindow.Resize(new(390, 320));
+            await Until("(()=>{const s=document.querySelector('.startup-splash'),b=[...document.querySelectorAll('.startup-card .card__footer button')];return s.scrollHeight<=s.clientHeight && document.documentElement.scrollWidth<=innerWidth && b.length===2 && b.every(x=>{const r=x.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})})()", "Splash compact failure actions");
             await Capture("splash-small-timeout");
             await core.ExecuteScriptAsync("document.querySelector('[aria-label=\"取消启动并退出\"]').click()");
             await Task.Delay(100);
             if (!closed) throw new Exception("Splash cancel button did not close HWND");
-            report.Add("SPLASH HeroUI WebView snapshots ready/failure/timeout; registry-driven modules2/12, bundled brand loaded, long-label390x300 scroll/no horizontal overflow; module order/unique ID/pre-cancel/error propagation; retry focus; DOM cancel closes HWND. Restart NOT executed; timeout presentation injected, not 30s deadline measurement; no physical keyboard/screen-reader certification.");
+            report.Add("SPLASH HeroUI WebView snapshots ready/failure/timeout; progress-only UI, bundled brand loaded, compact390x320 failure actions fit without scroll; module order/unique ID/pre-cancel/error propagation; retry focus; DOM cancel closes HWND. Restart NOT executed; timeout presentation injected, not 30s deadline measurement; no physical keyboard/screen-reader certification.");
         }
         finally { if (!closed) splash.Close(); }
     }

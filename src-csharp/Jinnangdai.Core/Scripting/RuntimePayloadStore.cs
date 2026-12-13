@@ -11,6 +11,8 @@ namespace Jinnangdai.Core.Scripting;
 // The same verified current/last-known-good contract used by Electron.
 internal sealed class RuntimePayloadStore
 {
+    private const long MaximumRecordBytes = 150 * 1024 * 1024;
+    private static readonly string[] RecordNames = ["current.json", "last-known-good.json"];
     private static readonly object Gate = new();
     private readonly string _directory;
     private string? _fingerprint;
@@ -19,11 +21,50 @@ internal sealed class RuntimePayloadStore
     private JsonElement? _compatibleSnapshot;
     private string Fingerprint()
     {
-        try { return string.Join("|", Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories).Order().Select(path => { var f = new FileInfo(path); return $"{path}:{f.Length}:{f.LastWriteTimeUtc.Ticks}"; })); }
-        catch { return "missing"; }
+        try
+        {
+            return string.Join("|", RecordNames.Select(name =>
+            {
+                var file = new FileInfo(Path.Combine(_directory, name));
+                return file.Exists ? $"{file.Length}:{file.LastWriteTimeUtc.Ticks}" : "missing";
+            }));
+        }
+        catch { return "missing|missing"; }
     }
-    public RuntimePayloadStore(string? directory = null) => _directory = directory ?? Path.Combine(
-        Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot, "runtime-cache");
+    public RuntimePayloadStore(string? directory = null)
+    {
+        string dataRoot = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DataRoot;
+        _directory = directory ?? Path.Combine(dataRoot, ".tmp", "runtime-cache");
+        if (directory == null) MigrateLegacyCache(Path.Combine(dataRoot, "runtime-cache"));
+    }
+
+    internal RuntimePayloadStore(string directory, string legacyDirectory)
+    {
+        _directory = directory;
+        MigrateLegacyCache(legacyDirectory);
+    }
+
+    private void MigrateLegacyCache(string legacyDirectory)
+    {
+        if (!Directory.Exists(legacyDirectory)) return;
+        lock (Gate)
+        foreach (string name in RecordNames)
+        {
+            try
+            {
+                string source = Path.Combine(legacyDirectory, name);
+                string target = Path.Combine(_directory, name);
+                if (File.Exists(target)) continue;
+                using var stream = File.OpenRead(source);
+                if (stream.Length > MaximumRecordBytes) continue;
+                using var document = JsonDocument.Parse(stream);
+                if (!Verify(document.RootElement)) continue;
+                Directory.CreateDirectory(_directory);
+                AtomicWrite(name, document.RootElement, overwrite: false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+        }
+    }
 
     internal static bool IsNewer(string candidate, string current)
     {
@@ -73,13 +114,14 @@ internal sealed class RuntimePayloadStore
             if (accept == null && _fingerprint == fingerprint) return _snapshot;
             if (accept != null && _compatibleFingerprint == fingerprint) return _compatibleSnapshot;
             JsonElement? selected = null;
-            foreach (string name in new[] { "current.json", "last-known-good.json" })
+            foreach (string name in RecordNames)
             {
                 try
                 {
                     string path = Path.Combine(_directory, name);
-                    if (new FileInfo(path).Length > 150 * 1024 * 1024) continue;
-                    using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                    using var stream = File.OpenRead(path);
+                    if (stream.Length > MaximumRecordBytes) continue;
+                    using var doc = JsonDocument.Parse(stream);
                     var record = doc.RootElement;
                     if (Verify(record) && (accept == null || accept(record)) &&
                         (selected == null || IsNewer(record.GetProperty("version").GetString()!, selected.Value.GetProperty("version").GetString()!)))
@@ -101,17 +143,27 @@ internal sealed class RuntimePayloadStore
             Directory.CreateDirectory(_directory);
             var previous = Load();
             if (previous != null && IsNewer(previous.Value.GetProperty("version").GetString()!, record.GetProperty("version").GetString()!)) return;
-            if (previous != null) AtomicWrite("last-known-good.json", previous.Value.GetRawText());
-            AtomicWrite("current.json", record.GetRawText());
+            if (previous != null) AtomicWrite("last-known-good.json", previous.Value);
+            AtomicWrite("current.json", record);
             _fingerprint = null;
             _compatibleFingerprint = null;
         }
     }
 
-    private void AtomicWrite(string name, string contents)
+    private void AtomicWrite(string name, JsonElement record, bool overwrite = true)
     {
         string path = Path.Combine(_directory, name), temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { File.WriteAllText(temporary, contents, new UTF8Encoding(false)); File.Move(temporary, path, true); }
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                using var writer = new Utf8JsonWriter(stream);
+                record.WriteTo(writer);
+                writer.Flush();
+                if (stream.Length > MaximumRecordBytes) throw new InvalidDataException("锦囊袋缓存记录超过大小上限");
+            }
+            File.Move(temporary, path, overwrite);
+        }
         finally { try { File.Delete(temporary); } catch { } }
     }
 }

@@ -50,10 +50,11 @@ export default function Overlay() {
         height: content.kind === "toast" ? toastHeight + 32 : element.offsetHeight + 8 };
       const regions = (content.kind === "toast" ? toasts.slice(-3) : [element]).map((panel) => {
         const rect = panel.getBoundingClientRect(), style = getComputedStyle(panel);
-        const scale = panel.offsetWidth ? rect.width / panel.offsetWidth : 1;
-        return { x: Math.round(rect.left * 10) / 10, y: Math.round(rect.top * 10) / 10,
-          width: Math.round(rect.width * 10) / 10, height: Math.round(rect.height * 10) / 10,
-          radius: (parseFloat(style.borderTopLeftRadius) || 0) * scale };
+        const scaleX = panel.offsetWidth ? rect.width / panel.offsetWidth : 1;
+        const scaleY = panel.offsetHeight ? rect.height / panel.offsetHeight : 1;
+        return { x: rect.left, y: rect.top,
+          width: rect.width, height: rect.height,
+          radius: (parseFloat(style.borderTopLeftRadius) || 0) * Math.min(scaleX, scaleY) };
       }).filter((panel) => panel.width > 0 && panel.height > 0);
       if (!regions.length) return;
       const message = { ...size, regions, overlayId: content.id };

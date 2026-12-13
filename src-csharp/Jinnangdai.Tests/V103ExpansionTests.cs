@@ -61,6 +61,53 @@ public sealed class V103ExpansionTests : IDisposable
     }
 
     [Fact]
+    public async Task CredentialReadingScriptIsRejectedAndLegacyInstallIsDisabledBeforeInjection()
+    {
+        string source = Path.Combine(_dir, "unsafe.js");
+        File.WriteAllText(source, "document.querySelector('input[name=password]').value");
+        var newStore = new PluginStore(Path.Combine(_dir, "new-plugins"));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => newStore.InstallAsync(source));
+        Assert.Contains("检测到脚本可能读取登录表单字段", error.Message);
+        Assert.Empty(newStore.List());
+
+        string legacyDir = Path.Combine(_dir, "legacy-plugins");
+        Directory.CreateDirectory(legacyDir);
+        string legacyCode = "document.cookie";
+        File.WriteAllText(Path.Combine(legacyDir, "legacy.user.js"), legacyCode);
+        File.WriteAllText(Path.Combine(legacyDir, "index.json"), JsonSerializer.Serialize(new[]
+        {
+            new PluginMeta { Id = "legacy", Name = "Legacy", Code = legacyCode, Enabled = true, UpdatedAt = 1 }
+        }));
+
+        var legacyStore = new PluginStore(legacyDir);
+        legacyStore.PreflightCredentialAccess();
+        Assert.False(legacyStore.List().Single().Enabled);
+        Assert.Contains(CustomPluginCredentialPolicy.BlockedNotePrefix, legacyStore.List().Single().Note);
+        Assert.Empty(legacyStore.GetStartupRecords());
+    }
+
+    [Fact]
+    public void MissingOrMalformedEnabledPluginsAreDisabledAndSkipped()
+    {
+        string legacyDir = Path.Combine(_dir, "broken-plugins");
+        Directory.CreateDirectory(legacyDir);
+        File.WriteAllText(Path.Combine(legacyDir, "malformed.user.js"), Header + "// @run-at unknown\n// ==/UserScript==");
+        File.WriteAllText(Path.Combine(legacyDir, "index.json"), JsonSerializer.Serialize(new[]
+        {
+            new PluginMeta { Id = "missing", Name = "Missing", Code = "window.stale=true", Enabled = true, UpdatedAt = 1 },
+            new PluginMeta { Id = "malformed", Name = "Malformed", Code = "window.stale=true", Enabled = true, UpdatedAt = 1 }
+        }));
+
+        var store = new PluginStore(legacyDir);
+        Assert.Empty(store.GetStartupRecords());
+        Assert.All(store.List(), plugin =>
+        {
+            Assert.False(plugin.Enabled);
+            Assert.Contains(CustomPluginCredentialPolicy.BlockedNotePrefix, plugin.Note);
+        });
+    }
+
+    [Fact]
     public async Task DependenciesArePreparedTransactionallyAndUpdateKeepsIdentity()
     {
         string version = "1.0.0"; bool badDependency = false;

@@ -47,4 +47,21 @@ public class GmAndPluginTests
         Assert.Equal("my-plugin", PluginStore.SlugOf(@"C:\Downloads\My Plugin.user.js"));
         Assert.Equal("ddz-assist", PluginStore.SlugOf("https://sh-sgs.net/ddz-assist.user.js?v=3"));
     }
+
+    [Theory]
+    [InlineData("document.cookie", "网页 Cookie")]
+    [InlineData("window.sessionStorage.getItem('value')", "会话存储")]
+    [InlineData("localStorage.getItem('access_token')", "凭据存储项")]
+    [InlineData("document.querySelector('input[name=password]').value", "登录表单字段")]
+    [InlineData("const profile = response.account;", "账号或凭据字段")]
+    public void CredentialPreflightRejectsCommonStaticReads(string source, string expected) =>
+        Assert.Equal(expected, CustomPluginCredentialPolicy.FindCredentialAccess(source));
+
+    [Fact]
+    public void CredentialPreflightIgnoresUserscriptMetadataAndOrdinaryGameCode()
+    {
+        string script = "// ==UserScript==\n// @name account helper\n// @description manage account settings\n// ==/UserScript==\nwindow.score = 1;";
+        Assert.Null(CustomPluginCredentialPolicy.FindCredentialAccess(CustomPluginCredentialPolicy.ExecutableBody(script)));
+        Assert.Null(CustomPluginCredentialPolicy.FindCredentialAccess("window.hand = 2; console.log('account settings');"));
+    }
 }

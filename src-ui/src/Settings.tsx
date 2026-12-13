@@ -35,55 +35,55 @@ const sections = [
     id: "General",
     icon: Gear,
     label: "常规与启动",
-    description: "让客户端按你的习惯工作。",
+    description: "设置启动行为、新标签页的静音状态，以及退出时是否确认。",
   },
   {
     id: "Appearance",
     icon: Palette,
     label: "界面与主题",
-    description: "选择舒适的外观，立即应用。",
+    description: "选择浅色、深色或跟随系统。关闭动效后，设置界面的过渡动画会减少。",
   },
   {
     id: "Accounts",
     icon: Person,
     label: "账号与登录",
-    description: "你的账号，各归其位。一张卡片即可继续登录。",
+    description: "管理已保存的游戏账号和授权记录。账号凭据由 Windows 加密后保存在本机。",
   },
   {
     id: "Experimental",
     icon: Display,
     label: "游戏显示",
-    description: "为当前屏幕调整清晰度与画面比例。",
+    description: "智能匹配会随窗口变化适配画面。手动模式可拖动调整框或使用滑块。选择“无”可恢复游戏原始布局。",
   },
   {
     id: "Plugins",
     icon: Code,
     label: "脚本与插件",
-    description: "管理已安装的扩展与每个游戏标签的运行状态。",
+    description: "可通过本地 .js 文件或 HTTPS 链接安装脚本。更改会先保存，应用到当前游戏标签时需要重载该页。",
   },
   {
     id: "Performance",
     icon: ChartColumn,
     label: "性能与诊断",
-    description: "控制资源使用，查看真实的运行状态。",
+    description: "查看标签页、资源占用和启动诊断。调整硬件加速后按界面提示重启。",
   },
   {
     id: "Permissions",
     icon: ShieldCheck,
     label: "隐私与权限",
-    description: "按需允许网页使用设备与系统能力。",
+    description: "为网页配置摄像头、麦克风、定位、通知和剪贴板权限。",
   },
   {
     id: "Updates",
     icon: ArrowDownToLine,
     label: "更新与关于",
-    description: "客户端、运行组件与更新渠道。",
+    description: "查看客户端和内置组件版本。已下载的内置脚本更新会在下次进入游戏或重载后生效。",
   },
   {
     id: "Experiments",
     icon: Flask,
     label: "实验性功能",
-    description: "为你的牌局与大厅选择专属背景。",
+    description: "为牌局和大厅选择背景。本地自定义牌局背景固定显示在列表第二项。",
   },
 ];
 const nodeText = (node: Node): string =>
@@ -223,7 +223,8 @@ export default function Settings() {
   const experimentsMenu = menu(sections.filter((s) => s.id === "Experiments"), "实验性功能");
   const feedbackStatus = state.persistencePhase === "failed" || /失败|错误/.test(state.status)
     ? "danger" : state.busyAction || /正在保存/.test(state.status)
-      ? "accent" : state.persistencePhase === "defaults" ? "warning" : "success";
+      ? "accent" : state.persistencePhase === "defaults" ? "warning" : state.persistencePhase === "saved" ? "success" : "default";
+  const feedbackTitles = { danger: "保存或操作未完成", accent: "正在处理更改", warning: "正在使用默认设置", success: "设置已保存", default: "设置状态" };
   return (
     <>
       <div className="settings-frame" data-terminal={state.terminal}>
@@ -265,8 +266,6 @@ export default function Settings() {
                         <Popover.Dialog>
                           <Popover.Heading>设置说明</Popover.Heading>
                           <p>{active.description}</p>
-                          <p>设置更改会自动保存到本机。涉及联网、插件和登录的选项只在你明确启用后生效；失败时会显示原因，并提供可用的重试入口。</p>
-                          <p>使用左侧分类切换页面，搜索框可查找分类和当前页面中的设置。</p>
                         </Popover.Dialog>
                       </Popover.Content>
                     </Popover>
@@ -387,14 +386,16 @@ export default function Settings() {
                         }}
                       >
                         <Segment.Item id="installed">已安装</Segment.Item>
-                        <Segment.Item
-                          id="market"
-                          isDisabled={!state.marketEnabled}
-                        >
-                          插件市场
-                        </Segment.Item>
+                        {state.marketAvailable && (
+                          <Segment.Item
+                            id="market"
+                            isDisabled={!state.marketEnabled}
+                          >
+                            插件市场
+                          </Segment.Item>
+                        )}
                       </Segment>
-                      {pluginTab === "market" ? (
+                      {pluginTab === "market" && state.marketAvailable ? (
                         <Card className="market-panel">
                           <Card.Header>
                             <Chip color="accent" variant="soft">
@@ -438,7 +439,7 @@ export default function Settings() {
                         </Card>
                       ) : (
                         <>
-                          <ItemCard className="market-plugin">
+                          {state.marketAvailable && <ItemCard className="market-plugin">
                             <ItemCard.Content>
                               <ItemCard.Title>插件市场</ItemCard.Title>
                               <ItemCard.Description>
@@ -466,14 +467,14 @@ export default function Settings() {
                                 </Switch.Content>
                               </Switch>
                             </ItemCard.Action>
-                          </ItemCard>
+                          </ItemCard>}
                           <div className="section-heading">
                             <div>
                               <h2>
                                 自定义插件 <span>{state.plugins.length}</span>
                               </h2>
                               <p>
-                                紧凑卡片，按需启用；运行中的牌局保持当前状态。
+                                安装后无需逐次确认，会在匹配的游戏页直接运行。安全预检会拦截可识别的账号、密码、令牌、Cookie 与会话存储读取；混淆或动态生成代码可能绕过检查。
                               </p>
                             </div>
                             <Modal isOpen={addPluginOpen} onOpenChange={setAddPluginOpen}>
@@ -553,6 +554,9 @@ export default function Settings() {
                                 </Card.Header>
                                 <Card.Content>
                                   <p className="plugin-status">{p.status}</p>
+                                    {p.note?.startsWith("安全检查已自动停用：") && (
+                                      <p className="plugin-status">{p.note}</p>
+                                    )}
                                 </Card.Content>
                                 <Card.Footer>
                                   <Chip
@@ -579,7 +583,7 @@ export default function Settings() {
                           {state.plugins.length === 0 && (
                             <Blank
                               title="还没有自定义插件"
-                              text="选择本地 .js 文件，或使用下方链接安装入口。"
+                              text="点击“添加新插件”，选择本地 .js 文件或输入 HTTPS 链接。"
                             />
                           )}
                         </>
@@ -617,7 +621,7 @@ export default function Settings() {
                 <Alert className="settings-save-alert" status={feedbackStatus} role="status" aria-live="polite" aria-busy={busy}>
                   <Alert.Indicator />
                   <Alert.Content>
-                    <Alert.Title>{feedbackStatus === "danger" ? "保存或操作未完成" : feedbackStatus === "accent" ? "正在处理更改" : feedbackStatus === "warning" ? "正在使用默认设置" : "设置已保存"}</Alert.Title>
+                    <Alert.Title>{feedbackTitles[feedbackStatus]}</Alert.Title>
                     <Alert.Description>{busy ? "正在处理，请稍候。 " : ""}{state.status}{state.savedAt && feedbackStatus === "success" ? ` · ${new Date(state.savedAt).toLocaleTimeString("zh-CN", { hour12: false })}` : ""}</Alert.Description>
                   </Alert.Content>
                 </Alert>

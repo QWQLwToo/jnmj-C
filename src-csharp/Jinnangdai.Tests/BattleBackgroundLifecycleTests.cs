@@ -43,15 +43,24 @@ public sealed class BattleBackgroundLifecycleTests
     public async Task BackgroundBridgePreservesGameAndOwnsItsResources(string mode)
     {
         using var fixture = typeof(BattleBackgroundLifecycleTests).Assembly.GetManifestResourceStream("Jinnangdai.Tests.Fixtures.battle-background.cjs")!;
-        using var reader = new StreamReader(fixture);
-        var start = new ProcessStartInfo("node") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, UseShellExecute = false };
-        start.ArgumentList.Add("--unhandled-rejections=strict"); start.ArgumentList.Add("-e"); start.ArgumentList.Add(await reader.ReadToEndAsync());
-        using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEndAsync(); var stderr = process.StandardError.ReadToEndAsync();
-        await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { script = BackgroundBridgeScript.Install, mode })); process.StandardInput.Close();
-        try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(20)); }
-        catch (TimeoutException) { process.Kill(entireProcessTree:true); await process.WaitForExitAsync(); throw; }
-        Assert.True(process.ExitCode == 0, await stderr + await stdout);
+        string fixturePath = Path.Combine(Path.GetTempPath(), $"jnd-battle-background-{Guid.NewGuid():N}.cjs");
+        try
+        {
+            await using (var file = new FileStream(fixturePath, FileMode.CreateNew, FileAccess.Write))
+                await fixture.CopyToAsync(file);
+            var start = new ProcessStartInfo("node") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, UseShellExecute = false };
+            start.ArgumentList.Add("--unhandled-rejections=strict");
+            start.ArgumentList.Add(fixturePath);
+            using var process = Process.Start(start)!;
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
+            await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { script = BackgroundBridgeScript.Install, mode }));
+            process.StandardInput.Close();
+            try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(20)); }
+            catch (TimeoutException) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); throw; }
+            Assert.True(process.ExitCode == 0, await stderr + await stdout);
+        }
+        finally { File.Delete(fixturePath); }
     }
 
     [Fact]

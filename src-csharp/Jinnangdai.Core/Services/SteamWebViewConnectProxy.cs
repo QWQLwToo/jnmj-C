@@ -115,7 +115,7 @@ public sealed class SteamWebViewConnectProxy : IAsyncDisposable
                 {
                     upstream = await _transport.OpenConnectionAsync(host, 443,
                         steamHost ? DirectedTrafficPurpose.SteamAuthentication : DirectedTrafficPurpose.ChannelAuthentication,
-                        steamHost ? DirectedRouteMode.PreferApprovedRelay : DirectedRouteMode.DirectOnly,
+                        DirectedRouteMode.DirectOnly,
                         deadline.Token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)

@@ -7,19 +7,19 @@ const surface = params.get("surface") || "settings";
 const card = (id: string, kind: string, text: string, value?: string | number | boolean): Node => ({ id: `card-${id}`, kind: "hero-card", children: [{ id: `title-${id}`, kind: "text", text }, { id: `description-${id}`, kind: "text", text: "隔离测试数据；不连接账号、不安装更新。" }, { id, kind, text, value, ...(kind === "select" ? { options: ["第一项", "第二项", "第三项"] } : {}), ...(kind === "number" || kind === "slider" ? { min: 25, max: 150, step: 1 } : {}) }] });
 const initialNodes = () => [card("switch", "switch", "隔离开关", false), card("select", "select", "隔离选项", 0), card("number", "number", "隔离数值", 100), card("slider", "slider", "隔离滑块", 100), card("input", "input", "隔离文本", ""), card("dialog", "button", "打开隔离确认"), card("disabled", "switch", "禁用开关", false), card("disclosure", "expander", "展开隔离说明", false), {
   id: "directed-acceleration-card", kind: "hero-card", children: [
-    { id: "directed-acceleration-title", kind: "text", text: "Steam 与 GitHub 定向加速" },
-    { id: "directed-acceleration-description", kind: "text", text: "仅对你在此启用的官方登录或客户端更新请求生效。" },
-    { id: "directed-acceleration-advanced", kind: "expander", text: "高级连接设置", value: false, children: [
-      { id: "directed-acceleration-port", kind: "number", text: "瓦特工具箱本机 SOCKS5 端口", value: 8868, min: 1, max: 65535, step: 1 },
+    { id: "directed-acceleration-title", kind: "text", text: "Steam 与 GitHub 连接" },
+    { id: "directed-acceleration-description", kind: "text", text: "Steam 登录和客户端更新使用官方 HTTPS 地址直连。" },
+    { id: "directed-acceleration-advanced", kind: "expander", text: "连接详情", value: false, children: [
+      { id: "directed-acceleration-policy", kind: "text", text: "Steam 登录连接官方授权服务，GitHub 更新从官方 Release 下载。" },
     ] },
-    { id: "public-github-mirror-switch", kind: "switch", text: "允许 GH-Proxy 作为 GitHub Release 下载备用节点", value: false },
-    { id: "directed-acceleration-switch", kind: "switch", text: "仅加速 Steam 官方登录页面和 GitHub 客户端 Release 下载", value: false },
   ],
 }];
 let state: State = {
   type: "state", section: "General", version: "1.0.4 · 隔离测试", versions: [
     { name: ".NET 运行时", version: "8.0.12", detail: "客户端托管运行时" },
     { name: "WebView2", version: "131.0.2903.112", detail: "设置页渲染运行时" },
+    { name: "锦囊袋", version: "1.8.0", detail: "随客户端内置" },
+    { name: "小抄", version: "1.21.0", detail: "随客户端内置" },
   ], theme: "Light", animations: true,
   dockEnabled: true, windowActive: true, windowMaximized: false, canGoBack: true, canGoForward: false,
   nodes: initialNodes(), accounts: Array.from({length:30},(_,i)=>({id:`account-${i}`,nick:`测试账号 ${i+1}`,channel:"隔离渠道",lastUsedAt:0,kind:"password"})),

@@ -1171,9 +1171,9 @@ public class ScriptInjector
     const scale = {scale};
     const controller = window.__JND_GAME_VIEWPORT_FIT_CONTROLLER;
     if (controller && typeof controller.setMode === 'function') {{
-        controller.setMode(mode);
-        controller.setHandlesVisible?.({JsonSerializer.Serialize(handlesVisible ?? SettingsService.Instance.Current.GameViewportHandlesVisible)});
         if (typeof controller.setScale === 'function') controller.setScale(scale);
+        controller.setHandlesVisible?.({JsonSerializer.Serialize(handlesVisible ?? SettingsService.Instance.Current.GameViewportHandlesVisible)});
+        controller.setMode(mode);
     }} else {{
         window.__JND_GAME_VIEWPORT_FIT_PENDING_MODE = mode;
         window.__JND_GAME_VIEWPORT_FIT_PENDING_SCALE = scale;
