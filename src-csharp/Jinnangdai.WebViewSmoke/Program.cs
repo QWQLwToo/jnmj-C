@@ -76,7 +76,7 @@ internal static class Program
         }
         if (args.Contains("--components"))
         {
-            await ComponentPersistenceSmoke.Run(core, root, work);
+            await ComponentPersistenceSmoke.Run(core, root, work, args.Contains("--migrated"));
             return;
         }
         if (args.Contains("--viewport"))

@@ -11,6 +11,7 @@
     const architectureRevision = architecture?.contract?.MODULE_REVISION;
     const v30 = architectureRevision === '20261203-rev-unify-v30';
     const compatible = v30 || architectureRevision === '20260915-maxbig-static-v29';
+    const backgroundPluginId = v30 ? 'background-ol' : 'background';
     const scene = compatible ? architecture.team('scene') : null;
     const state = compatible ? host.state : null;
     const api = () => window.__JND?.skinBattleBackground;
@@ -23,7 +24,8 @@
     const thumbnailRenderers = new Map(), imageOwners = new WeakMap(), imageReferences = new Map();
     const choice = () => pendingChoice || configuration?.choice;
     const customSelected = () => choice()?.kind === 'custom';
-    const available = () => !!(compatible && configuration?.enabled && configuration.asset && !state?.disposed && window.__JND?.plugins?.get('background')?.installed === true);
+    const installed = () => window.__JND?.plugins?.get(backgroundPluginId)?.installed === true;
+    const available = () => !!(compatible && configuration?.enabled && configuration.asset && !state?.disposed && installed());
     const native = name => architecture?.team(name);
     function releaseGameCapture() {
         if (captureTimeout !== null) clearTimeout(captureTimeout);
@@ -175,32 +177,14 @@
         }
     });
     const v30HookLeases = [];
-    function projectV30CustomItem(win) {
-        if (!available() || !win?.panel || !Array.isArray(win.panel.DataProvider)) return false;
-        const panel = win.panel, current = panel.DataProvider;
-        const projected = current.filter(item => item && !item.__jndHostBackground);
-        const official = Array.isArray(state.officialItems) ? state.officialItems.filter(item => item && !item.__jndHostBackground) : projected;
+    function projectV30Items(items, officialItems) {
+        if (!available()) return items;
+        const projected = items.filter(item => item && !item.__jndHostBackground);
+        const official = officialItems.filter(item => item && !item.__jndHostBackground);
         const random = official.find(item => item.IsRandomBg === true || Number(item.ID) === 0);
         const first = random || projected[0] || official[0];
-        if (!first) return false;
-        const ordered = [first, ...projected.filter(item => item !== first)];
-        ordered.splice(1, 0, customItem());
-        if (ordered.length === current.length && ordered.every((item, index) => item === current[index])) return true;
-        const selected = win.selectItemData || panel.GetSelectedData?.();
-        const lease = state.windowLease;
-        try {
-            if (lease) lease.providerWriteInProgress = true;
-            panel.DataProvider = ordered;
-            panel.refresh?.();
-            panel.invalidateDisplayList?.();
-        } catch (_) { return false; }
-        finally { if (lease) lease.providerWriteInProgress = false; }
-        const target = customSelected() ? customItem() : selected;
-        const index = ordered.indexOf(target);
-        if (index >= 0) {
-            try { panel.SetSelected?.(index, true); win.selectItemData = ordered[index]; } catch (_) {}
-        }
-        return true;
+        if (!first) return projected;
+        return [first, customItem(), ...projected.filter(item => item !== first)];
     }
     function wrapV30(teamName, member, invoke) {
         const target = native(teamName), original = target?.[member];
@@ -210,23 +194,12 @@
     }
     function installV30Hooks() {
         if (!v30) return;
-        wrapV30('selectorView','applyProjection',function(original,args) {
-            const result = original.apply(this,args);
-            if (result && available()) projectV30CustomItem(args[0]);
-            return result;
-        });
-        wrapV30('selectorView','handleSelectorItemClick',function(original,args) {
-            const win = args[0], index = Number(args[1]) || 0;
-            const item = args.find(value => value?.__jndHostBackground);
-            if (item && available() && host.selectItem?.(win,index,item)) return;
-            if (available()) host.beforeNativeSelection?.(item || win?.panel?.GetSelectedData?.());
-            return original.apply(this,args);
-        });
-        wrapV30('selectorView','bindCustomRendererData',function(original,args) {
-            const renderer = args[0], item = args[1];
-            const handled = host.renderItem?.(renderer,item) === true;
-            return handled ? true : original.apply(this,args);
-        });
+        host.projectV30Items = projectV30Items;
+        host.v30SelectedIndex = items => {
+            if (!available() || !customSelected()) return undefined;
+            const index = items.findIndex(item => item?.__jndHostBackground);
+            return index < 0 ? undefined : index;
+        };
         wrapV30('selectorView','refreshVisibleChoiceState',function(original,args) {
             const result = original.apply(this,args);
             host.controls?.(state.windowLease?.win);
@@ -414,8 +387,9 @@
     function refreshProjection(changed = false) {
         if (!compatible) return;
         const win=state.windowLease?.win;
-        if (thumbnailWindow !== win || !configuration.enabled || !configuration.asset) {
-            releaseThumbnails(configuration.enabled && !!configuration.asset); thumbnailWindow=win;
+        if (thumbnailWindow !== win || !available()) {
+            if (thumbnailWindow !== win || thumbnail) releaseThumbnails(available());
+            thumbnailWindow=win;
         }
         try {
             if (changed && win && !win.destroyed) native('selectorView')?.applyProjection(win);
@@ -643,20 +617,23 @@
         captureGameBackground();
         if (available()) prepareThumbnail(configuration.asset.poster);
         const owner=native('preferences')?.accountOwnerKey?.() || '';
-        const projection=configuration.revision+':'+owner+':'+(state?.windowLease?.win ? state.selectorLifecycle?.generation : 'closed');
+        const projection=configuration.revision+':'+owner+':'+installed()+':'+(state?.windowLease?.win ? state.selectorLifecycle?.generation : 'closed');
         if(compatible && projection!==projectedKey && refreshProjection(true)) projectedKey=projection;
         await applySharedChoice();
         if (disposed) return;
         if (choice()?.kind === 'transition') { synchronizeVideo(); return; }
         if (!customSelected()) {
             if (!choice() && (active || preparing)) release();
-            if (!choice()) report(configuration.enabled ? '已加入背景列表' : '已关闭', '游戏内“切换背景”第二项可选择；选择在全部账号间同步');
+            if (!choice()) {
+                if (available()) report('已加入背景列表', '游戏内“切换背景”第二项可选择；选择在全部账号间同步');
+                else report(configuration.enabled ? '等待插件' : '已关闭');
+            }
             return;
         }
         if (!configuration.enabled) { release(); report('已关闭', '使用插件原背景'); return; }
         if (!configuration.asset) { release(); report('资源不可用', '请重新导入背景文件'); return; }
         if (!compatible || !api() || api().revision !== architecture.contract.MODULE_REVISION || state?.disposed) { release(); report('等待插件', '当前组件尚未初始化或版本不兼容；可结束牌局后手动重载'); return; }
-        if (window.__JND?.plugins?.get('background')?.installed !== true) { release(); report('插件未安装', '已恢复原背景'); return; }
+        if (!installed()) { release(); report('插件未安装', '已恢复原背景'); return; }
         if (!isVisible()) { synchronizeVideo(); if (active?.asset.kind !== 'video') report('后台等待', '后台保持游戏在线'); return; }
         if (!scene.gameViewCanHostBackground() || api().getActivitySnapshot()?.guideSuppressed || api().getActivitySnapshot()?.sweepSuppressed) {
             release(); report('等待牌局'); return;
@@ -763,7 +740,7 @@
         removeEventListener('resize', schedule); removeEventListener('pagehide', dispose);
         removeEventListener('pageshow', shown);
         bridge.removeEventListener?.('message', receive);
-        if (compatible) for (const name of ['hasItem','orderItems','filterItems','overrideChoice','interceptRoom','guardSelection','selectItem','beforeNativeSelection','nativeChoiceSaved','renderItem','controls']) delete host[name];
+        if (compatible) for (const name of ['hasItem','orderItems','filterItems','overrideChoice','interceptRoom','guardSelection','selectItem','beforeNativeSelection','nativeChoiceSaved','renderItem','controls','projectV30Items','v30SelectedIndex']) delete host[name];
     }
     bridge.addEventListener('message', receive);
     document.addEventListener('visibilitychange', hidden);

@@ -828,6 +828,8 @@ h1 {
     transition: none !important;
   }
 }
+/* Dismissal must be synchronous when an embedded WebView stops its animation clock. */
+.settings-help-popover[data-exiting] { animation: none; }
 [data-motion="off"] *,
 [data-motion="off"] *::before,
 [data-motion="off"] *::after {

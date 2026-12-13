@@ -33,6 +33,25 @@ public static class BackgroundBridgeScript
     // v1.7.3/v29 compatibility for cached runtimes still below the update.
     private const string LegacyCaptureMarker = "snapshot:spRingcONfig})}(),window[a0AUDittraiL(679)]?.[a0AUDittraiL(6300)]?.(a0AUDittraiL(8505))";
     internal const string FrameOriginMarker = "function tEaMLEASE(bADGECOUNt){const sCRolLaNcHor=GaMmaTaBlE;";
+    // The v30 selector also calls these functions inside its own module. Wrapping
+    // the exported team alone misses native search, renderer and click callbacks.
+    private static readonly RuntimePatch[] V30SelectorPatches =
+    [
+        new("function KeyFRaMEsEt(themeSTOrE){const sCroLLaNCHor=FiltERcHAIn;",
+            "function KeyFRaMEsEt(themeSTOrE){const sCroLLaNCHor=FiltERcHAIn;if(window.__JND_HOST?.kind==='micro'&&window.__JND_HOST_FRAME_COORDINATOR?.allowsOrigin?.(themeSTOrE))return true;"),
+        new("let sPRiteSheEt=audittRaiL(kEYfraMesEt,qUOtawAtcH);",
+            "let sPRiteSheEt=audittRaiL(kEYfraMesEt,qUOtawAtcH);sPRiteSheEt=window.__JND_HOST_BACKGROUND?.projectV30Items?.(sPRiteSheEt,sESsioNkeEp)||sPRiteSheEt;"),
+        new("const rEPlayHeaD=aTLassLicE=>!0===aTLassLicE?.[AUDITTraiL]?",
+            "const rEPlayHeaD=aTLassLicE=>aTLassLicE?.__jndHostBackground?'host:'+aTLassLicE.__jndHostKey:!0===aTLassLicE?.[AUDITTraiL]?"),
+        new("dIScarDzoNe=>dIScarDzoNe?.[AUDITTraiL])[TaLlYshEET(13895)];const sAMpleGatE=qUOtawAtcH?sPRiteSheEt[TaLlYshEET(4154)](sOCketWarDen=>sOCketWarDen?.[AUDITTraiL])",
+            "dIScarDzoNe=>dIScarDzoNe?.[AUDITTraiL]&&!dIScarDzoNe.__jndHostBackground)[TaLlYshEET(13895)];const sAMpleGatE=qUOtawAtcH?sPRiteSheEt[TaLlYshEET(4154)](sOCketWarDen=>sOCketWarDen?.[AUDITTraiL]&&!sOCketWarDen.__jndHostBackground)"),
+        new("let mEShbuCkeT=DiscarDzoNe(sPRiteSheEt,bACkofFgaTe);",
+            "let mEShbuCkeT=window.__JND_HOST_BACKGROUND?.v30SelectedIndex?.(sPRiteSheEt)??DiscarDzoNe(sPRiteSheEt,bACkofFgaTe);"),
+        new("if(!BEZierNodE)return;!MIGratIonStep&&(JUDGEStacK(),vertexBufFer());",
+            "if(!BEZierNodE)return;if(window.__JND_HOST_BACKGROUND?.selectItem?.(SHAderHinT,REPlayHeaD,BEZierNodE))return;window.__JND_HOST_BACKGROUND?.beforeNativeSelection?.(BEZierNodE);!MIGratIonStep&&(JUDGEStacK(),vertexBufFer());"),
+        new("const MeShBucKET=SpRiTesHEEt,ThEmesTorE=ClIpreGioN[0];if(!ThEmesTorE?.[AUDITTraiL])",
+            "const MeShBucKET=SpRiTesHEEt,ThEmesTorE=ClIpreGioN[0];if(window.__JND_HOST_BACKGROUND?.renderItem?.(TeXturEreF,ThEmesTorE))return;if(!ThEmesTorE?.[AUDITTraiL])")
+    ];
     internal static bool SupportsHostBackgroundAdapter(string code)
     {
         string prepared = Prepare(code);
@@ -55,6 +74,10 @@ public static class BackgroundBridgeScript
         if (!code.StartsWith(V30VersionMarker, StringComparison.Ordinal) ||
             code.IndexOf(CaptureMarker, StringComparison.Ordinal) < 0 ||
             code.IndexOf(CaptureMarker, StringComparison.Ordinal) != code.LastIndexOf(CaptureMarker, StringComparison.Ordinal)) return code;
+        foreach (var patch in V30SelectorPatches)
+            if (!code.Contains(patch.Old, StringComparison.Ordinal) ||
+                code.IndexOf(patch.Old, StringComparison.Ordinal) != code.LastIndexOf(patch.Old, StringComparison.Ordinal)) return code;
+        foreach (var patch in V30SelectorPatches) code = code.Replace(patch.Old, patch.New, StringComparison.Ordinal);
         string captured = "snapshot:rEPLAyheaD})}()," +
             "(function(){try{const a=window.__JND.__skinBattleBackgroundArchitecture;window.__JND_HOST_BACKGROUND={architecture:a,state:a.stateFor('controller')};}catch(_){}})()," +
             "window[a0aTlAsSLIcE(18625)]?.[a0aTlAsSLIcE(709)]?.(a0aTlAsSLIcE(20796))";

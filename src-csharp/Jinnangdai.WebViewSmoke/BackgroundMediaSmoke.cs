@@ -44,6 +44,7 @@ internal static class BackgroundMediaSmoke
         string fixtures = Path.Combine(root, "src-csharp/Jinnangdai.WebViewSmoke/Fixtures/LegacyMedia");
         string fixture = args.FirstOrDefault(x => x.StartsWith("--fixture=", StringComparison.Ordinal))?[10..]
             ?? Path.Combine(fixtures, "media-integration.html");
+        bool useV30 = !args.Contains("--legacy-background-contract") && !args.Any(x => x.StartsWith("--fixture=", StringComparison.Ordinal));
         string work = Path.Combine(Path.GetTempPath(), "jnd-hidden-background-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         HiddenSmokeData.Configure(work);
@@ -109,6 +110,17 @@ internal static class BackgroundMediaSmoke
             };
             await core.CallDevToolsProtocolMethodAsync("Target.setAutoAttach", "{\"autoAttach\":true,\"waitForDebuggerOnStart\":false,\"flatten\":true}");
             var injector = new ScriptInjector(root, Path.Combine(work, "runtime"), Path.Combine(work, "plugins"));
+            string? enhancements = null;
+            if (useV30)
+            {
+                var snapshot = injector.CaptureComponents();
+                if (snapshot.RuntimeVersion != "1.8.0" || !snapshot.RuntimeHash.Equals("28241e75c50f20962bff06b3561a1fc70c590b04955d7b46eb327a5b9924feb0", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Background smoke requires the locked 1.8.0 payload.");
+                string bridge = BackgroundBridgeScript.Install;
+                enhancements = injector.BuildGameEnhancementsScript(1, scenario.Id, [], snapshot: snapshot)
+                    .Replace(bridge, "window.__SMOKE_ATTACH_ROOM();\n" + bridge, StringComparison.Ordinal);
+                await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__SMOKE_V30_MEDIA=true;");
+            }
             await core.AddScriptToExecuteOnDocumentCreatedAsync(injector.BuildBootstrapScript(1, scenario.Id)
                 .Replace("let automaticUpdatesEnabled = true", "let automaticUpdatesEnabled = false"));
             CoreWebView2Frame? target = null;
@@ -194,7 +206,13 @@ internal static class BackgroundMediaSmoke
                         html = System.Text.RegularExpressions.Regex.Replace(html, "<script src=\"/([^\"]+)\"></script>", match =>
                         {
                             string name = match.Groups[1].Value;
-                            string code = name == "background.js" ? BackgroundBridgeScript.Install : File.ReadAllText(Path.Combine(fixtures,Path.GetFileName(name)));
+                            string code = name switch
+                            {
+                                "engine-scene.js" when useV30 => "",
+                                "background.js" when useV30 => enhancements!,
+                                "background.js" => BackgroundBridgeScript.Install,
+                                _ => File.ReadAllText(Path.Combine(fixtures, Path.GetFileName(name)))
+                            };
                             return "<script>" + code.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase) + "</script>";
                         });
                         html = html.Replace("Laya.init(960,540,Laya.WebGL);", "Laya.init(960,540,Laya.WebGL);if(!window.__JND_IS_GAME_DOCUMENT?.())throw Error('Bootstrap rejected channel game route');");

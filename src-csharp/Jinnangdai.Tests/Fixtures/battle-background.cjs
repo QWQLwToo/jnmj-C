@@ -74,7 +74,7 @@ process.stdin.on('end', async () => { try {
             addEventListener:(t,cb)=>on(listeners,t,cb),removeEventListener:(t,cb)=>off(listeners,t,cb),
             chrome:{webview:{postMessage:m=>messages.push(m),addEventListener:(t,cb)=>on(bridgeEvents,t,cb),removeEventListener:(t,cb)=>off(bridgeEvents,t,cb)}},
             __JND_REPORT_TOKEN:'a'.repeat(32),__JND_HOST_BACKGROUND:{architecture,state},
-            __JND:{skinBattleBackground:api,plugins:{get:()=>({installed:options.installed!==false}),subscribe(cb){marketHandler=cb;return()=>marketReleases++;}},
+            __JND:{skinBattleBackground:api,plugins:{get:id=>id===(options.v30?'background-ol':'background')?{installed:options.installed!==false}:null,subscribe(cb){marketHandler=cb;return()=>marketReleases++;}},
                 onGameViewSession(cb){sessionHandler=cb;return()=>sessionReleases++;},getGameViewSession:()=>({sceneLease:sceneKey})},
             ...(options.officialGlobal?{BattleBgConfiger:CapturedConfig}:{}),
             Laya:{Image,Sprite,Video,EventDispatcher,Texture:{createFromTexture(source,x,y,width,height){return {source,x,y,width,height,destroy(){this.destroyed=true;}};}},Rectangle:class {constructor(x,y,width,height){Object.assign(this,{x,y,width,height});}},stage:parent,
@@ -165,17 +165,19 @@ process.stdin.on('end', async () => { try {
         a.state.officialItems=[first,random,second];a.state.windowLease={win,providerWriteInProgress:false};
         const view=a.selectorView,original=a.originalV30Methods;
         a.send();
-        assert.equal(view.applyProjection(win),true);
+        const hook=a.c.__JND_HOST_BACKGROUND;
+        const project=()=>{panel.DataProvider=hook.projectV30Items(panel.DataProvider,a.state.officialItems);};
+        project();
         assert.deepEqual(Array.from(panel.DataProvider,x=>x.ID),[0,-2147483648,11,22],'local background is second even when random was not first');
-        assert.equal(view.applyProjection(win),true);assert.equal(panel.DataProvider.filter(x=>x.__jndHostBackground).length,1,'projection remains idempotent');
-        panel.DataProvider=[second];view.applyProjection(win);
+        project();assert.equal(panel.DataProvider.filter(x=>x.__jndHostBackground).length,1,'projection remains idempotent');
+        panel.DataProvider=[second];project();
         assert.deepEqual(Array.from(panel.DataProvider,x=>x.ID),[0,-2147483648,22],'search projection keeps a real official item and local background pinned');
-        const custom=panel.DataProvider[1];view.handleSelectorItemClick(win,1,null,custom);
+        const custom=panel.DataProvider[1];assert.equal(hook.selectItem(win,1,custom),true);
         assert.equal(a.messages.filter(m=>m.type==='jnd-background-select').at(-1).choice.kind,'custom');
         assert.equal(a.counts().selectorItemClicks,0,'custom click is consumed before the official selector');
-        assert.equal(view.handleSelectorItemClick(win,2,null,second),'native-click');assert.equal(a.counts().selectorItemClicks,1);
+        assert.equal(hook.selectItem(win,2,second),false);
         const renderer={image:{},nameTxt:{},dynamicsTag:{},useTag:{},selectframe:{}};
-        assert.equal(view.bindCustomRendererData(renderer,custom),true);assert.equal(renderer.battleBgVO,custom);assert.equal(renderer.useTag.visible,true);
+        assert.equal(hook.renderItem(renderer,custom),true);assert.equal(renderer.battleBgVO,custom);assert.equal(renderer.useTag.visible,true);
         assert.equal(a.counts().selectorNativeRenders,0,'custom renderer is handled by the host poster');
         view.refreshVisibleChoiceState();assert.equal(win.setDynamicBtn.visible,false);assert.equal(win.checkBox.visible,false);
         assert.equal(await a.teams.scheduler.applySavedChoiceToRoom('selector-room'),false,'native scheduler cannot replace the host background');

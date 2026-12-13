@@ -1759,7 +1759,8 @@ public sealed partial class MainWindow : Window
                     {
                         string Field(JsonElement p, string key) => p.TryGetProperty(key, out var value) ? value.ToString() : "";
                         var entries = root.GetProperty("plugins").EnumerateArray().Take(1001).ToArray();
-                        var names = entries.ToDictionary(p => p.GetProperty("id").GetString()!, p => new MarketplaceCatalogEntry(Field(p, "name"), Field(p, "version"), Field(p, "description")));
+                        var names = entries.ToDictionary(p => p.GetProperty("id").GetString()!, p => new MarketplaceCatalogEntry(Field(p, "name"), Field(p, "version"), Field(p, "description"),
+                            p.TryGetProperty("installed", out var observed) ? observed.ValueKind == JsonValueKind.True : null));
                         market.UpdateCatalog(root.GetProperty("version").GetString() ?? "", names);
                         foreach (var p in entries)
                         {
@@ -2679,7 +2680,7 @@ public sealed partial class MainWindow : Window
                     if (flag.Value.ValueKind is JsonValueKind.True or JsonValueKind.False) flags[flag.Name] = flag.Value.GetBoolean();
                 var marketSnapshot = CoreApp.Current!.Marketplace.Migrate($"slot_{tab.Slot}:{legacy.RootElement.GetProperty("origin").GetString()}", flags);
                 enhScript = "window.__JND_REPORT_TOKEN = " + JsonSerializer.Serialize(token) + ";\n" +
-                    MarketplaceBridgeScript.Hydrate(marketSnapshot) + ";\n" + enhScript;
+                    MarketplaceBridgeScript.Hydrate(marketSnapshot, components.RuntimeVersion) + ";\n" + enhScript;
                 string result = frame != null
                     ? await frame.ExecuteScriptAsync(enhScript)
                     : await tab.WebView.CoreWebView2!.ExecuteScriptAsync(enhScript);

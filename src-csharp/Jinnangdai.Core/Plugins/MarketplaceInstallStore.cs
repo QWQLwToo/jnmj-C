@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Jinnangdai.Core.Plugins;
 
 public sealed record MarketplacePlugin(string Id, bool Installed, bool Explicit, long Revision, string Name = "", bool Available = false, string Version = "", string Description = "");
-public sealed record MarketplaceCatalogEntry(string Name, string Version = "", string Description = "");
+public sealed record MarketplaceCatalogEntry(string Name, string Version = "", string Description = "", bool? Installed = null);
 public sealed record MarketplaceSnapshot(long Revision, Dictionary<string, MarketplacePlugin> Plugins, HashSet<string> MigratedProfiles, string CatalogVersion = "0.0.0");
 
 // Installation flags are the only shared game data. A false explicit record is a tombstone,
@@ -33,15 +33,28 @@ public sealed class MarketplaceInstallStore
         if (string.IsNullOrWhiteSpace(profile) || profile.Length > 512 || legacy.Count > 1000) throw new InvalidDataException("市场插件迁移数据无效");
         return Mutate(state =>
         {
-            if (!state.MigratedProfiles.Add(profile)) return false;
+            bool firstImport = state.MigratedProfiles.Add(profile);
+            bool changed = firstImport;
+            // The old runtime and the shared native store use "background".
+            // 1.8.0 renamed the localStorage key within the same plug-in store.
+            // Revisit this alias once even for profiles already imported by 1.7.
+            if (state.MigratedProfiles.Add("background-id-v30|" + profile))
+            {
+                changed = true;
+                if ((!state.Plugins.TryGetValue("background", out var background) || !background.Explicit) &&
+                    (legacy.TryGetValue("background-ol", out var enabled) || legacy.TryGetValue("background", out enabled)))
+                    state.Plugins["background"] = (background ?? new("background", false, false, 0)) with
+                    { Installed = enabled, Explicit = !enabled, Revision = state.Revision + 1 };
+            }
+            if (!firstImport) return changed;
             foreach (var (id, installed) in legacy)
             {
-                if (!ValidId(id)) continue;
+                if (id is "background" or "background-ol" || !ValidId(id)) continue;
                 if (state.Plugins.TryGetValue(id, out var previous) && (previous.Explicit || previous.Installed)) continue;
-                // Old false flags do not prove an explicit uninstall; only new user actions do.
+                // Unlike the default-on background, an optional plug-in's old false is not a tombstone.
                 if (installed) state.Plugins[id] = new(id, true, false, state.Revision + 1);
             }
-            return true;
+            return changed;
         });
     }
 
@@ -77,7 +90,8 @@ public sealed class MarketplaceInstallStore
                 string Clean(string value, int limit) => new(value.Where(c => !char.IsControl(c)).Take(limit).ToArray());
                 string label = Clean(entry.Name, 160);
                 var previous = state.Plugins.GetValueOrDefault(id) ?? new(id, false, false, 0);
-                var next = previous with { Name = label, Available = true, Version = Clean(entry.Version, 64), Description = Clean(entry.Description, 1000) };
+                var next = previous with { Name = label, Available = true, Version = Clean(entry.Version, 64), Description = Clean(entry.Description, 1000),
+                    Installed = previous.Revision == 0 ? entry.Installed ?? previous.Installed : previous.Installed };
                 if (next != previous || !state.Plugins.ContainsKey(id)) { state.Plugins[id] = next; changed = true; }
             }
             _catalogVersion = version;

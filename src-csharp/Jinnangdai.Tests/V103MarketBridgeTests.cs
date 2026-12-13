@@ -153,7 +153,7 @@ public sealed class V103MarketBridgeTests
     {
         var start = new ProcessStartInfo("node") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         start.ArgumentList.Add("-e");
-        start.ArgumentList.Add("const vm=require('node:vm'),assert=require('node:assert/strict');let s='';process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>{const d=JSON.parse(s),timers=[];const c={__JND_REPORT_TOKEN:'doc',__JND_RUNTIME_OWNER:{version:'1.8.0'},__JND:{},setTimeout:f=>(timers.push(f),timers.length),addEventListener(){},chrome:{webview:{postMessage(){},addEventListener(){}}}};c.window=c;vm.runInNewContext(d.script,c);assert.equal(timers.length,0);assert.equal(c.__JND_MARKET_WAIT,undefined);assert.equal(c.__JND_MARKET_BRIDGE,undefined)});");
+        start.ArgumentList.Add("const vm=require('node:vm'),assert=require('node:assert/strict');let s='';process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>{const d=JSON.parse(s),timers=[];const c={__JND_REPORT_TOKEN:'doc',__JND_RUNTIME_OWNER:{version:'1.9.0'},__JND:{},setTimeout:f=>(timers.push(f),timers.length),addEventListener(){},chrome:{webview:{postMessage(){},addEventListener(){}}}};c.window=c;vm.runInNewContext(d.script,c);assert.equal(timers.length,0);assert.equal(c.__JND_MARKET_WAIT,undefined);assert.equal(c.__JND_MARKET_BRIDGE,undefined)});");
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEndAsync();
         await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { script = MarketplaceBridgeScript.Install }));

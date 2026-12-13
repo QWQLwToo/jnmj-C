@@ -261,7 +261,7 @@ export default function Settings() {
                     <h1 ref={heading} tabIndex={-1}>{active.label}</h1>
                     <Popover>
                       <Button variant="outline" size="sm"><FileText aria-hidden="true" />说明</Button>
-                      <Popover.Content>
+                      <Popover.Content className="settings-help-popover">
                         <Popover.Dialog>
                           <Popover.Heading>设置说明</Popover.Heading>
                           <p>{active.description}</p>

@@ -8,6 +8,8 @@ using Jinnangdai.Shell.Views;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
+using Windows.Graphics.Imaging;
+using Windows.Storage;
 
 namespace Jinnangdai.Shell.Helpers;
 
@@ -242,6 +244,15 @@ internal static class HeroSettingsSmoke
             var monitor = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(window.AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
             window.AppWindow.MoveAndResize(new(monitor.X + 20, monitor.Y + 20, Math.Min(monitor.Width - 40, 1800), Math.Min(monitor.Height - 40, 1000)));
             await Task.Delay(200); await Capture("settings-general");
+            await Eval("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='说明').focus()");
+            await Click("说明");
+            await Wait("document.querySelector('[role=dialog]')?.contains(document.activeElement) && document.activeElement?.textContent.includes('设置说明')");
+            // Send the focused document the same key event even if an unrelated
+            // foreground HWND owns OS focus during this isolated smoke.
+            await Eval("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}))");
+            await Wait("!document.querySelector('[role=dialog]') && document.activeElement?.textContent.trim()==='说明'");
+            report.Add("SETTINGS_HELP Escape closes the HeroUI Popover, removes its dialog and restores trigger focus in the native window");
+            await VerifyBackgroundPixelsAsync(root, report);
             await Click("打开外观设置"); await Wait("document.querySelector('h1')?.textContent==='界面与主题'");
             report.Add("COMMAND native button invoked from collapsed backing model");
             var backingPanel = (StackPanel)typeof(SettingsWindow).GetField("ContentPanel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
@@ -763,6 +774,40 @@ internal static class HeroSettingsSmoke
             await File.WriteAllLinesAsync(Path.Combine(output, "result.txt"), report);
             main?.Close(); window?.CloseFromOwner(); Application.Current.Exit();
         }
+    }
+
+    private static async Task VerifyBackgroundPixelsAsync(string root, List<string> report)
+    {
+        const int width = 720, height = 480;
+        var original = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+        {
+            int offset = (y * width + x) * 4;
+            original[offset] = (byte)(x % 256);
+            original[offset + 1] = (byte)(y % 256);
+            original[offset + 2] = (byte)((x + y) % 2 * 255);
+            original[offset + 3] = 255;
+        }
+        var folder = await StorageFolder.GetFolderFromPathAsync(root);
+        var source = await folder.CreateFileAsync("pixel-probe.png", CreationCollisionOption.ReplaceExisting);
+        using (var stream = await source.OpenAsync(FileAccessMode.ReadWrite))
+        {
+            var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+            encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight, width, height, 96, 96, original);
+            await encoder.FlushAsync();
+        }
+        var media = new Jinnangdai.Core.Caching.BackgroundMediaStore(Path.Combine(root, "pixel-probe-media"));
+        using var imported = await media.ImportAsync(source.Path, BackgroundMediaProbe.ProbeAsync);
+        string displayPath = Path.Combine(Path.GetDirectoryName(media.PosterPath(imported.Asset.Id))!, imported.Asset.FileName);
+        var display = await StorageFile.GetFileFromPathAsync(displayPath);
+        using var decoded = await display.OpenReadAsync();
+        var decoder = await BitmapDecoder.CreateAsync(decoded);
+        var pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight, new BitmapTransform(),
+            ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb);
+        if (decoder.PixelWidth != width || decoder.PixelHeight != height || !original.AsSpan().SequenceEqual(pixels.DetachPixelData()))
+            throw new InvalidDataException("The background display PNG changed the source dimensions or pixel values.");
+        report.Add($"BACKGROUND_PIXELS production import preserved all {width * height:N0} BGRA pixels at {width}x{height}");
     }
 }
 #endif

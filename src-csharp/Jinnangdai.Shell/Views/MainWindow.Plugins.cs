@@ -20,7 +20,7 @@ public sealed partial class MainWindow
         if (_closed) return;
         try
         {
-            var flags = CoreApp.Current!.Marketplace.Read().Plugins.Values.Where(p => p.Installed || p.Explicit).ToDictionary(p => p.Id, p => p.Installed);
+            var flags = MarketplaceBridgeScript.InstallationFlags(CoreApp.Current!.Marketplace.Read());
             foreach (var tab in _tabs.Concat(_popupTabs.Values).Where(t => !t.Closed && t.Initialized))
             {
                 string Message(string token) => JsonSerializer.Serialize(new { type = "jnd-market-sync", documentToken = token, flags });
