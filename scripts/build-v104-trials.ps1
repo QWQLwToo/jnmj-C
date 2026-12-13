@@ -5,11 +5,12 @@ $repo = Split-Path -Parent $PSScriptRoot
 $releaseVersion = Get-CSharpClientVersion
 $version = $releaseVersion.Raw
 if ($ReleaseKind -eq 'Official' -and $version -ne $releaseVersion.Numeric) { throw 'Official packages require a stable version in version.props.' }
-if ($ReleaseKind -eq 'Official' -and ($TrialFlavors.Count -ne 1 -or $TrialFlavors[0] -ne 'B')) { throw 'Official v1.0.4 uses the B shell.' }
+if ($ReleaseKind -eq 'Official' -and ($TrialFlavors.Count -ne 1 -or $TrialFlavors[0] -ne 'B')) { throw 'Official stable releases use the B shell.' }
 $msbuild = 'F:\VisualStudio\Enterprise\MSBuild\Current\Bin\amd64\MSBuild.exe'
 if (-not (Test-Path -LiteralPath $msbuild)) { $msbuild = 'msbuild' }
 $strict = @('-warnAsError', '-p:TreatWarningsAsErrors=true')
-$run = if ($OutputRoot) { [IO.Path]::GetFullPath($OutputRoot) } else { Join-Path $repo ('release-output\v104\build-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
+$versionFolder = 'v' + $version.Replace('.', '')
+$run = if ($OutputRoot) { [IO.Path]::GetFullPath($OutputRoot) } else { Join-Path $repo ('release-output\' + $versionFolder + '\build-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
 if (Test-Path -LiteralPath $run) { throw 'Use a fresh build output directory.' }
 New-Item -ItemType Directory -Path $run -Force | Out-Null
 $stage = Join-Path $run 'common'

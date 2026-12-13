@@ -120,7 +120,22 @@ public sealed class V102ResilienceTests : IDisposable
         Assert.Equal("Jinnangdai.Resources", System.Reflection.AssemblyName.GetAssemblyName(path).Name);
         var payload = PayloadArchiveHelper.DecryptAndLoadPayload(ResourceAssemblyLoader.ReadEncrypted(AppContext.BaseDirectory, "Payload"));
         Assert.True(payload["jinnangdai.runtime.js"].Length > 1_000_000);
-        Assert.Contains(RuntimeCompatibilityPolicy.Contract, payload["jinnangdai.runtime.js"]);
+        Assert.Contains("jinnangdai-runtime-version: 1.8.0", payload["jinnangdai.runtime.js"]);
+        Assert.Contains(BackgroundBridgeScript.V30FrameContract, payload["jinnangdai.runtime.js"]);
+        Assert.Equal(BackgroundBridgeScript.Prepare(payload["jinnangdai.runtime.js"]), RuntimeCompatibilityPolicy.Prepare(payload["jinnangdai.runtime.js"]));
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "csharp-components.lock.json"))) root = root.Parent;
+        Assert.NotNull(root);
+        using (var componentLock = JsonDocument.Parse(File.ReadAllText(Path.Combine(root!.FullName, "csharp-components.lock.json"))))
+        {
+            foreach (var component in componentLock.RootElement.GetProperty("components").EnumerateArray())
+            {
+                string fileName = Path.GetFileName(component.GetProperty("file").GetString()!);
+                byte[] embeddedBytes = Encoding.UTF8.GetBytes(payload[fileName]);
+                Assert.Equal(component.GetProperty("bytes").GetInt32(), embeddedBytes.Length);
+                Assert.Equal(component.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(embeddedBytes)).ToLowerInvariant());
+            }
+        }
         Assert.Contains("unified-login.user.js", payload.Keys);
         Assert.DoesNotContain("installJinnangdaiUpdateCore", Encoding.UTF8.GetString(File.ReadAllBytes(path)));
         Assert.True(ResourceAssemblyLoader.ReadCore(AppContext.BaseDirectory).Length > 10000);

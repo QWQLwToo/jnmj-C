@@ -18,6 +18,10 @@ internal static class RuntimeCompatibilityPolicy
     internal static string Prepare(string code)
     {
         code = BackgroundBridgeScript.Prepare(code);
+        if (BackgroundBridgeScript.IsPreparedV30(code) &&
+            code.IndexOf(BackgroundBridgeScript.V30FrameContract, StringComparison.Ordinal) >= 0 &&
+            code.IndexOf(BackgroundBridgeScript.V30FrameContract, StringComparison.Ordinal) == code.LastIndexOf(BackgroundBridgeScript.V30FrameContract, StringComparison.Ordinal))
+            return code;
         int first = code.IndexOf(Contract, StringComparison.Ordinal);
         if (first < 0 || code.IndexOf(Contract, first + Contract.Length, StringComparison.Ordinal) >= 0)
         {

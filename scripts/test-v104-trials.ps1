@@ -3,13 +3,14 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'client-version.ps1')
 $releaseVersion = Get-CSharpClientVersion
+$versionFolder = 'v' + $releaseVersion.Raw.Replace('.', '')
 if (-not $Packages) {
-    $officialIndex = Join-Path $repo 'release-output\v104\release-packages.json'
-    $Packages = if (Test-Path -LiteralPath $officialIndex) { $officialIndex } else { Join-Path $repo 'release-output\v104\trial-packages.json' }
+    $officialIndex = Join-Path $repo ('release-output\' + $versionFolder + '\release-packages.json')
+    $Packages = if (Test-Path -LiteralPath $officialIndex) { $officialIndex } else { Join-Path $repo ('release-output\' + $versionFolder + '\trial-packages.json') }
 }
 $packagesList = @(Get-Content -LiteralPath $Packages -Raw | ConvertFrom-Json)
 if ($packagesList.Count -lt 1 -or $packagesList.Count -gt 2 -or @($packagesList | Where-Object { $_.Flavor -notin @('A','B') }).Count -gt 0) { throw 'Expected B or historical A/B packages.' }
-$output = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $repo ('release-output\v104\package-startup\' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
+$output = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $repo ('release-output\' + $versionFolder + '\package-startup\' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $running = @()
 foreach ($package in $packagesList) {
@@ -26,11 +27,11 @@ foreach ($package in $packagesList) {
     [IO.File]::WriteAllText((Join-Path $sandbox 'shell-settings.json'), '{"Restore":true,"Manager":false,"AutoUpdateBuiltInPlugins":false,"HardwareAccelerationEnabled":true,"LastEntry":"guanfu"}')
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $package.Extracted 'Jinnangdai.exe'))
     $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.WorkingDirectory = $package.Extracted
-    $start.ArgumentList.Add('--diagnostic-startup')
-    $start.Environment['JND_DATA_ROOT'] = $sandbox
-    $start.Environment['JND_INJECTION'] = 'builtin'
-    $start.Environment['JND_TABS'] = '4'; $start.Environment['JND_SECONDS'] = '12'
-    $start.Environment['JND_FRAME_CYCLES'] = '4'; $start.Environment['JND_WINDOW_CYCLES'] = '2'; $start.Environment['JND_POPUP_CYCLES'] = '3'
+    $start.Arguments = '--diagnostic-startup'
+    $start.EnvironmentVariables['JND_DATA_ROOT'] = $sandbox
+    $start.EnvironmentVariables['JND_INJECTION'] = 'builtin'
+    $start.EnvironmentVariables['JND_TABS'] = '4'; $start.EnvironmentVariables['JND_SECONDS'] = '12'
+    $start.EnvironmentVariables['JND_FRAME_CYCLES'] = '4'; $start.EnvironmentVariables['JND_WINDOW_CYCLES'] = '2'; $start.EnvironmentVariables['JND_POPUP_CYCLES'] = '3'
     $process = [Diagnostics.Process]::Start($start)
     $running += [pscustomobject]@{Flavor=$package.Flavor;Sandbox=$sandbox;Process=$process;Start=$start;Child=$null}
 }

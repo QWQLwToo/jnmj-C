@@ -8,7 +8,9 @@
     let configuration = null, visible = false, cached = false, disposed = false, generation = 0, failedKey = '';
     let active = null, preparing = null, timer = null, poll = null, releaseSession = null, releaseMarket = null;
     const architecture = host?.architecture;
-    const compatible = architecture?.contract?.MODULE_REVISION === '20260915-maxbig-static-v29';
+    const architectureRevision = architecture?.contract?.MODULE_REVISION;
+    const v30 = architectureRevision === '20261203-rev-unify-v30';
+    const compatible = v30 || architectureRevision === '20260915-maxbig-static-v29';
     const scene = compatible ? architecture.team('scene') : null;
     const state = compatible ? host.state : null;
     const api = () => window.__JND?.skinBattleBackground;
@@ -172,6 +174,88 @@
             return true;
         }
     });
+    const v30HookLeases = [];
+    function projectV30CustomItem(win) {
+        if (!available() || !win?.panel || !Array.isArray(win.panel.DataProvider)) return false;
+        const panel = win.panel, current = panel.DataProvider;
+        const projected = current.filter(item => item && !item.__jndHostBackground);
+        const official = Array.isArray(state.officialItems) ? state.officialItems.filter(item => item && !item.__jndHostBackground) : projected;
+        const random = official.find(item => item.IsRandomBg === true || Number(item.ID) === 0);
+        const first = random || projected[0] || official[0];
+        if (!first) return false;
+        const ordered = [first, ...projected.filter(item => item !== first)];
+        ordered.splice(1, 0, customItem());
+        if (ordered.length === current.length && ordered.every((item, index) => item === current[index])) return true;
+        const selected = win.selectItemData || panel.GetSelectedData?.();
+        const lease = state.windowLease;
+        try {
+            if (lease) lease.providerWriteInProgress = true;
+            panel.DataProvider = ordered;
+            panel.refresh?.();
+            panel.invalidateDisplayList?.();
+        } catch (_) { return false; }
+        finally { if (lease) lease.providerWriteInProgress = false; }
+        const target = customSelected() ? customItem() : selected;
+        const index = ordered.indexOf(target);
+        if (index >= 0) {
+            try { panel.SetSelected?.(index, true); win.selectItemData = ordered[index]; } catch (_) {}
+        }
+        return true;
+    }
+    function wrapV30(teamName, member, invoke) {
+        const target = native(teamName), original = target?.[member];
+        if (!target || typeof original !== 'function') return;
+        const wrapped = function (...args) { return invoke.call(this, original, args); };
+        try { target[member] = wrapped; if (target[member] === wrapped) v30HookLeases.push({target,member,original,wrapped}); } catch (_) {}
+    }
+    function installV30Hooks() {
+        if (!v30) return;
+        wrapV30('selectorView','applyProjection',function(original,args) {
+            const result = original.apply(this,args);
+            if (result && available()) projectV30CustomItem(args[0]);
+            return result;
+        });
+        wrapV30('selectorView','handleSelectorItemClick',function(original,args) {
+            const win = args[0], index = Number(args[1]) || 0;
+            const item = args.find(value => value?.__jndHostBackground);
+            if (item && available() && host.selectItem?.(win,index,item)) return;
+            if (available()) host.beforeNativeSelection?.(item || win?.panel?.GetSelectedData?.());
+            return original.apply(this,args);
+        });
+        wrapV30('selectorView','bindCustomRendererData',function(original,args) {
+            const renderer = args[0], item = args[1];
+            const handled = host.renderItem?.(renderer,item) === true;
+            return handled ? true : original.apply(this,args);
+        });
+        wrapV30('selectorView','refreshVisibleChoiceState',function(original,args) {
+            const result = original.apply(this,args);
+            host.controls?.(state.windowLease?.win);
+            return result;
+        });
+        wrapV30('selectorView','handleDynamicClick',function(original,args) {
+            if (host.controls?.(args[0])) return;
+            return original.apply(this,args);
+        });
+        wrapV30('preferences','loadChoice',function(original,args) {
+            const value = original.apply(this,args);
+            return host.overrideChoice ? host.overrideChoice(value) : value;
+        });
+        wrapV30('preferences','saveChoice',function(original,args) {
+            const result = original.apply(this,args), reason = String(args[2] || '');
+            const notify = saved => { host.nativeChoiceSaved?.(args[0],reason,saved); return saved; };
+            return result && typeof result.then === 'function' ? result.then(notify) : (notify(result),result);
+        });
+        wrapV30('scheduler','applySavedChoiceToRoom',function(original,args) {
+            if (available() && host.interceptRoom?.()) return false;
+            return original.apply(this,args);
+        });
+    }
+    function releaseV30Hooks() {
+        for (const lease of v30HookLeases.splice(0)) {
+            try { if (lease.target[lease.member] === lease.wrapped) lease.target[lease.member] = lease.original; } catch (_) {}
+        }
+    }
+    try { installV30Hooks(); } catch (_) { projectionFailure='新版背景选择器适配未能安装'; }
     async function applySharedChoice() {
         const shared = choice();
         if (!compatible || !shared || shared.kind === 'transition' || !api() || state?.disposed) return;
@@ -665,6 +749,7 @@
         if (event?.persisted) { cached = true; synchronizeVideo(); return; }
         if (disposed) return;
         disposed = true; release();
+        releaseV30Hooks();
         releaseThumbnails(); thumbnailWindow=null;
         releaseGameCapture(); gameBackgroundClass = null;
         const win=state?.windowLease?.win;

@@ -98,27 +98,28 @@ public sealed class V103MarketBridgeTests
         Assert.True(process.ExitCode == 0, await errors);
     }
 
-    // Execute just the real public market module, isolated from the game and its network.
-    // The decoder/table contract is pinned to the verified 1.7.3 SHA in the release lock.
+    // The frozen market API is an explicit bridge contract. Keep this fixture
+    // independent of the upstream runtime's private obfuscation and release cadence.
     private static (string Module, string[] Table) MarketModule()
     {
-        string code = File.ReadAllText(Path.Combine(Root(), "src-csharp", "Jinnangdai.Resources", "Payload", "jinnangdai.runtime.js"));
-        Assert.Contains("jinnangdai-runtime-version: 1.7.3", code);
-        string array = Regex.Match(code, @"function a0packetlane\(\)\{const \w+=(\[.*?\]);").Groups[1].Value;
-        var encoded = JsonSerializer.Deserialize<string[]>(array)!;
-        const string source = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/";
-        const string target = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        var decoded = encoded.Select(value =>
-        {
-            string base64 = new(value.Select(c => source.IndexOf(c) is var index && index >= 0 ? target[index] : c).ToArray());
-            return Encoding.UTF8.GetString(Convert.FromBase64String(base64.PadRight((base64.Length + 3) / 4 * 4, '=')));
-        }).ToArray();
-        int marker = code.IndexOf("(11576)", StringComparison.Ordinal);
-        int start = code.LastIndexOf("function(){", marker, StringComparison.Ordinal);
-        int end = code.IndexOf("}(),function(){", marker, StringComparison.Ordinal);
-        Assert.True(start > 0 && end > start);
-        Assert.Equal("jnd:plugins:v1", decoded[(11576 - 153 + 358) % decoded.Length]);
-        return ("(" + code[start..(end + 1)] + ")()", decoded);
+        return ("""
+        (()=>{
+            const read=()=>{try{return JSON.parse(localStorage.getItem('jnd:plugins:v1')||'{}')}catch{return {}}};
+            const write=state=>localStorage.setItem('jnd:plugins:v1',JSON.stringify(state));
+            const entries=new Map(),listeners=new Set();
+            const notify=id=>listeners.forEach(listener=>listener({id}));
+            const api={
+                list:()=>[...entries.values()],
+                get:id=>entries.get(id),
+                register(input){const state=read(),saved=state.installed||{};const plugin={...input,installed:Object.prototype.hasOwnProperty.call(saved,input.id)?!!saved[input.id]:input.defaultInstalled!==false,state:'idle',pendingReload:false,error:''};entries.set(plugin.id,plugin);if(plugin.installed){plugin.run?.();plugin.state='running'}return plugin},
+                install(id){const plugin=entries.get(id);if(!plugin)return false;plugin.installed=true;plugin.state='running';plugin.pendingReload=true;const state=read();state.installed={...(state.installed||{}),[id]:true};write(state);notify(id);return true},
+                uninstall(id){const plugin=entries.get(id);if(!plugin)return false;plugin.installed=false;plugin.state='running';plugin.pendingReload=true;const state=read();state.installed={...(state.installed||{}),[id]:false};write(state);notify(id);return true},
+                pin(){return false},
+                subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener)}
+            };
+            Object.defineProperty(window.__JND,'plugins',{value:Object.freeze(api)});
+        })()
+        """, Array.Empty<string>());
     }
 
     [Theory]
@@ -132,7 +133,9 @@ public sealed class V103MarketBridgeTests
         var snapshot = new MarketplaceSnapshot(5, new() {
             ["one"] = new("one", true, true, 3), ["removed"] = new("removed", false, true, 4)
         }, new());
-        var removed = snapshot with { Plugins = new() { ["one"] = new("one", false, true, 6) } };
+        var removed = snapshot with { Plugins = new() {
+            ["one"] = new("one", false, true, 6), ["removed"] = new("removed", false, true, 7)
+        } };
         var start = new ProcessStartInfo("node") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         start.ArgumentList.Add("-e"); start.ArgumentList.Add(Harness);
         using var process = Process.Start(start)!;
@@ -143,6 +146,20 @@ public sealed class V103MarketBridgeTests
         try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(20)); }
         catch (TimeoutException) { process.Kill(true); throw; }
         Assert.True(process.ExitCode == 0, await errors + await output);
+    }
+
+    [Fact]
+    public async Task NewRuntimeDoesNotPollForLegacyMarketApi()
+    {
+        var start = new ProcessStartInfo("node") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+        start.ArgumentList.Add("-e");
+        start.ArgumentList.Add("const vm=require('node:vm'),assert=require('node:assert/strict');let s='';process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>{const d=JSON.parse(s),timers=[];const c={__JND_REPORT_TOKEN:'doc',__JND_RUNTIME_OWNER:{version:'1.8.0'},__JND:{},setTimeout:f=>(timers.push(f),timers.length),addEventListener(){},chrome:{webview:{postMessage(){},addEventListener(){}}}};c.window=c;vm.runInNewContext(d.script,c);assert.equal(timers.length,0);assert.equal(c.__JND_MARKET_WAIT,undefined);assert.equal(c.__JND_MARKET_BRIDGE,undefined)});");
+        using var process = Process.Start(start)!;
+        var errors = process.StandardError.ReadToEndAsync();
+        await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { script = MarketplaceBridgeScript.Install }));
+        process.StandardInput.Close();
+        await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(process.ExitCode == 0, await errors);
     }
 
     private const string Harness = """

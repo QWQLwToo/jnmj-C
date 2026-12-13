@@ -15,6 +15,12 @@ public static class MarketplaceBridgeScript
         if (window.__JND_MARKET_BRIDGE) return;
         const token = window.__JND_REPORT_TOKEN;
         if (!token) return;
+        const runtimeVersion = String(window.__JND_RUNTIME_OWNER?.version || window.__JND_COMPONENT_SNAPSHOT?.runtimeVersion || '');
+        const versionParts = /^(\d+)\.(\d+)\./.exec(runtimeVersion);
+        // This bridge targets the frozen __JND.plugins API used through 1.7.x.
+        // Newer runtimes have a different plugin owner contract; do not leave a
+        // 30 second retry timer on every page when that API is intentionally absent.
+        if (runtimeVersion && (!versionParts || Number(versionParts[1]) !== 1 || Number(versionParts[2]) >= 8)) return;
         const api = window.__JND?.plugins;
         if (!api || typeof api.list !== 'function' || typeof api.get !== 'function' ||
             typeof api.install !== 'function' || typeof api.uninstall !== 'function') {

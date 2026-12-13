@@ -48,18 +48,22 @@ process.stdin.on('end', async () => { try {
             leaseOfficialNodes(nodes) { return nodes.map(node=>{const visible=node.visible;node.visible=false;return {node,visible};}); },
             restoreOfficialNodes(leases) { (leases||[]).forEach(l=>l.node.visible=l.visible); }
         };
-        const api={revision:'20260915-maxbig-static-v29',getActivitySnapshot:()=>({}),restore(){base.visible=true;}};
+        const api={revision:options.v30?'20261203-rev-unify-v30':'20260915-maxbig-static-v29',getActivitySnapshot:()=>({}),restore(){base.visible=true;}};
         let nativeChoice={kind:'official',staticItemId:11,useDynamic:true,formIndex:0};
         let savedChoices=0, roomApplies=0, dynamicPreference=true, dynamicWrites=0;
         const preferences={accountOwnerKey:()=> 'test-account',
             saveDynamicPreference(value){dynamicWrites++;dynamicPreference=value;nativeChoice={...nativeChoice,useDynamic:value};return !options.failDynamicSave;},
             loadDynamicPreference:()=>dynamicPreference,
             saveChoice(c){savedChoices++;nativeChoice={...c,useDynamic:dynamicPreference};return !options.failSave;},loadChoice:()=>nativeChoice};
-        const selectorView={refreshVisibleChoiceState(){if(options.failProjection)throw Error('selector state');},releaseThumbnailCrop(){},applyProjection(){if(options.failProjection)throw Error('selector projection');}};
+        let selectorItemClicks=0,selectorNativeRenders=0;
+        const selectorView={refreshVisibleChoiceState(){if(options.failProjection)throw Error('selector state');},releaseThumbnailCrop(){},applyProjection(){if(options.failProjection)throw Error('selector projection');return true;},
+            handleSelectorItemClick(){selectorItemClicks++;return 'native-click';},bindCustomRendererData(){selectorNativeRenders++;return 'native-render';},handleDynamicClick(){return 'native-dynamic';}};
         const scheduler={stopAutoSwitch(){},applySavedChoiceToRoom:async()=>{roomApplies++;return true;}};
+        const originalV30Methods={...selectorView,saveChoice:preferences.saveChoice,loadChoice:preferences.loadChoice,applySavedChoiceToRoom:scheduler.applySavedChoiceToRoom};
         let finishCandidates;
         const candidates={refreshCandidates:()=>options.deferCandidates?new Promise(resolve=>{finishCandidates=resolve;}):Promise.resolve()};
-        const architecture={contract:{MODULE_REVISION:options.unknown?'future':api.revision,CUSTOM_ITEM_MARK:'__jndSkinBattleBackground'},team:name=>({scene,preferences,selectorView,scheduler,candidates,sceneRenderer:{cancelBackgroundPreload(){}}}[name]||{onGameViewEvent(){}})};
+        const teams={scene,preferences,selectorView,scheduler,candidates,sceneRenderer:{cancelBackgroundPreload(){}}};
+        const architecture={contract:{MODULE_REVISION:options.unknown?'future':api.revision,CUSTOM_ITEM_MARK:'__jndSkinBattleBackground'},team:name=>teams[name]||{onGameViewEvent(){}}};
         const officialCalls=[], officialItem={ID:11,IsInValid:true,IsExistDynamic:true};
         const manager={GetBattleBgById:id=>id===11?officialItem:null,isDynamicBgOpen:()=>false,SetDefaultBg:(id,dynamic)=>officialCalls.push({id,dynamic})};
         class EventDispatcher { event(){return true;} }
@@ -90,7 +94,8 @@ process.stdin.on('end', async () => { try {
             scene:()=>{sceneKey='scene-2';sessionHandler();},failAttach:()=>{failAttach=true;},changeMarket:()=>marketHandler(),
             releases:()=>[sessionReleases,marketReleases],preferences,officialCalls,options,
             replaceBase(){const next=parent.addChild(new Sprite());baseNodes=[next];return next;},
-            counts:()=>({savedChoices,roomApplies,dynamicWrites}),finishCandidates:()=>finishCandidates?.(),
+            counts:()=>({savedChoices,roomApplies,dynamicWrites,selectorItemClicks,selectorNativeRenders}),selectorView,teams,originalV30Methods,
+            finishCandidates:()=>finishCandidates?.(),
             captureConfig:()=>new CapturedConfig().event('parse-complete'),captureReleased:()=>EventDispatcher.prototype.event===originalEvent};
     }
     if(mode==='settings-apply') {
@@ -153,6 +158,32 @@ process.stdin.on('end', async () => { try {
         assert(a.messages.some(m=>m.state==='图片背景'&&m.detail.includes('背景菜单')));
         a.options.failProjection=false;await a.tick(1000);await a.tick(100);assert(a.root());
         a.close();assert.equal(a.timers.size,0);
+    } else if(mode==='v30-selector') {
+        const a=create({v30:true}),random={ID:0,Name:'随机背景',IsRandomBg:true},first={ID:11,Name:'拨云见日'},second={ID:22,Name:'其他'};
+        const panel={DataProvider:[first,random,second],SetSelected(i){this.selected=i;},GetSelectedData(){return this.DataProvider[this.selected]||null;},refresh(){this.refreshes=(this.refreshes||0)+1;}};
+        const win={panel,selectItemData:first,setDynamicBtn:{visible:true},checkBox:{visible:true},lockBtn:{visible:true},tipsTxt:{text:'官方说明',visible:true}};
+        a.state.officialItems=[first,random,second];a.state.windowLease={win,providerWriteInProgress:false};
+        const view=a.selectorView,original=a.originalV30Methods;
+        a.send();
+        assert.equal(view.applyProjection(win),true);
+        assert.deepEqual(Array.from(panel.DataProvider,x=>x.ID),[0,-2147483648,11,22],'local background is second even when random was not first');
+        assert.equal(view.applyProjection(win),true);assert.equal(panel.DataProvider.filter(x=>x.__jndHostBackground).length,1,'projection remains idempotent');
+        panel.DataProvider=[second];view.applyProjection(win);
+        assert.deepEqual(Array.from(panel.DataProvider,x=>x.ID),[0,-2147483648,22],'search projection keeps a real official item and local background pinned');
+        const custom=panel.DataProvider[1];view.handleSelectorItemClick(win,1,null,custom);
+        assert.equal(a.messages.filter(m=>m.type==='jnd-background-select').at(-1).choice.kind,'custom');
+        assert.equal(a.counts().selectorItemClicks,0,'custom click is consumed before the official selector');
+        assert.equal(view.handleSelectorItemClick(win,2,null,second),'native-click');assert.equal(a.counts().selectorItemClicks,1);
+        const renderer={image:{},nameTxt:{},dynamicsTag:{},useTag:{},selectframe:{}};
+        assert.equal(view.bindCustomRendererData(renderer,custom),true);assert.equal(renderer.battleBgVO,custom);assert.equal(renderer.useTag.visible,true);
+        assert.equal(a.counts().selectorNativeRenders,0,'custom renderer is handled by the host poster');
+        view.refreshVisibleChoiceState();assert.equal(win.setDynamicBtn.visible,false);assert.equal(win.checkBox.visible,false);
+        assert.equal(await a.teams.scheduler.applySavedChoiceToRoom('selector-room'),false,'native scheduler cannot replace the host background');
+        assert.equal(a.preferences.loadChoice('test-account').kind,'host-custom');
+        a.close();assert.equal(view.applyProjection,original.applyProjection);assert.equal(view.handleSelectorItemClick,original.handleSelectorItemClick);
+        assert.equal(view.bindCustomRendererData,original.bindCustomRendererData);assert.equal(view.refreshVisibleChoiceState,original.refreshVisibleChoiceState);
+        assert.equal(view.handleDynamicClick,original.handleDynamicClick);assert.equal(a.teams.preferences.saveChoice,original.saveChoice);
+        assert.equal(a.teams.preferences.loadChoice,original.loadChoice);assert.equal(a.teams.scheduler.applySavedChoiceToRoom,original.applySavedChoiceToRoom);
     } else if(mode==='selector') {
         const a=create();a.send(1,'one',true,'image',true,null);await a.tick(100);
         assert.equal(a.images.length,1,'saving preloads the poster before opening the selector');
