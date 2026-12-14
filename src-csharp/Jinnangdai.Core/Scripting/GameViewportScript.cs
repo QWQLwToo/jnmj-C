@@ -17,7 +17,8 @@ internal static class GameViewportScript
         const handlesVisible = window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE === true;
         const controller = { mode, scale, handlesVisible, quality: null, qualitySignature: null, state: null, overlay: null, scheduled: false, renderScheduled: false,
             drag: null, contentRect: null, signature: null, timer: null, input: null, fitCount: 0, viewport: null,
-            paused: false, timeout: null, animation: null, dockDirty: true, dockNodes: [] };
+            paused: false, timeout: null, animation: null, dockDirty: true, dockNodes: [],
+            observedCanvas: null, observedParent: null, probeSignature: null, lastDockScan: 0, dockPending: false };
         window.__JND_GAME_VIEWPORT_FIT_CONTROLLER = controller;
         const persistScale = () => {
             if (controller.mode !== 'Manual') return;
@@ -173,6 +174,7 @@ internal static class GameViewportScript
             let dockLeft = document.documentElement.clientWidth || window.innerWidth;
             if (controller.dockDirty) {
                 controller.dockDirty = false;
+                controller.lastDockScan = Date.now();
                 controller.dockNodes = Array.from(document.body ? document.body.querySelectorAll('*') : []).slice(0, 2500).filter(node => {
                     if (node === canvas || controller.overlay?.contains?.(node) || node === controller.overlay || node.contains?.(canvas) || canvas.contains?.(node)) return false;
                     const position = getComputedStyle(node).position;
@@ -215,6 +217,15 @@ internal static class GameViewportScript
             return JSON.stringify([layout, window.devicePixelRatio || 1, [rect?.left, rect?.top, parent?.clientLeft, parent?.clientTop, parent?.scrollLeft, parent?.scrollTop],
                 styleNames.map(name => [canvas.style.getPropertyValue(name), canvas.style.getPropertyPriority(name)]),
                 matrixNames.map(name => window.Laya?.stage?._canvasTransform?.[name])]);
+        };
+        const probeSignature = canvas => {
+            const parent = canvas.parentElement, rect = parent?.getBoundingClientRect(), stage = window.Laya?.stage;
+            const offsetParent = canvas.offsetParent, offsetRect = offsetParent?.getBoundingClientRect();
+            return JSON.stringify([window.innerWidth, window.innerHeight, window.devicePixelRatio || 1,
+                canvas.width, canvas.height, [rect?.left, rect?.top, rect?.width, rect?.height],
+                [offsetRect?.left, offsetRect?.top, offsetParent?.clientLeft, offsetParent?.clientTop, offsetParent?.scrollLeft, offsetParent?.scrollTop],
+                stage?.width, stage?.height, stage?.scaleMode, readContent(canvas),
+                matrixNames.map(name => stage?._canvasTransform?.[name])]);
         };
         const projectContent = (canvas, content) => {
             const rect = canvas.getBoundingClientRect();
@@ -289,8 +300,6 @@ internal static class GameViewportScript
             const deviceRatio = Math.min(2, Math.max(0.25, Math.round((window.devicePixelRatio || 1) * 1e6) / 1e6));
             const budgetRatio = Math.sqrt(8300000 / (cssWidth * cssHeight));
             const ratio = Math.min(deviceRatio, budgetRatio);
-            // Chromium can report 125% as 1.24999997. Round to the nearest
-            // physical pixel except when flooring is needed to respect the cap.
             const quantize = budgetRatio < deviceRatio ? Math.floor : Math.round;
             const width = Math.max(1, quantize(cssWidth * ratio));
             const height = Math.max(1, quantize(cssHeight * ratio));
@@ -305,14 +314,16 @@ internal static class GameViewportScript
             controller.scheduled = false;
             if (controller.paused) return;
             const canvas = document.querySelector('canvas#layaCanvas');
-            if (controller.mode === 'Disabled' || !canvas) { restore(); return; }
+            if (controller.mode === 'Disabled' || !canvas) { controller.probeSignature = null; restore(); return; }
             capture(canvas);
             syncQuality();
             const layout = measure(canvas), content = layout.content;
             controller.fitCount++; controller.viewport = { width: window.innerWidth, height: window.innerHeight };
             const availableWidth = layout.right - layout.left, availableHeight = layout.bottom - layout.top;
             if (!(availableWidth > 0 && availableHeight > 0)) {
-                removeOverlay(); controller.contentRect = null; controller.signature = null; return;
+                removeOverlay(); controller.contentRect = null; controller.signature = null;
+                controller.probeSignature = probeSignature(canvas);
+                return;
             }
             const baseScale = Math.min(availableWidth / (layout.width * content.width), availableHeight / (layout.height * content.height));
             const factor = baseScale * (controller.mode === 'Manual' ? controller.scale : 1);
@@ -339,6 +350,7 @@ internal static class GameViewportScript
             syncInput(canvas, canvas.getBoundingClientRect());
             controller.contentRect = projectContent(canvas, content);
             controller.signature = signature(canvas, layout);
+            controller.probeSignature = probeSignature(canvas);
             if (controller.mode !== 'Manual' || !controller.handlesVisible) { removeOverlay(); return; }
             const rect = controller.contentRect, overlay = createOverlay();
             // Keep handles inside the visible area, including 100% fit at a WebView edge.
@@ -361,19 +373,50 @@ internal static class GameViewportScript
             });
         };
         const render = () => schedule();
+        const rootObserver = new MutationObserver(records => {
+            if (controller.mode !== 'Disabled' && !controller.paused && records?.length) controller.dockPending = true;
+        });
+        const canvasObserver = new MutationObserver(records => {
+            if (records?.some(record => record.target !== controller.observedCanvas || record.attributeName !== 'style' || rememberEngineStyles())) schedule();
+        });
+        const resizeObserver = window.ResizeObserver ? new ResizeObserver(schedule) : null;
+        const observeCanvas = canvas => {
+            if (canvas === controller.observedCanvas && canvas?.parentElement === controller.observedParent) return;
+            canvasObserver.disconnect();
+            if (controller.observedCanvas) resizeObserver?.unobserve?.(controller.observedCanvas);
+            if (controller.observedParent) resizeObserver?.unobserve?.(controller.observedParent);
+            controller.observedCanvas = canvas || null;
+            controller.observedParent = canvas?.parentElement || null;
+            if (!canvas) return;
+            canvasObserver.observe(canvas, { attributes: true, attributeFilter: ['style', 'width', 'height'] });
+            if (controller.observedParent) canvasObserver.observe(controller.observedParent,
+                { attributes: true, attributeFilter: ['style', 'class', 'width', 'height'] });
+            resizeObserver?.observe(canvas);
+            if (controller.observedParent) resizeObserver?.observe(controller.observedParent);
+        };
         const updateTimer = () => {
             if (controller.timer !== null) clearInterval(controller.timer);
-            mutationObserver.disconnect?.(); resizeObserver?.disconnect?.();
+            rootObserver.disconnect?.(); canvasObserver.disconnect?.(); resizeObserver?.disconnect?.();
+            controller.observedCanvas = controller.observedParent = null;
             const enabled = controller.mode !== 'Disabled' && !controller.paused;
             if (enabled) {
-                mutationObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'width', 'height'] });
-                resizeObserver?.observe(document.documentElement);
+                rootObserver.observe(document.body || document.documentElement, { childList: true, subtree: true });
+                observeCanvas(document.querySelector('canvas#layaCanvas'));
             }
             controller.timer = !enabled ? null : setInterval(() => {
                 const canvas = document.querySelector('canvas#layaCanvas');
+                if (canvas !== controller.observedCanvas || canvas?.parentElement !== controller.observedParent) {
+                    observeCanvas(canvas);
+                    schedule();
+                }
                 if (canvas) syncInput(canvas, canvas.getBoundingClientRect());
-                if (canvas !== controller.state?.canvas || (canvas && signature(canvas, measure(canvas)) !== controller.signature)) schedule();
-            }, 250);
+                if (controller.dockPending && Date.now() - controller.lastDockScan >= 5000) {
+                    controller.dockPending = false;
+                    controller.dockDirty = true;
+                    schedule();
+                }
+                if (canvas !== controller.state?.canvas || (canvas && probeSignature(canvas) !== controller.probeSignature)) schedule();
+            }, 2000);
         };
         controller.setMode = mode => {
             const next = ['Disabled', 'SmartMatch', 'Manual'].includes(mode) ? mode : 'Disabled';
@@ -431,15 +474,6 @@ internal static class GameViewportScript
             if (controller.animation !== null) (window.cancelAnimationFrame || clearTimeout)(controller.animation);
             controller.timeout = controller.animation = null; controller.scheduled = controller.renderScheduled = false;
         };
-        const mutationObserver = new MutationObserver(records => {
-            const editor = window.Laya?.Input?.inputContainer;
-            // Laya updates the focused editor's styles every frame. Those changes
-            // cannot alter canvas/dock geometry and must not restart viewport fitting.
-            if (!records || records.some(r => r.target !== editor && !editor?.contains?.(r.target) &&
-                r.target !== controller.overlay && !controller.overlay?.contains?.(r.target) &&
-                (r.target !== controller.state?.canvas || r.attributeName !== 'style' || rememberEngineStyles()))) invalidate();
-        });
-        const resizeObserver = window.ResizeObserver ? new ResizeObserver(invalidate) : null;
         updateTimer();
         schedule();
     });

@@ -34,6 +34,9 @@ fs.mkdirSync(output, { recursive: true });
   await page.waitForFunction(() => window.__fixture && document.querySelector('.startup-card'));
   await check('actual-heroui-components-brand-and-loading', async () => {
     assert.equal(await page.locator('.card .progress-bar__fill').count(), 1);
+    assert.equal(await page.locator('.startup-orbit strong').textContent(), '50%');
+    const spacing = await page.evaluate(() => document.querySelector('.startup-hero').getBoundingClientRect().top - document.querySelector('.startup-heading').getBoundingClientRect().bottom);
+    assert(spacing <= 16, `Startup hero starts too low: ${spacing}px`);
     await page.waitForFunction(() => document.querySelector('.startup-heading img').naturalWidth > 0);
     const progress = page.getByRole('progressbar', { name: '本地启动进度' });
     assert.equal(await progress.getAttribute('aria-valuenow'), '50');
@@ -45,7 +48,7 @@ fs.mkdirSync(output, { recursive: true });
   });
   await check('registry-ready-failure-timeout-and-retry-focus', async () => {
     await boot('ready', { completed: 4 });
-    await page.getByText('启动模块已完成报告', { exact: true }).waitFor();
+    await page.locator('#startup-headline').getByText('桌面已就绪', { exact: true }).waitFor();
     assert.equal(await page.locator('.startup-modules').count(), 0);
     await boot('failed', { error: '隔离失败，不删除用户资料。' });
     await page.getByText('初始化未完成', { exact: true }).waitFor();

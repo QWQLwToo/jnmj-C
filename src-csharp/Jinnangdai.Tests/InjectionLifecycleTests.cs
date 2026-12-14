@@ -485,7 +485,7 @@ public class GameViewportScriptTests
         let input = ''; process.stdin.on('data', chunk => input += chunk);
         process.stdin.on('end', () => { try {
             const data = JSON.parse(input), events = {}, timers = new Map(), overlays = [], messages = [];
-            let writes = 0, nextTimer = 0, mutationCallback = null, observed = false;
+            let writes = 0, nextTimer = 0, mutationCallback = null, canvasMutationCallback = null, observed = false, computedReads = 0, dockQueries = 0;
             function style(initial = {}) {
                 const values = new Map(Object.entries(initial).map(([k,v]) => [k, [v, '']]));
                 return new Proxy({
@@ -527,15 +527,15 @@ public class GameViewportScriptTests
                 localToGlobal(p) { return {x:this.x + p.x * this.scaleX,y:this.y + p.y * this.scaleY}; } };
             root._children = [game];
             const stage = { width:2000,height:1400,_children:[root],_canvasTransform:matrix };
-            const document = { documentElement:{ appendChild: n => overlays.push(n) }, body:{querySelectorAll:() => dock ? [dock] : []},
+            const document = { documentElement:{ appendChild: n => overlays.push(n) }, body:{querySelectorAll:() => { dockQueries++; return dock ? [dock] : []; }},
                 querySelector: () => canvas, createElement: element };
             const c = vm.createContext({document, console, __jndViewportMode:'Manual', __jndViewportScale:1,
                 __JND_GAME_VIEWPORT_HANDLES_VISIBLE:true,
                 innerWidth:1200,innerHeight:800, Laya:{stage}, runComponent: (_,fn) => fn(),
                 chrome:{webview:{postMessage:m => messages.push(m)}},
                 addEventListener: (name,fn) => (events[name] ||= []).push(fn),
-                requestAnimationFrame: cb => cb(), getComputedStyle: () => ({display:'block',visibility:'visible',position:'fixed'}),
-                MutationObserver: class { constructor(cb) { mutationCallback=cb; } observe() { observed=true; } disconnect() { observed=false; } },
+                requestAnimationFrame: cb => cb(), getComputedStyle: () => { computedReads++; return {display:'block',visibility:'visible',position:'fixed'}; },
+                MutationObserver: class { constructor(cb) { if (!mutationCallback) mutationCallback=cb; else canvasMutationCallback=cb; } observe() { observed=true; } disconnect() { observed=false; } },
                 setTimeout: (fn,delay) => { const id=++nextTimer; timers.set(id,{fn,delay,interval:false}); return id; },
                 clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
                 setInterval: (fn,delay) => { const id=++nextTimer; timers.set(id,{fn,delay,interval:true}); return id; } });
@@ -549,7 +549,7 @@ public class GameViewportScriptTests
                 }
                 throw new Error('viewport update did not settle');
             }
-            const poll = () => { [...timers.values()].filter(t => t.interval && t.delay === 250).forEach(t => t.fn()); flush(); };
+            const poll = () => { [...timers.values()].filter(t => t.interval && t.delay === 2000).forEach(t => t.fn()); flush(); };
             const send = (name,event={}) => (events[name] || []).forEach(fn => fn(event));
             const overlay = () => overlays.filter(o => o.isConnected).at(-1);
             const rect = () => {
@@ -579,7 +579,7 @@ public class GameViewportScriptTests
                 assertFit(); close(rect().width,1200); close(rect().height,675);
                 assert(canvas.getBoundingClientRect().left<0);
                 dock={contains:()=>false,getBoundingClientRect:()=>({left:960,right:1200,top:0,width:240,height:800})};
-                mutationCallback([{target:dock,type:'childList'}]); poll(); assertFit(); close(rect().width,960);
+                ctl.lastDockScan=0; mutationCallback([{target:document.body,type:'childList',addedNodes:[dock],removedNodes:[]}]); poll(); assertFit(); close(rect().width,960);
                 ctl.setMode('SmartMatch'); flush(); assert(!overlay()); close(rect().width,960);
             } else if (data.scenario === 'nested-content') {
                 root.x=100; root.y=150; root.scaleX=root.scaleY=0.8;
@@ -612,7 +612,7 @@ public class GameViewportScriptTests
                 }
             } else if (data.scenario === 'clipping') {
                 dock={contains:()=>false,getBoundingClientRect:()=>({left:960,right:1200,top:0,width:240,height:800})};
-                mutationCallback([{target:dock,type:'childList'}]); ctl.setScale(1.5); flush();
+                ctl.lastDockScan=0; mutationCallback([{target:document.body,type:'childList',addedNodes:[dock],removedNodes:[]}]); poll(); ctl.setScale(1.5); flush();
                 assert.equal(Number.parseFloat(overlay().style.left),0);
                 assert.equal(Number.parseFloat(overlay().style.width),960);
                 assert(Number.parseFloat(overlay().style.height)<=800);
@@ -672,27 +672,34 @@ public class GameViewportScriptTests
                 ctl.setMode('Disabled'); flush(); assert.equal(stage._canvasTransform.a,0.8); assert.equal(stage._canvasTransform.tx,12);
             } else if (data.scenario === 'observer-lifecycle') {
                 assert(observed); ctl.setMode('Disabled'); flush(); assert(!observed);
-                const count=writes; mutationCallback([{target:document.body}]); flush(); assert.equal(writes,count);
+                const count=writes; mutationCallback([{target:document.body,type:'childList',addedNodes:[],removedNodes:[]}]); flush(); assert.equal(writes,count);
                 ctl.setMode('Manual'); flush(); assert(observed);
                 send('pagehide'); assert(!observed); assert.equal([...timers.values()].filter(t=>t.interval).length,0);
                 for(const [key,value] of Object.entries(initial)) assert.equal(canvas.style.getPropertyValue(key),value);
                 send('pageshow'); flush(); assert(observed); assertFit();
+                const fitCount=ctl.fitCount, reads=computedReads, queries=dockQueries;
+                assert([...timers.values()].some(t=>t.interval && t.delay===2000));
+                assert(![...timers.values()].some(t=>t.interval && t.delay===250));
+                for(let i=0;i<20;i++) poll();
+                assert.equal(ctl.fitCount,fitCount,'stable probes must not schedule full layout fitting');
+                assert.equal(computedReads,reads,'stable probes must not read computed styles');
+                assert.equal(dockQueries,queries,'stable probes must not enumerate dock candidates');
             } else if (data.scenario === 'editor-mutations') {
                 const native={},editor={contains:n=>n===native};c.Laya.Input={inputContainer:editor};
                 const count=writes;
-                mutationCallback([{target:editor,attributeName:'style'},{target:native,attributeName:'style'}]);
+                mutationCallback([{target:editor,attributeName:'style',type:'attributes'},{target:native,attributeName:'style',type:'attributes'}]);
                 assert.equal([...timers.values()].filter(t=>!t.interval).length,0);flush();assert.equal(writes,count);
                 dock={contains:()=>false,getBoundingClientRect:()=>({left:960,right:1200,top:0,width:240,height:800})};
-                mutationCallback([{target:dock,attributeName:'style'}]);flush();assertFit();close(rect().width,960);
+                ctl.lastDockScan=0;mutationCallback([{target:document.body,type:'childList',addedNodes:[dock],removedNodes:[]}]);poll();assertFit();close(rect().width,960);
             } else if (data.scenario === 'engine-style-resize') {
                 c.innerWidth=1000; c.innerHeight=600; Object.assign(area,{width:1000,height:600});
                 send('resize'); flush(); assertFit();
                 const fitted=canvas.style.getPropertyValue('width');
                 canvas.style.setProperty('width','2000px','');
-                mutationCallback([{target:canvas,attributeName:'style'}]); flush();
-                assert.equal(canvas.style.getPropertyValue('width'),fitted,'engine overwrite must settle without the 250ms poll');
+                canvasMutationCallback([{target:canvas,attributeName:'style',type:'attributes'}]); flush();
+                assert.equal(canvas.style.getPropertyValue('width'),fitted,'engine overwrite must settle without the layout polling loop');
                 const count=ctl.fitCount;
-                mutationCallback([{target:canvas,attributeName:'style'}]); flush();
+                canvasMutationCallback([{target:canvas,attributeName:'style',type:'attributes'}]); flush();
                 assert.equal(ctl.fitCount,count,'our own writes must not cause another fit');
                 ctl.setMode('Disabled'); flush();
                 assert.equal(canvas.style.getPropertyValue('width'),'2000px');
@@ -701,7 +708,7 @@ public class GameViewportScriptTests
                 game.x=233.333333;game.y=212.123456;
                 ctl.refresh();flush();
                 const count=ctl.fitCount;
-                mutationCallback([{target:canvas,attributeName:'style'}]);flush();
+                canvasMutationCallback([{target:canvas,attributeName:'style',type:'attributes'}]);flush();
                 assert.equal(ctl.fitCount,count,'canonical CSS is still our own write');
                 ctl.setMode('Disabled');flush();
                 assert.equal(canvas.style.getPropertyValue('left'),'0px');
