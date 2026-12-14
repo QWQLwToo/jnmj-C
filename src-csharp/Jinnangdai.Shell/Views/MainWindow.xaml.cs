@@ -112,6 +112,10 @@ public sealed partial class MainWindow : Window
         public string? RuntimeReportToken { get; set; }
         public Dictionary<CoreWebView2Frame, string> FrameReportTokens { get; } = new();
         public ComponentOperationLedger ComponentOperations { get; } = new();
+        public Dictionary<(CoreWebView2Frame? Frame, string Id), (OperationSource Source, string Label)> RunningScripts { get; } = new();
+        public HashSet<(CoreWebView2Frame? Frame, string Id)> StartedCustomScripts { get; } = new();
+        public long ScriptDiagnosticSecond { get; set; }
+        public int ScriptDiagnosticCount { get; set; }
         public Dictionary<string, BackgroundDocument> BackgroundDocuments { get; } = new(StringComparer.Ordinal);
         public int QrRenderVersion { get; set; }
         public bool NeedsWebViewRecreation { get; set; }
@@ -164,8 +168,9 @@ public sealed partial class MainWindow : Window
     private bool _minimized;
     private bool _layoutQueued;
     private bool _viewportRefreshRunning, _viewportRefreshPending;
-    private bool _viewportScalePreviewQueued;
-    private double _pendingViewportScalePreview;
+    private bool _viewportStateQueued;
+    private double? _viewportPreview;
+    private long _viewportRevision;
     private string? _windowStateSignature;
     private readonly CancellationTokenSource _windowLifetime = new();
     private DispatcherTimer? _uiLatencyTimer;
@@ -194,10 +199,10 @@ public sealed partial class MainWindow : Window
     private readonly BrowserPopupManager _popups;
     private readonly Dictionary<BrowserPopupManager.Popup, TabModel> _popupTabs = new();
 
-    public MainWindow(ICoreApp core, string? initialEntry = null, string? providerId = null, int? restoreSlot = null)
-        : this(core, initialEntry, providerId, restoreSlot, true) { }
+    public MainWindow(ICoreApp core, string? initialEntry = null, string? providerId = null, int? restoreSlot = null, bool? initialMuted = null)
+        : this(core, initialEntry, providerId, restoreSlot, true, initialMuted) { }
 
-    private MainWindow(ICoreApp core, string? initialEntry, string? providerId, int? restoreSlot, bool initializeBrowser)
+    private MainWindow(ICoreApp core, string? initialEntry, string? providerId, int? restoreSlot, bool initializeBrowser, bool? initialMuted = null)
     {
         _core = core;
         this.InitializeComponent();
@@ -264,6 +269,8 @@ public sealed partial class MainWindow : Window
         _settings.GameViewportHandlesVisibleChanged += OnGameViewportHandlesVisibleChanged;
         _settings.ExperimentalGameViewportScaleChanged += OnExperimentalGameViewportScaleChanged;
         _settings.ExperimentalGameViewportScalePreviewed += OnExperimentalGameViewportScalePreviewed;
+        _settings.ExperimentalGameViewportScalePreviewCancelled += OnExperimentalGameViewportScalePreviewCancelled;
+        ScriptDiagnosticsChanged += SyncScriptDiagnostics;
 
         // Window shutdown releases only the slots owned by this window.
         this.Closed += OnWindowClosed;
@@ -290,7 +297,7 @@ public sealed partial class MainWindow : Window
         {
             _startupRestore = RestoreStartupTabsAsync(previous, selectedSlot);
         }
-        else CreateNewTab(entry, prov, restoreSlot: restoreSlot);
+        else _ = CreateNewTabAsync(entry, prov, restoreSlot: restoreSlot, initialMuted: initialMuted);
         if (DiagnosticLog.PreviousFailure != null)
             ShowStorageWarning("上次运行异常结束。可在「性能与兼容」导出诊断，并通过标签列表恢复最近关闭的账号。");
         if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Compatibility)
@@ -405,6 +412,8 @@ public sealed partial class MainWindow : Window
         _settings.GameViewportHandlesVisibleChanged -= OnGameViewportHandlesVisibleChanged;
         _settings.ExperimentalGameViewportScaleChanged -= OnExperimentalGameViewportScaleChanged;
         _settings.ExperimentalGameViewportScalePreviewed -= OnExperimentalGameViewportScalePreviewed;
+        _settings.ExperimentalGameViewportScalePreviewCancelled -= OnExperimentalGameViewportScalePreviewCancelled;
+        ScriptDiagnosticsChanged -= SyncScriptDiagnostics;
         _closed = true;
         _windowLifetime.Cancel();
         if (ShellRoot.XamlRoot is { } xamlRoot) xamlRoot.Changed -= OnXamlRootChanged;
@@ -698,104 +707,60 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    private void OnGameViewportHandlesVisibleChanged(bool visible) => OnExperimentalGameViewportModeChanged(_settings.Current.GameViewportMode);
+    private void OnGameViewportHandlesVisibleChanged(bool visible) => QueueViewportState();
+    private void OnExperimentalGameViewportModeChanged(GameViewportMode mode) => QueueViewportState();
+    private void OnExperimentalGameViewportScaleChanged(double scale) => QueueViewportState();
+    private void OnExperimentalGameViewportScalePreviewed(double scale) => QueueViewportState(scale);
+    private void OnExperimentalGameViewportScalePreviewCancelled() => QueueViewportState();
 
-    private void OnExperimentalGameViewportModeChanged(GameViewportMode mode)
+    private string BuildViewportState(ScriptInjector injector) => injector.BuildGameViewportModeScript(
+        _settings.Current.GameViewportMode, _viewportPreview ?? _settings.Current.ExperimentalGameViewportScale,
+        _settings.Current.GameViewportHandlesVisible, _viewportRevision);
+
+    private void QueueViewportState(double? preview = null)
     {
-        DispatcherQueue.TryEnqueue(async () =>
+        if (!DispatcherQueue.HasThreadAccess)
         {
-            if (_closed) return;
-            string script = CoreApp.Current?.Injector.BuildGameViewportModeScript(mode, _settings.Current.ExperimentalGameViewportScale) ?? string.Empty;
-            if (string.IsNullOrEmpty(script)) return;
-
-            foreach (var tab in _tabs.ToArray())
-            {
-                var coreWebView = tab.WebView.CoreWebView2;
-                if (coreWebView != null && IsGameUrl(coreWebView.Source))
-                {
-                    try { await coreWebView.ExecuteScriptAsync(script); }
-                    catch (Exception ex) { DiagnosticLog.Write("viewport-sync", "标签页模式同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
-                }
-
-                foreach (var frame in tab.FrameUrls.Keys.ToArray())
-                {
-                    if (!tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var frameUrl) || !IsGameUrl(frameUrl)) continue;
-                    try { await frame.ExecuteScriptAsync(script); }
-                    catch (Exception ex) { DiagnosticLog.Write("viewport-sync", "子页面模式同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
-                }
-            }
-        });
+            DispatcherQueue.TryEnqueue(() => QueueViewportState(preview));
+            return;
+        }
+        if (_closed || (preview != null && _settings.Current.GameViewportMode != GameViewportMode.Manual)) return;
+        _viewportPreview = preview;
+        _viewportRevision++;
+        if (_viewportStateQueued) return;
+        _viewportStateQueued = DispatcherQueue.TryEnqueue(FlushViewportStateAsync);
     }
 
-    private void OnExperimentalGameViewportScaleChanged(double scale)
+    private async void FlushViewportStateAsync()
     {
-        DispatcherQueue.TryEnqueue(async () =>
+        long applied = -1;
+        try
         {
-            if (_closed) return;
-            string script = CoreApp.Current?.Injector.BuildGameViewportFitScaleScript(scale) ?? string.Empty;
-            if (string.IsNullOrEmpty(script)) return;
-            foreach (var tab in _tabs.ToArray())
+            while (!_closed && applied != _viewportRevision && CoreApp.Current?.Injector is { } injector)
             {
-                var coreWebView = tab.WebView.CoreWebView2;
-                if (coreWebView != null && IsGameUrl(coreWebView.Source))
+                applied = _viewportRevision;
+                string script = BuildViewportState(injector);
+                foreach (var tab in _tabs.Concat(_popupTabs.Values).ToArray())
                 {
-                    try { await coreWebView.ExecuteScriptAsync(script); }
-                    catch (Exception ex) { DiagnosticLog.Write("viewport-sync", "标签页缩放同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
+                    if (_closed || applied != _viewportRevision) break;
+                    if (tab.Closed) continue;
+                    var view = tab.WebView;
+                    if (view.CoreWebView2 is { } core && IsGameUrl(core.Source))
+                    {
+                        try { await core.ExecuteScriptAsync(script); }
+                        catch (Exception ex) { DiagnosticLog.Write("viewport-sync", ex.GetType().Name, level: DiagnosticLevel.Warning); }
+                    }
+                    foreach (var frame in tab.FrameUrls.Keys.ToArray())
+                    {
+                        if (_closed || tab.Closed || applied != _viewportRevision || view != tab.WebView) break;
+                        if (!tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var url) || !IsGameUrl(url)) continue;
+                        try { await frame.ExecuteScriptAsync(script); }
+                        catch (Exception ex) { DiagnosticLog.Write("viewport-sync", ex.GetType().Name, level: DiagnosticLevel.Warning); }
+                    }
                 }
-                foreach (var frame in tab.FrameUrls.Keys.ToArray())
-                {
-                    if (!tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var frameUrl) || !IsGameUrl(frameUrl)) continue;
-                    try { await frame.ExecuteScriptAsync(script); }
-                    catch (Exception ex) { DiagnosticLog.Write("viewport-sync", "子页面缩放同步失败：" + ex.Message, level: DiagnosticLevel.Error); }
-                }
-            }
-        });
-    }
-
-    private void OnExperimentalGameViewportScalePreviewed(double scale)
-    {
-        _pendingViewportScalePreview = scale;
-        if (_viewportScalePreviewQueued) return;
-        _viewportScalePreviewQueued = true;
-        if (!DispatcherQueue.TryEnqueue(async () =>
-        {
-            double appliedScale = double.NaN;
-            try
-            {
-                while (!_closed && appliedScale != _pendingViewportScalePreview)
-                {
-                    appliedScale = _pendingViewportScalePreview;
-                    await SyncExperimentalGameViewportScalePreviewAsync(appliedScale);
-                }
-            }
-            finally
-            {
-                _viewportScalePreviewQueued = false;
-                if (!_closed && appliedScale != _pendingViewportScalePreview)
-                    OnExperimentalGameViewportScalePreviewed(_pendingViewportScalePreview);
-            }
-        })) _viewportScalePreviewQueued = false;
-    }
-
-    private async Task SyncExperimentalGameViewportScalePreviewAsync(double scale)
-    {
-        string script = CoreApp.Current?.Injector.BuildGameViewportFitScaleScript(scale) ?? string.Empty;
-        if (string.IsNullOrEmpty(script)) return;
-        foreach (var tab in _tabs.ToArray())
-        {
-            var coreWebView = tab.WebView.CoreWebView2;
-            if (coreWebView != null && IsGameUrl(coreWebView.Source))
-            {
-                try { await coreWebView.ExecuteScriptAsync(script); }
-                catch (Exception ex) { DiagnosticLog.Write("viewport-preview", "Tab scale preview sync failed: " + ex.GetType().Name, level: DiagnosticLevel.Error); }
-            }
-            foreach (var frame in tab.FrameUrls.Keys.ToArray())
-            {
-                if (!tab.Frames.IsCurrent(frame) || !tab.FrameUrls.TryGetValue(frame, out var frameUrl) || !IsGameUrl(frameUrl)) continue;
-                try { await frame.ExecuteScriptAsync(script); }
-                catch (Exception ex) { DiagnosticLog.Write("viewport-preview", "Frame scale preview sync failed: " + ex.GetType().Name, level: DiagnosticLevel.Error); }
             }
         }
+        finally { _viewportStateQueued = false; }
     }
 
     private void OnDefaultEntryChanged(string newEntryId)
@@ -887,7 +852,7 @@ public sealed partial class MainWindow : Window
             string? provider = tab.ProviderId;
             int slot = tab.Slot;
             CloseTab(tab, createReplacement: false);
-            var newWin = new MainWindow(_core, entry, provider, slot);
+            var newWin = new MainWindow(_core, entry, provider, slot, initialMuted: tab.Muted);
             _ = newWin.ShowPreparedAsync();
             if (_tabs.Count == 0) RequestWindowClose();
         }
@@ -896,7 +861,7 @@ public sealed partial class MainWindow : Window
     private void CreateNewTab(string entryId, string? providerId = null, string? account = null, int? restoreSlot = null)
         => _ = CreateNewTabAsync(entryId, providerId, account, restoreSlot);
 
-    private async Task CreateNewTabAsync(string entryId, string? providerId = null, string? account = null, int? restoreSlot = null)
+    private async Task CreateNewTabAsync(string entryId, string? providerId = null, string? account = null, int? restoreSlot = null, bool? initialMuted = null)
     {
         if (_closed) return;
         int allocatedSlot = 0;
@@ -953,7 +918,7 @@ public sealed partial class MainWindow : Window
                 RestoreRequested = restoreSlot is > 0,
                 ProviderId = providerId,
                 PendingLoginProvider = providerId,
-                Muted = _settings.Current.MuteNew,
+                Muted = initialMuted ?? _settings.Current.MuteNew,
                 TabItem = tabItem,
                 WebView = webView
             };
@@ -964,6 +929,7 @@ public sealed partial class MainWindow : Window
             UpdateTabHeader(model);
 
             _tabs.Add(model);
+            RefreshGlobalMute();
             PublishPages();
             SaveSession();
             // Active sessions are persisted separately; only a closed account enters recovery history.
@@ -1979,7 +1945,9 @@ public sealed partial class MainWindow : Window
                 if (_settings.Current.GameViewportMode != GameViewportMode.Manual || !IsGameUrl(source) || !IsSameDocument() ||
                     !root.TryGetProperty("scale", out var scaleProp) ||
                     !scaleProp.TryGetDouble(out var scale) || !double.IsFinite(scale)) return;
+                if (!root.TryGetProperty("revision", out var revision) || !revision.TryGetInt64(out long documentRevision) || documentRevision != _viewportRevision) return;
                 _settings.SetExperimentalGameViewportScale(scale);
+                if (_viewportPreview != null) QueueViewportState();
             }
             else if (type == "open-settings-updates")
             {
@@ -1988,13 +1956,25 @@ public sealed partial class MainWindow : Window
                     if (IsSameDocument()) OpenSettingsAt("Updates");
                 });
             }
+            else if (type == "jnd-script-diagnostic")
+            {
+                if (!ScriptDiagnosticsEnabled || json.Length > 2048 || !IsGameUrl(source) || !IsSameDocument()) return;
+                string? expected = frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame);
+                if (expected == null || root.GetProperty("documentToken").GetString() != expected) return;
+                string? component = root.GetProperty("source").GetString();
+                if (component is "daxiaochao" or "jinnangdai")
+                    ReportScriptDiagnostic(tab, root, component == "daxiaochao" ? OperationSource.Daxiaochao : OperationSource.Jinnangdai);
+            }
             else if (type == "jnd-component-operation")
             {
                 if (json.Length > 1024 || !IsGameUrl(source) || !IsSameDocument()) return;
                 string? Field(string name) => root.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() : null;
                 string? expectedToken = frame == null ? tab.RuntimeReportToken : tab.FrameReportTokens.GetValueOrDefault(frame);
                 if (expectedToken == null || Field("documentToken") != expectedToken) return;
-                tab.ComponentOperations.Accept(root, expectedToken, (RootTab(tab) ?? tab).DisplaySlot);
+                if (tab.ComponentOperations.Accept(root, expectedToken, (RootTab(tab) ?? tab).DisplaySlot) &&
+                    Field("action") == "initialize" && Field("result") == "success" && Field("source") is { } component)
+                    tab.RunningScripts[(frame, component)] = component == "daxiaochao"
+                        ? (OperationSource.Daxiaochao, "小抄") : (OperationSource.Jinnangdai, "锦囊袋");
             }
             else if (type == "runtime-version-report")
             {
@@ -2507,6 +2487,7 @@ public sealed partial class MainWindow : Window
         if (tab.Closed) return;
         DisposeTab(tab);
         _tabs.Remove(tab);
+        RefreshGlobalMute();
         MainTabView.TabItems.Remove(tab.TabItem);
         WebViewContainer.Children.Remove(tab.WebView);
         SaveSession();
@@ -2682,7 +2663,8 @@ public sealed partial class MainWindow : Window
                     if (flag.Value.ValueKind is JsonValueKind.True or JsonValueKind.False) flags[flag.Name] = flag.Value.GetBoolean();
                 var marketSnapshot = CoreApp.Current!.Marketplace.Migrate($"slot_{tab.Slot}:{legacy.RootElement.GetProperty("origin").GetString()}", flags);
                 enhScript = "window.__JND_REPORT_TOKEN = " + JsonSerializer.Serialize(token) + ";\n" +
-                    MarketplaceBridgeScript.Hydrate(marketSnapshot, components.RuntimeVersion) + ";\n" + enhScript;
+                    MarketplaceBridgeScript.Hydrate(marketSnapshot, components.RuntimeVersion) + ";\n" +
+                    BuildViewportState(CoreApp.Current!.Injector) + ";\n" + BuildScriptDiagnosticsPolicy() + "\n" + enhScript;
                 string result = frame != null
                     ? await frame.ExecuteScriptAsync(enhScript)
                     : await tab.WebView.CoreWebView2!.ExecuteScriptAsync(enhScript);
@@ -2734,6 +2716,7 @@ public sealed partial class MainWindow : Window
                 destination.Scheme != "http" && destination.Scheme != "https" && destination.Scheme != "about" &&
                 destination.Scheme != "data" && destination.Scheme != "blob") { e.Cancel = true; return; }
             lifetime.BeginDocument();
+            EndScriptReporting(tab, frame);
             tab.AppliedDocuments.RemoveWhere(key => key.Item1 == frame);
             foreach (var key in tab.ComponentSnapshots.Keys.Where(k => k.Item1 == frame).ToArray()) tab.ComponentSnapshots.Remove(key);
             tab.GmRequests.AbortPrefix($"slot_{tab.Slot}:{frame.GetHashCode()}:");
@@ -2780,6 +2763,7 @@ public sealed partial class MainWindow : Window
             tab.GmRequests.AbortPrefix(requestPrefix);
             foreach (var destroyed in tab.Frames.Destroy(frame).Prepend(frame).Distinct())
             {
+                EndScriptReporting(tab, destroyed);
                 foreach (var key in tab.CustomTokens.Keys.Where(k => ReferenceEquals(k.Item1, destroyed)).ToArray())
                 {
                     string customPrefix = "custom:" + tab.CustomTokens[key] + ":";
@@ -2822,6 +2806,7 @@ public sealed partial class MainWindow : Window
             tab.Frames.Remove(pair.Key);
         }
         tab.FrameSubscriptions.Clear();
+        foreach (var document in tab.RunningScripts.Keys.Select(key => key.Frame).Distinct().ToArray()) EndScriptReporting(tab, document);
         tab.ComponentSnapshots.Clear();
         var updates = CoreApp.Current?.BuiltInPluginUpdates;
         if (tab.RuntimeReportToken != null) updates?.ForgetDocument(tab.RuntimeReportToken);
@@ -3063,13 +3048,18 @@ public sealed partial class MainWindow : Window
 
     private void BtnMuteAll_Click(object sender, RoutedEventArgs e)
     {
-        _allMuted = !_allMuted;
+        bool muted = !_allMuted;
+        foreach (var tab in _tabs) SetTabMuted(tab, muted);
+    }
+
+    private void RefreshGlobalMute()
+    {
+        _allMuted = _tabs.Count > 0 && _tabs.All(tab => tab.Muted);
         IconMuteAll.Glyph = _allMuted ? "\uE74F" : "\uE767";
-        ToolTipService.SetToolTip(BtnMuteAll, _allMuted ? "取消全局静音" : "开启全局静音");
-        foreach (var t in _tabs)
-        {
-            SetTabMuted(t, _allMuted);
-        }
+        string label = _allMuted ? "取消全体静音" : "全体静音";
+        AutomationProperties.SetName(BtnMuteAll, label);
+        ToolTipService.SetToolTip(BtnMuteAll, label);
+        QueueHeroTabs();
     }
 
     private void BtnSettings_Click(object sender, RoutedEventArgs e)
@@ -3088,7 +3078,7 @@ public sealed partial class MainWindow : Window
             var back = new MenuFlyoutItem { Text = Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(BtnBack), IsEnabled = BtnBack.IsEnabled }; back.Click += (_, _) => BtnBack_Click(BtnBack, new RoutedEventArgs()); flyout.Items.Add(back);
             var forward = new MenuFlyoutItem { Text = "前进", IsEnabled = BtnForward.IsEnabled }; forward.Click += (_, _) => BtnForward_Click(BtnForward, new RoutedEventArgs()); flyout.Items.Add(forward);
             var tabs = new MenuFlyoutItem { Text = "所有标签页与最近关闭" }; tabs.Click += (_, _) => DispatcherQueue.TryEnqueue(() => BtnTabList_Click(BtnMore, new RoutedEventArgs())); flyout.Items.Add(tabs);
-            var mute = new MenuFlyoutItem { Text = "全局静音开关" }; mute.Click += (_, _) => BtnMuteAll_Click(BtnMuteAll, new RoutedEventArgs()); flyout.Items.Add(mute);
+            var mute = new MenuFlyoutItem { Text = _allMuted ? "取消全体静音" : "全体静音" }; mute.Click += (_, _) => BtnMuteAll_Click(BtnMuteAll, new RoutedEventArgs()); flyout.Items.Add(mute);
             flyout.Items.Add(new MenuFlyoutSeparator());
         }
         if (ShellRoot.ActualWidth <= 480)
@@ -3440,6 +3430,7 @@ public sealed partial class MainWindow : Window
 
     private void AttachAuthorizationController(TabModel tab, AuthorizationAttempt attempt, CoreWebView2 core, EventSubscriptions subscriptions)
     {
+        core.IsMuted = (RootTab(tab) ?? tab).Muted;
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreDevToolsEnabled = CoreApp.Current?.DebugMode == true;
         Windows.Foundation.TypedEventHandler<CoreWebView2, CoreWebView2NavigationStartingEventArgs> starting = (_, e) =>

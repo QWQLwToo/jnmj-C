@@ -44,8 +44,6 @@ public sealed partial class SettingsWindow
         new("Permissions", "允许发送系统与桌面通知", "通知 权限"),
         new("Permissions", "允许网页读取系统剪贴板", "复制 粘贴 剪贴板 权限"),
         new("Updates", "客户端更新", "版本 关于 更新"),
-        new("Experiments", "自定义牌局背景", "图片 视频 背景 素材 预览 封面"),
-        new("Experiments", "自定义大厅背景", "大厅 图片 视频 背景 独立 无插件")
     ];
 
     private void InitializeDesignSettings()

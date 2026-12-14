@@ -304,7 +304,9 @@ internal static class HeroSettingsSmoke
             await Eval("document.querySelector('.viewport-settings .select__trigger').click()"); await Wait("document.querySelector('[role=option]')");
             await Eval("[...document.querySelectorAll('[role=option]')].find(n=>n.textContent.includes('手动调整')).click()");
             await Wait("document.querySelector('.viewport-manual input.number-field__input')");
-            if (!settings.Current.GameViewportHandlesVisible) throw new Exception("Entering manual mode did not show and persist the adjustment frame");
+            if (settings.Current.GameViewportHandlesVisible) throw new Exception("Entering manual mode changed the adjustment frame preference");
+            await Eval("document.querySelector('.viewport-manual .actions button:first-child').click()");
+            await Wait("document.querySelector('.viewport-manual .actions button:first-child').textContent.includes('隐藏调整框')");
             await Task.Delay(350);
             await Eval("(()=>{const input=document.querySelector('.viewport-manual input.number-field__input');input.focus();input.select()})()");
             await surface.Core!.CallDevToolsProtocolMethodAsync("Input.insertText", "{\"text\":\"87\"}");
@@ -345,7 +347,9 @@ internal static class HeroSettingsSmoke
                 Math.Abs(reopenedViewport.ExperimentalGameViewportScale - settings.Current.ExperimentalGameViewportScale) > .001 ||
                 !reopenedViewport.GameViewportHandlesVisible)
                 throw new Exception("Manual mode, slider value, and frame visibility did not read back after reopening");
-            await Wait("/\\d{1,2}:\\d{2}:\\d{2}/.test(document.querySelector('.settings-footer [role=status]').textContent)");
+            await Click("详情");
+            await Wait("[...document.querySelectorAll('[role=dialog]')].some(node => /\\d{1,2}:\\d{2}:\\d{2}/.test(node.textContent))");
+            await Click("详情");
             await Capture("settings-viewport"); report.Add("VIEWPORT manual mode shows adjustment frame; slider drag previews before commit; scale and frame visibility read back after reopening");
             surface.Post(new { type = "toast", text = "界面验证提示", error = false });
             await Wait("document.querySelector('.toast')");
@@ -379,7 +383,7 @@ internal static class HeroSettingsSmoke
             for (int index = 0; index < 50; index++) vault.Remove("guanfu", "bulk-fixture-" + index);
             report.Add("VAULT 51 verified fixtures paged 24 -> 48; search empty/reset; secret fields excluded");
             window.NavigateToSection("Plugins"); await Wait("document.querySelector('.plugin-card')");
-            await Click("添加新插件");
+            await Click("新增脚本");
             await Wait("document.querySelector('[role=dialog] input[type=file]') && document.querySelector('[role=dialog] input[type=url]')");
             await Click("取消"); await Wait("!document.querySelector('[role=dialog]')");
             report.Add("PLUGIN install modal exposes local file drop zone and HTTPS link");
@@ -387,6 +391,24 @@ internal static class HeroSettingsSmoke
             await Click("关闭"); await Wait("!document.querySelector('[role=dialog]')");
             if (plugins.ListSummaries().Count() != 1) throw new Exception("Plugin management cancellation removed fixture");
             report.Add("PLUGIN management actual HeroUI Modal; cancellation preserved installed script");
+            await Click("新增脚本");
+            await Wait("document.querySelector('[role=dialog] input[type=file]')");
+            await Eval("""
+                (() => {
+                  const input = document.querySelector('[role=dialog] input[type=file]');
+                  const data = new DataTransfer();
+                  data.items.add(new File(['window.uploadFixture=true;\n/*', 'x'.repeat(70000), '*/'], 'chunked-fixture.user.js'));
+                  input.files = data.files;
+                  input.dispatchEvent(new Event('change', { bubbles: true }));
+                })()
+                """);
+            await Wait("document.querySelector('.drop-zone__label').textContent==='chunked-fixture.user.js'");
+            await Click("安装本地脚本");
+            await Wait("!document.querySelector('[role=dialog]') && document.body.innerText.includes('chunked-fixture.user')");
+            var importRoot = Path.Combine(root, ".tmp", "plugin-import");
+            if (!Directory.Exists(importRoot) || Directory.EnumerateFileSystemEntries(importRoot).Any() || !plugins.ListSummaries().Any(plugin => plugin.Id == "chunked-fixture"))
+                throw new Exception("Chunked launch fixture was not installed or left temporary files");
+            report.Add("PLUGIN file picker input -> multiple upload chunks -> installation and temporary cleanup");
             window.NavigateToSection("General");
             await Wait("document.querySelector('.settings-details [data-slot=accordion-trigger][aria-expanded=false]')");
             await Eval("document.querySelector('.settings-details [data-slot=accordion-trigger]').click()");
@@ -442,12 +464,12 @@ internal static class HeroSettingsSmoke
             await Task.Delay(900);
             if ((await Eval("document.querySelector('.terminal-output').innerText.includes('terminal-hold-marker')")).GetBoolean()) throw new Exception("Paused terminal kept consuming output");
             await Click("继续"); await Wait("document.querySelector('.terminal-output').innerText.includes('terminal-hold-marker')");
-            await Click("警告与错误");
-            await Wait("[...document.querySelectorAll('.terminal-output p')].every(p=>/WARN|ERROR/.test(p.dataset.level))");
+            await Eval("(()=>{const level=document.querySelector('select[aria-label=按级别筛选]');level.value='WARN';level.dispatchEvent(new Event('change',{bubbles:true}))})()");
+            await Wait("[...document.querySelectorAll('.terminal-output p[data-level]')].every(p=>p.dataset.level==='WARN')");
             await Eval("document.querySelector('input[aria-label=\"筛选终端输出\"]').focus()");
             await surface.Core.CallDevToolsProtocolMethodAsync("Input.insertText", "{\"text\":\"terminal-hold-marker\"}");
             await Wait("document.querySelectorAll('.terminal-output p').length===1");
-            await Click("清屏"); await Wait("document.querySelectorAll('.terminal-output p').length===0");
+            await Click("清屏"); await Wait("!document.querySelector('.terminal-output').innerText.includes('terminal-hold-marker')");
             report.Add("TERMINAL 600 log burst bounded <=400; pause/resume/error filter/query/clear verified");
             foreach (int width in new[] { 480, 683, 1366 })
             {

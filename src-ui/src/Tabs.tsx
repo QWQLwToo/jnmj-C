@@ -251,7 +251,7 @@ export default function TabStrip() {
           size="sm"
           variant="ghost"
           className="dock-secondary"
-          aria-label={state.allMuted ? "取消全局静音" : "全局静音"}
+          aria-label={state.allMuted ? "取消全体静音" : "全体静音"}
           aria-pressed={Boolean(state.allMuted)}
           onPress={() => send("dock.mute")}
         >

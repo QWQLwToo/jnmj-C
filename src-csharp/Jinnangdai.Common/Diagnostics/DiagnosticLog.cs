@@ -21,6 +21,7 @@ public static class DiagnosticLog
         Console.SetError(new RuntimeConsoleWriter(Console.Error, "stderr", DiagnosticLevel.Error));
     }
     internal static long OutputSequence => Output.LatestSequence;
+    internal static long WarningCount => Output.WarningCount;
     internal static RuntimeOperationCounts OperationCounts => Output.OperationCounts;
     internal static RuntimeOutputBatch ReadOutput(long cursor, int limit = 200) => Output.ReadAfter(cursor, limit);
     public static IReadOnlyList<RuntimeEvent> ReadEvents(long cursor, int limit = 200) => Output.ReadEventsAfter(cursor, limit);
@@ -55,6 +56,14 @@ public static class DiagnosticLog
     }
     public static void Write(string category, string message, bool fatal = false, DiagnosticLevel level = DiagnosticLevel.Info)
         => WriteCore(category, message, fatal, level);
+
+    internal static void RecordScriptDiagnostic(OperationSource source, int slot, string level, string label, string text)
+    {
+        if (level is not ("warn" or "error")) return;
+        string safeText = Redact(text[..Math.Min(text.Length, 320)]).Replace('\n', ' ');
+        WriteCore("script-diagnostic", $"{label}{safeText}", false, level == "warn" ? DiagnosticLevel.Warning : DiagnosticLevel.Error,
+            new(source, "script.diagnostic", OperationResult.Failure, slot, Count: false));
+    }
 
     internal static void RecordOperation(OperationSource source, string action, OperationResult result,
         string description, int? displaySlot = null, string? operationId = null, bool count = true)

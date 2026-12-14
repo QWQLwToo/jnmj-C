@@ -48,7 +48,7 @@ public static class CustomPluginScript
             dependencyError = p.Requires.Count > 0 && string.IsNullOrWhiteSpace(p.DependencyCode) || p.Resources.Keys.Any(k => !p.ResourceData.ContainsKey(k)),
             unsupported = p.Grants.Where(g => !SupportedGrants.Contains(g)).ToArray()
         });
-        return "(function(){window.__JND_CUSTOM_BOOT=function(initialStores){const records=" + JsonSerializer.Serialize(records) + ";\n" + Runtime + "\n};if(window.__JND_CUSTOM_STORES)window.__JND_CUSTOM_BOOT(window.__JND_CUSTOM_STORES);})();";
+        return "(function(){window.__JND_CUSTOM_BOOT=function(initialStores){const records=" + JsonSerializer.Serialize(records) + ";\n" + ScriptDiagnostics.ConsoleFactory + Runtime + "\n};if(window.__JND_CUSTOM_STORES)window.__JND_CUSTOM_BOOT(window.__JND_CUSTOM_STORES);})();";
     }
 
     internal const string Runtime = """
@@ -222,7 +222,14 @@ public static class CustomPluginScript
             const names=[...Object.keys(all),'GM',...(p.coalesceIdentityPoll?['setTimeout','clearTimeout']:[])];
             const values=names.map(name=>name==='GM'?GM:name==='setTimeout'?(p.coalesceIdentityPoll?compatibleSetTimeout:nativeSetTimeout):name==='clearTimeout'?(p.coalesceIdentityPoll?compatibleClearTimeout:nativeClearTimeout):p.grants.includes(name)?all[name]:undefined);
             p.source='jnd-plugin-'+encodeURIComponent(p.id)+'.user.js';
-            try{const result=new Function(...names,p.requires+'\n;\n'+p.code+'\n//# sourceURL='+p.source)(...values);if(result?.then)result.catch(e=>report(p,'执行异常',e.message));report(p,'正在运行');}
+            try {
+                const source = p.requires + '\n;\n' + p.code;
+                const create = new Function('console', `return function(${names.join(',')}) {\n${source}\n};\n//# sourceURL=${p.source}`);
+                const consoleProxy = typeof scriptConsole === 'function' ? scriptConsole((level, text) => send(p, 'diagnostic', {level, text})) : window.console;
+                const result = create(consoleProxy)(...values);
+                if (result?.then) result.catch(e => report(p, '执行异常', e.message));
+                report(p, '正在运行');
+            }
             catch(e){report(p,'执行异常',e.message);}
         };
         if(p.runAt==='document-start')run();

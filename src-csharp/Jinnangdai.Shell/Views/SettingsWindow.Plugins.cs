@@ -13,6 +13,64 @@ namespace Jinnangdai.Shell.Views;
 
 public sealed partial class SettingsWindow
 {
+    private sealed record PluginUpload(string Id, string Path, int Length, int Offset);
+    private const int PluginUploadChunkSize = 16 * 1024;
+    private PluginUpload? _pluginUpload;
+
+    private void ReplyPluginInstall(string operationId, string? error) =>
+        _heroSettings?.Post(new { type = "plugin-install-result", operationId, error });
+
+    private void ReleasePluginUpload()
+    {
+        if (_pluginUpload is not { } upload) return;
+        _pluginUpload = null;
+        Jinnangdai.Common.Runtime.TemporaryWorkspace.Release(upload.Path);
+    }
+
+    private void HandlePluginUpload(string action, System.Text.Json.JsonElement message)
+    {
+        string Text(string key) => message.TryGetProperty(key, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String ? value.GetString() ?? "" : "";
+        string id = Text("uploadId");
+        string operationId = Text("operationId");
+        try
+        {
+            if (!Guid.TryParse(id, out _)) throw new InvalidDataException("无效的脚本上传请求。");
+            if (action == "plugin.upload.cancel")
+            {
+                if (_pluginUpload?.Id == id) ReleasePluginUpload();
+                return;
+            }
+            if (action == "plugin.upload.begin")
+            {
+                string filename = Text("filename");
+                if (filename.Length is 0 or > 200 || Path.GetFileName(filename) != filename || filename.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                    !Path.GetExtension(filename).Equals(".js", StringComparison.OrdinalIgnoreCase) ||
+                    !message.TryGetProperty("length", out var size) || !size.TryGetInt32(out int length) || length is <= 0 or > 16 * 1024 * 1024)
+                    throw new InvalidDataException("请选择不超过 16 MB 的非空 .js 文件。");
+                ReleasePluginUpload();
+                string directory = Jinnangdai.Common.Runtime.TemporaryWorkspace.Create("plugin-import");
+                _pluginUpload = new(id, Path.Combine(directory, filename), length, 0);
+            }
+            else if (action == "plugin.upload.append" && _pluginUpload is { } upload && upload.Id == id)
+            {
+                string content = Text("content");
+                if (content.Length is 0 or > (PluginUploadChunkSize + 2) / 3 * 4 || !message.TryGetProperty("offset", out var offset) || !offset.TryGetInt32(out int position) || position != upload.Offset)
+                    throw new InvalidDataException("脚本上传顺序无效。");
+                byte[] bytes = Convert.FromBase64String(content);
+                if (bytes.Length is 0 or > PluginUploadChunkSize || upload.Offset + bytes.Length > upload.Length) throw new InvalidDataException("脚本上传大小超出限制。");
+                using var stream = new FileStream(upload.Path, upload.Offset == 0 ? FileMode.CreateNew : FileMode.Append, FileAccess.Write, FileShare.None);
+                stream.Write(bytes);
+                _pluginUpload = upload with { Offset = upload.Offset + bytes.Length };
+            }
+            else throw new InvalidDataException("脚本上传已失效，请重试。");
+            ReplyPluginInstall(operationId, null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+        {
+            if (_pluginUpload?.Id == id) ReleasePluginUpload();
+            ReplyPluginInstall(operationId, ex.Message);
+        }
+    }
     private VirtualSettingsList? _customCards;
     private TextBlock? _customEmpty;
     private Expander? _nativePluginInstall;
@@ -188,10 +246,10 @@ public sealed partial class SettingsWindow
         catch (OperationCanceledException) when (_closed) { UiOperationRecord.Current?.Cancel(); }
         catch (Exception ex) { ShowToast("更新失败，保留原版本：" + ex.Message, true); }
     }
-    private async Task InstallCustomAsync(string source, string? id = null)
+    private async Task<string?> InstallCustomAsync(string source, string? id = null)
     {
         using var pendingOperation = UiOperationRecord.Current?.Hold();
-        if (_closed || _installInProgress) { UiOperationRecord.Current?.Cancel(); return; } _installInProgress = true;
+        if (_closed || _installInProgress) { UiOperationRecord.Current?.Cancel(); return "已有安装操作正在处理。"; } _installInProgress = true;
         try
         {
             var old = _plugins.ListSummaries().FirstOrDefault(p => p.Id == (id ?? PluginStore.SlugOf(source)));
@@ -199,16 +257,17 @@ public sealed partial class SettingsWindow
             {
                 var confirm = Details("替换插件", $"替换「{old.Name}」并保留其启用状态及账号内设置；失败时保留旧版本。");
                 confirm.PrimaryButtonText = "替换";
-                if (await ShowSettingsDialogAsync(confirm) != ContentDialogResult.Primary || _closed) { UiOperationRecord.Current?.Cancel(); return; }
+                if (await ShowSettingsDialogAsync(confirm) != ContentDialogResult.Primary || _closed) { UiOperationRecord.Current?.Cancel(); return "已取消替换。"; }
             }
             var token = _lifetime.Token;
             var result = await Task.Run(() => _plugins.InstallAsync(source, id, token), token);
-            if (_closed) { UiOperationRecord.Current?.Cancel(); return; }
+            if (_closed) { UiOperationRecord.Current?.Cancel(); return "已取消安装。"; }
             _settings.TriggerPluginsStateChanged(); RefreshPluginCards();
             ShowToast("已安装 " + result.meta.Name + "，下次重载时应用。");
+            return null;
         }
-        catch (OperationCanceledException) when (_closed) { UiOperationRecord.Current?.Cancel(); }
-        catch (Exception ex) { ShowToast("安装失败：" + ex.Message, true); }
+        catch (OperationCanceledException) when (_closed) { UiOperationRecord.Current?.Cancel(); return "已取消安装。"; }
+        catch (Exception ex) { ShowToast("安装失败：" + ex.Message, true); return ex.Message; }
         finally { _installInProgress = false; }
     }
     private async Task ApplyPluginsAsync()

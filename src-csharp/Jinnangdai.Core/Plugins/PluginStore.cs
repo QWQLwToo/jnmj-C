@@ -220,7 +220,12 @@ public class PluginStore
         if (expectedVersion != null && parsed.Version != expectedVersion) throw new InvalidDataException("更新描述与下载脚本版本不一致，已保留原版本。");
         var dependencies = new StringBuilder();
         if (parsed.Requires.Count > 16 || parsed.Resources.Count > 16) throw new FormatException("插件依赖或资源过多。");
-        foreach (string required in parsed.Requires) dependencies.AppendLine(await FetchRemoteScriptAsync(new Uri(required, UriKind.Absolute), cancellationToken));
+        const int dependencyLimit = 24 * 1024 * 1024;
+        foreach (string required in parsed.Requires)
+        {
+            dependencies.AppendLine(await FetchRemoteScriptAsync(new Uri(required, UriKind.Absolute), cancellationToken));
+            if (dependencies.Length > dependencyLimit) throw new FormatException("插件依赖总大小超过限制。");
+        }
         parsed.DependencyCode = dependencies.ToString();
         string? credentialAccess = CustomPluginCredentialPolicy.FindCredentialAccess(CustomPluginCredentialPolicy.ExecutableBody(parsed.Code))
             ?? CustomPluginCredentialPolicy.FindCredentialAccess(parsed.DependencyCode);
@@ -229,9 +234,10 @@ public class PluginStore
         foreach (var resource in parsed.Resources)
         {
             byte[] bytes = await FetchRemoteBytesAsync(new Uri(resource.Value, UriKind.Absolute), cancellationToken);
+            if ((long)parsed.DependencyCode.Length + parsed.ResourceData.Values.Sum(value => value.Length) + 4L * ((bytes.Length + 2) / 3) > dependencyLimit)
+                throw new FormatException("插件依赖总大小超过限制。");
             parsed.ResourceData[resource.Key] = Convert.ToBase64String(bytes);
         }
-        if (parsed.DependencyCode.Length + parsed.ResourceData.Values.Sum(v => v.Length) > 24 * 1024 * 1024) throw new FormatException("插件依赖总大小超过限制。");
         string id = preserveId ?? SlugOf(source);
         if (!Regex.IsMatch(id, @"^[a-zA-Z0-9_-]+$")) throw new FormatException("插件 ID 无效。");
         parsed.Id = id;
@@ -300,9 +306,58 @@ public class PluginStore
         return (isUpdate, parsed, fromVersion);
     }
 
-    private async Task<string> FetchRemoteScriptAsync(Uri uri, CancellationToken cancellationToken = default) => new UTF8Encoding(false, true).GetString(await FetchRemoteBytesAsync(uri, cancellationToken));
+    private async Task<string> FetchRemoteScriptAsync(Uri uri, CancellationToken cancellationToken = default)
+    {
+        await using var file = await DownloadPluginAsync(uri, cancellationToken);
+        using var reader = new StreamReader(file, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false);
+        return await reader.ReadToEndAsync(cancellationToken);
+    }
 
-    private async Task<byte[]> FetchRemoteBytesAsync(Uri uri, CancellationToken cancellationToken = default, int redirects = 0)
+    private async Task<byte[]> FetchRemoteBytesAsync(Uri uri, CancellationToken cancellationToken)
+    {
+        await using var file = await DownloadPluginAsync(uri, cancellationToken);
+        byte[] bytes = new byte[file.Length];
+        await file.ReadExactlyAsync(bytes, cancellationToken);
+        return bytes;
+    }
+
+    private async Task<FileStream> DownloadPluginAsync(Uri uri, CancellationToken cancellationToken)
+    {
+        var folder = Jinnangdai.Common.Runtime.TemporaryWorkspace.Create("plugin-download");
+        var path = Path.Combine(folder, "download");
+        FileStream? file = null;
+        try
+        {
+            file = new PluginDownloadStream(path);
+            await CopyRemoteAsync(uri, file, cancellationToken);
+            file.Position = 0;
+            return file;
+        }
+        catch
+        {
+            if (file != null) await file.DisposeAsync();
+            Jinnangdai.Common.Runtime.TemporaryWorkspace.Release(path);
+            throw;
+        }
+    }
+
+    private sealed class PluginDownloadStream(string path) : FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite,
+        FileShare.None, 65536, FileOptions.Asynchronous | FileOptions.SequentialScan)
+    {
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing) Jinnangdai.Common.Runtime.TemporaryWorkspace.Release(Name);
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            await base.DisposeAsync();
+            Jinnangdai.Common.Runtime.TemporaryWorkspace.Release(Name);
+        }
+    }
+
+    private async Task CopyRemoteAsync(Uri uri, Stream destination, CancellationToken cancellationToken, int redirects = 0)
     {
         if (redirects > 4 || uri.Scheme != Uri.UriSchemeHttps || uri.Port != 443 || !string.IsNullOrEmpty(uri.UserInfo))
             throw new InvalidDataException("插件下载重定向地址不安全。");
@@ -311,21 +366,21 @@ public class PluginStore
         if ((int)response.StatusCode is >= 300 and < 400)
         {
             if (response.Headers.Location == null) throw new HttpRequestException("插件服务器返回了无效重定向。");
-            return await FetchRemoteBytesAsync(new Uri(uri, response.Headers.Location), cancellationToken, redirects + 1);
+            await CopyRemoteAsync(new Uri(uri, response.Headers.Location), destination, cancellationToken, redirects + 1);
+            return;
         }
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength is long length && (length <= 0 || length > 16 * 1024 * 1024))
             throw new InvalidDataException("插件文件为空或超过 16 MB。");
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var buffer = new MemoryStream();
         byte[] chunk = new byte[64 * 1024];
         int read;
         while ((read = await stream.ReadAsync(chunk.AsMemory(), cancellationToken)) > 0)
         {
-            if (buffer.Length + read > 16 * 1024 * 1024) throw new InvalidDataException("插件文件超过 16 MB。");
-            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+            if (destination.Length + read > 16 * 1024 * 1024) throw new InvalidDataException("插件文件超过 16 MB。");
+            await destination.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
         }
-        return buffer.ToArray();
+        if (destination.Length == 0) throw new InvalidDataException("插件文件为空。");
     }
 
     public void SetEnabled(string id, bool enabled)

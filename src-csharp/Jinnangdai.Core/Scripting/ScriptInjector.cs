@@ -989,6 +989,11 @@ public class ScriptInjector
     let __jndEnhancementOk = true;
     const errors = [];
     const components = window.__JND_INJECTED_COMPONENTS ||= {};
+" + ScriptDiagnostics.ConsoleFactory + @"
+    function componentConsole(source) {
+        return scriptConsole((level, text) => window.chrome?.webview?.postMessage({ type: 'jnd-script-diagnostic',
+            documentToken: window.__JND_REPORT_TOKEN, source, level, text }));
+    }
     function reportComponent(id, result, operationId) {
         if (!window.__JND_REPORT_TOKEN) return;
         try {
@@ -1002,7 +1007,7 @@ public class ScriptInjector
         const operationId = window.__JND_REPORT_TOKEN + ':init:' + id + ':' + (window.__JND_COMPONENT_INIT_SEQUENCE = (window.__JND_COMPONENT_INIT_SEQUENCE || 0) + 1);
         reportComponent(id, 'accepted', operationId);
         try {
-            execute();
+            execute(componentConsole(id === 'runtime' ? 'jinnangdai' : id));
             components[id] = true;
             reportComponent(id, 'success', operationId);
         } catch (error) {
@@ -1019,7 +1024,7 @@ public class ScriptInjector
         // 注入打小抄一将成名 (必须排在 jinnangdai 之前以初始化 SGSMODULE)
         if (enableDaxiaochao && !string.IsNullOrEmpty(daxiaochao.Code))
         {
-            sb.AppendLine("runComponent('daxiaochao', function() {\n" + daxiaochao.Code + "\n});");
+            sb.AppendLine("runComponent('daxiaochao', function(console) {\n" + daxiaochao.Code + "\n});");
         }
         else if (enableDaxiaochao) sb.AppendLine("runComponent('daxiaochao', function() { throw new Error('小抄组件缺失'); });");
 
@@ -1036,7 +1041,7 @@ public class ScriptInjector
             version: " + JsonSerializer.Serialize(runtime.Version) + @",
             startedAt: Date.now()
         };
-        runComponent('runtime', function() {
+        runComponent('runtime', function(console) {
 " + runtime.Code + @"
         });
         if (!components.runtime) {
@@ -1162,17 +1167,22 @@ public class ScriptInjector
     }
 
     /// <summary>生成无需重载页面即可切换游戏画布适配状态的脚本。</summary>
-    public string BuildGameViewportModeScript(GameViewportMode mode, double viewportScale = 1.0, bool? handlesVisible = null)
+    public string BuildGameViewportModeScript(GameViewportMode mode, double viewportScale = 1.0, bool? handlesVisible = null, long revision = 0)
     {
         string value = JsonSerializer.Serialize(Enum.IsDefined(mode) ? mode.ToString() : "Disabled");
         string scale = JsonSerializer.Serialize(GameViewportFit.NormalizeScale(viewportScale));
         return $@"(function() {{
     const mode = {value};
     const scale = {scale};
+    const revision = {JsonSerializer.Serialize(revision)};
+    const visible = {JsonSerializer.Serialize(handlesVisible ?? SettingsService.Instance.Current.GameViewportHandlesVisible)};
+    if (revision < (window.__JND_GAME_VIEWPORT_REVISION ?? -1)) return mode;
+    window.__JND_GAME_VIEWPORT_REVISION = revision;
+    window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE = visible;
     const controller = window.__JND_GAME_VIEWPORT_FIT_CONTROLLER;
     if (controller && typeof controller.setMode === 'function') {{
         if (typeof controller.setScale === 'function') controller.setScale(scale);
-        controller.setHandlesVisible?.({JsonSerializer.Serialize(handlesVisible ?? SettingsService.Instance.Current.GameViewportHandlesVisible)});
+        controller.setHandlesVisible?.(visible);
         controller.setMode(mode);
     }} else {{
         window.__JND_GAME_VIEWPORT_FIT_PENDING_MODE = mode;
@@ -1187,7 +1197,7 @@ public class ScriptInjector
 
     public string BuildGameViewportHandlesScript(bool visible) =>
         "(function(){const visible=" + JsonSerializer.Serialize(visible) +
-        ";window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE=visible;window.__JND_GAME_VIEWPORT_FIT_CONTROLLER?.setHandlesVisible?.(visible);})();";
+        ";if(window.__JND_GAME_VIEWPORT_REVISION===undefined){window.__JND_GAME_VIEWPORT_HANDLES_VISIBLE=visible;window.__JND_GAME_VIEWPORT_FIT_CONTROLLER?.setHandlesVisible?.(visible);}})();";
 
     public string BuildGameViewportFitScaleScript(double viewportScale)
     {

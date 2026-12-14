@@ -339,6 +339,7 @@ public sealed partial class SettingsWindow : Window
             _sections.Clear(); _settingRefreshers.Clear(); _searchCards.Clear();
         }
         _scrollPositions[_currentSection] = SettingsScroll.VerticalOffset;
+        if (_currentSection == "Experimental" && section != _currentSection) CancelHeroViewportPreview();
         _currentSection = section;
         if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.DesignShell && _settings.Current.LastSettingsSection != section)
             _settings.Update(s => s.LastSettingsSection = section);

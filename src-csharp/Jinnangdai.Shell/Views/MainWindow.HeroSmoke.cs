@@ -52,9 +52,9 @@ public sealed partial class MainWindow
         // The control run deliberately records the old cold-cache behavior.
         if (Environment.GetEnvironmentVariable("JND_HERO_LONG_IDLE_EXPECT_WARM") == "1" && (!retained || !suspended || !reused))
             throw new InvalidOperationException("Long-idle menu lost its prepared/suspended host");
-        await dock.Core!.ExecuteScriptAsync("document.querySelector('[aria-label=\"全局静音\"]').click()");
+        await dock.Core!.ExecuteScriptAsync("document.querySelector('[aria-label=\"全体静音\"]').click()");
         var muteWait = System.Diagnostics.Stopwatch.StartNew();
-        while (await dock.Core.ExecuteScriptAsync("Boolean(document.querySelector('[aria-label=\"取消全局静音\"]'))") != "true")
+        while (await dock.Core.ExecuteScriptAsync("Boolean(document.querySelector('[aria-label=\"取消全体静音\"]'))") != "true")
         { if (muteWait.Elapsed.TotalSeconds > 5) throw new TimeoutException("Long idle top button"); await Task.Delay(5); }
         report.Add("LONG_IDLE global mute still routes after wait; DOM-ready=" + muteWait.Elapsed.TotalMilliseconds + "ms (not physical latency)");
     }

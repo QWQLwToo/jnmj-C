@@ -256,13 +256,18 @@ public class SettingsServiceTests
     }
 
     [Fact]
-    public void EnteringManualViewportModeShowsAndPersistsHandles()
+    public void ChangingViewportModePreservesManualHandlesPreference()
     {
         string path = Path.Combine(Path.GetTempPath(), $"settings_viewport_handles_{Guid.NewGuid():N}.json");
         try
         {
             var service = new SettingsService(path);
             Assert.False(service.Current.GameViewportHandlesVisible);
+            service.SetExperimentalGameViewportMode(GameViewportMode.Manual);
+            Assert.False(service.Current.GameViewportHandlesVisible);
+            service.SetGameViewportHandlesVisible(true);
+            service.SetExperimentalGameViewportMode(GameViewportMode.SmartMatch);
+            service.SetExperimentalGameViewportMode(GameViewportMode.Disabled);
             service.SetExperimentalGameViewportMode(GameViewportMode.Manual);
             Assert.True(service.Current.GameViewportHandlesVisible);
 

@@ -6,6 +6,7 @@
 @import "@heroui-pro/react/css/components/segment.css";
 @import "@heroui-pro/react/css/components/item-card.css";
 @import "@heroui-pro/react/css/components/empty-state.css";
+@import "@heroui-pro/react/css/components/drop-zone.css";
 @import "@heroui-pro/react/css/components/pressable-feedback.css";
 @source "../node_modules/@heroui-pro/react/dist/components/navbar";
 @source "../node_modules/@heroui-pro/react/dist/components/sidebar";
@@ -132,6 +133,13 @@ svg {
   --sidebar-width: 240px;
   height: 100%;
   border-right: 1px solid var(--border);
+}
+.settings-layout :is(.settings-sidebar, .sidebar__mobile) { min-height: 0; }
+.settings-layout .sidebar__content { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.settings-experiments { flex: none; border-top: 1px solid var(--separator); }
+.settings-mobile-trigger { display: none !important; }
+@media (max-width: 47.999rem) {
+  .settings-mobile-trigger { display: inline-flex !important; flex: none; }
 }
 .settings-sidebar-heading { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; }
 .settings-sidebar-heading .sidebar__trigger { flex: none; }
@@ -378,8 +386,14 @@ h1 {
 .version-table { margin-bottom: 24px; }
 .version-table .table__content { min-width: 480px; }
 .plugin-install-description { margin: 0 0 14px; color: var(--muted); line-height: 1.65; }
-.plugin-drop-zone { margin-bottom: 16px; }
-.plugin-drop-zone [data-slot="drop-zone-area"] { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; }
+.plugin-page-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.plugin-install-dialog { font-family: inherit; }
+.plugin-install-dialog .modal__heading { font-size: 1.125rem; line-height: 1.5; font-weight: 600; }
+.plugin-install-dialog .drop-zone__area { min-height: 148px; padding: 16px; }
+.plugin-install-dialog .drop-zone__label { max-width: 100%; overflow-wrap: anywhere; font-size: .875rem; font-weight: 500; }
+.plugin-install-dialog .drop-zone__description { font-size: .8125rem; line-height: 1.5; color: var(--muted); }
+.plugin-install-dialog .plugin-url-install { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; margin-top: 16px; }
+@media (max-width: 440px) { .plugin-install-dialog .plugin-url-install { grid-template-columns: 1fr; } }
 .plugin-url-install { display: flex; align-items: end; gap: 10px; }
 .plugin-url-install .text-field { flex: 1; min-width: 0; }
 .setting-progress { width: 100%; }
@@ -535,9 +549,13 @@ h1 {
   gap: 10px;
   border-top: 1px solid var(--border);
   background: var(--surface);
-  padding: 12px 24px;
+  padding: 8px 16px;
   flex-shrink: 0;
 }
+.settings-footer-status { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; align-items: center; gap: 4px; }
+.settings-footer .settings-warning-count { margin-right: 0; font-variant-numeric: tabular-nums; }
+.terminal-counts { flex-wrap: wrap; align-items: center; }
+.terminal .terminal-empty { color: var(--muted); }
 .settings-footer > span {
   display: flex;
   align-items: center;

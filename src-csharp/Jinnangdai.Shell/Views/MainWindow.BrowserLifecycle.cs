@@ -35,13 +35,26 @@ public sealed partial class MainWindow
 
     private void SetTabMuted(TabModel tab, bool muted)
     {
+        tab = RootTab(tab) ?? tab;
         foreach (var page in _tabs.Concat(_popupTabs.Values).Where(t => ReferenceEquals(RootTab(t), tab) && !t.Closed))
         {
             page.Muted = muted;
-            try { if (page.WebView.CoreWebView2 != null) page.WebView.CoreWebView2.IsMuted = muted; }
-            catch (Exception ex) { DiagnosticLog.Write("page-audio", ex.GetType().Name); }
+            ApplyPageMute(page.WebView, muted);
+        }
+        if (ReferenceEquals(RootTab(_webSheetTab), tab))
+        {
+            ApplyPageMute(WebSheetWebView, muted);
+            if (_authorizationAttempt is { } attempt)
+                foreach (var page in _popups.PagesFor(attempt)) ApplyPageMute(page.View, muted);
         }
         UpdateTabHeader(tab);
+        RefreshGlobalMute();
+    }
+
+    private static void ApplyPageMute(WebView2 view, bool muted)
+    {
+        try { if (view.CoreWebView2 is { } core) core.IsMuted = muted; }
+        catch (Exception ex) { DiagnosticLog.Write("page-audio", ex.GetType().Name); }
     }
 
     private bool TryRunPopupOperation(Action<BrowserPopupManager.Popup> operation)
@@ -116,7 +129,8 @@ public sealed partial class MainWindow
                     if (!tab.Context.IsCurrent(stamp, document: false) || view.CoreWebView2 == null) return;
                     revision = tab.StorageRefreshVersion;
                     var core = view.CoreWebView2;
-                    string code = CustomPluginScript.BuildStorageInitialization(tab.ScriptPlugins, tab.Slot, CoreApp.Current!.GmStorage);
+                    string code = BuildScriptDiagnosticsPolicy() + "\n" +
+                        CustomPluginScript.BuildStorageInitialization(tab.ScriptPlugins, tab.Slot, CoreApp.Current!.GmStorage);
                     string next = await core.AddScriptToExecuteOnDocumentCreatedAsync(code);
                     if (!tab.Context.IsCurrent(stamp, document: false)) return;
                     if (tab.StorageScriptId is { } old) core.RemoveScriptToExecuteOnDocumentCreated(old);
