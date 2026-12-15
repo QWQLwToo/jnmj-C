@@ -215,7 +215,7 @@ public sealed class V103PersistenceTests : IDisposable
     }
 
     [Fact]
-    public void UnadaptedCachedRuntimeFallsBackToBundledPayload()
+    public void VerifiedUnknownCachedRuntimeRemainsUsable()
     {
         string payload = Path.Combine(_directory, "payload");
         Directory.CreateDirectory(payload);
@@ -228,10 +228,30 @@ public sealed class V103PersistenceTests : IDisposable
         var injector = new ScriptInjector(_directory, runtimeDirectory, Path.Combine(_directory, "plugins"));
         var snapshot = injector.CaptureComponents();
 
-        Assert.Equal("1.7.3", snapshot.RuntimeVersion);
+        Assert.Equal("1.8.0", snapshot.RuntimeVersion);
+        Assert.Equal("cache", snapshot.RuntimeSource);
+        Assert.Contains("window.unadapted=true", snapshot.RuntimeCode);
+    }
+
+    [Fact]
+    public void OlderRuntimeCacheDoesNotReplaceBundled181()
+    {
+        string payload = Path.Combine(_directory, "payload");
+        Directory.CreateDirectory(payload);
+        File.WriteAllText(Path.Combine(payload, "jinnangdai.runtime.js"), "// jinnangdai-runtime-version: 1.8.1\nwindow.bundled181=true;");
+        File.WriteAllText(Path.Combine(payload, "daxiaochao.user.js"), "// @version 1.21.0\nwindow.small=true;");
+        File.WriteAllText(Path.Combine(payload, "unified-login.user.js"), "window.login=true;");
+        string runtimeDirectory = Path.Combine(_directory, "runtime");
+        new RuntimePayloadStore(runtimeDirectory).Commit(Record("1.8.0", "// jinnangdai-runtime-version: 1.8.0\nwindow.stale180=true;"));
+
+        var injector = new ScriptInjector(_directory, runtimeDirectory, Path.Combine(_directory, "plugins"));
+        var snapshot = injector.CaptureComponents();
+
+        Assert.Equal("1.8.1", injector.BundledRuntimeVersion);
+        Assert.Equal("1.8.1", snapshot.RuntimeVersion);
         Assert.Equal("bundled", snapshot.RuntimeSource);
-        Assert.Contains("window.seed=true", snapshot.RuntimeCode);
-        Assert.DoesNotContain("window.unadapted=true", snapshot.RuntimeCode);
+        Assert.Contains("window.bundled181=true", snapshot.RuntimeCode);
+        Assert.DoesNotContain("window.stale180=true", snapshot.RuntimeCode);
     }
 
     [Theory]

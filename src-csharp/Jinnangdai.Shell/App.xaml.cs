@@ -165,6 +165,8 @@ public partial class App : Application
         {
             Program.SessionCache ??= Jinnangdai.Common.Runtime.SessionCacheManager.Initialize(
                 Jinnangdai.Common.Security.RuntimeCachePreparer.InstallationDirectory, launch.SessionId);
+            if (!launch.Diagnostic && !launch.IsTrial)
+                Program.CacheMaintenance ??= Jinnangdai.Common.Runtime.UserCacheMaintenance.Start(launch);
             context.Report(Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm);
             return Task.CompletedTask;
         }, Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm));
@@ -174,6 +176,19 @@ public partial class App : Application
             _core.ConfigureSessionCache(Program.SessionCache);
             splash.ApplyInitializedTheme();
             context.Report(Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm);
+        }, Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm));
+        void PublishComponentUpdates() => splash.DispatcherQueue.TryEnqueue(() =>
+            splash.SetComponentUpdates(Jinnangdai.Core.CoreApp.Current?.BuiltInPluginUpdates.ComponentSnapshots ?? []));
+        startup.Register(new("component-updates", "检查内置组件更新", ["initialize-core"], context =>
+        {
+            if (!launch.Diagnostic && Jinnangdai.Core.CoreApp.Current?.BuiltInPluginUpdates is { } updates)
+            {
+                updates.StateChanged += PublishComponentUpdates;
+                PublishComponentUpdates();
+                updates.StartStartupPreflight();
+            }
+            context.Report(Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm);
+            return Task.CompletedTask;
         }, Jinnangdai.Common.Runtime.StartupReadiness.ResourcesWarm));
         startup.Register(new("custom-components", "检查自定义组件", ["initialize-core"], async context =>
         {
@@ -213,8 +228,8 @@ public partial class App : Application
             await (_mainWindow?.PrepareStartupTerminalAsync(context.CancellationToken) ?? Task.CompletedTask);
             context.Report(Jinnangdai.Common.Runtime.StartupReadiness.SurfaceReady);
         }));
-        // Update networking is deferred until after the main surface handoff. Its
-        // local update state is already available; a second renderer is optional.
+        // Component metadata checks and optional downloads run independently of the
+        // local startup readiness modules and never gate the main-surface handoff.
         splash.SetStartupSnapshots(startup.Generation, startup.Snapshot);
         void PublishModule(Jinnangdai.Common.Runtime.StartupModuleSnapshot _) =>
             splash.DispatcherQueue.TryEnqueue(() => splash.SetStartupSnapshots(startup.Generation, startup.Snapshot));
@@ -258,6 +273,12 @@ public partial class App : Application
             else splash.ShowFailure(ex is Helpers.StartupModuleException moduleError ? moduleError.Code : ex is TimeoutException ? "startup.module.timeout" : "startup.module.failed");
             bootHandoff?.TrySetResult();
         }
-        finally { startup.ModuleChanged -= PublishModule; startupStopped.TrySetResult(); bootHandoff?.TrySetResult(); }
+        finally
+        {
+            startup.ModuleChanged -= PublishModule;
+            if (Jinnangdai.Core.CoreApp.Current?.BuiltInPluginUpdates is { } updates)
+                updates.StateChanged -= PublishComponentUpdates;
+            startupStopped.TrySetResult(); bootHandoff?.TrySetResult();
+        }
     }
 }

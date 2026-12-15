@@ -89,7 +89,8 @@ public sealed class MarketplaceInstallStore
                 if (!ValidId(id)) continue;
                 string Clean(string value, int limit) => new(value.Where(c => !char.IsControl(c)).Take(limit).ToArray());
                 string label = Clean(entry.Name, 160);
-                var previous = state.Plugins.GetValueOrDefault(id) ?? new(id, false, false, 0);
+                state.Plugins.TryGetValue(id, out var previous);
+                previous ??= new(id, false, false, 0);
                 var next = previous with { Name = label, Available = true, Version = Clean(entry.Version, 64), Description = Clean(entry.Description, 1000),
                     Installed = previous.Revision == 0 ? entry.Installed ?? previous.Installed : previous.Installed };
                 if (next != previous || !state.Plugins.ContainsKey(id)) { state.Plugins[id] = next; changed = true; }

@@ -9,9 +9,11 @@
     let active = null, preparing = null, timer = null, poll = null, releaseSession = null, releaseMarket = null;
     const architecture = host?.architecture;
     const architectureRevision = architecture?.contract?.MODULE_REVISION;
-    const v30 = architectureRevision === '20261203-rev-unify-v30';
+    const selectorViewApi = architecture?.team?.('selectorView');
+    const v30 = !!(architecture?.contract?.DESIGN_WIDTH === 876 && architecture?.contract?.DESIGN_HEIGHT === 632 && selectorViewApi && ['applyProjection','refreshVisibleChoiceState','handleSelectorItemClick','handleDynamicClick','bindCustomRendererData']
+        .every(name => typeof selectorViewApi[name] === 'function'));
     const compatible = v30 || architectureRevision === '20260915-maxbig-static-v29';
-    const backgroundPluginId = v30 ? 'background-ol' : 'background';
+    const backgroundPluginId = window.__JND?.plugins?.get('background-ol') ? 'background-ol' : 'background';
     const scene = compatible ? architecture.team('scene') : null;
     const state = compatible ? host.state : null;
     const api = () => window.__JND?.skinBattleBackground;
@@ -26,7 +28,7 @@
     const customSelected = () => choice()?.kind === 'custom';
     const installed = () => window.__JND?.plugins?.get(backgroundPluginId)?.installed === true;
     const available = () => !!(compatible && configuration?.enabled && configuration.asset && !state?.disposed && installed());
-    const native = name => architecture?.team(name);
+    const native = name => api()?.moduleApi?.(name) || architecture?.team(name);
     function releaseGameCapture() {
         if (captureTimeout !== null) clearTimeout(captureTimeout);
         captureTimeout = null;
@@ -209,6 +211,28 @@
             const result = original.apply(this,args);
             host.controls?.(state.windowLease?.win);
             return result;
+        });
+        wrapV30('selectorView','applyProjection',function(original,args) {
+            const result = original.apply(this,args);
+            const win = args.find(value => value?.panel?.DataProvider) || state.windowLease?.win;
+            const panel = win?.panel;
+            if (panel && Array.isArray(panel.DataProvider)) {
+                panel.DataProvider = projectV30Items(panel.DataProvider,state.officialItems || []);
+                if (customSelected()) selectInWindow(win);
+            }
+            return result;
+        });
+        wrapV30('selectorView','handleSelectorItemClick',function(original,args) {
+            const item = args.find(value => value?.__jndHostBackground);
+            if (!item) return original.apply(this,args);
+            const win = args.find(value => value?.panel?.DataProvider) || state.windowLease?.win;
+            const index = win?.panel?.DataProvider?.indexOf(item) ?? -1;
+            if (index >= 0) host.selectItem?.(win,index,item);
+            return true;
+        });
+        wrapV30('selectorView','bindCustomRendererData',function(original,args) {
+            if (host.renderItem?.(args[0],args[1])) return true;
+            return original.apply(this,args);
         });
         wrapV30('selectorView','handleDynamicClick',function(original,args) {
             if (host.controls?.(args[0])) return;

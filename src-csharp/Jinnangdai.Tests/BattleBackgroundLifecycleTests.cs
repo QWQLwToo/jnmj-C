@@ -71,17 +71,22 @@ public sealed class BattleBackgroundLifecycleTests
         Assert.Equal(BackgroundBridgeScript.BundledHash, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(original))));
         Assert.True(BackgroundBridgeScript.SupportsHostBackgroundAdapter(original));
         string prepared = BackgroundBridgeScript.Prepare(original);
-        Assert.Contains("window.__JND_HOST_BACKGROUND={architecture:a,state:a.stateFor('controller')}",prepared);
-        Assert.Contains("jinnangdai-runtime-version: 1.8.0",original);
+        Assert.Contains("jinnangdai-runtime-version: 1.8.1",original);
         Assert.Contains(BackgroundBridgeScript.V30FrameContract,original);
         Assert.Contains(BackgroundBridgeScript.CaptureMarker,original);
-        Assert.DoesNotContain(BackgroundBridgeScript.CaptureMarker,prepared);
+        Assert.Contains(BackgroundBridgeScript.CaptureMarker,prepared);
         Assert.Contains(BackgroundBridgeScript.V30FrameContract,prepared);
         Assert.DoesNotContain("__JND_HOST_STARGAZER_STARTED",prepared);
         Assert.Equal(prepared, BackgroundBridgeScript.Prepare(prepared));
         string future = original + "\n// changed component";
-        Assert.Equal(future, BackgroundBridgeScript.Prepare(future));
-        Assert.False(BackgroundBridgeScript.SupportsHostBackgroundAdapter(future));
+        Assert.NotEqual(future, BackgroundBridgeScript.Prepare(future));
+        Assert.True(BackgroundBridgeScript.SupportsHostBackgroundAdapter(future));
+        string incomplete = future.Replace("bindCustomRendererData:", "bindCustomRendererDataV2:", StringComparison.Ordinal);
+        Assert.Equal(incomplete, BackgroundBridgeScript.Prepare(incomplete));
+        Assert.False(BackgroundBridgeScript.SupportsHostBackgroundAdapter(incomplete));
+        string duplicateContract = future.Replace(BackgroundBridgeScript.V30FrameContract,
+            BackgroundBridgeScript.V30FrameContract + "," + BackgroundBridgeScript.V30FrameContract, StringComparison.Ordinal);
+        Assert.False(BackgroundBridgeScript.SupportsHostBackgroundAdapter(duplicateContract));
         Assert.Contains(BackgroundBridgeScript.CaptureMarker, original);
     }
 }

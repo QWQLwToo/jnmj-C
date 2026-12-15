@@ -76,7 +76,7 @@ internal sealed class SettingsWebProjection(Action changed) : IDisposable
             case Expander expander: return new(id, "expander", ContentText(expander.Header), expander.IsExpanded, children: ReadContent(expander.Content));
             case InfoBar info:
                 return !info.IsOpen ? null : new(id, "notice", info.Message,
-                    info.Severity switch { InfoBarSeverity.Error => "danger", InfoBarSeverity.Warning => "warning", InfoBarSeverity.Success => "success", _ => "default" },
+                    info.Severity switch { InfoBarSeverity.Error => "danger", InfoBarSeverity.Warning => "warning", InfoBarSeverity.Success => "success", InfoBarSeverity.Informational => "accent", _ => "default" },
                     children: ReadContent(info.ActionButton), heading: info.Title);
             case ProgressBar progress: return new(id, "progress", value: progress.IsIndeterminate ? null : progress.Value, min: progress.Minimum, max: progress.Maximum);
             case Image image: return Previews.TryGetValue(image, out var preview) ? new(id, "image", "背景封面预览", preview.Data) : null;

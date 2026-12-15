@@ -62,6 +62,7 @@ public sealed class BackgroundMediaStore
         Directory.CreateDirectory(staging);
         try
         {
+            await File.WriteAllTextAsync(Path.Combine(staging, ".owner"), Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture), cancellation);
             DiagnosticLog.Write("background-import", $"开始导入 · type={type}; id={id}");
             string inputPath = Path.Combine(staging, "media" + extension);
             await using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.Asynchronous | FileOptions.SequentialScan))
@@ -100,6 +101,7 @@ public sealed class BackgroundMediaStore
             cancellation.ThrowIfCancellationRequested();
             lock (_gate)
             {
+                File.Delete(Path.Combine(staging, ".owner"));
                 Directory.Move(staging, Path.Combine(_root, id));
                 DiagnosticLog.Write("background-import", $"媒体及封面已保存 · {media.Width}×{media.Height}; bytes={asset.Bytes}; id={id}", level: DiagnosticLevel.Success);
                 return new(asset, Pin(id));

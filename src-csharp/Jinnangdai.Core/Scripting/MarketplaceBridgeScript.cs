@@ -8,15 +8,14 @@ public static class MarketplaceBridgeScript
     public const string ReadLegacy = "(()=>{try { const raw=localStorage.getItem('jnd:plugins:v1'); const state=raw?JSON.parse(raw):{}; return {origin:location.origin,installed:state.installed||{}}; } catch(e) { return {error:String(e.message||e)}; }})()";
 
     public static Dictionary<string, bool> InstallationFlags(MarketplaceSnapshot snapshot) => snapshot.Plugins.Values
-        .Where(p => p.Explicit || (p.Installed && p.Revision > 0)).ToDictionary(p => p.Id, p => p.Installed);
+        .Where(p => p.Explicit || p.Installed).ToDictionary(p => p.Id, p => p.Installed);
 
     public static string Hydrate(MarketplaceSnapshot snapshot, string? runtimeVersion = null)
     {
         var flags = InstallationFlags(snapshot);
-        if (runtimeVersion?.StartsWith("1.8.", StringComparison.Ordinal) == true && flags.Remove("background", out bool enabled))
+        if (runtimeVersion != null && RuntimePayloadStore.IsNewer(runtimeVersion, "1.7.999") && flags.Remove("background", out bool enabled))
             flags["background-ol"] = enabled;
-        if (flags.Count == 0) return "true";
-        return "(()=>{const flags=" + JsonSerializer.Serialize(flags) + ";" + "const raw=localStorage.getItem('jnd:plugins:v1'); const state=raw?JSON.parse(raw):{}; state.installed={...(state.installed||{}),...flags}; localStorage.setItem('jnd:plugins:v1',JSON.stringify(state)); return true;})()";
+        return "(()=>{const flags=" + JsonSerializer.Serialize(flags) + ";" + "const raw=localStorage.getItem('jnd:plugins:v1'); const state=raw?JSON.parse(raw):{}; state.installed={...(state.installed||{}),...flags}; state.purge ||= {}; for(const [id,installed] of Object.entries(flags))if(installed)delete state.purge[id]; localStorage.setItem('jnd:plugins:v1',JSON.stringify(state)); return true;})()";
     }
 
     public const string Install = """
@@ -25,15 +24,8 @@ public static class MarketplaceBridgeScript
         const token = window.__JND_REPORT_TOKEN;
         if (!token) return;
         const runtimeVersion = String(window.__JND_RUNTIME_OWNER?.version || window.__JND_COMPONENT_SNAPSHOT?.runtimeVersion || '');
-        const versionParts = /^(\d+)\.(\d+)\./.exec(runtimeVersion);
-        if (runtimeVersion && (!versionParts || Number(versionParts[1]) !== 1 || Number(versionParts[2]) > 8)) return;
-        // The locked 1.8 runtime still implements API_VERSION 1 and uses the same
-        // localStorage key. Its native OL background entry has a new catalog ID.
-        const v30 = Number(versionParts?.[2]) === 8;
-        const hostId = id => v30 && id === 'background-ol' ? 'background' : id;
-        const runtimeId = id => v30 && id === 'background' ? 'background-ol' : id;
         const api = window.__JND?.plugins;
-        if (!api || (v30 && api.API_VERSION !== 1) || typeof api.list !== 'function' || typeof api.get !== 'function' ||
+        if (!api || typeof api.list !== 'function' || typeof api.get !== 'function' ||
             typeof api.install !== 'function' || typeof api.uninstall !== 'function' || typeof api.subscribe !== 'function') {
             const attempts = (window.__JND_MARKET_WAIT || 0) + 1;
             window.__JND_MARKET_WAIT = attempts;
@@ -43,7 +35,13 @@ public static class MarketplaceBridgeScript
             }
             return;
         }
-        const bridge = window.__JND_MARKET_BRIDGE = { pending: new Map(), sequence: 0 };
+        if (api.API_VERSION !== undefined && api.API_VERSION !== 1) return;
+        const runtimeIds = api.list().map(plugin => plugin.id);
+        const revision = String(window.__JND_HOST_BACKGROUND?.architecture?.contract?.MODULE_REVISION || '');
+        const v30 = runtimeIds.includes('background-ol') || revision.includes('v30');
+        const hostId = id => v30 && id === 'background-ol' ? 'background' : id;
+        const runtimeId = id => v30 && id === 'background' ? 'background-ol' : id;
+        const bridge = window.__JND_MARKET_BRIDGE = { pending: new Map(), sequence: 0, flags: {} };
         let lastCatalog = '';
         const catalog = () => {
             const entries = api.list();
@@ -67,16 +65,26 @@ public static class MarketplaceBridgeScript
                 window.chrome.webview.postMessage({type:'jnd-market', documentToken:token, requestId,
                     operation:plugin.installed?'install':'uninstall', id:hostId(id)});
             } else if(plugin) installed.set(id,!!plugin.installed);
+            for (const entry of api.list()) {
+                if (!installed.has(entry.id)) installed.set(entry.id,!!entry.installed);
+                const desired=bridge.flags[hostId(entry.id)];
+                if (typeof desired === 'boolean' && !bridge.synchronizing && !bridge.pending.size && !!entry.installed !== desired) {
+                    bridge.synchronizing=true;
+                    try { if(desired)api.install(entry.id);else api.uninstall(entry.id); installed.set(entry.id,desired); }
+                    finally { bridge.synchronizing=false; }
+                }
+            }
             catalog();
         };
         const receive = event => {
             const msg = event.data;
             if (msg?.type === 'jnd-market-sync' && msg.documentToken === token) {
+                bridge.flags=msg.flags||{};
                 bridge.synchronizing=true;
                 try {
                     for (const [key,value] of Object.entries(msg.flags||{})) {
                         const id=runtimeId(key);
-                        const p=api.get(id);if(p&&!!p.installed!==value){if(value)api.install(id);else api.uninstall(id);}
+                        const p=api.get(id);if(p&&!!p.installed!==value){if(value)api.install(id);else api.uninstall(id);installed.set(id,!!value);}
                     }
                 } finally { bridge.synchronizing=false; catalog(); }
                 return;
@@ -85,7 +93,7 @@ public static class MarketplaceBridgeScript
             const change = bridge.pending.get(msg.requestId);
             if (!change) return;
             bridge.pending.delete(msg.requestId);
-            if (!msg.error) return;
+            if (!msg.error) { bridge.flags[hostId(change.id)]=change.installed; return; }
             // Keep the old installation flag on disk if native persistence failed. The host
             // also displays an actionable error; a reload returns to the last saved manifest.
             if (![...bridge.pending.values()].some(p=>p.id===change.id)) {
@@ -96,6 +104,7 @@ public static class MarketplaceBridgeScript
         };
         window.chrome.webview.addEventListener('message',receive);
         const unsubscribe = api.subscribe(changed);
+        window.chrome.webview.postMessage({type:'jnd-market', documentToken:token, operation:'sync'});
         window.addEventListener('pagehide',event=>{ if(event.persisted) return; unsubscribe?.(); window.chrome.webview.removeEventListener?.('message',receive); },{once:true});
     })();
     """;

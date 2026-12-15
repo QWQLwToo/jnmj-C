@@ -331,6 +331,7 @@ public class SharedAssetCache
     {
         try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         try { File.Delete(path + ".meta"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try { File.Delete(Path.Combine(Path.GetDirectoryName(path)!, ".owner")); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         // Never recursively remove files that this transfer does not own.
         try { Directory.Delete(Path.GetDirectoryName(path)!); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }

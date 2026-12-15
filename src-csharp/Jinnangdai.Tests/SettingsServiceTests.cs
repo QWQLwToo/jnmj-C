@@ -380,12 +380,12 @@ public class SettingsServiceTests
             svc.ResetSlotCounter();
             Assert.Equal(1, svc.GetNextSlot());
 
-            // 6. 剪贴板默认允许，其他敏感权限仍默认阻止
+            // 6. 权限默认拒绝。
             Assert.False(svc.Current.PermCamera);
             Assert.False(svc.Current.PermMicrophone);
             Assert.False(svc.Current.PermGeolocation);
             Assert.False(svc.Current.PermNotifications);
-            Assert.True(svc.Current.PermClipboard);
+            Assert.False(svc.Current.PermClipboard);
 
             // 7. 验证权限动态更新与持久化
             svc.UpdatePermissions(camera: true, microphone: false, geolocation: false, notifications: true, clipboard: false);

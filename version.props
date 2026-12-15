@@ -3,6 +3,6 @@
        Consumed by MSBuild and the PowerShell build/package scripts.
        Supported: x.y.z, x.y.zBeta[N], x.y.zDev[N]. -->
   <PropertyGroup>
-    <CSharpClientVersion>1.2.0</CSharpClientVersion>
+    <CSharpClientVersion>1.0.5</CSharpClientVersion>
   </PropertyGroup>
 </Project>

@@ -130,6 +130,120 @@ public class BuiltInPluginUpdateTests
         finally { Directory.Delete(root, true); }
     }
 
+    [Fact]
+    public async Task ThrowingLatestStateSubscriberDoesNotTurnSuccessfulChecksIntoFailures()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-builtins-subscriber-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            byte[] runtime = Encoding.UTF8.GetBytes("// jinnangdai-runtime-version: 1.8.1\nwindow.runtime=true;");
+            string runtimeHash = Convert.ToHexString(SHA256.HashData(runtime)).ToLowerInvariant();
+            string dxc = "// ==UserScript==\n// @name 三国杀小抄\n// @version 1.21.0\n// @downloadURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.user.js\n// @updateURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.meta.js\n// ==/UserScript==\nwindow.dxc=true;";
+            using var client = new HttpClient(new UpdateHandler(runtime, runtimeHash, dxc, runtimeVersion: "1.8.1"));
+            var service = new BuiltInPluginUpdateService(client, new RuntimePayloadStore(Path.Combine(root, "runtime")),
+                new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")));
+            service.StateChanged += () =>
+            {
+                if (service.ComponentSnapshots.Any(snapshot => snapshot.Phase == "latest"))
+                    throw new InvalidOperationException("subscriber failure");
+            };
+
+            Assert.Equal(OperationResult.Success, await service.CheckWithResultAsync(manual: true));
+
+            Assert.All(service.ComponentSnapshots, snapshot => Assert.Equal("latest", snapshot.Phase));
+            Assert.DoesNotContain("暂存失败", service.Status);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public async Task MetadataPreflightReportsAvailableVersionsWithoutDownloadingPayloads()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-builtins-preflight-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            byte[] runtime = Encoding.UTF8.GetBytes("// jinnangdai-runtime-version: 99.0.0\nwindow.runtime=true;");
+            string runtimeHash = Convert.ToHexString(SHA256.HashData(runtime)).ToLowerInvariant();
+            string dxc = "// ==UserScript==\n// @name 三国杀打小抄\n// @version 99.0.0\n// @downloadURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.user.js\n// @updateURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.meta.js\n// ==/UserScript==\nwindow.dxc=true;";
+            var handler = new UpdateHandler(runtime, runtimeHash, dxc);
+            using var client = new HttpClient(handler);
+            var runtimeStore = new RuntimePayloadStore(Path.Combine(root, "runtime"));
+            var pluginStore = new BuiltInPluginPayloadStore(Path.Combine(root, "plugins"));
+            var service = new BuiltInPluginUpdateService(client, runtimeStore, pluginStore);
+
+            Assert.Equal(OperationResult.Success, await service.CheckMetadataAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+
+            var snapshots = service.ComponentSnapshots.ToDictionary(item => item.Component);
+            Assert.Equal("99.0.0", snapshots["jinnangdai"].LatestVersion);
+            Assert.Equal("available", snapshots["jinnangdai"].Phase);
+            Assert.Equal("99.0.0", snapshots["daxiaochao"].LatestVersion);
+            Assert.Equal("available", snapshots["daxiaochao"].Phase);
+            Assert.Equal(0, handler.PayloadRequests);
+            Assert.Null(runtimeStore.Load());
+            Assert.Null(pluginStore.LoadNewest("daxiaochao"));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public async Task RuntimePreflightRejectsPayloadRequiringANewerClient()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-builtins-minimum-client-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            byte[] runtime = Encoding.UTF8.GetBytes("// jinnangdai-runtime-version: 99.0.0\nwindow.runtime=true;");
+            string runtimeHash = Convert.ToHexString(SHA256.HashData(runtime)).ToLowerInvariant();
+            string dxc = "// ==UserScript==\n// @name 三国杀小抄\n// @version 99.0.0\n// @downloadURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.user.js\n// @updateURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.meta.js\n// ==/UserScript==\nwindow.dxc=true;";
+            var handler = new UpdateHandler(runtime, runtimeHash, dxc, minimumShell: "99.0.0");
+            using var client = new HttpClient(handler);
+            var runtimeStore = new RuntimePayloadStore(Path.Combine(root, "runtime"));
+            var service = new BuiltInPluginUpdateService(client, runtimeStore,
+                new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")));
+
+            Assert.Equal(OperationResult.Success, await service.CheckMetadataAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+
+            var runtimeSnapshot = service.ComponentSnapshots.Single(item => item.Component == "jinnangdai");
+            Assert.Equal("incompatible", runtimeSnapshot.Phase);
+            Assert.Contains("99.0.0", runtimeSnapshot.Error);
+            Assert.Equal(0, handler.PayloadRequests);
+            Assert.Null(runtimeStore.Load());
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Theory]
+    [InlineData("1.0.5", "available")]
+    [InlineData("1.2.0", "incompatible")]
+    public async Task RuntimePreflightUsesClientVersionForCompatibility(string minimumVersion, string expectedPhase)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "jnd-builtins-shell-compatibility-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            byte[] runtime = Encoding.UTF8.GetBytes("// jinnangdai-runtime-version: 99.0.0\nwindow.runtime=true;");
+            string runtimeHash = Convert.ToHexString(SHA256.HashData(runtime)).ToLowerInvariant();
+            string dxc = "// ==UserScript==\n// @name 三国杀小抄\n// @version 99.0.0\n// @downloadURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.user.js\n// @updateURL https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.meta.js\n// ==/UserScript==\nwindow.dxc=true;";
+            var handler = new UpdateHandler(runtime, runtimeHash, dxc, minimumShell: minimumVersion);
+            using var client = new HttpClient(handler);
+            var runtimeStore = new RuntimePayloadStore(Path.Combine(root, "runtime"));
+            var service = new BuiltInPluginUpdateService(client, runtimeStore,
+                new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")));
+
+            Assert.Equal("1.0.5", Jinnangdai.Common.ClientVersionInfo.RawVersion);
+            Assert.Equal("1.0.5", Jinnangdai.Common.ClientVersionInfo.RuntimeShellCompatibilityVersion);
+            Assert.Equal(OperationResult.Success, await service.CheckMetadataAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+
+            var runtimeSnapshot = service.ComponentSnapshots.Single(item => item.Component == "jinnangdai");
+            Assert.Equal(expectedPhase, runtimeSnapshot.Phase);
+            Assert.Equal(0, handler.PayloadRequests);
+            Assert.Null(runtimeStore.Load());
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     [Theory]
     [InlineData(false, "SHA-256")]
     [InlineData(true, "不受信任")]
@@ -155,7 +269,7 @@ public class BuiltInPluginUpdateTests
     }
 
     [Fact]
-    public async Task UnadaptedRuntimeIsNotStaged()
+    public async Task UnknownRuntimeIsStagedAfterSourceLengthAndDigestVerification()
     {
         string root = Path.Combine(Path.GetTempPath(), "jnd-update-incompatible-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -169,12 +283,19 @@ public class BuiltInPluginUpdateTests
             var service = new BuiltInPluginUpdateService(client, runtimeStore,
                 new BuiltInPluginPayloadStore(Path.Combine(root, "plugins")), _ => false);
             long eventCursor = DiagnosticLog.OutputSequence;
-            Assert.Equal(OperationResult.Failure, await service.CheckWithResultAsync(manual: true));
-            AssertUpdateEvents(eventCursor, "failure", "success");
-            Assert.Null(runtimeStore.Load());
-            Assert.Contains("尚未通过当前客户端宿主适配验证", service.Status);
+            Assert.Equal(OperationResult.Success, await service.CheckWithResultAsync(manual: true));
+            AssertUpdateEvents(eventCursor, "success", "success");
+            Assert.Equal("99.0.0", runtimeStore.Load()!.Value.GetProperty("version").GetString());
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void BundledRuntimeIsAcceptedByBackportedShellAdapter()
+    {
+        var payload = Jinnangdai.Common.Security.ResourceAssemblyLoader.ReadEncrypted(AppContext.BaseDirectory, "Payload");
+        var components = Jinnangdai.Common.Security.PayloadArchiveHelper.DecryptAndLoadPayload(payload);
+        Assert.True(BackgroundBridgeScript.SupportsHostBackgroundAdapter(components["jinnangdai.runtime.js"]));
     }
 
     [Fact]
@@ -295,8 +416,10 @@ public class BuiltInPluginUpdateTests
 
     private static string Script(string version, string code) => $"// ==UserScript==\n// @name Sample\n// @version {version}\n// @match https://game.4399iw2.com/*\n// ==/UserScript==\n{code}";
 
-    private sealed class UpdateHandler(byte[] runtime, string runtimeHash, string daxiaochao, bool corruptDigest = false, bool redirectRuntimeMetadata = false) : HttpMessageHandler
+    private sealed class UpdateHandler(byte[] runtime, string runtimeHash, string daxiaochao, bool corruptDigest = false, bool redirectRuntimeMetadata = false, string? minimumShell = null, string runtimeVersion = "99.0.0") : HttpMessageHandler
     {
+        private int _payloadRequests;
+        internal int PayloadRequests => Volatile.Read(ref _payloadRequests);
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             string url = request.RequestUri!.AbsoluteUri;
@@ -311,16 +434,23 @@ public class BuiltInPluginUpdateTests
                 else
                 {
                     string digest = corruptDigest ? new string('0', 64) : runtimeHash;
-                    string metadata = $"{{\"version\":\"99.0.0\",\"runtime\":{{\"url\":\"https://sh-sgs.net/script/runtime/jinnangdai-99.0.0.js\",\"sha256\":\"{digest}\",\"bytes\":{runtime.Length}}}}}";
+                    string metadata = $"{{\"version\":\"{runtimeVersion}\",\"runtime\":{{\"url\":\"https://sh-sgs.net/script/runtime/jinnangdai-{runtimeVersion}.js\",\"sha256\":\"{digest}\",\"bytes\":{runtime.Length}}}}}";
+                    if (minimumShell != null) metadata = metadata[..^1] + ",\"minimum\":{\"shell\":\"" + minimumShell + "\"}}";
                     response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(metadata, Encoding.UTF8, "application/json") };
                 }
             }
-            else if (url.Contains("jinnangdai-99.0.0.js", StringComparison.Ordinal))
+            else if (url.Contains($"jinnangdai-{runtimeVersion}.js", StringComparison.Ordinal))
+            {
+                Interlocked.Increment(ref _payloadRequests);
                 response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(runtime) };
+            }
             else if (url.EndsWith("daxiaochao.meta.js", StringComparison.Ordinal))
                 response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(daxiaochao.Split("window.dxc", 2)[0], Encoding.UTF8) };
             else if (url.EndsWith("daxiaochao.user.js", StringComparison.Ordinal))
+            {
+                Interlocked.Increment(ref _payloadRequests);
                 response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(daxiaochao, Encoding.UTF8) };
+            }
             else response = new HttpResponseMessage(HttpStatusCode.NotFound);
             return Task.FromResult(response);
         }

@@ -111,7 +111,7 @@ public sealed class V103MarketBridgeTests
             const api={
                 list:()=>[...entries.values()],
                 get:id=>entries.get(id),
-                register(input){const state=read(),saved=state.installed||{};const plugin={...input,installed:Object.prototype.hasOwnProperty.call(saved,input.id)?!!saved[input.id]:input.defaultInstalled!==false,state:'idle',pendingReload:false,error:''};entries.set(plugin.id,plugin);if(plugin.installed){plugin.run?.();plugin.state='running'}return plugin},
+                register(input){const state=read(),saved=state.installed||{};const plugin={...input,installed:Object.prototype.hasOwnProperty.call(saved,input.id)?!!saved[input.id]:input.defaultInstalled!==false,state:'idle',pendingReload:false,error:''};entries.set(plugin.id,plugin);if(plugin.installed){plugin.run?.();plugin.state='running'}notify(plugin.id);return plugin},
                 install(id){const plugin=entries.get(id);if(!plugin)return false;plugin.installed=true;plugin.state='running';plugin.pendingReload=true;const state=read();state.installed={...(state.installed||{}),[id]:true};write(state);notify(id);return true},
                 uninstall(id){const plugin=entries.get(id);if(!plugin)return false;plugin.installed=false;plugin.state='running';plugin.pendingReload=true;const state=read();state.installed={...(state.installed||{}),[id]:false};write(state);notify(id);return true},
                 pin(){return false},
@@ -127,6 +127,8 @@ public sealed class V103MarketBridgeTests
     [InlineData("hydrate")]
     [InlineData("save-failure")]
     [InlineData("next-reload")]
+    [InlineData("sync-late-registration")]
+    [InlineData("new-plugin-install")]
     public async Task RealFrozenMarketApiPersistsExplicitChangesOnly(string scenario)
     {
         var contract = MarketModule();
@@ -149,11 +151,11 @@ public sealed class V103MarketBridgeTests
     }
 
     [Fact]
-    public async Task NewRuntimeDoesNotPollForLegacyMarketApi()
+    public async Task UnknownRuntimeWaitsForDocumentedMarketApi()
     {
         var start = new ProcessStartInfo("node") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         start.ArgumentList.Add("-e");
-        start.ArgumentList.Add("const vm=require('node:vm'),assert=require('node:assert/strict');let s='';process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>{const d=JSON.parse(s),timers=[];const c={__JND_REPORT_TOKEN:'doc',__JND_RUNTIME_OWNER:{version:'1.9.0'},__JND:{},setTimeout:f=>(timers.push(f),timers.length),addEventListener(){},chrome:{webview:{postMessage(){},addEventListener(){}}}};c.window=c;vm.runInNewContext(d.script,c);assert.equal(timers.length,0);assert.equal(c.__JND_MARKET_WAIT,undefined);assert.equal(c.__JND_MARKET_BRIDGE,undefined)});");
+        start.ArgumentList.Add("const vm=require('node:vm'),assert=require('node:assert/strict');let s='';process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>{const d=JSON.parse(s),timers=[];const c={__JND_REPORT_TOKEN:'doc',__JND_RUNTIME_OWNER:{version:'1.9.0'},__JND:{},setTimeout:f=>(timers.push(f),timers.length),addEventListener(){},chrome:{webview:{postMessage(){},addEventListener(){}}}};c.window=c;vm.runInNewContext(d.script,c);assert.equal(timers.length,1);assert.equal(c.__JND_MARKET_WAIT,1);assert.equal(c.__JND_MARKET_BRIDGE,undefined)});");
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEndAsync();
         await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { script = MarketplaceBridgeScript.Install }));
@@ -199,6 +201,17 @@ public sealed class V103MarketBridgeTests
             p.api.uninstall('one');const change=mutations().at(-1);
             p.send({type:'jnd-market-result',documentToken:'document-one',requestId:change.requestId,error:'disk full'});
             assert.equal(JSON.parse(p.storage.get('jnd:plugins:v1')).installed.one,true);
+        } else if(d.scenario==='sync-late-registration') {
+            p.send({type:'jnd-market-sync',documentToken:'document-one',flags:{late:true,removed:false}});
+            p.api.register({id:'late',name:'延迟注册',defaultInstalled:false,run(){}});
+            p.api.install('one');
+            assert.equal(p.api.get('late').installed,true);
+            assert.equal(mutations().length,0);
+        } else if(d.scenario==='new-plugin-install') {
+            p.api.register({id:'late',name:'新增插件',defaultInstalled:false,run(){}});
+            p.api.install('late');
+            assert.equal(mutations().at(-1).id,'late');
+            assert.equal(mutations().at(-1).operation,'install');
         } else if(d.scenario==='next-reload') {
             const other=page(d.remove);assert.equal(other.runs,0);assert.equal(other.api.get('one').installed,false);
             assert.equal(p.api.get('one').installed,true);assert.equal(p.runs,1);

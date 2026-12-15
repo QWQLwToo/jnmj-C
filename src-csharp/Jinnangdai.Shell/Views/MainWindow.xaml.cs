@@ -1718,9 +1718,7 @@ public sealed partial class MainWindow : Window
                 string operation = root.GetProperty("operation").GetString() ?? "";
                 int requestId = root.TryGetProperty("requestId", out var request) ? request.GetInt32() : 0;
                 string? error = null;
-                if (!Jinnangdai.Core.Plugins.ShellMarketplacePlugin.IsAvailable(Jinnangdai.Core.Services.SettingsService.Instance.ClientVersion))
-                    error = "插件市场仅在 Dev 客户端开放。";
-                else try
+                try
                 {
                     var market = CoreApp.Current!.Marketplace;
                     if (operation == "catalog")
@@ -1737,6 +1735,11 @@ public sealed partial class MainWindow : Window
                             string failure = Field(p, "error");
                             PluginWorkspace.Current.Report(PageId(tab), new("market:" + Field(p, "id"), Field(p, "version"), failure.Length > 0 ? "失败" : pending ? "待应用" : installed ? "正在运行" : "未安装", failure));
                         }
+                    }
+                    else if (operation == "sync")
+                    {
+                        string sync = JsonSerializer.Serialize(new { type = "jnd-market-sync", documentToken = token, flags = MarketplaceBridgeScript.InstallationFlags(market.Read()) });
+                        if (frame != null) frame.PostWebMessageAsJson(sync); else tab.WebView.CoreWebView2.PostWebMessageAsJson(sync);
                     }
                     else if (operation is "install" or "uninstall")
                     {
@@ -1795,9 +1798,9 @@ public sealed partial class MainWindow : Window
                 string clientReqId = root.GetProperty("reqId").GetString() ?? "";
                 string hostReqId = $"slot_{tab.Slot}:{(frame == null ? "top" : frame.GetHashCode().ToString())}:{clientReqId}";
                 string detailsJson = root.GetProperty("details").GetRawText();
-                var connects = new List<string> { "sanguosha.com", "qq.com", "biligame.com", "heytapmobi.com", "xiaomi.com", "vivo.com.cn", "huawei.com", "hihonorcloud.com" };
+                var connects = new List<string> { "*" };
 
-                string resJson = await tab.GmRequests.ExecuteRequestAsync(hostReqId, detailsJson, connects);
+                string resJson = await tab.GmRequests.ExecuteRequestAsync(hostReqId, detailsJson, connects, declaredOnly: true);
 
                 string responseJson = JsonSerializer.Serialize(new
                 {

@@ -48,7 +48,7 @@ process.stdin.on('end', async () => { try {
             leaseOfficialNodes(nodes) { return nodes.map(node=>{const visible=node.visible;node.visible=false;return {node,visible};}); },
             restoreOfficialNodes(leases) { (leases||[]).forEach(l=>l.node.visible=l.visible); }
         };
-        const api={revision:options.v30?'20261203-rev-unify-v30':'20260915-maxbig-static-v29',getActivitySnapshot:()=>({}),restore(){base.visible=true;}};
+        const api={revision:options.v30?'20261203-rev-unify-v30':'20260915-maxbig-static-v29',moduleApi:name=>teams[name],getActivitySnapshot:()=>({}),restore(){base.visible=true;}};
         let nativeChoice={kind:'official',staticItemId:11,useDynamic:true,formIndex:0};
         let savedChoices=0, roomApplies=0, dynamicPreference=true, dynamicWrites=0;
         const preferences={accountOwnerKey:()=> 'test-account',
@@ -63,7 +63,7 @@ process.stdin.on('end', async () => { try {
         let finishCandidates;
         const candidates={refreshCandidates:()=>options.deferCandidates?new Promise(resolve=>{finishCandidates=resolve;}):Promise.resolve()};
         const teams={scene,preferences,selectorView,scheduler,candidates,sceneRenderer:{cancelBackgroundPreload(){}}};
-        const architecture={contract:{MODULE_REVISION:options.unknown?'future':api.revision,CUSTOM_ITEM_MARK:'__jndSkinBattleBackground'},team:name=>teams[name]||{onGameViewEvent(){}}};
+        const architecture={contract:{MODULE_REVISION:options.unknown?'future':api.revision,CUSTOM_ITEM_MARK:'__jndSkinBattleBackground',...(options.v30?{DESIGN_WIDTH:876,DESIGN_HEIGHT:632}:{})},team:name=>teams[name]||{onGameViewEvent(){}}};
         const officialCalls=[], officialItem={ID:11,IsInValid:true,IsExistDynamic:true};
         const manager={GetBattleBgById:id=>id===11?officialItem:null,isDynamicBgOpen:()=>false,SetDefaultBg:(id,dynamic)=>officialCalls.push({id,dynamic})};
         class EventDispatcher { event(){return true;} }
@@ -180,6 +180,10 @@ process.stdin.on('end', async () => { try {
         assert.equal(hook.renderItem(renderer,custom),true);assert.equal(renderer.battleBgVO,custom);assert.equal(renderer.useTag.visible,true);
         assert.equal(a.counts().selectorNativeRenders,0,'custom renderer is handled by the host poster');
         view.refreshVisibleChoiceState();assert.equal(win.setDynamicBtn.visible,false);assert.equal(win.checkBox.visible,false);
+        view.applyProjection(win);assert.equal(panel.DataProvider.filter(x=>x.__jndHostBackground).length,1,'selector API projection integrates the custom row');
+        assert.equal(view.handleSelectorItemClick(win,1,custom),true,'selector API click consumes the custom row');
+        const boundRenderer={image:{},nameTxt:{},dynamicsTag:{},useTag:{},selectframe:{}};
+        assert.equal(view.bindCustomRendererData(boundRenderer,custom),true,'selector API renderer draws the host poster');
         assert.equal(await a.teams.scheduler.applySavedChoiceToRoom('selector-room'),false,'native scheduler cannot replace the host background');
         assert.equal(a.preferences.loadChoice('test-account').kind,'host-custom');
         a.close();assert.equal(view.applyProjection,original.applyProjection);assert.equal(view.handleSelectorItemClick,original.handleSelectorItemClick);

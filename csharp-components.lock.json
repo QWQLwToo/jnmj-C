@@ -7,11 +7,11 @@
   "components": [
     {
       "component": "jinnangdai",
-      "version": "1.8.0",
-      "source": "https://sh-sgs.net/script/runtime/28241e75c50f20962bff06b3561a1fc70c590b04955d7b46eb327a5b9924feb0.js",
+      "version": "1.8.1",
+      "source": "https://sh-sgs.net/script/runtime/46d40a0e8852cd2c9586886de7e6808612a6db931ee11393a0c00c845ab30a9a.js",
       "file": "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
-      "bytes": 14029858,
-      "sha256": "28241e75c50f20962bff06b3561a1fc70c590b04955d7b46eb327a5b9924feb0"
+      "bytes": 20074643,
+      "sha256": "46d40a0e8852cd2c9586886de7e6808612a6db931ee11393a0c00c845ab30a9a"
     },
     {
       "component": "daxiaochao",

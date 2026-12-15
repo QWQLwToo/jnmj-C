@@ -69,9 +69,9 @@ internal static class ComponentPersistenceSmoke
         string bootstrap = injector.BuildBootstrapScript(1, "guanfu").Replace("let automaticUpdatesEnabled = true", "let automaticUpdatesEnabled = false");
         await core.AddScriptToExecuteOnDocumentCreatedAsync(bootstrap);
         var snapshot = injector.CaptureComponents();
-        if (snapshot.RuntimeVersion != "1.8.0" ||
-            !snapshot.RuntimeHash.Equals("28241e75c50f20962bff06b3561a1fc70c590b04955d7b46eb327a5b9924feb0", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Smoke requires the locked 1.8.0 upstream payload.");
+        if (snapshot.RuntimeVersion != "1.8.1" ||
+            !snapshot.RuntimeHash.Equals("46d40a0e8852cd2c9586886de7e6808612a6db931ee11393a0c00c845ab30a9a", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Smoke requires the locked 1.8.1 upstream payload.");
         string bundle = injector.BuildGameEnhancementsScript(1, "guanfu", [], snapshot: snapshot);
         async Task Load(bool seed = false, bool clearOriginState = false)
         {

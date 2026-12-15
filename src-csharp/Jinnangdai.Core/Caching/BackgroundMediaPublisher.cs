@@ -68,6 +68,7 @@ public sealed class BackgroundMediaPublisher : IDisposable, IAsyncDisposable
                 {
                     var asset = _store.Read(assetId) ?? throw new FileNotFoundException("背景资源不存在。");
                     Directory.CreateDirectory(staging);
+                    await File.WriteAllTextAsync(Path.Combine(staging, ".owner"), Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture), cancellation).ConfigureAwait(false);
                     await LinkOrCopy(_store.MediaPath(assetId), Path.Combine(staging, asset.FileName), cancellation).ConfigureAwait(false);
                     await LinkOrCopy(_store.PosterPath(assetId), Path.Combine(staging, "poster.png"), cancellation).ConfigureAwait(false);
                     lock (_sync)
@@ -75,6 +76,7 @@ public sealed class BackgroundMediaPublisher : IDisposable, IAsyncDisposable
                         ObjectDisposedException.ThrowIf(_closed, this);
                         cancellation.ThrowIfCancellationRequested();
                         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                        File.Delete(Path.Combine(staging, ".owner"));
                         Directory.Move(staging, destination);
                         var entry = new Entry(destination, asset, pin);
                         _entries.Add(key, entry);

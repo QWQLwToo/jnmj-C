@@ -106,7 +106,6 @@ export const NodeView = memo(function NodeView({
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>
-            {node.text || "启用"}
           </Switch.Content>
         </Switch>
       );

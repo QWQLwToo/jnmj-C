@@ -18,6 +18,9 @@ namespace Jinnangdai.Core.Services;
 
 public sealed class BuiltInPluginUpdateService
 {
+    public sealed record ComponentUpdateSnapshot(string Component, string BundledVersion, string AvailableVersion,
+        string? LatestVersion, string Phase, string? Error);
+
     internal sealed record RunningComponentSnapshot(
         string PageId,
         int Slot,
@@ -33,17 +36,21 @@ public sealed class BuiltInPluginUpdateService
     private readonly Func<string, bool> _runtimeCompatibilityValidator;
     private readonly SemaphoreSlim _checkGate = new(1, 1);
     private readonly object _stateLock = new();
+    private readonly Dictionary<string, string> _availableVersions = new(StringComparer.Ordinal);
+    private Task? _startupPreflight;
+    private bool _startupPreflightAllowsDownload;
     private string BundledVersion(string component) => component == "jinnangdai"
-        ? CoreApp.Current?.Injector.BundledRuntimeVersion ?? "1.7.3" : CoreApp.Current?.Injector.BundledDaxiaochaoVersion ?? "1.21.0";
+        ? CoreApp.Current?.Injector.BundledRuntimeVersion ?? "1.8.1" : CoreApp.Current?.Injector.BundledDaxiaochaoVersion ?? "1.21.0";
     private string AvailableVersion(string component)
     {
-        string bundled = BundledVersion(component);
-        string? cached = component == "jinnangdai" ? _runtimeStore.Load(record =>
+        lock (_stateLock)
         {
-            try { return _runtimeCompatibilityValidator(record.GetProperty("code").GetString() ?? ""); }
-            catch { return false; }
-        })?.GetProperty("version").GetString() : _pluginStore.LoadNewest("daxiaochao")?.Version;
-        return cached != null && RuntimePayloadStore.IsNewer(cached, bundled) ? cached : bundled;
+            if (_availableVersions.TryGetValue(component, out string? known)) return known;
+            string bundled = BundledVersion(component);
+            string? cached = component == "jinnangdai" ? _runtimeStore.Load()?.GetProperty("version").GetString()
+                : _pluginStore.LoadNewest("daxiaochao")?.Version;
+            return _availableVersions[component] = cached != null && RuntimePayloadStore.IsNewer(cached, bundled) ? cached : bundled;
+        }
     }
     private sealed record ComponentState(string Phase = "idle", string? Version = null, string? Error = null, string? OperationId = null);
     private readonly Dictionary<string, ComponentState> _components = new()
@@ -60,6 +67,15 @@ public sealed class BuiltInPluginUpdateService
 
     public event Action? StateChanged;
     internal event Action? PayloadStaged;
+    public ComponentUpdateSnapshot[] ComponentSnapshots
+    {
+        get
+        {
+            lock (_stateLock)
+                return _components.Select(pair => new ComponentUpdateSnapshot(pair.Key, BundledVersion(pair.Key),
+                    _availableVersions.GetValueOrDefault(pair.Key, BundledVersion(pair.Key)), pair.Value.Version, pair.Value.Phase, pair.Value.Error)).ToArray();
+        }
+    }
     public string Status
     {
         get { lock (_stateLock) return FormatStatus("jinnangdai", "锦囊袋") + "\n" + FormatStatus("daxiaochao", "小抄"); }
@@ -125,14 +141,14 @@ public sealed class BuiltInPluginUpdateService
                 LastSeen = DateTimeOffset.UtcNow
             };
         }
-        StateChanged?.Invoke();
+        NotifyStateChanged();
     }
 
     internal void ForgetDocument(string token)
     {
         bool changed;
         lock (_stateLock) changed = _documents.Remove(token);
-        if (changed) StateChanged?.Invoke();
+        if (changed) NotifyStateChanged();
     }
 
     internal bool ReportRuntimeVersion(string token, string component, string version)
@@ -146,7 +162,7 @@ public sealed class BuiltInPluginUpdateService
             document.Versions[component] = version;
             document.LastSeen = DateTimeOffset.UtcNow;
         }
-        if (changed) StateChanged?.Invoke();
+        if (changed) NotifyStateChanged();
         return true;
     }
 
@@ -160,6 +176,9 @@ public sealed class BuiltInPluginUpdateService
         if (running.Any(v => RuntimePayloadStore.IsNewer(available, v))) actual += "；本地更新待重载（当前牌局继续运行）";
         if (state.Phase == "checking") return $"{label}：{actual}；正在检查更新";
         if (state.Phase == "error") return $"{label}：{actual}；检查失败：{state.Error}";
+        if (state.Phase == "incompatible") return $"{label}：发现 {state.Version}，需要客户端升级后再启用（{state.Error}）";
+        if (state.Phase == "downloading") return $"{label}：正在下载并校验 {state.Version}";
+        if (state.Phase == "available") return $"{label}：发现新版 {state.Version}；自动更新已关闭，当前版本保持不变";
         if (state.Phase == "cancelled") return $"{label}：{actual}；检查已取消，可重试";
         if (state.Version != null)
         {
@@ -177,17 +196,23 @@ public sealed class BuiltInPluginUpdateService
 
     private void SetComponent(string component, string phase, string? version = null, string? error = null)
     {
+        if (phase == "checking") _ = AvailableVersion(component);
+        bool transient = phase is "available" or "downloading";
         string operationId;
         lock (_stateLock)
         {
             var previous = _components[component];
             // A cancellation of the second component must not terminate the
             // first component again after it has already staged or failed.
-            if (phase == "cancelled" && previous.Phase != "checking") return;
+            if (phase == "cancelled" && previous.Phase is not ("checking" or "available" or "downloading")) return;
             operationId = phase == "checking" ? Guid.NewGuid().ToString("N") :
                 previous.OperationId ?? throw new InvalidOperationException("Component update was not started.");
-            _components[component] = new(phase, version ?? previous.Version, error, operationId);
+            _components[component] = phase == "checking"
+                ? new(phase, version, error, operationId)
+                : new(phase, version ?? previous.Version, error, operationId);
+            if (phase == "staged" && version != null) _availableVersions[component] = version;
         }
+        if (transient) { NotifyStateChanged(); return; }
         DiagnosticLog.Write("component-update", $"{component} · {phase}" + (version == null ? "" : " · " + version) + (error == null ? "" : " · " + error),
             level: phase == "error" ? DiagnosticLevel.Error : phase == "cancelled" ? DiagnosticLevel.Warning : phase is "staged" or "latest" ? DiagnosticLevel.Success : DiagnosticLevel.Info);
         DiagnosticLog.RecordOperation(component == "daxiaochao" ? OperationSource.Daxiaochao : OperationSource.Jinnangdai,
@@ -206,7 +231,35 @@ public sealed class BuiltInPluginUpdateService
                 "error" => "组件更新失败",
                 _ => "组件更新状态已改变"
             }, operationId: operationId, count: phase == "checking");
-        StateChanged?.Invoke();
+        NotifyStateChanged();
+    }
+
+    private void NotifyStateChanged()
+    {
+        Action? handlers = StateChanged;
+        if (handlers == null) return;
+        foreach (Action handler in handlers.GetInvocationList())
+        {
+            try { handler(); }
+            catch (Exception error)
+            {
+                DiagnosticLog.Write("component-update", "状态通知回调失败 · " + error.GetType().Name, level: DiagnosticLevel.Warning);
+            }
+        }
+    }
+
+    private void NotifyPayloadStaged()
+    {
+        Action? handlers = PayloadStaged;
+        if (handlers == null) return;
+        foreach (Action handler in handlers.GetInvocationList())
+        {
+            try { handler(); }
+            catch (Exception error)
+            {
+                DiagnosticLog.Write("component-update", "更新暂存通知回调失败 · " + error.GetType().Name, level: DiagnosticLevel.Warning);
+            }
+        }
     }
 
     public BuiltInPluginUpdateService()
@@ -239,7 +292,31 @@ public sealed class BuiltInPluginUpdateService
     public void StartIfEnabled()
     {
         if (!SettingsService.Instance.Current.AutoUpdateBuiltInPlugins) return;
-        _ = Task.Run(() => CheckAndDownloadAsync(manual: false));
+        _ = Task.Run(async () =>
+        {
+            Task? startupCheck;
+            bool preflightAllowsDownload;
+            lock (_stateLock) { startupCheck = _startupPreflight; preflightAllowsDownload = _startupPreflightAllowsDownload; }
+            if (startupCheck != null)
+            {
+                await startupCheck.ConfigureAwait(false);
+                bool metadataOnlyResult;
+                lock (_stateLock) metadataOnlyResult = _components.Values.Any(state => state.Phase is "available" or "error");
+                if (preflightAllowsDownload || !metadataOnlyResult) return;
+            }
+            await CheckAndDownloadAsync(manual: false).ConfigureAwait(false);
+        });
+    }
+
+    public void StartStartupPreflight()
+    {
+        lock (_stateLock)
+        {
+            if (_startupPreflight != null) return;
+            _startupPreflightAllowsDownload = SettingsService.Instance.Current.AutoUpdateBuiltInPlugins;
+            _startupPreflight = Task.Run(() => CheckCoreAsync(manual: false,
+                allowMetadataOnly: !_startupPreflightAllowsDownload, CancellationToken.None));
+        }
     }
 
     public Task CheckAndDownloadAsync(bool manual, CancellationToken cancellationToken = default)
@@ -248,19 +325,23 @@ public sealed class BuiltInPluginUpdateService
     // The settings adapter needs the actual result: component failures are
     // intentionally contained below and do not fault the background task.
     internal async Task<OperationResult> CheckWithResultAsync(bool manual, CancellationToken cancellationToken = default)
+        => await CheckCoreAsync(manual, allowMetadataOnly: false, cancellationToken).ConfigureAwait(false);
+
+    internal Task<OperationResult> CheckMetadataAsync(CancellationToken cancellationToken = default)
+        => CheckCoreAsync(manual: false, allowMetadataOnly: true, cancellationToken);
+
+    private async Task<OperationResult> CheckCoreAsync(bool manual, bool allowMetadataOnly, CancellationToken cancellationToken)
     {
-        if (!manual && !SettingsService.Instance.Current.AutoUpdateBuiltInPlugins) return OperationResult.Cancelled;
+        if (!manual && !allowMetadataOnly && !SettingsService.Instance.Current.AutoUpdateBuiltInPlugins) return OperationResult.Cancelled;
         await _checkGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             SetComponent("jinnangdai", "checking");
             SetComponent("daxiaochao", "checking");
-            try { await CheckRuntimeAsync(cancellationToken).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-            catch (Exception ex) { SetComponent("jinnangdai", "error", error: SafeMessage(ex)); }
-            try { await CheckDaxiaochaoAsync(cancellationToken).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-            catch (Exception ex) { SetComponent("daxiaochao", "error", error: SafeMessage(ex)); }
+            bool allowDownload = !allowMetadataOnly && (manual || SettingsService.Instance.Current.AutoUpdateBuiltInPlugins);
+            await Task.WhenAll(
+                CheckComponentAsync("jinnangdai", () => CheckRuntimeAsync(allowDownload, cancellationToken), cancellationToken),
+                CheckComponentAsync("daxiaochao", () => CheckDaxiaochaoAsync(allowDownload, cancellationToken), cancellationToken)).ConfigureAwait(false);
             // Read before releasing the gate: a later periodic check cannot
             // replace this invocation's result with a new checking/latest state.
             lock (_stateLock) return _components.Values.Any(state => state.Phase == "error") ? OperationResult.Failure : OperationResult.Success;
@@ -274,21 +355,42 @@ public sealed class BuiltInPluginUpdateService
         finally { _checkGate.Release(); }
     }
 
-    private async Task CheckRuntimeAsync(CancellationToken cancellationToken)
+    private async Task CheckComponentAsync(string component, Func<Task> check, CancellationToken cancellationToken)
+    {
+        try { await check().ConfigureAwait(false); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception error) { SetComponent(component, "error", error: SafeMessage(error)); }
+    }
+
+    private async Task CheckRuntimeAsync(bool allowDownload, CancellationToken cancellationToken)
     {
         using JsonDocument metadata = JsonDocument.Parse(await FetchAsync(RuntimeMetadata, 256 * 1024, IsRuntimeUrl, cancellationToken).ConfigureAwait(false));
         JsonElement root = metadata.RootElement;
         string version = GetString(root, "version", "runtimeVersion") ?? throw new InvalidDataException("更新清单缺少版本号");
+        if (!Regex.IsMatch(version, @"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")) throw new InvalidDataException("更新清单版本号无效");
+        string channel = GetString(root, "channel") ?? "stable";
+        if (channel != "stable") throw new InvalidDataException("锦囊袋更新清单不是稳定通道");
         JsonElement payload = root.TryGetProperty("runtime", out var runtimeElement) && runtimeElement.ValueKind == JsonValueKind.Object
             ? runtimeElement : root;
         string urlText = GetString(payload, "url", "downloadUrl", "downloadURL") ?? throw new InvalidDataException("更新清单缺少下载地址");
         string sha256 = GetString(payload, "sha256", "sha256sum", "hash") ?? throw new InvalidDataException("更新清单缺少 SHA-256");
         long expectedBytes = GetInt64(payload, "bytes", "length", "size") ?? throw new InvalidDataException("更新清单缺少文件长度");
+        string? minimumShell = root.TryGetProperty("minimum", out JsonElement minimum) ? GetString(minimum, "shell") : null;
         if (expectedBytes is <= 0 or > 24 * 1024 * 1024 || !Regex.IsMatch(sha256, "^[0-9a-fA-F]{64}$") ||
             !Uri.TryCreate(urlText, UriKind.Absolute, out var payloadUri) || !IsRuntimeUrl(payloadUri))
             throw new InvalidDataException("更新清单中的来源、长度或哈希信息无效");
-        if (!RuntimePayloadStore.IsNewer(version, AvailableVersion("jinnangdai")))
-        { SetComponent("jinnangdai", "latest", AvailableVersion("jinnangdai")); return; }
+        string availableVersion = AvailableVersion("jinnangdai");
+        if (!RuntimePayloadStore.IsNewer(version, availableVersion))
+        { SetComponent("jinnangdai", "latest", version); return; }
+        if (minimumShell is { Length: > 0 } && (!Regex.IsMatch(minimumShell, @"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$") ||
+            RuntimePayloadStore.IsNewer(minimumShell, Jinnangdai.Common.ClientVersionInfo.RuntimeShellCompatibilityVersion)))
+        {
+            SetComponent("jinnangdai", "incompatible", version, "此版本需要客户端 " + minimumShell + " 或更高版本");
+            return;
+        }
+        SetComponent("jinnangdai", "available", version);
+        if (!allowDownload) return;
+        SetComponent("jinnangdai", "downloading", version);
 
         DiagnosticLog.Write("component-update", "锦囊袋 · 开始下载 " + version);
         byte[] bytes = await FetchAsync(payloadUri, 24 * 1024 * 1024, IsRuntimeUrl, cancellationToken).ConfigureAwait(false);
@@ -299,17 +401,18 @@ public sealed class BuiltInPluginUpdateService
         if (!Regex.IsMatch(code, @"jinnangdai-runtime-version:\s*" + Regex.Escape(version) + @"(?:\s|\r|\n|$)"))
             throw new InvalidDataException("锦囊袋脚本版本标记与更新清单不一致");
         if (!_runtimeCompatibilityValidator(code))
-            throw new InvalidDataException("锦囊袋版本尚未通过当前客户端宿主适配验证，已保留现有版本");
+            DiagnosticLog.Write("component-update", "已按自动更新策略暂存未识别宿主契约的锦囊袋版本", level: DiagnosticLevel.Warning);
         using JsonDocument update = JsonDocument.Parse(JsonSerializer.Serialize(new
         {
-            schema = 1, version, code, bytes = bytes.Length, sha256 = sha256.ToLowerInvariant()
+            schema = 1, version, code, bytes = bytes.Length, sha256 = sha256.ToLowerInvariant(), minimum = new { shell = minimumShell }
         }));
         _runtimeStore.Commit(update.RootElement);
-        PayloadStaged?.Invoke();
+        lock (_stateLock) _availableVersions["jinnangdai"] = version;
+        NotifyPayloadStaged();
         SetComponent("jinnangdai", "staged", version);
     }
 
-    private async Task CheckDaxiaochaoAsync(CancellationToken cancellationToken)
+    private async Task CheckDaxiaochaoAsync(bool allowDownload, CancellationToken cancellationToken)
     {
         byte[] metadataBytes = await FetchAsync(DaxiaochaoMetadata, 512 * 1024, IsDaxiaochaoUrl, cancellationToken).ConfigureAwait(false);
         string metadataCode = DecodeUtf8(metadataBytes);
@@ -320,10 +423,14 @@ public sealed class BuiltInPluginUpdateService
             throw new InvalidDataException("小抄更新清单地址不匹配");
         if (metadata.Name == null || !metadata.Name.Contains("小抄", StringComparison.Ordinal))
             throw new InvalidDataException("小抄更新清单名称不匹配");
-        if (!RuntimePayloadStore.IsNewer(version, AvailableVersion("daxiaochao")))
-        { SetComponent("daxiaochao", "latest", AvailableVersion("daxiaochao")); return; }
+        string availableVersion = AvailableVersion("daxiaochao");
+        if (!RuntimePayloadStore.IsNewer(version, availableVersion))
+        { SetComponent("daxiaochao", "latest", version); return; }
         if (!Uri.TryCreate(download, UriKind.Absolute, out var payloadUri) || !IsDaxiaochaoUrl(payloadUri))
             throw new InvalidDataException("小抄下载来源不受信任");
+        SetComponent("daxiaochao", "available", version);
+        if (!allowDownload) return;
+        SetComponent("daxiaochao", "downloading", version);
 
         DiagnosticLog.Write("component-update", "小抄 · 开始下载 " + version);
         byte[] bytes = await FetchAsync(payloadUri, 24 * 1024 * 1024, IsDaxiaochaoUrl, cancellationToken).ConfigureAwait(false);
@@ -334,7 +441,8 @@ public sealed class BuiltInPluginUpdateService
             !payloadMeta.Name.Contains("小抄", StringComparison.Ordinal))
             throw new InvalidDataException("小抄脚本与更新清单版本或名称不匹配");
         _pluginStore.Commit("daxiaochao", version, payloadUri.AbsoluteUri, bytes);
-        PayloadStaged?.Invoke();
+        lock (_stateLock) _availableVersions["daxiaochao"] = version;
+        NotifyPayloadStaged();
         SetComponent("daxiaochao", "staged", version);
     }
 

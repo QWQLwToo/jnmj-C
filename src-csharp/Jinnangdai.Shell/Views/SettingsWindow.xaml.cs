@@ -37,7 +37,7 @@ public sealed partial class SettingsWindow : Window
     private string? _runtimePageId;
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
     private readonly BuiltInPluginUpdateService? _builtInUpdates = CoreApp.Current?.BuiltInPluginUpdates;
-    private TextBlock? _builtInUpdateStatusText;
+    private StackPanel? _builtInUpdateStatusPanel;
     private TextBlock? _viewportScaleText;
     private Slider? _viewportScaleSlider;
     private NumberBox? _viewportScaleInput;
@@ -228,10 +228,7 @@ public sealed partial class SettingsWindow : Window
             {
                 RefreshPluginCards();
             }
-            else if (_currentSection == "Updates" && _builtInUpdateStatusText != null)
-            {
-                _builtInUpdateStatusText.Text = _builtInUpdates?.Status ?? "更新服务未初始化";
-            }
+            else if (_currentSection == "Updates" && _builtInUpdateStatusPanel != null) RefreshBuiltInUpdateStatuses();
         });
     }
 
@@ -293,11 +290,11 @@ public sealed partial class SettingsWindow : Window
 
     private void OnBuiltInUpdateStateChanged()
     {
+        QueueHeroRefresh();
         DispatcherQueue.TryEnqueue(() =>
         {
             if (_closed) return;
-            if (_currentSection == "Updates" && _builtInUpdateStatusText != null)
-                _builtInUpdateStatusText.Text = _builtInUpdates?.Status ?? "更新服务未初始化";
+            if (_currentSection == "Updates" && _builtInUpdateStatusPanel != null) RefreshBuiltInUpdateStatuses();
             RefreshRunningVersions();
             if (_currentSection == "Plugins") RefreshPluginCards();
         });
@@ -533,6 +530,55 @@ public sealed partial class SettingsWindow : Window
     private void RenderGeneralSection()
     {
         ContentPanel.Children.Add(CreateHeader("启动与标签页设置", "个性化客户端启动行为与多标签操作。"));
+        bool compatibility = Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Compatibility;
+        var startup = CreateCard("启动方式", "选择下次启动模式；切换后将立即保存并重启客户端。");
+        var startupMode = new ComboBox
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Items = { "正常启动", "兼容启动" },
+            SelectedIndex = compatibility ? 1 : 0
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(startupMode, "下次启动方式");
+        startup.Children.Add(startupMode);
+        var startupDescription = new TextBlock
+        {
+            Text = compatibility
+                ? "当前：兼容启动。请选择目标模式；兼容模式关闭图形加速及外部脚本。"
+                : "当前：正常启动。请选择目标模式；正常模式使用图形加速和已启用的扩展脚本。",
+            TextWrapping = TextWrapping.Wrap
+        };
+        startup.Children.Add(startupDescription);
+        var startupApply = new Button { Content = compatibility ? "切换为正常启动并重启" : "切换为兼容启动并重启", HorizontalAlignment = HorizontalAlignment.Right };
+        startupMode.SelectionChanged += (_, _) =>
+        {
+            bool selectedNormal = startupMode.SelectedIndex == 0;
+            startupApply.IsEnabled = selectedNormal != !compatibility;
+            startupApply.Content = selectedNormal ? "切换为正常启动并重启" : "切换为兼容启动并重启";
+            startupDescription.Text = selectedNormal
+                ? "正常启动使用图形加速和已启用的扩展脚本。"
+                : "兼容启动关闭图形加速及外部脚本，适合排查启动问题。";
+        };
+        startupApply.IsEnabled = false;
+        startupApply.Click += async (_, _) =>
+        {
+            bool normal = startupMode.SelectedIndex == 0;
+            if (normal == !compatibility) return;
+            var confirm = new ContentDialog
+            {
+                XamlRoot = SettingsRoot.XamlRoot,
+                Title = normal ? "切换为正常启动？" : "切换为兼容启动？",
+                Content = normal ? "客户端将关闭并以正常模式重新启动。" : "客户端将关闭并以兼容模式重新启动；图形加速和外部脚本将不可用。",
+                PrimaryButtonText = "保存并重启",
+                CloseButtonText = "取消",
+                DefaultButton = ContentDialogButton.Primary
+            };
+            if (await ShowSettingsDialogAsync(confirm) != ContentDialogResult.Primary || _closed) return;
+            startupApply.IsEnabled = false;
+            try { await ClientRestart.RestartAsync(normal); }
+            catch (Exception ex) { startupApply.IsEnabled = true; ShowToast(ex.Message, true); }
+        };
+        startup.Children.Add(startupApply);
+        ContentPanel.Children.Add(startup);
         var appearance = CreateCard("界面与主题", "HeroUI 暖灰金色主题，支持跟随系统、浅色或深色，立即生效。");
         var appearanceLink = new Button { Content = "打开外观设置" };
         appearanceLink.Click += (_, _) => NavigateToSection("Appearance");
@@ -703,22 +749,74 @@ public sealed partial class SettingsWindow : Window
                 else if (result == OperationResult.Cancelled) UiOperationRecord.Current?.Cancel();
             }
             catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { UiOperationRecord.Current?.Cancel(); }
-            catch (Exception ex) { UiOperationRecord.Current?.Fail(); if (!_closed && _builtInUpdateStatusText != null) _builtInUpdateStatusText.Text = "检查失败：" + ex.Message; }
+            catch (Exception ex) { UiOperationRecord.Current?.Fail(); if (!_closed && _builtInUpdateStatusPanel != null) ShowBuiltInUpdateFailure(ex.Message); }
             finally { if (!_closed) btnCheckBuiltIns.IsEnabled = true; }
         };
         pluginUpdateActions.Children.Add(btnCheckBuiltIns);
         cardBuiltIns.Children.Add(pluginUpdateActions);
-        _builtInUpdateStatusText = new TextBlock
-        {
-            Text = _builtInUpdates?.Status ?? "更新服务未初始化",
-            Margin = new Thickness(0, 4, 0, 0),
-            Foreground = HeroTheme.Brush("HeroTextSecondary"),
-            TextWrapping = TextWrapping.Wrap
-        };
-        cardBuiltIns.Children.Add(_builtInUpdateStatusText);
+        _builtInUpdateStatusPanel = new StackPanel { Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
+        RefreshBuiltInUpdateStatuses();
+        cardBuiltIns.Children.Add(_builtInUpdateStatusPanel);
         ContentPanel.Children.Add(cardBuiltIns);
 
         ContentPanel.Children.Add(CreateClientUpdateCard());
+    }
+
+    private void RefreshBuiltInUpdateStatuses()
+    {
+        if (_builtInUpdateStatusPanel == null) return;
+        _builtInUpdateStatusPanel.Children.Clear();
+        if (_builtInUpdates == null)
+        {
+            _builtInUpdateStatusPanel.Children.Add(new InfoBar { IsOpen = true, IsClosable = false,
+                Severity = InfoBarSeverity.Informational, Title = "更新服务不可用", Message = "内置插件更新服务尚未初始化。" });
+            return;
+        }
+        foreach (var component in _builtInUpdates.ComponentSnapshots)
+        {
+            string name = component.Component == "jinnangdai" ? "锦囊袋" : "小抄";
+            string[] running = _builtInUpdates.GetRunningVersions(component.Component);
+            string phase = component.Phase;
+            var (severity, title, message) = phase switch
+            {
+                "checking" => (InfoBarSeverity.Informational, "正在检查", $"正在检查 {name} 的可用更新。"),
+                "error" => (InfoBarSeverity.Error, "检查失败", component.Error ?? $"无法检查{name}更新，请稍后重试。"),
+                "incompatible" => (InfoBarSeverity.Warning, "版本暂不兼容", $"发现 {component.LatestVersion ?? component.AvailableVersion}；{component.Error ?? "当前客户端暂不支持此版本。"}"),
+                "downloading" => (InfoBarSeverity.Informational, "正在下载", $"正在下载并校验 {name} {component.LatestVersion ?? "更新"}。"),
+                "available" => (InfoBarSeverity.Warning, "发现更新", $"发现 {name} {component.LatestVersion ?? "新版本"}；当前版本保持不变。"),
+                "cancelled" => (InfoBarSeverity.Warning, "检查已取消", $"{name} 更新检查已取消，可重试。"),
+                "latest" when !string.Equals(component.AvailableVersion, component.BundledVersion, StringComparison.Ordinal) =>
+                    (InfoBarSeverity.Warning, "最新版本已缓存 · 待重载", $"{name} {component.AvailableVersion} 已缓存；重载页面后应用。"),
+                "latest" => (InfoBarSeverity.Success, "无需更新", $"{name} 已是最新版本 {component.LatestVersion ?? component.AvailableVersion}。"),
+                "staged" => (InfoBarSeverity.Warning, "更新待应用", $"{name} {component.AvailableVersion} 已暂存；下次启动或重载游戏后生效。"),
+                _ when !string.Equals(component.AvailableVersion, component.BundledVersion, StringComparison.Ordinal) =>
+                    (InfoBarSeverity.Warning, "更新待应用", $"{name} {component.AvailableVersion} 已缓存，重载页面后生效。"),
+                _ => (InfoBarSeverity.Informational, "尚未检查", $"内置 {component.BundledVersion}；尚未检查{name}更新。")
+            };
+            if (running.Length > 0) message += $" 当前运行：{string.Join(" / ", running.Distinct())}。";
+            _builtInUpdateStatusPanel.Children.Add(new InfoBar
+            {
+                IsOpen = true,
+                IsClosable = false,
+                Severity = severity,
+                Title = $"{name} · {title}",
+                Message = message
+            });
+        }
+    }
+
+    private void ShowBuiltInUpdateFailure(string message)
+    {
+        if (_builtInUpdateStatusPanel == null) return;
+        _builtInUpdateStatusPanel.Children.Clear();
+        _builtInUpdateStatusPanel.Children.Add(new InfoBar
+        {
+            IsOpen = true,
+            IsClosable = false,
+            Severity = InfoBarSeverity.Error,
+            Title = "检查失败",
+            Message = message
+        });
     }
 
     private StackPanel CreateClientUpdateCard()
@@ -734,7 +832,7 @@ public sealed partial class SettingsWindow : Window
 
     private void RenderPermissionsSection()
     {
-        ContentPanel.Children.Add(CreateHeader("权限与安全", "管理网页使用的设备与系统权限。剪贴板读取默认开启，其他权限默认关闭；已保存的选择会保留。"));
+        ContentPanel.Children.Add(CreateHeader("隐私与权限", "网页权限默认拒绝；授权选择即时生效并保存在本机。"));
 
         // 安全提示卡片
         var tipCard = new Grid
@@ -759,18 +857,21 @@ public sealed partial class SettingsWindow : Window
         };
         Grid.SetColumn(iconShield, 0);
 
-        var txtTip = new TextBlock
+        var securityDetails = new Expander
         {
-            Text = "微端静默安全沙箱已生效：所有未授权的摄像头、麦克风、地理定位、后台系统通知与剪贴板访问均会被自动静默拦截并丢弃，彻底杜绝网页恶意偷录与广告弹窗骚扰。",
-            FontSize = 13,
-            Foreground = HeroTheme.Brush("HeroTextPrimary"),
-            TextWrapping = TextWrapping.Wrap,
+            Header = "权限如何生效",
+            Content = new TextBlock
+            {
+                Text = "客户端启动和网页加载时不会弹出系统授权请求。摄像头、麦克风、位置、通知和剪贴板均默认拒绝；在此开启后，游戏页面后续请求会按设置即时允许，关闭后即时拒绝。设置窗口、更新窗口和子页面的系统权限请求始终拒绝。",
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 8, 0, 0)
+            },
             VerticalAlignment = VerticalAlignment.Center
         };
-        Grid.SetColumn(txtTip, 1);
+        Grid.SetColumn(securityDetails, 1);
 
         tipCard.Children.Add(iconShield);
-        tipCard.Children.Add(txtTip);
+        tipCard.Children.Add(securityDetails);
         ContentPanel.Children.Add(tipCard);
 
         var cur = _settings.Current;
@@ -800,7 +901,7 @@ public sealed partial class SettingsWindow : Window
         ContentPanel.Children.Add(cardNotif);
 
         // 5. 剪贴板读取
-        var cardClip = CreateCard("允许网页读取系统剪贴板", "允许网页读取系统剪贴板中的内容（默认开启，可随时关闭）。");
+        var cardClip = CreateCard("允许网页读取系统剪贴板", "允许游戏页面读取系统剪贴板中的内容（默认关闭）。");
         var swClip = new ToggleSwitch { IsOn = cur.PermClipboard, HorizontalAlignment = HorizontalAlignment.Right };
         cardClip.Children.Add(swClip);
         ContentPanel.Children.Add(cardClip);
@@ -863,7 +964,7 @@ public sealed partial class SettingsWindow : Window
         }
         AddSwitch("硬件加速（GPU 渲染）", "默认开启。修改后重启客户端生效；出现驱动兼容问题时可关闭。", s => s.HardwareAccelerationEnabled, _settings.SetHardwareAcceleration);
         if (CoreApp.Current != null)
-            ContentPanel.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational,
+        ContentPanel.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational,
                 Title = "本次启动配置", Message = CoreApp.Current.HardwareAccelerationEnabled ? "硬件加速已请求开启；修改开关后需要重启。" : "硬件加速已关闭；修改开关后需要重启。" });
         AddSwitch("错峰加载标签页", "默认开启。依次初始化新标签并编译大型脚本，当前标签优先；关闭后允许并行加载。", s => s.StaggeredTabLoadingEnabled, _settings.SetStaggeredTabLoading);
         AddSwitch("后台内存优化", "默认开启。后台停留 5 秒后申请降低内存占用，切回立即恢复；不冻结、休眠或卸载游戏。", s => s.BackgroundMemoryOptimizationEnabled, _settings.SetBackgroundMemoryOptimization);

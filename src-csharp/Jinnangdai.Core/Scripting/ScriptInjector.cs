@@ -36,7 +36,7 @@ public class ScriptInjector
         }
     }
     private readonly BuiltInPluginPayloadStore _builtInPluginStore;
-    private readonly string _runtimeVersion = "1.7.3";
+    private readonly string _runtimeVersion = "1.8.1";
     private string _daxiaochaoVersion = "1.21.0";
     private ComponentSnapshot? _lastSnapshot;
     public string BundledRuntimeVersion => _runtimeVersion;
@@ -105,7 +105,7 @@ public class ScriptInjector
         bool allowDevelopmentPayload = true, Func<JsonElement, bool>? runtimeCacheValidator = null)
     {
         _runtimeStore = new RuntimePayloadStore(runtimeCacheDirectory);
-        _runtimeCacheValidator = runtimeCacheValidator ?? RuntimeCompatibilityPolicy.SupportsHostBackgroundAdapter;
+        _runtimeCacheValidator = runtimeCacheValidator ?? (_ => true);
         _builtInPluginStore = new BuiltInPluginPayloadStore(builtInPluginDirectory);
         if (File.Exists(Path.Combine(baseDirectory, "Jinnangdai.Resources.dll")))
         {
@@ -319,6 +319,7 @@ public class ScriptInjector
     let lastUpdateState = { phase: 'idle', currentVersion: window.__JND_COMPONENT_SNAPSHOT?.runtimeVersion || " + JsonSerializer.Serialize(runtime.Version) + @" };
     let automaticUpdatesEnabled = " + JsonSerializer.Serialize(SettingsService.Instance.Current.AutoUpdateBuiltInPlugins) + @";
     let manualUpdateRequest = false;
+    let checkedRuntimeMetadata = null;
     const stateListeners = new Set();
     const updateCallbacks = new Map();
     let updateSeq = 0, updateClient = null;
@@ -345,7 +346,20 @@ public class ScriptInjector
             url, timeout: 12000, anonymous: true, responseType: binary ? 'arraybuffer' : 'text',
             onload: response => {
                 if (response.status !== 200) { reject(new Error('HTTP ' + response.status)); return; }
-                try { resolve(binary ? new Uint8Array(response.response) : JSON.parse(response.responseText)); }
+                try {
+                    if (binary) { resolve(new Uint8Array(response.response)); return; }
+                    const metadata = JSON.parse(response.responseText);
+                    const required = metadata.minimum?.shell;
+                    const actual = window.__JND_HOST.shellVersion;
+                    const versionParts = value => String(value).match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
+                    const minimum = required ? versionParts(required) : null, current = versionParts(actual);
+                    if (required && (!minimum || !current || minimum.slice(1,4).some((part,index) =>
+                        Number(part) > Number(current[index+1]) && minimum.slice(1,index+1).every((prefix,prefixIndex) => Number(prefix) === Number(current[prefixIndex+1]))) ||
+                        minimum.slice(1,4).every((part,index) => Number(part) === Number(current[index+1])) && !minimum[4] && !!current[4]))
+                        throw new Error('此版本需要客户端 ' + required + ' 或更高版本（当前 ' + actual + '）');
+                    checkedRuntimeMetadata = metadata;
+                    resolve(metadata);
+                }
                 catch (error) { reject(error); }
             },
             onerror: error => reject(new Error(error.error || '更新网络请求失败')),
@@ -369,7 +383,7 @@ public class ScriptInjector
                     return updateRpc('sha256', btoa(raw));
                 },
                 getCachedRuntime: () => updateRpc('read', null),
-                commitRuntime: record => updateRpc('commit', record),
+                commitRuntime: record => updateRpc('commit', { ...record, minimum: checkedRuntimeMetadata?.minimum }),
                 reloadGame: async () => { location.reload(); return true; },
                 onStateChange: state => {
                     lastUpdateState = state;
@@ -1042,6 +1056,7 @@ public class ScriptInjector
             startedAt: Date.now()
         };
         runComponent('runtime', function(console) {
+" + BackgroundBridgeScript.CaptureHostArchitecture + @"
 " + runtime.Code + @"
         });
         if (!components.runtime) {

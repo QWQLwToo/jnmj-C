@@ -9,6 +9,7 @@ export default function Splash() {
   const boot = state.startup;
   const { modules, failed, completed, progress, activeModule } = startupSummary(boot);
   const failedModule = modules.find(module => module.phase === "failed");
+  const componentUpdates = state.componentUpdates ?? [];
   const stage = failed
     ? (failedModule?.label ?? startupModuleName(failedModule?.moduleId ?? "本地启动模块"))
     : activeModule
@@ -44,6 +45,20 @@ export default function Splash() {
         <ProgressBar aria-label="本地启动进度" minValue={0} maxValue={100} value={progress} color={failed ? "danger" : "accent"}>
           <ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track>
         </ProgressBar>
+        <div className="startup-components" aria-label="内置组件更新状态">
+          {componentUpdates.map(item => {
+            const name = item.component === "jinnangdai" ? "锦囊袋" : "小抄";
+            const isError = item.phase === "error";
+            const hasUpdate = ["available", "downloading", "incompatible"].includes(item.phase);
+            const label = isError ? "检查失败" : item.phase === "incompatible" ? "需客户端升级" : item.phase === "idle" ? "等待检查" : item.phase === "checking" ? "检查中"
+              : item.phase === "downloading" ? "下载中"
+              : item.phase === "staged" ? "待启动应用"
+              : hasUpdate ? "发现 " + item.latestVersion : "已是最新";
+            return <div className="startup-component" key={item.component} data-state={isError || item.phase === "incompatible" ? "error" : hasUpdate ? "update" : item.phase} title={item.error ?? undefined}>
+              <span>{name} <small>{item.availableVersion}</small></span><span>{label}</span>
+            </div>;
+          })}
+        </div>
         {failed && <Alert status="danger"><Alert.Content><Alert.Title>初始化未完成</Alert.Title><Alert.Description>{startupErrorMessage(boot?.errorCode ?? failedModule?.errorCode)}</Alert.Description></Alert.Content></Alert>}
       </Card.Content>
       {failed && <Card.Footer><Button ref={retry} isDisabled={boot?.retrying} onPress={() => send("startup.retry", { generation: boot?.generation })}>{boot?.retrying ? "正在重新启动…" : "以兼容模式重试"}</Button><Button variant="secondary" onPress={() => send("startup.cancel")}>退出</Button></Card.Footer>}

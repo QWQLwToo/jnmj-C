@@ -18,6 +18,8 @@ public static class ClientVersionInfo
     /// <summary>Version string used by the existing client UI and public API.</summary>
     public static string DisplayVersion => $"V{Raw}";
 
+    public static string RuntimeShellCompatibilityVersion => RawVersion;
+
     private static string ReadVersion()
     {
         var assembly = typeof(ClientVersionInfo).Assembly;

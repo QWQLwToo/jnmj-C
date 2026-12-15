@@ -15,10 +15,10 @@ const initialNodes = () => [card("switch", "switch", "隔离开关", false), car
   ],
 }];
 let state: State = {
-  type: "state", section: "General", version: "1.0.4 · 隔离测试", versions: [
+  type: "state", section: params.get("section") || "General", version: "1.0.5 · 隔离测试", versions: [
     { name: ".NET 运行时", version: "8.0.12", detail: "客户端托管运行时" },
     { name: "WebView2", version: "131.0.2903.112", detail: "设置页渲染运行时" },
-    { name: "锦囊袋", version: "1.8.0", detail: "随客户端内置" },
+    { name: "锦囊袋", version: "1.8.1", detail: "随客户端内置" },
     { name: "小抄", version: "1.21.0", detail: "随客户端内置" },
   ], theme: "Light", animations: true,
   dockEnabled: true, windowActive: true, windowMaximized: false, canGoBack: true, canGoForward: false,
@@ -29,7 +29,14 @@ let state: State = {
   persistencePhase: "saved", tabs: [1,2,3].map(i=>({id:`tab-${i}`,nick:`隔离账号 ${i}`,channel:"官服",muted:false,active:i===1,slot:i})),
 };
 state.nodes[6].children![2].disabled = true;
-if (surface === "splash") state.splash = { stage: "正在准备设置窗口", completed: 3, total: 6, phase: "loading" };
+if (state.section === "Experimental") state.viewport = { mode: 2, percent: 100, handles: true };
+if (surface === "splash") {
+  state.splash = { stage: "正在准备设置窗口", completed: 3, total: 6, phase: "loading" };
+  state.componentUpdates = [
+    { component: "jinnangdai", bundledVersion: "1.8.1", availableVersion: "1.8.1", latestVersion: "1.8.1", phase: "latest" },
+    { component: "daxiaochao", bundledVersion: "1.21.0", availableVersion: "1.21.0", phase: "checking" },
+  ];
+}
 const scenario = params.get("scenario") ?? "loading";
 state.animations = params.get("motion") !== "off";
 if (surface === "splash") state.startup = { generation: 7, retrying: false,

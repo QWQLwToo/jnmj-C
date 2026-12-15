@@ -516,6 +516,9 @@ public sealed partial class SettingsWindow
             }
         }
         var versions = new List<object>();
+        var componentUpdates = _currentSection == "Updates" ? CoreApp.Current?.BuiltInPluginUpdates.ComponentSnapshots
+            .Select(component => new { component = component.Component, bundledVersion = component.BundledVersion,
+                availableVersion = component.AvailableVersion, latestVersion = component.LatestVersion, phase = component.Phase, error = component.Error }).ToArray() : null;
         if (_currentSection == "Updates")
         {
             versions.Add(new { name = ".NET 运行时", version = Environment.Version.ToString(), detail = "客户端托管运行时" });
@@ -527,10 +530,12 @@ public sealed partial class SettingsWindow
             }
         }
         _heroSettings.Post(new { type = "state", section = _currentSection, version = _settings.ClientVersion, versions,
+            componentUpdates,
             slotSnapshot = _runtimeSlotSnapshot,
             dockEnabled = _settingsDock?.Enabled == true, windowMaximized = _settingsDock?.Maximized == true, windowActive = _settingsDock?.Active != false,
             theme = _settings.Current.UiThemeMode, animations = _settings.Current.UiAnimationsEnabled,
-            nodes = _heroProjection?.Read(ContentPanel, n => !ReferenceEquals(n, _accountsEmpty) && !ReferenceEquals(n, _customEmpty) && !ReferenceEquals(n, _nativePluginInstall)) ?? [], accounts,
+            nodes = _heroProjection?.Read(ContentPanel, n => !ReferenceEquals(n, _accountsEmpty) && !ReferenceEquals(n, _customEmpty) &&
+                !ReferenceEquals(n, _nativePluginInstall) && !ReferenceEquals(n, _builtInUpdateStatusPanel)) ?? [], accounts,
             plugins = _currentSection == "Plugins" ? _plugins.ListSummaries().Select(p => new { id = p.Id, name = p.Name, version = p.Version,
                 enabled = p.Enabled, source = p.Source, note = p.Note, status = RuntimeState(p.Id, p.Enabled, p.Version) }).ToArray() : [],
             marketAvailable = ShellMarketplacePlugin.IsAvailable(_settings.ClientVersion), marketEnabled = ShellMarketplacePlugin.IsEnabled(_settings),

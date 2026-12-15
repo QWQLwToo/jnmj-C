@@ -16,6 +16,7 @@ public static class Program
 {
     internal static ClientRunState? RunState { get; private set; }
     internal static SessionCacheManager? SessionCache { get; set; }
+    internal static UserCacheMaintenance? CacheMaintenance { get; set; }
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
 
@@ -57,6 +58,7 @@ public static class Program
         }
         finally
         {
+            CacheMaintenance?.Dispose(); CacheMaintenance = null;
             SessionCache?.Dispose(); SessionCache = null;
             Console.Out.Flush(); Console.Error.Flush();
             DiagnosticLog.ShutdownAsync().GetAwaiter().GetResult();

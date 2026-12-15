@@ -120,7 +120,7 @@ public sealed class V102ResilienceTests : IDisposable
         Assert.Equal("Jinnangdai.Resources", System.Reflection.AssemblyName.GetAssemblyName(path).Name);
         var payload = PayloadArchiveHelper.DecryptAndLoadPayload(ResourceAssemblyLoader.ReadEncrypted(AppContext.BaseDirectory, "Payload"));
         Assert.True(payload["jinnangdai.runtime.js"].Length > 1_000_000);
-        Assert.Contains("jinnangdai-runtime-version: 1.8.0", payload["jinnangdai.runtime.js"]);
+        Assert.Contains("jinnangdai-runtime-version: 1.8.1", payload["jinnangdai.runtime.js"]);
         Assert.Contains(BackgroundBridgeScript.V30FrameContract, payload["jinnangdai.runtime.js"]);
         Assert.Equal(BackgroundBridgeScript.Prepare(payload["jinnangdai.runtime.js"]), RuntimeCompatibilityPolicy.Prepare(payload["jinnangdai.runtime.js"]));
         var root = new DirectoryInfo(AppContext.BaseDirectory);

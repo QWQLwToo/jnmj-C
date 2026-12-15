@@ -259,11 +259,6 @@ export default function Settings() {
                       ))}
                     </div>
                   )}
-                  {state.section === "Performance" && state.slotSnapshot && <Card className="runtime-slot-summary" aria-label="当前卡槽状态">
-                    <Card.Header><Card.Title>{state.slotSnapshot.activeSlotCount} 个卡槽</Card.Title>
-                      <Card.Description>全局实时状态；卡槽编号不是累计数量。</Card.Description></Card.Header>
-                    <Card.Content><p>当前窗口 {state.slotSnapshot.windowSlotCount} 个 · 加载中 {state.slotSnapshot.loadingCount} 个 · 异常 {state.slotSnapshot.failedCount} 个</p></Card.Content>
-                  </Card>}
                   {state.section === "Accounts" && (
                     <section className="account-section">
                       <div className="section-heading">
@@ -497,7 +492,45 @@ export default function Settings() {
                   {(state.section !== "Plugins" ||
                     pluginTab === "installed") && (
                     <>
-                    {state.section === "Updates" && <section className="version-table" aria-label="版本与关于">
+                      {state.section === "Updates" && <section className="version-table" aria-label="版本与关于">
+                      <section className="builtin-update-status" aria-label="内置插件更新状态">
+                        <div className="section-heading"><div><h2>内置组件更新</h2><p>检查结果与当前页面运行版本。</p></div></div>
+                        {state.componentUpdates?.map(component => {
+                          const labels: Record<string, string> = {
+                            checking: "正在检查", error: "检查失败", incompatible: "版本暂不兼容",
+                            downloading: "正在下载", available: "发现更新", cancelled: "检查已取消",
+                            latest: component.availableVersion !== component.bundledVersion ? "最新版本已缓存 · 待重载" : "无需更新",
+                            staged: "更新待应用", idle: "尚未检查",
+                          };
+                          const tones: Record<string, "default" | "accent" | "success" | "warning" | "danger"> = {
+                            checking: "accent", error: "danger", incompatible: "warning",
+                            downloading: "accent", available: "warning", cancelled: "warning",
+                            latest: component.availableVersion !== component.bundledVersion ? "warning" : "success",
+                            staged: "warning", idle: "default",
+                          };
+                          const name = component.component === "jinnangdai" ? "锦囊袋" : "小抄";
+                          const version = component.latestVersion || component.availableVersion || component.bundledVersion;
+                          const detail = component.phase === "error" ? component.error || "检查更新失败，请稍后重试。"
+                            : component.phase === "incompatible" ? component.error || "当前客户端暂不支持该版本。"
+                              : component.phase === "checking" ? "正在检查可用版本。"
+                                : component.phase === "downloading" ? "正在下载并校验 " + version + "。"
+                                  : component.phase === "available" ? "发现 " + version + "，当前版本保持不变。"
+                                    : component.phase === "cancelled" ? "检查已取消，可重新检查。"
+                                      : component.phase === "latest" ? (component.availableVersion !== component.bundledVersion
+                                          ? "线上已是最新版本 " + version + "；本地有新版缓存，重载页面后应用。"
+                                          : "已是最新版本 " + version + "。")
+                                        : component.phase === "staged" ? version + " 已暂存，游戏页面重载后生效。"
+                                          : component.availableVersion !== component.bundledVersion ? "本地版本 " + component.availableVersion + " 已缓存，页面重载后生效。"
+                                            : "内置版本 " + component.bundledVersion + "，尚未检查更新。";
+                          return <Card className="component-update-card" key={component.component}>
+                            <Card.Header><Card.Title>{name}</Card.Title>
+                              <Chip size="sm" variant="soft" color={tones[component.phase] || "default"}>{labels[component.phase] || "状态未知"}</Chip>
+                            </Card.Header>
+                            <Card.Content><p>{detail}</p>{component.latestVersion && component.phase !== "latest" && <p className="update-help">可用版本 {component.latestVersion}</p>}</Card.Content>
+                          </Card>;
+                        })}
+                        {!state.componentUpdates?.length && <p className="update-help">内置组件更新状态暂不可用。</p>}
+                      </section>
                       <div className="section-heading"><div><h2>版本与组件</h2><p>客户端与运行环境信息。</p></div></div>
                       <Table>
                         <Table.ScrollContainer>
@@ -512,6 +545,11 @@ export default function Settings() {
                       </Table>
                     </section>}
                     <div className="settings-grid" key={state.section}>
+                      {state.section === "Performance" && state.slotSnapshot && <Card className="setting-card runtime-slot-summary" aria-label="当前卡槽状态">
+                        <Card.Header><Card.Title>{state.slotSnapshot.activeSlotCount} 个卡槽</Card.Title>
+                          <Card.Description>全局实时状态；卡槽编号不是累计数量。</Card.Description></Card.Header>
+                        <Card.Content><p>当前窗口 {state.slotSnapshot.windowSlotCount} 个 · 加载中 {state.slotSnapshot.loadingCount} 个 · 异常 {state.slotSnapshot.failedCount} 个</p></Card.Content>
+                      </Card>}
                       {state.section === "Experimental" && <ViewportSettings />}
                       {cards.map((node) => (
                         <NodeView node={node} key={node.id} />

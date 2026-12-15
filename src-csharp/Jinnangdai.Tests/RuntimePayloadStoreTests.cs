@@ -83,4 +83,22 @@ public class RuntimePayloadStoreTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
+    [Theory]
+    [InlineData("1.0.5", "2.0.0")]
+    [InlineData("1.2.0", "1.9.0")]
+    public void ReloadUsesActualClientVersionForCachedMinimum(string minimumShell, string selectedVersion)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "jnd-runtime-minimum-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new RuntimePayloadStore(directory);
+            store.Commit(Record("1.9.0", "// previous"));
+            var record = JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<string, object>>(Record("2.0.0", "// next").GetRawText())!;
+            record["minimum"] = new { shell = minimumShell };
+            store.Commit(JsonSerializer.SerializeToElement(record));
+            Assert.Equal(selectedVersion, new RuntimePayloadStore(directory).Load()!.Value.GetProperty("version").GetString());
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
 }

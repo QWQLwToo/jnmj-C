@@ -17,10 +17,10 @@ public sealed class ClientFixRegressionTests : IDisposable
     public void Dispose() => Directory.Delete(_root, true);
 
     [Theory]
-    [InlineData("{}", true)]
+    [InlineData("{}", false)]
     [InlineData("{\"PermClipboard\":false}", false)]
     [InlineData("{\"PermClipboard\":true}", true)]
-    public void ClipboardMissingFieldDefaultsOnButExplicitFalseSurvives(string json, bool expected)
+    public void ClipboardMissingFieldDefaultsDeniedAndExplicitChoiceSurvives(string json, bool expected)
     {
         string path = Path.Combine(_root, "settings.json");
         File.WriteAllText(path, json);
@@ -35,7 +35,7 @@ public sealed class ClientFixRegressionTests : IDisposable
     {
         string path = Path.Combine(_root, "settings.json");
         var settings = new SettingsService(path);
-        Assert.True(settings.Current.PermClipboard);
+        Assert.False(settings.Current.PermClipboard);
         settings.Update(s => s.PermClipboard = false);
         Assert.False(new SettingsService(path).Current.PermClipboard);
     }

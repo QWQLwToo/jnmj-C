@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Jinnangdai.Common.Diagnostics;
 using Jinnangdai.Common.Runtime;
+using Jinnangdai.Core.Services;
 using Jinnangdai.Shell.Helpers;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -16,6 +17,7 @@ internal sealed class StartupSplash : Window
     // Keep first-frame splash construction independent of SettingsService/Core.
     private readonly HeroWebSurface _surface = new("splash", "System");
     private IReadOnlyList<StartupModuleSnapshot> _modules = [];
+    private BuiltInPluginUpdateService.ComponentUpdateSnapshot[] _componentUpdates = [];
     private int _generation;
     private string? _errorCode;
     private bool _ready, _closed, _retrying;
@@ -61,6 +63,13 @@ internal sealed class StartupSplash : Window
         if (generation < _generation || _closed) return;
         _generation = generation;
         _modules = modules.ToArray();
+        Publish();
+    }
+
+    internal void SetComponentUpdates(BuiltInPluginUpdateService.ComponentUpdateSnapshot[] updates)
+    {
+        if (_closed) return;
+        _componentUpdates = updates.ToArray();
         Publish();
     }
 
@@ -117,6 +126,15 @@ internal sealed class StartupSplash : Window
             animations = _animations,
             warning = Program.SessionCache?.UsingFallback == true ? "安装目录不可写，临时数据已降级到当前用户的本地数据目录。" : null,
             startup = new { generation = _generation, retrying = _retrying, errorCode, modules },
+            componentUpdates = _componentUpdates.Select(component => new
+            {
+                component = component.Component,
+                bundledVersion = component.BundledVersion,
+                availableVersion = component.AvailableVersion,
+                latestVersion = component.LatestVersion,
+                phase = component.Phase,
+                error = component.Error
+            }).ToArray(),
             splash = new
             {
                 stage,

@@ -58,12 +58,11 @@ public class ShellSettings
     public List<string> RemovedPlugins { get; set; } = new();
     public WindowBounds? WindowBounds { get; set; }
 
-    // 剪贴板默认允许；缺少字段的旧配置沿用默认值，显式 false 仍被保留。
     public bool PermCamera { get; set; } = false;
     public bool PermMicrophone { get; set; } = false;
     public bool PermGeolocation { get; set; } = false;
     public bool PermNotifications { get; set; } = false;
-    public bool PermClipboard { get; set; } = true;
+    public bool PermClipboard { get; set; } = false;
 }
 
 public class WindowBounds

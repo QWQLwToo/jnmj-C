@@ -23,6 +23,7 @@ public sealed class StartupSurfaceContractTests
         Assert.Contains("await main.PrepareStartupMainAsync().WaitAsync(context.CancellationToken)", source);
         Assert.Contains("HeroOverlayWindow.PrepareStartupAsync(main)", source);
         Assert.Contains("custom-components", source);
+        Assert.Contains("component-updates", source);
     }
 
     [Fact]

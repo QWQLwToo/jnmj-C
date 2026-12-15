@@ -64,7 +64,6 @@ public class CoreApp : ICoreApp
         Injector = new ScriptInjector(baseDirectory);
         BuiltInPluginUpdates = new BuiltInPluginUpdateService();
         BuiltInPluginUpdates.PayloadStaged += Injector.InvalidateBundles;
-        if (!Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic) BuiltInPluginUpdates.StartIfEnabled();
     }
 
     public void ConfigureSessionCache(Jinnangdai.Common.Runtime.SessionCacheManager? sessionCache)

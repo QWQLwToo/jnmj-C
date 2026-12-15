@@ -49,6 +49,7 @@ export type State = {
   busyAction?: string | null;
   splash?: { stage: string; completed: number; total: number; phase: string; modules?: string[]; retrying?: boolean; error?: string };
   startup?: StartupSnapshot;
+  componentUpdates?: { component: string; bundledVersion: string; availableVersion: string; latestVersion?: string | null; phase: string; error?: string | null }[];
   slotSnapshot?: { sequence: number; activeSlotCount: number; windowSlotCount: number; loadingCount: number; failedCount: number };
   authSession?: { schemaVersion: number; generation: number; providerId: string; phase: "idle" | "working" | "ready" | "failed";
     stage: string; progress: null; canCancel: boolean; canRetry: boolean; errorCode: string | null; message: string } | null;

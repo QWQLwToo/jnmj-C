@@ -123,7 +123,7 @@ internal sealed class RuntimePayloadStore
                     if (stream.Length > MaximumRecordBytes) continue;
                     using var doc = JsonDocument.Parse(stream);
                     var record = doc.RootElement;
-                    if (Verify(record) && (accept == null || accept(record)) &&
+                    if (Verify(record) && IsShellCompatible(record) && (accept == null || accept(record)) &&
                         (selected == null || IsNewer(record.GetProperty("version").GetString()!, selected.Value.GetProperty("version").GetString()!)))
                         selected = record.Clone();
                 }
@@ -133,6 +133,16 @@ internal sealed class RuntimePayloadStore
             else { _compatibleSnapshot = selected; _compatibleFingerprint = fingerprint; }
             return selected;
         }
+    }
+
+    private static bool IsShellCompatible(JsonElement record)
+    {
+        if (!record.TryGetProperty("minimum", out var minimum) || minimum.ValueKind != JsonValueKind.Object ||
+            !minimum.TryGetProperty("shell", out var shell) || shell.ValueKind == JsonValueKind.Null) return true;
+        if (shell.ValueKind != JsonValueKind.String) return false;
+        string required = shell.GetString() ?? "";
+        return required.Length == 0 || Regex.IsMatch(required, @"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$") &&
+            !IsNewer(required, Jinnangdai.Common.ClientVersionInfo.RuntimeShellCompatibilityVersion);
     }
 
     public void Commit(JsonElement record)
