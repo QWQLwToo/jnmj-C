@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Runtime.InteropServices;
 using Jinnangdai.Common.Diagnostics;
 using Jinnangdai.Core;
 using Jinnangdai.Core.Entries;
@@ -12,6 +13,7 @@ namespace Jinnangdai.Shell.Views;
 public sealed partial class SettingsWindow
 {
     private HeroWebSurface? _heroSettings;
+    private Microsoft.UI.Dispatching.DispatcherQueue? _heroDispatcherQueue;
     private WindowDockController? _settingsDock;
     private SettingsWebProjection? _heroProjection, _heroDialogProjection;
     private DispatcherTimer? _heroRefreshTimer, _heroOutputTimer;
@@ -191,6 +193,7 @@ public sealed partial class SettingsWindow
     private readonly Dictionary<string, (string Entry, string Account)> _heroAccounts = new();
     private void InitializeHeroSettings()
     {
+        _heroDispatcherQueue ??= DispatcherQueue;
         // The projection only needs the control objects. Connecting the hidden
         // NavigationView/ScrollViewer to every settings HWND gives them a second
         // visual tree, including native focus, scrolling and composition state.
@@ -316,8 +319,30 @@ public sealed partial class SettingsWindow
     }
     private void QueueHeroRefresh()
     {
-        if (_closed || !_heroReady || _heroRefreshTimer == null || !AppWindow.IsVisible) return;
-        DispatcherQueue.TryEnqueue(() => { if (!_closed && AppWindow.IsVisible) _heroRefreshTimer?.Start(); });
+        if (_closed || !_heroReady || _heroRefreshTimer == null) return;
+        TryEnqueueHeroUi(() => { if (AppWindow.IsVisible) _heroRefreshTimer?.Start(); });
+    }
+    private bool TryEnqueueHeroUi(Action callback)
+    {
+        var dispatcher = _heroDispatcherQueue;
+        if (_closed || dispatcher == null) return false;
+        try
+        {
+            return dispatcher.TryEnqueue(() =>
+            {
+                if (_closed) return;
+                try { callback(); }
+                catch (COMException error)
+                {
+                    DiagnosticLog.Write("settings-refresh", $"窗口关闭期间跳过失效的 UI 刷新 · 0x{error.HResult:X8}", level: DiagnosticLevel.Warning);
+                }
+            });
+        }
+        catch (COMException error)
+        {
+            DiagnosticLog.Write("settings-refresh", $"窗口调度器不可用 · 0x{error.HResult:X8}", level: DiagnosticLevel.Warning);
+            return false;
+        }
     }
     private async void HandleHeroSettingsMessage(JsonElement message)
     {

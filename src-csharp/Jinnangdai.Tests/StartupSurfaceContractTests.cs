@@ -64,4 +64,23 @@ public sealed class StartupSurfaceContractTests
         Assert.True(coreInitialization >= 0 && themeInitialization > coreInitialization,
             "Theme and SettingsService binding must wait until Core initialization completes.");
     }
+
+    [Fact]
+    public void SettingsRefreshMarshalsWindowAccessThroughItsUiDispatcher()
+    {
+        using var heroStream = typeof(StartupSurfaceContractTests).Assembly.GetManifestResourceStream("ThemeContracts.SettingsWindow.HeroUI.cs")!;
+        using var heroReader = new StreamReader(heroStream);
+        string hero = heroReader.ReadToEnd();
+        Assert.Contains("_heroDispatcherQueue ??= DispatcherQueue", hero);
+        Assert.Contains("return dispatcher.TryEnqueue(() =>", hero);
+        Assert.Contains("TryEnqueueHeroUi(() => { if (AppWindow.IsVisible)", hero);
+
+        using var settingsStream = typeof(StartupSurfaceContractTests).Assembly.GetManifestResourceStream("ThemeContracts.SettingsWindow.xaml.cs")!;
+        using var settingsReader = new StreamReader(settingsStream);
+        string settings = settingsReader.ReadToEnd();
+        string updateHandler = settings.Split("private void OnBuiltInUpdateStateChanged()", 2)[1]
+            .Split("public void NavigateToSection", 2)[0];
+        Assert.Contains("TryEnqueueHeroUi(() =>", updateHandler);
+        Assert.DoesNotContain("DispatcherQueue.TryEnqueue", updateHandler);
+    }
 }

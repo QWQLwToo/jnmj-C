@@ -14,7 +14,9 @@ public sealed class RuntimeRecoveryPolicyTests
         session.BeginDocument("https://web.sanguosha.com/10/pc/game/index.php", now, topLevel: true);
         Assert.True(session.IsActive(now.AddSeconds(1)));
         Assert.True(GameAdBlockPolicy.ShouldBlock("https://securepubads.g.doubleclick.net/tag.js", session.IsActive(now)));
-        Assert.True(GameAdBlockPolicy.ShouldBlock("https://web.sanguosha.com/img/10th_tmp/yjcm_n_ban.png", session.IsActive(now)));
+        Assert.False(GameAdBlockPolicy.ShouldBlock("https://web.sanguosha.com/img/10th_tmp/yjcm_n_ban.png", session.IsActive(now)));
+        Assert.False(GameAdBlockPolicy.ShouldBlock("https://cdn.sanguosha.com/effects/card-flip.webp", session.IsActive(now)));
+        Assert.True(GameAdBlockPolicy.ShouldBlock("https://cdn.sanguosha.com/ads/banner.png", session.IsActive(now)));
         Assert.False(GameAdBlockPolicy.ShouldBlock("https://web.sanguosha.com/10/pc/index.php", session.IsActive(now)));
         Assert.False(GameAdBlockPolicy.ShouldBlock("https://cdn.sanguosha.com/res/main.min.js", session.IsActive(now)));
         Assert.False(GameAdBlockPolicy.ShouldBlock("https://cdn.sanguosha.com/api/login", session.IsActive(now)));
@@ -32,6 +34,7 @@ public sealed class RuntimeRecoveryPolicyTests
         string script = GameAdBlockPolicy.BuildDocumentScript();
         Assert.Contains("MutationObserver", script);
         Assert.Contains(GameAdBlockPolicy.AdSelectors, script);
+        Assert.DoesNotContain("yjcm_n_ban.png", script, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("[class*=ad]", script, StringComparison.OrdinalIgnoreCase);
     }
 

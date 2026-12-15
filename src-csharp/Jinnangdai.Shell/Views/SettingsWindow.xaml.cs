@@ -291,9 +291,8 @@ public sealed partial class SettingsWindow : Window
     private void OnBuiltInUpdateStateChanged()
     {
         QueueHeroRefresh();
-        DispatcherQueue.TryEnqueue(() =>
+        TryEnqueueHeroUi(() =>
         {
-            if (_closed) return;
             if (_currentSection == "Updates" && _builtInUpdateStatusPanel != null) RefreshBuiltInUpdateStatuses();
             RefreshRunningVersions();
             if (_currentSection == "Plugins") RefreshPluginCards();

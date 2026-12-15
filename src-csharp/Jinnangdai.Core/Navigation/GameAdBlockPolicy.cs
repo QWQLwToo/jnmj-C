@@ -38,8 +38,7 @@ public static class GameAdBlockPolicy
             uri.Host.Equals("web-login-apitest.sanguosha.com", StringComparison.OrdinalIgnoreCase)) return false;
         if (AdHosts.Any(host => IsHost(uri.Host, host))) return true;
         if (!IsHost(uri.Host, "sanguosha.com") && !IsHost(uri.Host, "4399iw2.com")) return false;
-        return uri.AbsolutePath.Equals("/img/10th_tmp/yjcm_n_ban.png", StringComparison.OrdinalIgnoreCase) ||
-            AdPaths.Any(path => uri.AbsolutePath.StartsWith(path, StringComparison.OrdinalIgnoreCase));
+        return AdPaths.Any(path => uri.AbsolutePath.StartsWith(path, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsHost(string host, string expected) => host.Equals(expected, StringComparison.OrdinalIgnoreCase) ||
@@ -67,7 +66,7 @@ public static class GameAdBlockPolicy
                     if (/^\/(?:login|api)(?:\/|$)/i.test(url.pathname) || /^web-login-api(?:test)?\.sanguosha\.com$/.test(h)) return false;
                     if (adHosts.some(name => h === name || h.endsWith('.' + name))) return true;
                     return (h === 'sanguosha.com' || h.endsWith('.sanguosha.com') || h === '4399iw2.com' || h.endsWith('.4399iw2.com')) &&
-                        (/^\/(?:ads|advertisement)\//i.test(url.pathname) || url.pathname.toLowerCase() === '/img/10th_tmp/yjcm_n_ban.png');
+                        /^\/(?:ads|advertisement)\//i.test(url.pathname);
                 } catch (_) { return false; }
             };
             const clean = () => {
