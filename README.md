@@ -57,7 +57,6 @@ src-csharp\Jinnangdai.WebViewSmoke\bin\x64\Release\net8.0-windows10.0.19041.0\Ji
 - `tools/ValidationArchive/` 从历史产物中迁出的独有验证源码。
 - `release-output/` 构建、截图、日志和正式包校验结果，不参与源码管理。
 
-旧 Electron 源码已移出项目并保存在 `E:\Desktop\jinnangmiaoji\v104-electron-retired-20261206`，用于回溯，不参与构建。
 
 界面可单独使用 `cd src-ui; npm run build` 检查类型和打包。交互依赖本机 WinUI 消息桥；普通浏览器预览不包含凭据和窗口操作。界面修改请使用真实 WinUI/WebView2 验证宿主检查窄窗、主题切换、多标签和窗口控制。改造范围及验证结果见 [HeroUI 改造验证记录](winui-docs/HEROUI_REFACTOR_VALIDATION.md)。
 
