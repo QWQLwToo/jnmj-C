@@ -79,7 +79,7 @@ goal-ui-stage3-smoke-1 完整整轮中：
 | Jinnangdai.Client.dll | BA732A71BFE6CF2A7EC4038D30BBF94498566FD6052F1A7E54F9FCFF8B40B54A |
 | Jinnangdai.Resources.dll | 0CEC8182E5204241F7870D960BE019794FE4F217E56ECD318494B5CB9E95D7CA |
 
-UI Brotli 压缩及认证加密后嵌入 DLL，运行时内存提供，不在包内生成明文 UI 文件夹。Debug/Release 构建资源分目录。本机既有 HeroUI Pro 授权继续使用；没有把授权密钥写入源码、日志或包。
+UI Brotli 压缩及认证加密后嵌入 DLL，运行时内存提供，不在包内生成明文 UI 文件夹。Debug/Release 构建资源分目录。开发测试有 HeroUI Pro 授权继续使用。
 
 ## 保留的失败记录及修正
 
