@@ -1,0 +1,36 @@
+[
+  {
+    "path": "artifacts/ui-step3-step4-standard-package-build.log",
+    "sha256": "3123b32dcafa9d17d9eb954f4eba79a57cd97f61c928b1b29ca64a248e5a4231",
+    "errors": [],
+    "tail": [
+      "已完成生成项目“E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\src-csharp\\Jinnangdai.Shell\\Jinnangdai.Shell.csproj”(Rebuild 个目标)的操作。",
+      "",
+      "",
+      "已成功生成。",
+      "    0 个警告",
+      "    0 个错误",
+      "",
+      "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-step4-standard-package-build.log 已写入: FileLogger",
+      "",
+      "已用时间 00:00:12.67"
+    ]
+  },
+  {
+    "path": "artifacts/ui-step3-step4-fixture-package-build.log",
+    "sha256": "c32dfe352d6dd8b0c8acad145467549150d08aa3c9432ff604ed3fd6c62debde",
+    "errors": [],
+    "tail": [
+      "已完成生成项目“E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\src-csharp\\Jinnangdai.Shell\\Jinnangdai.Shell.csproj”(Rebuild 个目标)的操作。",
+      "",
+      "",
+      "已成功生成。",
+      "    0 个警告",
+      "    0 个错误",
+      "",
+      "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-step4-fixture-package-build.log 已写入: FileLogger",
+      "",
+      "已用时间 00:00:10.12"
+    ]
+  }
+]

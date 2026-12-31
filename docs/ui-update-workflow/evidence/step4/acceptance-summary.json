@@ -1,0 +1,25 @@
+{
+  "logicalControls": 172,
+  "uniqueIds": 172,
+  "fullControlPasses": 0,
+  "controlStatuses": {
+    "未验证": 155,
+    "失败/阻塞": 2,
+    "部分已验证；整项未通过": 15
+  },
+  "scenes": 80,
+  "sceneStatuses": {
+    "失败": 4,
+    "通过（原生受控整场）": 2,
+    "通过（组件替身）": 21,
+    "通过（原生受控）": 11,
+    "部分通过（原生受控）": 14,
+    "部分通过（组件/单元）": 12,
+    "未验证": 16
+  },
+  "profileRows": 1376,
+  "profileFullyVerified": 0,
+  "nativePassed": 2,
+  "nativeFailed": 4,
+  "warning": "Passing a scoped scene is not passing the whole logical control or workflow."
+}

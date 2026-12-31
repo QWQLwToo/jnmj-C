@@ -1,0 +1,55 @@
+﻿{
+    "configuration":  "Debug",
+    "sources":  [
+                    {
+                        "sha256":  "7E5A8A67C49E8D04C0027386F0ACF3C1801BF8B99E1D37A8124C66F16D450A76",
+                        "path":  "src-ui/src/IconButton.tsx"
+                    },
+                    {
+                        "sha256":  "71414716B27ED818A69C94D3A9121237D9F26DED1099B8FDC88466C4D53DCA30",
+                        "path":  "src-ui/src/Tabs.tsx"
+                    },
+                    {
+                        "sha256":  "529D83051FD7315A135A74EC9677B44F033F156204AE2F3D63EC8A8D69E05AB9",
+                        "path":  "src-ui/src/WindowDock.tsx"
+                    },
+                    {
+                        "sha256":  "58B7F5DD04A94896B64C9C5D4CF9F8C75E6AAD4E6C33BD5EB044877446C41710",
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs"
+                    },
+                    {
+                        "sha256":  "3F80F914CAB8718F6D0C28AC0BC4977290A8A5F9AF49EE45C753F74372B43494",
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs"
+                    },
+                    {
+                        "sha256":  "CFEF8EFE12021237375B490020254746F2DA37303FCAC4AF75A180D43615F1FB",
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs"
+                    },
+                    {
+                        "sha256":  "3A8884239DD64E1D9535F81BCEFFF2DB18DE57B28376E86E3271AC6453B74108",
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/SystemMenuSmoke.cs"
+                    },
+                    {
+                        "sha256":  "15E791CDAA58994A8F40E9B37BFA9DBC5796F629BA4C62094790F38533F90DDA",
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs"
+                    },
+                    {
+                        "sha256":  "F2063E74AC8200F9D7F2C2C20FAC7041F577D4C37F2F0A52403A1EF9FD453083",
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs"
+                    },
+                    {
+                        "sha256":  "C84633FA8F715C280F91764FBC37404FE61B237CBAF5D3D3632D81A908B9D4CE",
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Search.cs"
+                    },
+                    {
+                        "sha256":  "FED8C30DC2DC4722BA0F99F6FDA98FEE4C08304CBC6B5A9C9F4D934BB50294E6",
+                        "path":  "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs"
+                    },
+                    {
+                        "sha256":  "4A43BDF35A5962480D558D685A2922FB9F1BBFF37EFA2B3682B7BA1B2814742F",
+                        "path":  "src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs"
+                    }
+                ],
+    "dllSha256":  "FC700C20C20DEBF95CA3B790D10A13FA6B729709721E3D3066829AD58F32E6EF",
+    "at":  "2026-12-08T22:28:40.4632646+08:00"
+}

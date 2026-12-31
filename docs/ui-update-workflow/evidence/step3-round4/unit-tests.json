@@ -1,0 +1,24 @@
+{
+  "path": "artifacts/ui-step3-r4-tests/round4.trx",
+  "sha256": "DD181B4320850CF122965B26A088BE01A2E17EA8741DA5AAAAB112C68A49760B",
+  "counters": {
+    "total": 732,
+    "executed": 732,
+    "passed": 732,
+    "failed": 0,
+    "error": 0,
+    "timeout": 0,
+    "aborted": 0,
+    "inconclusive": 0,
+    "passedButRunAborted": 0,
+    "notRunnable": 0,
+    "notExecuted": 0,
+    "disconnected": 0,
+    "warning": 0,
+    "completed": 0,
+    "inProgress": 0,
+    "pending": 0
+  },
+  "signedTestsExplicitlyEnabled": true,
+  "scope": "Existing trusted Microsoft binaries only, inert data. Does not execute an update candidate or installer."
+}

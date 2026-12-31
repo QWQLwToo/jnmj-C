@@ -1,0 +1,11 @@
+﻿{
+    "pid":  44516,
+    "exitCode":  1,
+    "tooltipOnly":  false,
+    "preparedOnly":  false,
+    "useLauncher":  false,
+    "shortPath":  true,
+    "sourceBinary":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-step4-debug-package",
+    "binary":  "C:\\JND-Diag\\ui-step2-round2-short-direct-package\\Jinnangdai.Client.exe",
+    "clientSha256":  "6B59A5033E08EA78040DCCA8919C5778C2209442766492C3378002928BD63FB2"
+}

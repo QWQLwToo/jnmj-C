@@ -1,0 +1,69 @@
+{
+  "parentCommit": "ef75a5dddc38f302135697337f9b6bca58ad4025",
+  "files": [
+    {
+      "path": "src-csharp/Jinnangdai.Core/Services/ClientUpdateSession.cs",
+      "sha256": "5D85986DC948A5589F2F0A2E2736BE3D29F46963144CBF4ECB1D04C720D3F2F8"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml.cs",
+      "sha256": "679BD5BC13C1C8ED45D0D8314D6A9A26894DEF084CEEFE4AE32CDCE05A5A4BB9"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Views/MainWindow.Smoke.cs",
+      "sha256": "725B7F60AE8A3FFA03E5849B916727584640E0BEB10CEA8C04EB688596799B1F"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs",
+      "sha256": "F0589278A76B1B77AD4269758E7B4F868D1099CB46C337C9B918487B77827A53"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/TrustedUpdateWindowSmoke.cs",
+      "sha256": "8B64D8508C032C3810769E968A9A4D27E25663FFD55D2058E1AAAC1936ADFB6C"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Updater/OverwriteUpdater.cs",
+      "sha256": "BE839C211FD73A5351AC8DA9B8E6B8A008B5AB43ADBDDD415D352CCDDF9C9A8F"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Common/Installation/UpdatePackageTrust.cs",
+      "sha256": "58CCEBE9C79CD5F6B4CF01D12CBFFBFEEB0B616C535F5E5B6630139056A72AFF"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/ClientUpdateSessionTests.cs",
+      "sha256": "44E512BC6C4FB3809078E8987113523B18195A1AEAD7A69B36DB37891B644E28"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Tests/TrustedUpdateFixtureTests.cs",
+      "sha256": "1C22AB8349D889146AE345780BF7F4D1B02322C8387FC75B6C6326F371E558AC"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-UpdateWindowNative.ps1",
+      "sha256": "DDBEC556528EA1B4309E66CCBA3BE3D82BCA00C6127B6BD1E2E170D5FA2FC012"
+    },
+    {
+      "path": "docs/ui-update-workflow/collect-step3-round2.cjs",
+      "sha256": "7F5C9A15D2B4865E891D609F67DED9B9665E34E54645D4BF45CB58E9DBF2142D"
+    },
+    {
+      "path": "docs/ui-update-workflow/verify-step3-round2.cjs",
+      "sha256": "4ECEE2B80652CB12DC5827088D3F75A89032685EB588E9EA8E7E02E5A07CF751"
+    }
+  ],
+  "signedFixtures": [
+    {
+      "path": "C:/Program Files/dotnet/dotnet.exe",
+      "sha256": "21A46F1E5235CF4E844B9DE5429F0E198B9C97A41F0503A66442F1D639CA3EE6",
+      "status": "Valid",
+      "subject": "CN=.NET, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "thumbprint": "BB793DB742624269BB5F4515BBE9A3DF418F588D"
+    },
+    {
+      "path": "C:/Program Files (x86)/Microsoft/EdgeWebView/Application/159.0.4402.43/msedgewebview2.exe",
+      "sha256": "F69F551F553FDF9CFB0CCF56A323CB7F7E4D09AC90550B8D6444398535BD59FA",
+      "status": "Valid",
+      "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "thumbprint": "4028CAD637509D4744B17EC5B42AED8D7A31E6AF"
+    }
+  ]
+}

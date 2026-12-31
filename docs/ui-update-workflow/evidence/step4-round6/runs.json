@@ -1,0 +1,76 @@
+﻿[
+    {
+        "label":  "fresh-debug",
+        "started":  "2026-12-09T00:14:31.4556080+08:00",
+        "ended":  "2026-12-09T00:14:51.1611750+08:00",
+        "exitCode":  0,
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "docs/ui-update-workflow/Build-SupplementalDebug.ps1",
+                          "-Name",
+                          "ui-step4-supplement-round6-accept-debug"
+                      ]
+    },
+    {
+        "label":  "prewarm-expiry",
+        "started":  "2026-12-09T00:14:51.4742747+08:00",
+        "ended":  "2026-12-09T00:15:50.3340878+08:00",
+        "exitCode":  0,
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "docs/ui-update-workflow/Run-SupplementalNative.ps1",
+                          "-Mode",
+                          "prewarm",
+                          "-Name",
+                          "ui-step4-supplement-round6-accept-prewarm",
+                          "-Package",
+                          "artifacts/ui-step4-supplement-round6-accept-debug"
+                      ]
+    },
+    {
+        "label":  "launcher-settings-only",
+        "started":  "2026-12-09T00:15:50.5897950+08:00",
+        "ended":  "2026-12-09T00:15:54.8906358+08:00",
+        "exitCode":  0,
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "docs/ui-update-workflow/Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-step4-round6-accept-settings",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r6-final-fixture",
+                          "-UseLauncher",
+                          "-SettingsEntry",
+                          "-SettingsEntryOnly"
+                      ]
+    },
+    {
+        "label":  "direct-coordinated-exit",
+        "started":  "2026-12-09T00:15:55.2206225+08:00",
+        "ended":  "2026-12-09T00:16:16.7576812+08:00",
+        "exitCode":  1,
+        "arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "docs/ui-update-workflow/Run-UpdateWindowNative.ps1",
+                          "-Name",
+                          "ui-step3-step4-round6-accept-exit",
+                          "-BinaryDirectory",
+                          "artifacts/ui-step3-r6-final-fixture",
+                          "-SettingsEntry",
+                          "-MainEntry",
+                          "-CoordinatedExit"
+                      ]
+    }
+]

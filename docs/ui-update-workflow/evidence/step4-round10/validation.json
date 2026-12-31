@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-09",
+  "timezone": "Asia/Singapore",
+  "baseCommit": "231dc15ec5668782af86e166b3d3bee36a8e6849",
+  "decisionSource": "Current conversation request_user_input, question id completion_scope",
+  "userSelected": "按基础阶段收尾 (Recommended)",
+  "scope": "Formally finish only the reviewed basic stage; defer full interaction matrix, long performance tests and real installation; preserve risks and unverified states",
+  "checks": [
+    {"file": "index-step4-round9.cjs", "arguments": ["--verify"], "exitCode": 0},
+    {"file": "review-step5.cjs", "arguments": ["--verify"], "exitCode": 0},
+    {"file": "collect-step4-round8.cjs", "arguments": ["--verify"], "exitCode": 0},
+    {"file": "review-step5-round2.cjs", "arguments": ["--verify"], "exitCode": 0}
+  ],
+  "checksAreReadOnly": true,
+  "applicationRerun": false,
+  "newPerformanceSamples": false,
+  "installationExecuted": false,
+  "productUnchanged": true,
+  "originalProtected": {"files": 268, "statusEntries": 473, "hashesAndStatusMatch": true},
+  "index": {"logicalControls": 172, "instanceKeys": 299, "sceneRows": 2392},
+  "references": {"occurrences": 4541, "anchoredOccurrences": 3306, "uniqueFiles": 41},
+  "focusedStageEvidencePreviouslyAccepted": true,
+  "finalFocusedStageAcceptance": "Pending independent review under the user-confirmed completion scope",
+  "fullInteractionMatrixComplete": false,
+  "originalPerformanceGateAccepted": false,
+  "realProductInstallationAccepted": false,
+  "allFourGoalsComplete": false,
+  "releaseApproved": false
+}

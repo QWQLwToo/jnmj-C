@@ -1,0 +1,27 @@
+﻿{
+    "round":  1,
+    "launcherPid":  45048,
+    "clientPid":  44952,
+    "exitCode":  0,
+    "wallMs":  303879,
+    "result":  {
+                   "passed":  true,
+                   "pid":  44952,
+                   "SessionId":  "972d6a6280b34c8883730a64a52ec50f",
+                   "count":  1,
+                   "restoredTabs":  0,
+                   "displaySlots":  [
+                                        1
+                                    ],
+                   "cycles":  0,
+                   "frameCycles":  0,
+                   "windowCycles":  0,
+                   "seconds":  300,
+                   "startupMs":  711,
+                   "_processFailures":  0,
+                   "_recoveries":  0,
+                   "reopenCount":  0,
+                   "runtime":  "159.0.4402.43 beta",
+                   "gpu":  true
+               }
+}

@@ -1,0 +1,3174 @@
+[
+  {
+    "name": "ui-step4-supplement-feedback-after1",
+    "identity": {
+      "at": "2026-12-08T19:06:45.9076603+08:00",
+      "mode": "feedback",
+      "pid": 5372,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r3-standard",
+      "clientSha256": "CE2ECD71F5FB9CC8E617BEDDF11100DF4ADCC440863AF8FD0926A2FF8F4A7A9E",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Debug actual WinUI/WebView2/React; controlled inert signed data; not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "pid": 5372,
+      "exitCode": 0,
+      "passed": false,
+      "wallMs": 42121.3977
+    },
+    "phases": {
+      "startup": {
+        "samples": 29,
+        "privateMiB": 756.25390625,
+        "workingSetMiB": 1064.96484375,
+        "sampledPrivatePeakMiB": 767.84375,
+        "sampledWorkingSetPeakMiB": 1073.484375,
+        "processes": 12,
+        "handles": 6485,
+        "cpuOneCorePercent": 7.063135534028721,
+        "elapsedMs": 40622.230800000005,
+        "firstAt": "2026-12-08T19:06:46.3320637+08:00",
+        "lastAt": "2026-12-08T19:07:26.9537507+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "report/system-menu.json",
+      "report/driver-result.json"
+    ],
+    "driver": {
+      "passed": false,
+      "error": "Error: System menu keyboard assertion failed\n    at E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:23:57"
+    },
+    "diagnostic": null,
+    "systemMenu": {
+      "shown": true,
+      "closedByEscape": false,
+      "flags": 12,
+      "menuOwner": 5246690,
+      "hwnd": 5246690,
+      "input": "OS SendInput Alt+Space then Escape; foreground GUI_INMENUMODE observation"
+    },
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "10FE1B0522405CBB01953C827773557FFAF46CB1B9543788D0380E66FBAFAD44",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-feedback-after2",
+    "identity": {
+      "at": "2026-12-08T19:29:45.9570366+08:00",
+      "mode": "feedback",
+      "pid": 7732,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r3-standard",
+      "clientSha256": "CE2ECD71F5FB9CC8E617BEDDF11100DF4ADCC440863AF8FD0926A2FF8F4A7A9E",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "tools": [
+        {
+          "sha256": "9D6475F44ECE6354E3D0411400DB633A22FDA0C964153380DA5C08313F7AB8A7",
+          "path": "Run-SupplementalNative.ps1"
+        },
+        {
+          "sha256": "A45F36201802731E4790C0DCE99C7DB79A897430255D060DBEA67E629ACEE066",
+          "path": "Probe-DesktopFeedback.ps1"
+        },
+        {
+          "sha256": "0DE181AEAB4F8319AB1245B2D8C4E384690AD35EC07981B74A6C3051DB195CF7",
+          "path": "drive-native-feedback.cjs"
+        }
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Mode lifecycle/update Debug; feedback retained standard Release. Actual WinUI/WebView2/React; controlled data only, not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "pid": 7732,
+      "exitCode": 0,
+      "passed": false,
+      "wallMs": 243610.7778
+    },
+    "phases": {
+      "startup": {
+        "samples": 22,
+        "privateMiB": 757.958984375,
+        "workingSetMiB": 1064.646484375,
+        "sampledPrivatePeakMiB": 792.2109375,
+        "sampledWorkingSetPeakMiB": 1071.125,
+        "processes": 12,
+        "handles": 6497,
+        "cpuOneCorePercent": 8.144576794658697,
+        "elapsedMs": 30866.198600000003,
+        "firstAt": "2026-12-08T19:29:46.3156774+08:00",
+        "lastAt": "2026-12-08T19:30:17.1722257+08:00"
+      },
+      "native-input-feedback": {
+        "samples": 12,
+        "privateMiB": 577.025390625,
+        "workingSetMiB": 918.861328125,
+        "sampledPrivatePeakMiB": 579.421875,
+        "sampledWorkingSetPeakMiB": 923.6953125,
+        "processes": 10,
+        "handles": 5977,
+        "cpuOneCorePercent": 22.659725099075985,
+        "elapsedMs": 18608.4673,
+        "firstAt": "2026-12-08T19:30:18.3552780+08:00",
+        "lastAt": "2026-12-08T19:30:36.9716837+08:00"
+      },
+      "quiescent-idle": {
+        "samples": 69,
+        "privateMiB": 580.609375,
+        "workingSetMiB": 930.2421875,
+        "sampledPrivatePeakMiB": 584.3671875,
+        "sampledWorkingSetPeakMiB": 932.46875,
+        "processes": 10,
+        "handles": 5973,
+        "cpuOneCorePercent": 1.949920043837466,
+        "elapsedMs": 89563.22330000001,
+        "firstAt": "2026-12-08T19:30:38.2503443+08:00",
+        "lastAt": "2026-12-08T19:32:07.8108415+08:00"
+      },
+      "quiescent-finished": {
+        "samples": 77,
+        "privateMiB": 576.81640625,
+        "workingSetMiB": 928.14453125,
+        "sampledPrivatePeakMiB": 578.49609375,
+        "sampledWorkingSetPeakMiB": 930,
+        "processes": 10,
+        "handles": 5929,
+        "cpuOneCorePercent": 1.8298399459377284,
+        "elapsedMs": 99411.5706,
+        "firstAt": "2026-12-08T19:32:09.0332635+08:00",
+        "lastAt": "2026-12-08T19:33:48.4575599+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "diagnostic-result.json",
+      "report/system-menu.json",
+      "report/menu-input.json",
+      "report/window-position.json",
+      "report/templates.json",
+      "report/feedback.json",
+      "report/quiescence.json",
+      "report/driver-result.json"
+    ],
+    "driver": {
+      "passed": false,
+      "feedbackPassed": true,
+      "systemMenuPassed": false,
+      "feedbackSamples": 20,
+      "quiescentSeconds": 90
+    },
+    "diagnostic": {
+      "passed": true,
+      "pid": 40032,
+      "SessionId": "77ec8131f15048ca8c1d808ca5a60933",
+      "count": 1,
+      "restoredTabs": 0,
+      "displaySlots": [
+        1
+      ],
+      "cycles": 0,
+      "frameCycles": 0,
+      "windowCycles": 0,
+      "seconds": 240,
+      "startupMs": 650,
+      "_processFailures": 0,
+      "_recoveries": 0,
+      "reopenCount": 0,
+      "runtime": "159.0.4402.43 beta",
+      "gpu": true
+    },
+    "systemMenu": {
+      "shown": true,
+      "closedByEscape": false,
+      "flags": 12,
+      "afterFlags": 12,
+      "escapeDownAccepted": 1,
+      "escapeUpAccepted": 1,
+      "extraEscapes": 1,
+      "closedAfterExtraEscape": true,
+      "cancelModeCleanup": false,
+      "menuOwner": 11210006,
+      "hwnd": 11210006,
+      "input": "OS SendInput Alt+Space then Escape; foreground GUI_INMENUMODE observation"
+    },
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": {
+      "samples": 20,
+      "passed": true,
+      "p50": 20.9602,
+      "p95": 35.787,
+      "max": 42.1765,
+      "method": "QPC/Stopwatch immediately before OS SendInput mouse-down/up to first desktop GDI crop matching opposite-state icon mask; confirmed by two consecutive captures (4ms requested polling); DOM state independently confirmed. This is observed desktop feedback, not ETW GPU presentation or every control."
+    },
+    "log": {
+      "sha256": "CD3934081B70C14E4CCC437E25C44A7A1D9AE267A25AF15567739162007B5DF3",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-feedback-before1",
+    "identity": {
+      "at": "2026-12-08T19:02:40.5236578+08:00",
+      "mode": "feedback",
+      "pid": 31012,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+      "clientSha256": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Debug actual WinUI/WebView2/React; controlled inert signed data; not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "pid": 31012,
+      "exitCode": 0,
+      "passed": false,
+      "wallMs": 244439.1111
+    },
+    "phases": {
+      "startup": {
+        "samples": 192,
+        "privateMiB": 724.42578125,
+        "workingSetMiB": 1086.888671875,
+        "sampledPrivatePeakMiB": 751.82421875,
+        "sampledWorkingSetPeakMiB": 1091.25390625,
+        "processes": 12,
+        "handles": 6635,
+        "cpuOneCorePercent": 2.7232758358916946,
+        "elapsedMs": 242901.59840000002,
+        "firstAt": "2026-12-08T19:02:40.9550963+08:00",
+        "lastAt": "2026-12-08T19:06:43.8562324+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "diagnostic-result.json",
+      "report/system-menu.json",
+      "report/driver-result.json"
+    ],
+    "driver": {
+      "passed": false,
+      "error": "Error: System menu keyboard assertion failed\n    at E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:23:57"
+    },
+    "diagnostic": {
+      "passed": true,
+      "pid": 52704,
+      "SessionId": "2a2852a8d9ef4f2d8862d49666c97c84",
+      "count": 1,
+      "restoredTabs": 0,
+      "displaySlots": [
+        1
+      ],
+      "cycles": 0,
+      "frameCycles": 0,
+      "windowCycles": 0,
+      "seconds": 240,
+      "startupMs": 626,
+      "_processFailures": 0,
+      "_recoveries": 0,
+      "reopenCount": 0,
+      "runtime": "159.0.4402.43 beta",
+      "gpu": true
+    },
+    "systemMenu": {
+      "shown": true,
+      "closedByEscape": false,
+      "flags": 12,
+      "menuOwner": 13372162,
+      "hwnd": 13372162,
+      "input": "OS SendInput Alt+Space then Escape; foreground GUI_INMENUMODE observation"
+    },
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "836A3E3FFA169AB4B96A48F52232B15971651FB705B0DB5F1C82F59AF7A644B0",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-feedback-before2",
+    "identity": {
+      "at": "2026-12-08T19:08:55.9276778+08:00",
+      "mode": "feedback",
+      "pid": 49144,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+      "clientSha256": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Debug actual WinUI/WebView2/React; controlled inert signed data; not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "pid": 49144,
+      "exitCode": 0,
+      "passed": false,
+      "wallMs": 185059.4824
+    },
+    "phases": {
+      "startup": {
+        "samples": 21,
+        "privateMiB": 741.69921875,
+        "workingSetMiB": 1072.875,
+        "sampledPrivatePeakMiB": 770.734375,
+        "sampledWorkingSetPeakMiB": 1080.62890625,
+        "processes": 12,
+        "handles": 6477,
+        "cpuOneCorePercent": 15.130495155827347,
+        "elapsedMs": 30458.8787,
+        "firstAt": "2026-12-08T19:08:56.3449198+08:00",
+        "lastAt": "2026-12-08T19:09:26.7959527+08:00"
+      },
+      "native-input-feedback": {
+        "samples": 116,
+        "privateMiB": 704.615234375,
+        "workingSetMiB": 1080.119140625,
+        "sampledPrivatePeakMiB": 716.96484375,
+        "sampledWorkingSetPeakMiB": 1094.78125,
+        "processes": 12,
+        "handles": 6878,
+        "cpuOneCorePercent": 2.126651003807665,
+        "elapsedMs": 151760.17119999998,
+        "firstAt": "2026-12-08T19:09:28.1429680+08:00",
+        "lastAt": "2026-12-08T19:11:59.8928764+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "diagnostic-result.json",
+      "report/system-menu.json",
+      "report/templates.json",
+      "report/driver-result.json"
+    ],
+    "driver": {
+      "passed": false,
+      "error": "Error: Command failed: powershell -NoProfile -ExecutionPolicy Bypass -File docs/ui-update-workflow/Probe-DesktopFeedback.ps1 -Mode measure -ClientPid 49740 -X 0 -Y 0 -Scale 1.5 -Target AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA -Other AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nʹ�á�7�����������á�Run��ʱ�����쳣:��Test point not in foreground target HWND; input refused��\r\n����λ�� E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\r\n\\Probe-DesktopFeedback.ps1:85 �ַ�: 1\r\n+ [NativeFeedbackProbe]::Run($Mode,$ClientPid,$X,$Y,$Scale,$Target,$Oth ...\r\n+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (:) [], ParentContainsErrorRecordException\r\n    + FullyQualifiedErrorId : Exception\r\n \r\n\n    at genericNodeError (node:internal/errors:986:15)\n    at wrappedFn (node:internal/errors:540:14)\n    at checkExecSyncError (node:child_process:942:11)\n    at Object.execFileSync (node:child_process:978:15)\n    at probe (E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:21:55)\n    at E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:32:16"
+    },
+    "diagnostic": {
+      "passed": true,
+      "pid": 49740,
+      "SessionId": "8a7c3c63ff904ef280f5856c1f3a254f",
+      "count": 1,
+      "restoredTabs": 0,
+      "displaySlots": [
+        1
+      ],
+      "cycles": 0,
+      "frameCycles": 0,
+      "windowCycles": 0,
+      "seconds": 180,
+      "startupMs": 2284,
+      "_processFailures": 0,
+      "_recoveries": 0,
+      "reopenCount": 0,
+      "runtime": "159.0.4402.43 beta",
+      "gpu": true
+    },
+    "systemMenu": {
+      "shown": true,
+      "closedByEscape": false,
+      "flags": 12,
+      "afterFlags": 12,
+      "escapeDownAccepted": 1,
+      "escapeUpAccepted": 1,
+      "extraEscapes": 1,
+      "closedAfterExtraEscape": true,
+      "cancelModeCleanup": false,
+      "menuOwner": 25169098,
+      "hwnd": 25169098,
+      "input": "OS SendInput Alt+Space then Escape; foreground GUI_INMENUMODE observation"
+    },
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "EC3172767CED98A703F9D4DF6EE2E240C5C931799685DC677A65B6F97F0C51FF",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-feedback-before3",
+    "identity": {
+      "at": "2026-12-08T19:14:39.9399213+08:00",
+      "mode": "feedback",
+      "pid": 8268,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+      "clientSha256": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Debug actual WinUI/WebView2/React; controlled inert signed data; not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "pid": 8268,
+      "exitCode": 0,
+      "passed": false,
+      "wallMs": 183822.7944
+    },
+    "phases": {
+      "startup": {
+        "samples": 140,
+        "privateMiB": 875.078125,
+        "workingSetMiB": 1194.134765625,
+        "sampledPrivatePeakMiB": 973.66796875,
+        "sampledWorkingSetPeakMiB": 1258.52734375,
+        "processes": 12,
+        "handles": 6728,
+        "cpuOneCorePercent": 11.484402442288603,
+        "elapsedMs": 182317.5196,
+        "firstAt": "2026-12-08T19:14:40.3504047+08:00",
+        "lastAt": "2026-12-08T19:17:42.6685270+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "diagnostic-result.json",
+      "report/system-menu.json",
+      "report/window-position.json",
+      "report/driver-result.json"
+    ],
+    "driver": {
+      "passed": false,
+      "error": "Error: Probe capture failed: ʹ�á�7�����������á�Run��ʱ�����쳣:��Test point not in foreground target HWND; input refused��\r\n����λ�� E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\r\n\\Probe-DesktopFeedback.ps1:95 �ַ�: 1\r\n+ [NativeFeedbackProbe]::Run($Mode,$ClientPid,$X,$Y,$Scale,$Target,$Oth ...\r\n+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (:) [], ParentContainsErrorRecordException\r\n    + FullyQualifiedErrorId : Exception\r\n \r\n\n    at probe (E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:23:44)\n    at E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:32:12"
+    },
+    "diagnostic": {
+      "passed": true,
+      "pid": 46984,
+      "SessionId": "d6ccb6467054486c903d6257a13d57a8",
+      "count": 1,
+      "restoredTabs": 0,
+      "displaySlots": [
+        1
+      ],
+      "cycles": 0,
+      "frameCycles": 0,
+      "windowCycles": 0,
+      "seconds": 180,
+      "startupMs": 673,
+      "_processFailures": 0,
+      "_recoveries": 0,
+      "reopenCount": 0,
+      "runtime": "159.0.4402.43 beta",
+      "gpu": true
+    },
+    "systemMenu": {
+      "shown": true,
+      "closedByEscape": false,
+      "flags": 12,
+      "afterFlags": 12,
+      "escapeDownAccepted": 1,
+      "escapeUpAccepted": 1,
+      "extraEscapes": 1,
+      "closedAfterExtraEscape": true,
+      "cancelModeCleanup": false,
+      "menuOwner": 14487552,
+      "hwnd": 14487552,
+      "input": "OS SendInput Alt+Space then Escape; foreground GUI_INMENUMODE observation"
+    },
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "E49F50467168F653D324C0B4FB5436F211FF27BBE93F061D811471B071B55C50",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [
+        "2026-12-08T19:15:22.5401658+08:00 [operation] [pid=46984; session=d6ccb6467054486c903d6257a13d57a8] [Info] [Client/window.close/Accepted] 关闭窗口"
+      ],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-feedback-before4",
+    "identity": {
+      "at": "2026-12-08T19:17:52.2255084+08:00",
+      "mode": "feedback",
+      "pid": 34004,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+      "clientSha256": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "tools": [
+        {
+          "sha256": "9D6475F44ECE6354E3D0411400DB633A22FDA0C964153380DA5C08313F7AB8A7",
+          "path": "Run-SupplementalNative.ps1"
+        },
+        {
+          "sha256": "E6FCDF5EA7DACDCC0F51980839681D58CE21DEEA4683D70FEEA1FB38947BADB8",
+          "path": "Probe-DesktopFeedback.ps1"
+        },
+        {
+          "sha256": "DD98277EF5EA41DA4AB1AA51916EFB94DBACE04494C139E8CC30F734EE31A1C3",
+          "path": "drive-native-feedback.cjs"
+        }
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Mode lifecycle/update Debug; feedback retained standard Release. Actual WinUI/WebView2/React; controlled data only, not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "pid": 34004,
+      "exitCode": 0,
+      "passed": false,
+      "wallMs": 244350.56040000002
+    },
+    "phases": {
+      "startup": {
+        "samples": 189,
+        "privateMiB": 755.91796875,
+        "workingSetMiB": 1097.94140625,
+        "sampledPrivatePeakMiB": 864.37109375,
+        "sampledWorkingSetPeakMiB": 1112.203125,
+        "processes": 12,
+        "handles": 6860,
+        "cpuOneCorePercent": 3.4526343062270763,
+        "elapsedMs": 242853.3127,
+        "firstAt": "2026-12-08T19:17:52.6209596+08:00",
+        "lastAt": "2026-12-08T19:21:55.4735424+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "diagnostic-result.json",
+      "report/window-position.json",
+      "report/driver-result.json",
+      "report/driver-result-initial.json"
+    ],
+    "driver": {
+      "passed": false,
+      "error": "Error: Probe system-menu failed: ʹ�á�7�����������á�Run��ʱ�����쳣:��System menu focus ref\r\nused��\r\n����λ�� E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktree\r\ns\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\\r\nProbe-DesktopFeedback.ps1:104 �ַ�: 1\r\n+ [NativeFeedbackProbe]::Run($Mode,$ClientPid,$X,$Y,$Scale,$\r\nTarget,$Oth ...\r\n+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (:) [], ParentC \r\n   ontainsErrorRecordException\r\n    + FullyQualifiedErrorId : Exception\r\n \r\n\n    at probe (E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:23:44)\n    at E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:29:19"
+    },
+    "diagnostic": {
+      "passed": true,
+      "pid": 18912,
+      "SessionId": "51c845ae258447f69c63545f78690f03",
+      "count": 1,
+      "restoredTabs": 0,
+      "displaySlots": [
+        1
+      ],
+      "cycles": 0,
+      "frameCycles": 0,
+      "windowCycles": 0,
+      "seconds": 240,
+      "startupMs": 669,
+      "_processFailures": 0,
+      "_recoveries": 0,
+      "reopenCount": 0,
+      "runtime": "159.0.4402.43 beta",
+      "gpu": true
+    },
+    "systemMenu": null,
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "487B6DC3AA4566B4F464BBC64EE472EAC73FB9754E2351A16A3F063AB1700F07",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-feedback-before5",
+    "identity": {
+      "at": "2026-12-08T19:22:24.2572572+08:00",
+      "mode": "feedback",
+      "pid": 47788,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+      "clientSha256": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "tools": [
+        {
+          "sha256": "9D6475F44ECE6354E3D0411400DB633A22FDA0C964153380DA5C08313F7AB8A7",
+          "path": "Run-SupplementalNative.ps1"
+        },
+        {
+          "sha256": "A45F36201802731E4790C0DCE99C7DB79A897430255D060DBEA67E629ACEE066",
+          "path": "Probe-DesktopFeedback.ps1"
+        },
+        {
+          "sha256": "DD98277EF5EA41DA4AB1AA51916EFB94DBACE04494C139E8CC30F734EE31A1C3",
+          "path": "drive-native-feedback.cjs"
+        }
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Mode lifecycle/update Debug; feedback retained standard Release. Actual WinUI/WebView2/React; controlled data only, not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "pid": 47788,
+      "exitCode": 0,
+      "passed": false,
+      "wallMs": 166797.6913
+    },
+    "phases": {
+      "startup": {
+        "samples": 21,
+        "privateMiB": 751.20703125,
+        "workingSetMiB": 1068.50390625,
+        "sampledPrivatePeakMiB": 869.96875,
+        "sampledWorkingSetPeakMiB": 1084.58984375,
+        "processes": 12,
+        "handles": 6470,
+        "cpuOneCorePercent": 9.639685871881424,
+        "elapsedMs": 30660.666100000002,
+        "firstAt": "2026-12-08T19:22:24.7157927+08:00",
+        "lastAt": "2026-12-08T19:22:55.3758733+08:00"
+      },
+      "native-input-feedback": {
+        "samples": 102,
+        "privateMiB": 912.86328125,
+        "workingSetMiB": 1248.78515625,
+        "sampledPrivatePeakMiB": 1123.8671875,
+        "sampledWorkingSetPeakMiB": 1281.75390625,
+        "processes": 12,
+        "handles": 6721.5,
+        "cpuOneCorePercent": 34.34683857150682,
+        "elapsedMs": 133295.7963,
+        "firstAt": "2026-12-08T19:22:56.6700594+08:00",
+        "lastAt": "2026-12-08T19:25:09.9605000+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "report/system-menu.json",
+      "report/menu-input.json",
+      "report/window-position.json",
+      "report/templates.json",
+      "report/driver-result.json"
+    ],
+    "driver": {
+      "passed": false,
+      "error": "Error: Probe measure failed: ʹ�á�7�����������á�Run��ʱ�����쳣:��Before frame already matches target; not a measurable transition��\r\n����λ�� E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\r\n\\Probe-DesktopFeedback.ps1:113 �ַ�: 1\r\n+ [NativeFeedbackProbe]::Run($Mode,$ClientPid,$X,$Y,$Scale,$Target,$Oth ...\r\n+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (:) [], ParentContainsErrorRecordException\r\n    + FullyQualifiedErrorId : Exception\r\n \r\n\n    at probe (E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:23:44)\n    at E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:40:16"
+    },
+    "diagnostic": null,
+    "systemMenu": {
+      "shown": true,
+      "closedByEscape": false,
+      "flags": 12,
+      "afterFlags": 12,
+      "escapeDownAccepted": 1,
+      "escapeUpAccepted": 1,
+      "extraEscapes": 1,
+      "closedAfterExtraEscape": true,
+      "cancelModeCleanup": false,
+      "menuOwner": 18681242,
+      "hwnd": 18681242,
+      "input": "OS SendInput Alt+Space then Escape; foreground GUI_INMENUMODE observation"
+    },
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "3EE0272AC0B359CAA0B9E8A332E75AF9621A2783C1E54A732801E492589A438A",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [
+        "2026-12-08T19:23:39.0084443+08:00 [operation] [pid=38908; session=d728188cbf1849a8bdc10590a81b8e63] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:25:07.9250025+08:00 [operation] [pid=38908; session=d728188cbf1849a8bdc10590a81b8e63] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:25:09.5728719+08:00 [operation] [pid=38908; session=d728188cbf1849a8bdc10590a81b8e63] [Info] [Client/window.close/Accepted] 关闭窗口"
+      ],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-feedback-before6",
+    "identity": {
+      "at": "2026-12-08T19:25:38.8688228+08:00",
+      "mode": "feedback",
+      "pid": 38744,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+      "clientSha256": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "tools": [
+        {
+          "sha256": "9D6475F44ECE6354E3D0411400DB633A22FDA0C964153380DA5C08313F7AB8A7",
+          "path": "Run-SupplementalNative.ps1"
+        },
+        {
+          "sha256": "A45F36201802731E4790C0DCE99C7DB79A897430255D060DBEA67E629ACEE066",
+          "path": "Probe-DesktopFeedback.ps1"
+        },
+        {
+          "sha256": "0DE181AEAB4F8319AB1245B2D8C4E384690AD35EC07981B74A6C3051DB195CF7",
+          "path": "drive-native-feedback.cjs"
+        }
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Mode lifecycle/update Debug; feedback retained standard Release. Actual WinUI/WebView2/React; controlled data only, not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "pid": 38744,
+      "exitCode": 1,
+      "passed": false,
+      "wallMs": 231220.3955
+    },
+    "phases": {
+      "startup": {
+        "samples": 22,
+        "privateMiB": 749.63671875,
+        "workingSetMiB": 1073.54296875,
+        "sampledPrivatePeakMiB": 869.50390625,
+        "sampledWorkingSetPeakMiB": 1091.12109375,
+        "processes": 12,
+        "handles": 6463,
+        "cpuOneCorePercent": 7.819663314341097,
+        "elapsedMs": 31044.4964,
+        "firstAt": "2026-12-08T19:25:39.3068438+08:00",
+        "lastAt": "2026-12-08T19:26:10.3502949+08:00"
+      },
+      "native-input-feedback": {
+        "samples": 12,
+        "privateMiB": 695.01953125,
+        "workingSetMiB": 1104.158203125,
+        "sampledPrivatePeakMiB": 701.734375,
+        "sampledWorkingSetPeakMiB": 1109.1875,
+        "processes": 12,
+        "handles": 6824,
+        "cpuOneCorePercent": 20.978802393301233,
+        "elapsedMs": 19079.204899999997,
+        "firstAt": "2026-12-08T19:26:11.6633997+08:00",
+        "lastAt": "2026-12-08T19:26:30.7416985+08:00"
+      },
+      "quiescent-idle": {
+        "samples": 69,
+        "privateMiB": 688.7578125,
+        "workingSetMiB": 1107,
+        "sampledPrivatePeakMiB": 746.5234375,
+        "sampledWorkingSetPeakMiB": 1161.55859375,
+        "processes": 12,
+        "handles": 6834,
+        "cpuOneCorePercent": 1.7742276197823565,
+        "elapsedMs": 88683.2979,
+        "firstAt": "2026-12-08T19:26:31.9899906+08:00",
+        "lastAt": "2026-12-08T19:28:00.6691475+08:00"
+      },
+      "quiescent-finished": {
+        "samples": 68,
+        "privateMiB": 683.38671875,
+        "workingSetMiB": 1102.640625,
+        "sampledPrivatePeakMiB": 685.06640625,
+        "sampledWorkingSetPeakMiB": 1104.6875,
+        "processes": 12,
+        "handles": 6590,
+        "cpuOneCorePercent": 1.7095965803403896,
+        "elapsedMs": 87086.13270000002,
+        "firstAt": "2026-12-08T19:28:01.9098623+08:00",
+        "lastAt": "2026-12-08T19:29:28.9963055+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "report/system-menu.json",
+      "report/menu-input.json",
+      "report/window-position.json",
+      "report/templates.json",
+      "report/feedback.json",
+      "report/quiescence.json",
+      "report/driver-result.json"
+    ],
+    "driver": {
+      "passed": false,
+      "feedbackPassed": true,
+      "systemMenuPassed": false,
+      "feedbackSamples": 20,
+      "quiescentSeconds": 90
+    },
+    "diagnostic": null,
+    "systemMenu": {
+      "shown": true,
+      "closedByEscape": false,
+      "flags": 12,
+      "afterFlags": 12,
+      "escapeDownAccepted": 1,
+      "escapeUpAccepted": 1,
+      "extraEscapes": 1,
+      "closedAfterExtraEscape": true,
+      "cancelModeCleanup": false,
+      "menuOwner": 33361674,
+      "hwnd": 33361674,
+      "input": "OS SendInput Alt+Space then Escape; foreground GUI_INMENUMODE observation"
+    },
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": {
+      "samples": 20,
+      "passed": true,
+      "p50": 23.471600000000002,
+      "p95": 35.3363,
+      "max": 36.8132,
+      "method": "QPC/Stopwatch immediately before OS SendInput mouse-down/up to first desktop GDI crop matching opposite-state icon mask; confirmed by two consecutive captures (4ms requested polling); DOM state independently confirmed. This is observed desktop feedback, not ETW GPU presentation or every control."
+    },
+    "log": {
+      "sha256": "861E245256DAD1795776D60A0F770C7409664DCD4BD1643DE869833FABCEE950",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [
+        "2026-12-08T19:29:29.3766976+08:00 [diagnostic-failed] [pid=24300; session=3caf548fd7b248dbb4d3f113c2404ec9] [Info] System.DivideByZeroException: Attempted to divide by zero."
+      ],
+      "closeCommands": [
+        "2026-12-08T19:29:29.2849767+08:00 [operation] [pid=24300; session=3caf548fd7b248dbb4d3f113c2404ec9] [Info] [Client/window.close/Accepted] 关闭窗口"
+      ],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-feedback-before7",
+    "identity": {
+      "at": "2026-12-08T19:39:07.6802894+08:00",
+      "mode": "feedback",
+      "pid": 48256,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+      "clientSha256": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "tools": [
+        {
+          "sha256": "9D6475F44ECE6354E3D0411400DB633A22FDA0C964153380DA5C08313F7AB8A7",
+          "path": "Run-SupplementalNative.ps1"
+        },
+        {
+          "sha256": "A45F36201802731E4790C0DCE99C7DB79A897430255D060DBEA67E629ACEE066",
+          "path": "Probe-DesktopFeedback.ps1"
+        },
+        {
+          "sha256": "0DE181AEAB4F8319AB1245B2D8C4E384690AD35EC07981B74A6C3051DB195CF7",
+          "path": "drive-native-feedback.cjs"
+        }
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Mode lifecycle/update Debug; feedback retained standard Release. Actual WinUI/WebView2/React; controlled data only, not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "feedback",
+      "passed": false,
+      "exitCode": null,
+      "incomplete": true,
+      "reason": "Runner threw before persisting launch result (driver still running); no exit code inferred. Preserved raw samples/identity only."
+    },
+    "phases": {
+      "startup": {
+        "samples": 16,
+        "privateMiB": 718.865234375,
+        "workingSetMiB": 1064.638671875,
+        "sampledPrivatePeakMiB": 724.25390625,
+        "sampledWorkingSetPeakMiB": 1076.92578125,
+        "processes": 12,
+        "handles": 6450,
+        "cpuOneCorePercent": 8.99689062961395,
+        "elapsedMs": 24052.4083,
+        "firstAt": "2026-12-08T19:39:08.1160124+08:00",
+        "lastAt": "2026-12-08T19:39:32.1677763+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "samples.json",
+      "report/window-position.json"
+    ],
+    "driver": null,
+    "diagnostic": null,
+    "systemMenu": null,
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "37F968FFB61292B4E3B953985174B77DBC7224B6C2CC57EECD45CE34511E57C1",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [
+        "2026-12-08T19:39:32.8357097+08:00 [operation] [pid=49748; session=70a27a6a5076473bbaa455dc754a712a] [Info] [Client/window.close/Accepted] 关闭窗口"
+      ],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-lifecycle1",
+    "identity": {
+      "at": "2026-12-08T18:52:41.9389302+08:00",
+      "mode": "lifecycle",
+      "pid": 556,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-supplement-debug",
+      "clientSha256": "1AF256B82F8C4D3E808FB43BB5C8167653CF0DE1AC98A95ECBD4E7608EE2E879",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Debug actual WinUI/WebView2/React; controlled inert signed data; not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "lifecycle",
+      "pid": 556,
+      "exitCode": 1,
+      "passed": false,
+      "wallMs": 85761.67790000001
+    },
+    "phases": {
+      "startup": {
+        "samples": 0,
+        "privateMiB": null,
+        "workingSetMiB": null,
+        "sampledPrivatePeakMiB": null,
+        "sampledWorkingSetPeakMiB": null,
+        "processes": null,
+        "handles": null,
+        "cpuOneCorePercent": null,
+        "elapsedMs": 0,
+        "firstAt": "2026-12-08T18:52:42.3129821+08:00",
+        "lastAt": "2026-12-08T18:52:42.3129821+08:00"
+      },
+      "baseline-idle": {
+        "samples": 21,
+        "privateMiB": 341.7734375,
+        "workingSetMiB": 598.05078125,
+        "sampledPrivatePeakMiB": 341.86328125,
+        "sampledWorkingSetPeakMiB": 598.375,
+        "processes": 7,
+        "handles": 4322,
+        "cpuOneCorePercent": 0.5551652609106853,
+        "elapsedMs": 29150.761300000002,
+        "firstAt": "2026-12-08T18:52:43.6249194+08:00",
+        "lastAt": "2026-12-08T18:53:12.7742781+08:00"
+      },
+      "natural-prepare-expiry": {
+        "samples": 17,
+        "privateMiB": 464.11328125,
+        "workingSetMiB": 730.140625,
+        "sampledPrivatePeakMiB": 470.8125,
+        "sampledWorkingSetPeakMiB": 731.5,
+        "processes": 8,
+        "handles": 4982,
+        "cpuOneCorePercent": 0.23352575531229736,
+        "elapsedMs": 24217.762,
+        "firstAt": "2026-12-08T18:53:14.0337310+08:00",
+        "lastAt": "2026-12-08T18:53:38.2517625+08:00"
+      },
+      "cycles": {
+        "samples": 19,
+        "privateMiB": 570.35546875,
+        "workingSetMiB": 883.5703125,
+        "sampledPrivatePeakMiB": 612.4296875,
+        "sampledWorkingSetPeakMiB": 889.40625,
+        "processes": 9,
+        "handles": 5662,
+        "cpuOneCorePercent": 6.691456640372469,
+        "elapsedMs": 27077.489900000008,
+        "firstAt": "2026-12-08T18:53:39.5839865+08:00",
+        "lastAt": "2026-12-08T18:54:06.6597194+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "report/result.txt",
+      "report/checkpoints.txt",
+      "report/supplemental.json"
+    ],
+    "driver": null,
+    "diagnostic": null,
+    "systemMenu": null,
+    "cycles": [
+      {
+        "at": "2026-12-08T18:53:40.1291881+08:00",
+        "series": 1,
+        "cycle": 1,
+        "section": "常规与启动",
+        "hwnd": 13569270,
+        "elapsedMs": 1389.155,
+        "closed": true,
+        "surfaceReleased": true
+      }
+    ],
+    "sections": [
+      "常规与启动"
+    ],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "5F0EDDF831E7FD9BAA6907E1CF37C6419DB621914718A719DC26A4DB73881F2D",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [
+        "2026-12-08T18:53:40.0926344+08:00 [operation] [pid=556; session=d0f7207d311048d490f9c23711262725] [Info] [Client/window.close/Accepted] 关闭窗口"
+      ],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-lifecycle2",
+    "identity": {
+      "at": "2026-12-08T18:56:52.6583987+08:00",
+      "mode": "lifecycle",
+      "pid": 39716,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-supplement-debug2",
+      "clientSha256": "10DCD146305F8CEEC3400DBE083D567605C980A183FCEE61307A9F7CBB6A8BE5",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Debug actual WinUI/WebView2/React; controlled inert signed data; not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "lifecycle",
+      "pid": 39716,
+      "exitCode": 0,
+      "passed": true,
+      "wallMs": 174224.6056
+    },
+    "phases": {
+      "startup": {
+        "samples": 0,
+        "privateMiB": null,
+        "workingSetMiB": null,
+        "sampledPrivatePeakMiB": null,
+        "sampledWorkingSetPeakMiB": null,
+        "processes": null,
+        "handles": null,
+        "cpuOneCorePercent": null,
+        "elapsedMs": 0,
+        "firstAt": "2026-12-08T18:56:53.0433769+08:00",
+        "lastAt": "2026-12-08T18:56:53.0433769+08:00"
+      },
+      "baseline-idle": {
+        "samples": 21,
+        "privateMiB": 342.3359375,
+        "workingSetMiB": 596.3125,
+        "sampledPrivatePeakMiB": 342.3984375,
+        "sampledWorkingSetPeakMiB": 596.8125,
+        "processes": 7,
+        "handles": 4329,
+        "cpuOneCorePercent": 0.36921486459044833,
+        "elapsedMs": 29091.939100000003,
+        "firstAt": "2026-12-08T18:56:54.3272502+08:00",
+        "lastAt": "2026-12-08T18:57:23.4262198+08:00"
+      },
+      "natural-prepare-expiry": {
+        "samples": 17,
+        "privateMiB": 458.97265625,
+        "workingSetMiB": 725.10546875,
+        "sampledPrivatePeakMiB": 465.90234375,
+        "sampledWorkingSetPeakMiB": 726.25390625,
+        "processes": 8,
+        "handles": 4989,
+        "cpuOneCorePercent": 0.37229627526597625,
+        "elapsedMs": 24618.1849,
+        "firstAt": "2026-12-08T18:57:24.7079136+08:00",
+        "lastAt": "2026-12-08T18:57:49.3262368+08:00"
+      },
+      "cycles": {
+        "samples": 40,
+        "privateMiB": 720.0703125,
+        "workingSetMiB": 973.88671875,
+        "sampledPrivatePeakMiB": 795.390625,
+        "sampledWorkingSetPeakMiB": 1086.62890625,
+        "processes": 9,
+        "handles": 6760.5,
+        "cpuOneCorePercent": 63.07502142777795,
+        "elapsedMs": 55575.200500000006,
+        "firstAt": "2026-12-08T18:57:50.6310402+08:00",
+        "lastAt": "2026-12-08T18:58:46.2066162+08:00"
+      },
+      "recovery-idle": {
+        "samples": 45,
+        "privateMiB": 561.703125,
+        "workingSetMiB": 848.3984375,
+        "sampledPrivatePeakMiB": 619.90625,
+        "sampledWorkingSetPeakMiB": 947.6484375,
+        "processes": 7,
+        "handles": 7640,
+        "cpuOneCorePercent": 0.40151196411297746,
+        "elapsedMs": 58441.0177,
+        "firstAt": "2026-12-08T18:58:47.4203359+08:00",
+        "lastAt": "2026-12-08T18:59:45.8477856+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "report/result.txt",
+      "report/checkpoints.txt",
+      "report/supplemental.json"
+    ],
+    "driver": null,
+    "diagnostic": null,
+    "systemMenu": null,
+    "cycles": [
+      {
+        "at": "2026-12-08T18:57:50.7760072+08:00",
+        "series": 1,
+        "cycle": 1,
+        "section": "常规与启动",
+        "hwnd": 5310042,
+        "elapsedMs": 1347.3739,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:57:51.9099487+08:00",
+        "series": 1,
+        "cycle": 2,
+        "section": "界面与主题",
+        "hwnd": 19468292,
+        "elapsedMs": 979.3843,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:57:53.0883962+08:00",
+        "series": 1,
+        "cycle": 3,
+        "section": "账号与登录",
+        "hwnd": 19533828,
+        "elapsedMs": 1024.6827,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:57:54.1866153+08:00",
+        "series": 1,
+        "cycle": 4,
+        "section": "游戏显示",
+        "hwnd": 5506650,
+        "elapsedMs": 943.8779,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:57:55.3537058+08:00",
+        "series": 1,
+        "cycle": 5,
+        "section": "脚本与插件",
+        "hwnd": 5572186,
+        "elapsedMs": 1010.9029,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:57:56.4720793+08:00",
+        "series": 1,
+        "cycle": 6,
+        "section": "性能与诊断",
+        "hwnd": 10030548,
+        "elapsedMs": 958.6589,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:57:57.5924217+08:00",
+        "series": 1,
+        "cycle": 7,
+        "section": "隐私与权限",
+        "hwnd": 10096084,
+        "elapsedMs": 958.7595,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:57:58.6958655+08:00",
+        "series": 1,
+        "cycle": 8,
+        "section": "更新与关于",
+        "hwnd": 10161620,
+        "elapsedMs": 943.9859,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:57:59.8425432+08:00",
+        "series": 1,
+        "cycle": 9,
+        "section": "实验性功能",
+        "hwnd": 10227156,
+        "elapsedMs": 995.8227,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:00.9387539+08:00",
+        "series": 1,
+        "cycle": 10,
+        "section": "常规与启动",
+        "hwnd": 10292692,
+        "elapsedMs": 937.6232,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:02.0777461+08:00",
+        "series": 1,
+        "cycle": 11,
+        "section": "界面与主题",
+        "hwnd": 10358228,
+        "elapsedMs": 977.3752,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:03.2274654+08:00",
+        "series": 1,
+        "cycle": 12,
+        "section": "账号与登录",
+        "hwnd": 10489300,
+        "elapsedMs": 985.847,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:04.334765+08:00",
+        "series": 1,
+        "cycle": 13,
+        "section": "游戏显示",
+        "hwnd": 10554836,
+        "elapsedMs": 954.6439,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:05.4639259+08:00",
+        "series": 1,
+        "cycle": 14,
+        "section": "脚本与插件",
+        "hwnd": 10620372,
+        "elapsedMs": 975.3269,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:06.5707452+08:00",
+        "series": 1,
+        "cycle": 15,
+        "section": "性能与诊断",
+        "hwnd": 10685908,
+        "elapsedMs": 952.974,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:07.7079566+08:00",
+        "series": 1,
+        "cycle": 16,
+        "section": "隐私与权限",
+        "hwnd": 10751444,
+        "elapsedMs": 985.9597,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:08.8177037+08:00",
+        "series": 1,
+        "cycle": 17,
+        "section": "更新与关于",
+        "hwnd": 10816980,
+        "elapsedMs": 956.4318,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:09.9413025+08:00",
+        "series": 1,
+        "cycle": 18,
+        "section": "实验性功能",
+        "hwnd": 10882516,
+        "elapsedMs": 969.3304,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:11.0622765+08:00",
+        "series": 1,
+        "cycle": 19,
+        "section": "常规与启动",
+        "hwnd": 10948052,
+        "elapsedMs": 969.4747,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:12.1799659+08:00",
+        "series": 1,
+        "cycle": 20,
+        "section": "界面与主题",
+        "hwnd": 11013588,
+        "elapsedMs": 951.1126,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:13.3217664+08:00",
+        "series": 1,
+        "cycle": 21,
+        "section": "账号与登录",
+        "hwnd": 11079124,
+        "elapsedMs": 987.4971,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:14.4981183+08:00",
+        "series": 1,
+        "cycle": 22,
+        "section": "游戏显示",
+        "hwnd": 11144660,
+        "elapsedMs": 1021.8737,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:15.6106764+08:00",
+        "series": 1,
+        "cycle": 23,
+        "section": "脚本与插件",
+        "hwnd": 11210196,
+        "elapsedMs": 955.1584,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:16.7603277+08:00",
+        "series": 1,
+        "cycle": 24,
+        "section": "性能与诊断",
+        "hwnd": 11275732,
+        "elapsedMs": 996.7135,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:17.8811196+08:00",
+        "series": 1,
+        "cycle": 25,
+        "section": "隐私与权限",
+        "hwnd": 11341268,
+        "elapsedMs": 967.7164,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:18.9835403+08:00",
+        "series": 1,
+        "cycle": 26,
+        "section": "更新与关于",
+        "hwnd": 11406804,
+        "elapsedMs": 949.0569,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:20.121518+08:00",
+        "series": 1,
+        "cycle": 27,
+        "section": "实验性功能",
+        "hwnd": 11472340,
+        "elapsedMs": 987.2163,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:21.2441374+08:00",
+        "series": 1,
+        "cycle": 28,
+        "section": "常规与启动",
+        "hwnd": 11537876,
+        "elapsedMs": 955.5125,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:22.393092+08:00",
+        "series": 1,
+        "cycle": 29,
+        "section": "界面与主题",
+        "hwnd": 11668948,
+        "elapsedMs": 983.765,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:23.5337167+08:00",
+        "series": 1,
+        "cycle": 30,
+        "section": "账号与登录",
+        "hwnd": 11734484,
+        "elapsedMs": 982.4636,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:24.6634779+08:00",
+        "series": 1,
+        "cycle": 31,
+        "section": "游戏显示",
+        "hwnd": 11800020,
+        "elapsedMs": 970.6704,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:25.8099209+08:00",
+        "series": 1,
+        "cycle": 32,
+        "section": "脚本与插件",
+        "hwnd": 6426202,
+        "elapsedMs": 983.8786,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:26.9658007+08:00",
+        "series": 1,
+        "cycle": 33,
+        "section": "性能与诊断",
+        "hwnd": 12849152,
+        "elapsedMs": 1002.2682,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:28.0674392+08:00",
+        "series": 1,
+        "cycle": 34,
+        "section": "隐私与权限",
+        "hwnd": 12914688,
+        "elapsedMs": 949.5227,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:29.1968283+08:00",
+        "series": 1,
+        "cycle": 35,
+        "section": "更新与关于",
+        "hwnd": 12980224,
+        "elapsedMs": 962.7893,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:30.3602237+08:00",
+        "series": 1,
+        "cycle": 36,
+        "section": "实验性功能",
+        "hwnd": 13045760,
+        "elapsedMs": 1005.483,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:31.5308386+08:00",
+        "series": 1,
+        "cycle": 37,
+        "section": "常规与启动",
+        "hwnd": 12781096,
+        "elapsedMs": 1005.7304,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:32.6581602+08:00",
+        "series": 1,
+        "cycle": 38,
+        "section": "界面与主题",
+        "hwnd": 12846632,
+        "elapsedMs": 973.733,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:33.7714177+08:00",
+        "series": 1,
+        "cycle": 39,
+        "section": "账号与登录",
+        "hwnd": 12912168,
+        "elapsedMs": 961.9498,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:34.8849957+08:00",
+        "series": 1,
+        "cycle": 40,
+        "section": "游戏显示",
+        "hwnd": 12977704,
+        "elapsedMs": 963.1172,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:36.0827491+08:00",
+        "series": 1,
+        "cycle": 41,
+        "section": "脚本与插件",
+        "hwnd": 13108776,
+        "elapsedMs": 1042.801,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:37.2294854+08:00",
+        "series": 1,
+        "cycle": 42,
+        "section": "性能与诊断",
+        "hwnd": 16452930,
+        "elapsedMs": 990.0919,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:38.3412937+08:00",
+        "series": 1,
+        "cycle": 43,
+        "section": "隐私与权限",
+        "hwnd": 16518466,
+        "elapsedMs": 957.0463,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:39.4259567+08:00",
+        "series": 1,
+        "cycle": 44,
+        "section": "更新与关于",
+        "hwnd": 16584002,
+        "elapsedMs": 928.987,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:40.5575601+08:00",
+        "series": 1,
+        "cycle": 45,
+        "section": "实验性功能",
+        "hwnd": 16715074,
+        "elapsedMs": 969.8483,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:41.6425588+08:00",
+        "series": 1,
+        "cycle": 46,
+        "section": "常规与启动",
+        "hwnd": 16780610,
+        "elapsedMs": 933.0349,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:42.7346005+08:00",
+        "series": 1,
+        "cycle": 47,
+        "section": "界面与主题",
+        "hwnd": 16846146,
+        "elapsedMs": 937.1828,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:43.8721656+08:00",
+        "series": 1,
+        "cycle": 48,
+        "section": "账号与登录",
+        "hwnd": 16911682,
+        "elapsedMs": 976.7448,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:45.0260372+08:00",
+        "series": 1,
+        "cycle": 49,
+        "section": "游戏显示",
+        "hwnd": 16977218,
+        "elapsedMs": 999.9525,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T18:58:46.181889+08:00",
+        "series": 1,
+        "cycle": 50,
+        "section": "脚本与插件",
+        "hwnd": 17042754,
+        "elapsedMs": 1004.9692,
+        "closed": true,
+        "surfaceReleased": true
+      }
+    ],
+    "sections": [
+      "常规与启动",
+      "界面与主题",
+      "账号与登录",
+      "游戏显示",
+      "脚本与插件",
+      "性能与诊断",
+      "隐私与权限",
+      "更新与关于",
+      "实验性功能"
+    ],
+    "naturalRecovery": [
+      {
+        "at": "2026-12-08T18:59:46.3575641+08:00",
+        "phase": "recovered",
+        "data": {
+          "settingsReleased": true,
+          "popupReleased": true
+        }
+      }
+    ],
+    "feedback": null,
+    "log": {
+      "sha256": "2A97724BDDF6C0AA912B0C118093D71E6ABC7866C973712DB03E2EA92F1F4D03",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [
+        "2026-12-08T18:57:50.7441634+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:57:51.8593265+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:57:53.0538819+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:57:54.1466442+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:57:55.3222280+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:57:56.4327799+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:57:57.5497586+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:57:58.6544705+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:57:59.8053999+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:00.8972816+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:02.0376635+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:03.1891039+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:04.2994598+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:05.4225072+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:06.5334623+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:07.6628961+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:08.7819122+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:09.9070575+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:11.0264415+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:12.1336271+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:13.2751659+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:14.4623974+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:15.5660051+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:16.7131143+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:17.8479726+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:18.9442087+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:20.0751033+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:21.2112075+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:22.3615488+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:23.4990446+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:24.6211775+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:25.7752999+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:26.9283744+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:28.0256071+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:29.1594949+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:30.3160613+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:31.4873588+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:32.6209556+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:33.7344432+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:34.8447272+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:36.0494591+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:37.1925445+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:38.3041015+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:39.3860886+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:40.5171823+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:41.6081672+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:42.7002885+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:43.8273733+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:44.9875186+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T18:58:46.1279084+08:00 [operation] [pid=39716; session=ffbc502755174d8a9a483ff7a97f8cb1] [Info] [Client/window.close/Accepted] 关闭窗口"
+      ],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-lifecycle3",
+    "identity": {
+      "at": "2026-12-08T19:34:06.3978754+08:00",
+      "mode": "lifecycle",
+      "pid": 50040,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-supplement-debug3",
+      "clientSha256": "22FED03FCD3A5500DA84A3ADA3F3FD01D2D7B7604FEDE128B0C271D29342F93A",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "tools": [
+        {
+          "sha256": "9D6475F44ECE6354E3D0411400DB633A22FDA0C964153380DA5C08313F7AB8A7",
+          "path": "Run-SupplementalNative.ps1"
+        },
+        {
+          "sha256": "A45F36201802731E4790C0DCE99C7DB79A897430255D060DBEA67E629ACEE066",
+          "path": "Probe-DesktopFeedback.ps1"
+        },
+        {
+          "sha256": "0DE181AEAB4F8319AB1245B2D8C4E384690AD35EC07981B74A6C3051DB195CF7",
+          "path": "drive-native-feedback.cjs"
+        }
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Mode lifecycle/update Debug; feedback retained standard Release. Actual WinUI/WebView2/React; controlled data only, not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "lifecycle",
+      "pid": 50040,
+      "exitCode": 0,
+      "passed": true,
+      "wallMs": 296099.0317
+    },
+    "phases": {
+      "startup": {
+        "samples": 0,
+        "privateMiB": null,
+        "workingSetMiB": null,
+        "sampledPrivatePeakMiB": null,
+        "sampledWorkingSetPeakMiB": null,
+        "processes": null,
+        "handles": null,
+        "cpuOneCorePercent": null,
+        "elapsedMs": 0,
+        "firstAt": "2026-12-08T19:34:06.7532193+08:00",
+        "lastAt": "2026-12-08T19:34:06.7532193+08:00"
+      },
+      "baseline-idle": {
+        "samples": 21,
+        "privateMiB": 345.40625,
+        "workingSetMiB": 616.8828125,
+        "sampledPrivatePeakMiB": 345.48828125,
+        "sampledWorkingSetPeakMiB": 617.20703125,
+        "processes": 8,
+        "handles": 4422,
+        "cpuOneCorePercent": 0.8411572459393793,
+        "elapsedMs": 29842.9384,
+        "firstAt": "2026-12-08T19:34:08.0011282+08:00",
+        "lastAt": "2026-12-08T19:34:37.8402533+08:00"
+      },
+      "natural-prepare-expiry": {
+        "samples": 16,
+        "privateMiB": 460.919921875,
+        "workingSetMiB": 749.291015625,
+        "sampledPrivatePeakMiB": 462.41015625,
+        "sampledWorkingSetPeakMiB": 750.36328125,
+        "processes": 9,
+        "handles": 5191,
+        "cpuOneCorePercent": 0.7761880280469972,
+        "elapsedMs": 23825.076800000006,
+        "firstAt": "2026-12-08T19:34:39.1286597+08:00",
+        "lastAt": "2026-12-08T19:35:02.9616752+08:00"
+      },
+      "cycles-1": {
+        "samples": 41,
+        "privateMiB": 737.890625,
+        "workingSetMiB": 973.80078125,
+        "sampledPrivatePeakMiB": 816.9921875,
+        "sampledWorkingSetPeakMiB": 1099.87890625,
+        "processes": 10,
+        "handles": 7069,
+        "cpuOneCorePercent": 86.46574422509869,
+        "elapsedMs": 57854.6648,
+        "firstAt": "2026-12-08T19:35:04.2719548+08:00",
+        "lastAt": "2026-12-08T19:36:02.1262100+08:00"
+      },
+      "recovery-idle-1": {
+        "samples": 44,
+        "privateMiB": 572.828125,
+        "workingSetMiB": 868.5546875,
+        "sampledPrivatePeakMiB": 645.37109375,
+        "sampledWorkingSetPeakMiB": 990.48046875,
+        "processes": 8,
+        "handles": 7648,
+        "cpuOneCorePercent": 0.17378232099643487,
+        "elapsedMs": 58423.923500000004,
+        "firstAt": "2026-12-08T19:36:03.4095805+08:00",
+        "lastAt": "2026-12-08T19:37:01.8208225+08:00"
+      },
+      "cycles-2": {
+        "samples": 42,
+        "privateMiB": 797.869140625,
+        "workingSetMiB": 1100.91796875,
+        "sampledPrivatePeakMiB": 862.10546875,
+        "sampledWorkingSetPeakMiB": 1203.859375,
+        "processes": 10,
+        "handles": 9900.5,
+        "cpuOneCorePercent": 85.90342119447541,
+        "elapsedMs": 58795.115100000025,
+        "firstAt": "2026-12-08T19:37:03.1199877+08:00",
+        "lastAt": "2026-12-08T19:38:01.9116349+08:00"
+      },
+      "recovery-idle-2": {
+        "samples": 44,
+        "privateMiB": 624.943359375,
+        "workingSetMiB": 986.400390625,
+        "sampledPrivatePeakMiB": 697.734375,
+        "sampledWorkingSetPeakMiB": 1093.328125,
+        "processes": 8,
+        "handles": 10578,
+        "cpuOneCorePercent": 0.35121475788378115,
+        "elapsedMs": 58184.52329999997,
+        "firstAt": "2026-12-08T19:38:03.1853492+08:00",
+        "lastAt": "2026-12-08T19:39:01.3700398+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "report/result.txt",
+      "report/checkpoints.txt",
+      "report/supplemental.json"
+    ],
+    "driver": null,
+    "diagnostic": null,
+    "systemMenu": null,
+    "cycles": [
+      {
+        "at": "2026-12-08T19:35:04.6436813+08:00",
+        "series": 1,
+        "cycle": 1,
+        "section": "常规与启动",
+        "hwnd": 7539854,
+        "elapsedMs": 1379.6851,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:05.8359493+08:00",
+        "series": 1,
+        "cycle": 2,
+        "section": "界面与主题",
+        "hwnd": 3410742,
+        "elapsedMs": 1040.8405,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:07.0163457+08:00",
+        "series": 1,
+        "cycle": 3,
+        "section": "账号与登录",
+        "hwnd": 3476278,
+        "elapsedMs": 1025.2632,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:08.1430647+08:00",
+        "series": 1,
+        "cycle": 4,
+        "section": "游戏显示",
+        "hwnd": 7736462,
+        "elapsedMs": 972.7682,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:09.3506679+08:00",
+        "series": 1,
+        "cycle": 5,
+        "section": "脚本与插件",
+        "hwnd": 7801998,
+        "elapsedMs": 1047.1909,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:10.4966166+08:00",
+        "series": 1,
+        "cycle": 6,
+        "section": "性能与诊断",
+        "hwnd": 7867534,
+        "elapsedMs": 988.7454,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:11.6526407+08:00",
+        "series": 1,
+        "cycle": 7,
+        "section": "隐私与权限",
+        "hwnd": 7933070,
+        "elapsedMs": 994.597,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:12.8577215+08:00",
+        "series": 1,
+        "cycle": 8,
+        "section": "更新与关于",
+        "hwnd": 7998606,
+        "elapsedMs": 1049.9431,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:13.9896744+08:00",
+        "series": 1,
+        "cycle": 9,
+        "section": "实验性功能",
+        "hwnd": 8064142,
+        "elapsedMs": 981.5495,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:15.1583889+08:00",
+        "series": 1,
+        "cycle": 10,
+        "section": "常规与启动",
+        "hwnd": 14225024,
+        "elapsedMs": 1012.6674,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:16.324427+08:00",
+        "series": 1,
+        "cycle": 11,
+        "section": "界面与主题",
+        "hwnd": 14290560,
+        "elapsedMs": 1012.3198,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:17.5840529+08:00",
+        "series": 1,
+        "cycle": 12,
+        "section": "账号与登录",
+        "hwnd": 2624218,
+        "elapsedMs": 1104.6468,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:18.7248805+08:00",
+        "series": 1,
+        "cycle": 13,
+        "section": "游戏显示",
+        "hwnd": 2689754,
+        "elapsedMs": 987.7853,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:19.9244611+08:00",
+        "series": 1,
+        "cycle": 14,
+        "section": "脚本与插件",
+        "hwnd": 2755290,
+        "elapsedMs": 1041.6363,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:21.0795748+08:00",
+        "series": 1,
+        "cycle": 15,
+        "section": "性能与诊断",
+        "hwnd": 2820826,
+        "elapsedMs": 1005.1858,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:22.2213361+08:00",
+        "series": 1,
+        "cycle": 16,
+        "section": "隐私与权限",
+        "hwnd": 2886362,
+        "elapsedMs": 988.5198,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:23.357182+08:00",
+        "series": 1,
+        "cycle": 17,
+        "section": "更新与关于",
+        "hwnd": 2951898,
+        "elapsedMs": 982.6558,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:24.5175183+08:00",
+        "series": 1,
+        "cycle": 18,
+        "section": "实验性功能",
+        "hwnd": 17763800,
+        "elapsedMs": 1005.5739,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:25.6586251+08:00",
+        "series": 1,
+        "cycle": 19,
+        "section": "常规与启动",
+        "hwnd": 17829336,
+        "elapsedMs": 988.1425,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:26.8224996+08:00",
+        "series": 1,
+        "cycle": 20,
+        "section": "界面与主题",
+        "hwnd": 17894872,
+        "elapsedMs": 1002.2232,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:27.982731+08:00",
+        "series": 1,
+        "cycle": 21,
+        "section": "账号与登录",
+        "hwnd": 17960408,
+        "elapsedMs": 1007.2885,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:29.0790845+08:00",
+        "series": 1,
+        "cycle": 22,
+        "section": "游戏显示",
+        "hwnd": 18025944,
+        "elapsedMs": 941.9873,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:30.2662623+08:00",
+        "series": 1,
+        "cycle": 23,
+        "section": "脚本与插件",
+        "hwnd": 18091480,
+        "elapsedMs": 1033.467,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:31.4413289+08:00",
+        "series": 1,
+        "cycle": 24,
+        "section": "性能与诊断",
+        "hwnd": 18157016,
+        "elapsedMs": 1020.9691,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:32.6151938+08:00",
+        "series": 1,
+        "cycle": 25,
+        "section": "隐私与权限",
+        "hwnd": 18222552,
+        "elapsedMs": 1019.7121,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:33.7677568+08:00",
+        "series": 1,
+        "cycle": 26,
+        "section": "更新与关于",
+        "hwnd": 18288088,
+        "elapsedMs": 997.3385,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:34.9661403+08:00",
+        "series": 1,
+        "cycle": 27,
+        "section": "实验性功能",
+        "hwnd": 18353624,
+        "elapsedMs": 1045.8523,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:36.128542+08:00",
+        "series": 1,
+        "cycle": 28,
+        "section": "常规与启动",
+        "hwnd": 18419160,
+        "elapsedMs": 1012.24,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:37.2993079+08:00",
+        "series": 1,
+        "cycle": 29,
+        "section": "界面与主题",
+        "hwnd": 18484696,
+        "elapsedMs": 1016.2389,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:38.5618565+08:00",
+        "series": 1,
+        "cycle": 30,
+        "section": "账号与登录",
+        "hwnd": 18550232,
+        "elapsedMs": 1108.0733,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:39.7524766+08:00",
+        "series": 1,
+        "cycle": 31,
+        "section": "游戏显示",
+        "hwnd": 18615768,
+        "elapsedMs": 1027.6003,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:40.9540323+08:00",
+        "series": 1,
+        "cycle": 32,
+        "section": "脚本与插件",
+        "hwnd": 18681304,
+        "elapsedMs": 1046.3939,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:42.1491232+08:00",
+        "series": 1,
+        "cycle": 33,
+        "section": "性能与诊断",
+        "hwnd": 18746840,
+        "elapsedMs": 1041.1192,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:43.3111109+08:00",
+        "series": 1,
+        "cycle": 34,
+        "section": "隐私与权限",
+        "hwnd": 16452374,
+        "elapsedMs": 1006.0797,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:44.460865+08:00",
+        "series": 1,
+        "cycle": 35,
+        "section": "更新与关于",
+        "hwnd": 16517910,
+        "elapsedMs": 994.5321,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:45.6524776+08:00",
+        "series": 1,
+        "cycle": 36,
+        "section": "实验性功能",
+        "hwnd": 16583446,
+        "elapsedMs": 1037.5529,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:46.8190754+08:00",
+        "series": 1,
+        "cycle": 37,
+        "section": "常规与启动",
+        "hwnd": 16648982,
+        "elapsedMs": 1015.2768,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:47.9827272+08:00",
+        "series": 1,
+        "cycle": 38,
+        "section": "界面与主题",
+        "hwnd": 16714518,
+        "elapsedMs": 1008.2747,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:49.1745662+08:00",
+        "series": 1,
+        "cycle": 39,
+        "section": "账号与登录",
+        "hwnd": 1639990,
+        "elapsedMs": 1033.9294,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:50.3419165+08:00",
+        "series": 1,
+        "cycle": 40,
+        "section": "游戏显示",
+        "hwnd": 16977030,
+        "elapsedMs": 1009.0755,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:51.5458679+08:00",
+        "series": 1,
+        "cycle": 41,
+        "section": "脚本与插件",
+        "hwnd": 17042566,
+        "elapsedMs": 1033.5933,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:52.7066062+08:00",
+        "series": 1,
+        "cycle": 42,
+        "section": "性能与诊断",
+        "hwnd": 15534880,
+        "elapsedMs": 1010.5075,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:53.8757914+08:00",
+        "series": 1,
+        "cycle": 43,
+        "section": "隐私与权限",
+        "hwnd": 15600416,
+        "elapsedMs": 1013.3411,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:55.0350473+08:00",
+        "series": 1,
+        "cycle": 44,
+        "section": "更新与关于",
+        "hwnd": 15665952,
+        "elapsedMs": 1006.3653,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:56.199525+08:00",
+        "series": 1,
+        "cycle": 45,
+        "section": "实验性功能",
+        "hwnd": 15731488,
+        "elapsedMs": 1008.039,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:57.3748566+08:00",
+        "series": 1,
+        "cycle": 46,
+        "section": "常规与启动",
+        "hwnd": 15797024,
+        "elapsedMs": 1022.1099,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:58.5029777+08:00",
+        "series": 1,
+        "cycle": 47,
+        "section": "界面与主题",
+        "hwnd": 15862560,
+        "elapsedMs": 978.1845,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:35:59.7195424+08:00",
+        "series": 1,
+        "cycle": 48,
+        "section": "账号与登录",
+        "hwnd": 15928096,
+        "elapsedMs": 1065.5184,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:36:00.9420912+08:00",
+        "series": 1,
+        "cycle": 49,
+        "section": "游戏显示",
+        "hwnd": 19271128,
+        "elapsedMs": 1071.1948,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:36:02.1652322+08:00",
+        "series": 1,
+        "cycle": 50,
+        "section": "脚本与插件",
+        "hwnd": 19336664,
+        "elapsedMs": 1069.8877,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:03.7244759+08:00",
+        "series": 2,
+        "cycle": 1,
+        "section": "常规与启动",
+        "hwnd": 13635226,
+        "elapsedMs": 1379.3824,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:04.9371235+08:00",
+        "series": 2,
+        "cycle": 2,
+        "section": "界面与主题",
+        "hwnd": 13700762,
+        "elapsedMs": 1030.6242,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:06.0855653+08:00",
+        "series": 2,
+        "cycle": 3,
+        "section": "账号与登录",
+        "hwnd": 5049050,
+        "elapsedMs": 994.4025,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:07.2995592+08:00",
+        "series": 2,
+        "cycle": 4,
+        "section": "游戏显示",
+        "hwnd": 5180122,
+        "elapsedMs": 1058.4299,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:08.4495174+08:00",
+        "series": 2,
+        "cycle": 5,
+        "section": "脚本与插件",
+        "hwnd": 5245658,
+        "elapsedMs": 983.4965,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:09.6174507+08:00",
+        "series": 2,
+        "cycle": 6,
+        "section": "性能与诊断",
+        "hwnd": 7475372,
+        "elapsedMs": 1017.7921,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:10.7710578+08:00",
+        "series": 2,
+        "cycle": 7,
+        "section": "隐私与权限",
+        "hwnd": 7540908,
+        "elapsedMs": 1000.6491,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:12.0086612+08:00",
+        "series": 2,
+        "cycle": 8,
+        "section": "更新与关于",
+        "hwnd": 3934648,
+        "elapsedMs": 1083.9472,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:13.199627+08:00",
+        "series": 2,
+        "cycle": 9,
+        "section": "实验性功能",
+        "hwnd": 4000184,
+        "elapsedMs": 1029.1178,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:14.363689+08:00",
+        "series": 2,
+        "cycle": 10,
+        "section": "常规与启动",
+        "hwnd": 6884896,
+        "elapsedMs": 1012.787,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:15.5786987+08:00",
+        "series": 2,
+        "cycle": 11,
+        "section": "界面与主题",
+        "hwnd": 6950432,
+        "elapsedMs": 1024.9859,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:16.7575696+08:00",
+        "series": 2,
+        "cycle": 12,
+        "section": "账号与登录",
+        "hwnd": 7015968,
+        "elapsedMs": 1024.5655,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:17.9343241+08:00",
+        "series": 2,
+        "cycle": 13,
+        "section": "游戏显示",
+        "hwnd": 15732552,
+        "elapsedMs": 1022.3687,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:19.1984129+08:00",
+        "series": 2,
+        "cycle": 14,
+        "section": "脚本与插件",
+        "hwnd": 15798088,
+        "elapsedMs": 1077.8627,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:20.440351+08:00",
+        "series": 2,
+        "cycle": 15,
+        "section": "性能与诊断",
+        "hwnd": 8129240,
+        "elapsedMs": 1082.4426,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:21.6325135+08:00",
+        "series": 2,
+        "cycle": 16,
+        "section": "隐私与权限",
+        "hwnd": 8194776,
+        "elapsedMs": 1041.2648,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:22.7933434+08:00",
+        "series": 2,
+        "cycle": 17,
+        "section": "更新与关于",
+        "hwnd": 8260312,
+        "elapsedMs": 997.905,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:23.9163932+08:00",
+        "series": 2,
+        "cycle": 18,
+        "section": "实验性功能",
+        "hwnd": 8325848,
+        "elapsedMs": 966.68,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:25.1089013+08:00",
+        "series": 2,
+        "cycle": 19,
+        "section": "常规与启动",
+        "hwnd": 8391384,
+        "elapsedMs": 1032.3693,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:26.3332584+08:00",
+        "series": 2,
+        "cycle": 20,
+        "section": "界面与主题",
+        "hwnd": 27004932,
+        "elapsedMs": 1071.1425,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:27.5484714+08:00",
+        "series": 2,
+        "cycle": 21,
+        "section": "账号与登录",
+        "hwnd": 27070468,
+        "elapsedMs": 1052.3683,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:28.7460619+08:00",
+        "series": 2,
+        "cycle": 22,
+        "section": "游戏显示",
+        "hwnd": 8587992,
+        "elapsedMs": 1046.5758,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:29.9289688+08:00",
+        "series": 2,
+        "cycle": 23,
+        "section": "脚本与插件",
+        "hwnd": 8653528,
+        "elapsedMs": 1029.3907,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:31.1437087+08:00",
+        "series": 2,
+        "cycle": 24,
+        "section": "性能与诊断",
+        "hwnd": 19991200,
+        "elapsedMs": 1014.8503,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:32.3984699+08:00",
+        "series": 2,
+        "cycle": 25,
+        "section": "隐私与权限",
+        "hwnd": 20056736,
+        "elapsedMs": 1098.957,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:33.5953083+08:00",
+        "series": 2,
+        "cycle": 26,
+        "section": "更新与关于",
+        "hwnd": 6621914,
+        "elapsedMs": 1042.2422,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:34.7880112+08:00",
+        "series": 2,
+        "cycle": 27,
+        "section": "实验性功能",
+        "hwnd": 6687450,
+        "elapsedMs": 1027.2081,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:35.9526532+08:00",
+        "series": 2,
+        "cycle": 28,
+        "section": "常规与启动",
+        "hwnd": 6752986,
+        "elapsedMs": 1011.224,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:37.1370008+08:00",
+        "series": 2,
+        "cycle": 29,
+        "section": "界面与主题",
+        "hwnd": 6818522,
+        "elapsedMs": 1022.3961,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:38.3036501+08:00",
+        "series": 2,
+        "cycle": 30,
+        "section": "账号与登录",
+        "hwnd": 6884058,
+        "elapsedMs": 1012.2546,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:39.5295856+08:00",
+        "series": 2,
+        "cycle": 31,
+        "section": "游戏显示",
+        "hwnd": 6949594,
+        "elapsedMs": 1062.989,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:40.7328101+08:00",
+        "series": 2,
+        "cycle": 32,
+        "section": "脚本与插件",
+        "hwnd": 7015130,
+        "elapsedMs": 1042.3873,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:41.8952226+08:00",
+        "series": 2,
+        "cycle": 33,
+        "section": "性能与诊断",
+        "hwnd": 7080666,
+        "elapsedMs": 1004.0097,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:43.0652963+08:00",
+        "series": 2,
+        "cycle": 34,
+        "section": "隐私与权限",
+        "hwnd": 7146202,
+        "elapsedMs": 1018.0241,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:44.2953836+08:00",
+        "series": 2,
+        "cycle": 35,
+        "section": "更新与关于",
+        "hwnd": 7211738,
+        "elapsedMs": 1045.8203,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:45.472293+08:00",
+        "series": 2,
+        "cycle": 36,
+        "section": "实验性功能",
+        "hwnd": 7277274,
+        "elapsedMs": 1022.494,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:46.6380513+08:00",
+        "series": 2,
+        "cycle": 37,
+        "section": "常规与启动",
+        "hwnd": 7342810,
+        "elapsedMs": 1009.2071,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:47.8579566+08:00",
+        "series": 2,
+        "cycle": 38,
+        "section": "界面与主题",
+        "hwnd": 7408346,
+        "elapsedMs": 1058.5946,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:49.0119008+08:00",
+        "series": 2,
+        "cycle": 39,
+        "section": "账号与登录",
+        "hwnd": 7473882,
+        "elapsedMs": 995.5836,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:50.1828387+08:00",
+        "series": 2,
+        "cycle": 40,
+        "section": "游戏显示",
+        "hwnd": 7539418,
+        "elapsedMs": 1016.513,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:51.4078792+08:00",
+        "series": 2,
+        "cycle": 41,
+        "section": "脚本与插件",
+        "hwnd": 21105312,
+        "elapsedMs": 1070.68,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:52.6495251+08:00",
+        "series": 2,
+        "cycle": 42,
+        "section": "性能与诊断",
+        "hwnd": 19008258,
+        "elapsedMs": 1039.7246,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:53.7969476+08:00",
+        "series": 2,
+        "cycle": 43,
+        "section": "隐私与权限",
+        "hwnd": 12520988,
+        "elapsedMs": 988.8807,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:54.9696055+08:00",
+        "series": 2,
+        "cycle": 44,
+        "section": "更新与关于",
+        "hwnd": 36048650,
+        "elapsedMs": 1011.6929,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:56.1432533+08:00",
+        "series": 2,
+        "cycle": 45,
+        "section": "实验性功能",
+        "hwnd": 36114186,
+        "elapsedMs": 1006.3406,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:57.372829+08:00",
+        "series": 2,
+        "cycle": 46,
+        "section": "常规与启动",
+        "hwnd": 36179722,
+        "elapsedMs": 1065.0011,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:58.5499997+08:00",
+        "series": 2,
+        "cycle": 47,
+        "section": "界面与主题",
+        "hwnd": 36245258,
+        "elapsedMs": 1008.7127,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:37:59.7453705+08:00",
+        "series": 2,
+        "cycle": 48,
+        "section": "账号与登录",
+        "hwnd": 36310794,
+        "elapsedMs": 1033.361,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:38:00.907597+08:00",
+        "series": 2,
+        "cycle": 49,
+        "section": "游戏显示",
+        "hwnd": 36376330,
+        "elapsedMs": 1008.099,
+        "closed": true,
+        "surfaceReleased": true
+      },
+      {
+        "at": "2026-12-08T19:38:02.0413342+08:00",
+        "series": 2,
+        "cycle": 50,
+        "section": "脚本与插件",
+        "hwnd": 28971012,
+        "elapsedMs": 979.4222,
+        "closed": true,
+        "surfaceReleased": true
+      }
+    ],
+    "sections": [
+      "常规与启动",
+      "界面与主题",
+      "账号与登录",
+      "游戏显示",
+      "脚本与插件",
+      "性能与诊断",
+      "隐私与权限",
+      "更新与关于",
+      "实验性功能"
+    ],
+    "naturalRecovery": [
+      {
+        "at": "2026-12-08T19:37:02.3413441+08:00",
+        "phase": "recovered-1",
+        "data": {
+          "series": 1,
+          "settingsReleased": true,
+          "popupReleased": true
+        }
+      },
+      {
+        "at": "2026-12-08T19:39:02.2046772+08:00",
+        "phase": "recovered-2",
+        "data": {
+          "series": 2,
+          "settingsReleased": true,
+          "popupReleased": true
+        }
+      }
+    ],
+    "feedback": null,
+    "log": {
+      "sha256": "1DAB97F02D07C6713EE643AA94E051BB3AFAB53EC6C7A48AD8E1FA78835DAA3A",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [
+        "2026-12-08T19:35:04.6047619+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:05.7812420+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:06.9826267+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:08.1100373+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:09.3183469+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:10.4600996+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:11.6161071+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:12.8189157+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:13.9518344+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:15.1252435+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:16.2903695+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:17.5462670+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:18.6877419+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:19.8665834+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:21.0454672+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:22.1883508+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:23.3207438+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:24.4821749+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:25.6231594+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:26.7869576+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:27.9484847+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:29.0447840+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:30.2230441+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:31.4080207+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:32.5777985+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:33.7358312+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:34.9226494+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:36.0926479+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:37.2572659+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:38.5072331+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:39.7095816+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:40.9142352+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:42.1069954+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:43.2794425+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:44.4278605+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:45.6185262+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:46.7731461+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:47.9472342+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:49.1317791+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:50.3069202+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:51.5132111+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:52.6582462+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:53.8264867+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:55.0007549+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:56.1652840+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:57.3399628+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:58.4654561+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:35:59.6668193+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:36:00.8829413+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:36:02.1181964+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:03.6826904+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:04.8984077+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:06.0487046+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:07.2528088+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:08.4123842+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:09.5807199+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:10.7328794+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:11.9745881+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:13.1644066+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:14.3281618+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:15.5443270+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:16.7210756+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:17.9024383+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:19.1525485+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:20.3838754+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:21.5726488+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:22.7592835+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:23.8805193+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:25.0726948+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:26.2998094+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:27.5004732+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:28.7034283+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:29.8897472+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:31.1126867+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:32.3639014+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:33.5515150+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:34.7527129+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:35.9182994+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:37.1037767+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:38.2693155+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:39.4883546+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:40.6995217+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:41.8557491+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:43.0318805+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:44.2577167+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:45.4356318+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:46.6017814+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:47.8191622+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:48.9735080+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:50.1502613+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:51.3663762+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:52.6156374+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:53.7629561+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:54.9238267+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:56.1127673+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:57.3371524+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:58.5152261+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:37:59.7097250+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:38:00.8714040+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口",
+        "2026-12-08T19:38:01.9985855+08:00 [operation] [pid=50040; session=42925fa8109f41baaa1f62762eb12af1] [Info] [Client/window.close/Accepted] 关闭窗口"
+      ],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  },
+  {
+    "name": "ui-step4-supplement-update1",
+    "identity": {
+      "at": "2026-12-08T19:00:06.1400444+08:00",
+      "mode": "update",
+      "pid": 36048,
+      "package": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-supplement-debug2",
+      "clientSha256": "10DCD146305F8CEEC3400DBE083D567605C980A183FCEE61307A9F7CBB6A8BE5",
+      "physicalBytes": 50873262080,
+      "runtime": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+      "power": [
+        "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+      ],
+      "classification": "47.38GiB comparable NOT16GB. Debug actual WinUI/WebView2/React; controlled inert signed data; not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+    },
+    "launch": {
+      "mode": "update",
+      "pid": 36048,
+      "exitCode": 0,
+      "passed": true,
+      "wallMs": 153437.8333
+    },
+    "phases": {
+      "startup": {
+        "samples": 0,
+        "privateMiB": null,
+        "workingSetMiB": null,
+        "sampledPrivatePeakMiB": null,
+        "sampledWorkingSetPeakMiB": null,
+        "processes": null,
+        "handles": null,
+        "cpuOneCorePercent": null,
+        "elapsedMs": 0,
+        "firstAt": "2026-12-08T19:00:06.5237306+08:00",
+        "lastAt": "2026-12-08T19:00:06.5237306+08:00"
+      },
+      "visible-idle": {
+        "samples": 22,
+        "privateMiB": 368.5703125,
+        "workingSetMiB": 570.79296875,
+        "sampledPrivatePeakMiB": 372.3671875,
+        "sampledWorkingSetPeakMiB": 571.04296875,
+        "processes": 7,
+        "handles": 4344.5,
+        "cpuOneCorePercent": 0.5916521004166324,
+        "elapsedMs": 30343.178499999998,
+        "firstAt": "2026-12-08T19:00:07.7993572+08:00",
+        "lastAt": "2026-12-08T19:00:38.1395203+08:00"
+      },
+      "visible-downloading": {
+        "samples": 20,
+        "privateMiB": 358.359375,
+        "workingSetMiB": 607.638671875,
+        "sampledPrivatePeakMiB": 373.4140625,
+        "sampledWorkingSetPeakMiB": 612.75390625,
+        "processes": 7,
+        "handles": 4520.5,
+        "cpuOneCorePercent": 8.025846208866113,
+        "elapsedMs": 28010.201800000003,
+        "firstAt": "2026-12-08T19:00:39.3485271+08:00",
+        "lastAt": "2026-12-08T19:01:07.3579522+08:00"
+      },
+      "hidden-downloading": {
+        "samples": 21,
+        "privateMiB": 345.703125,
+        "workingSetMiB": 604.1796875,
+        "sampledPrivatePeakMiB": 352.09375,
+        "sampledWorkingSetPeakMiB": 608.88671875,
+        "processes": 7,
+        "handles": 4467,
+        "cpuOneCorePercent": 0.2423828058069704,
+        "elapsedMs": 29812.0642,
+        "firstAt": "2026-12-08T19:01:08.6104785+08:00",
+        "lastAt": "2026-12-08T19:01:38.4228394+08:00"
+      },
+      "restored-downloading": {
+        "samples": 20,
+        "privateMiB": 348.162109375,
+        "workingSetMiB": 612.287109375,
+        "sampledPrivatePeakMiB": 379.9453125,
+        "sampledWorkingSetPeakMiB": 614.41796875,
+        "processes": 7,
+        "handles": 4484,
+        "cpuOneCorePercent": 7.083432935529252,
+        "elapsedMs": 28110.176000000007,
+        "firstAt": "2026-12-08T19:01:39.6222835+08:00",
+        "lastAt": "2026-12-08T19:02:07.7331226+08:00"
+      },
+      "hidden-cancelled-idle": {
+        "samples": 21,
+        "privateMiB": 369.7890625,
+        "workingSetMiB": 625.16015625,
+        "sampledPrivatePeakMiB": 372.9375,
+        "sampledWorkingSetPeakMiB": 627.40625,
+        "processes": 7,
+        "handles": 4673,
+        "cpuOneCorePercent": 0.6704036152565119,
+        "elapsedMs": 29507.25510000001,
+        "firstAt": "2026-12-08T19:02:09.0530052+08:00",
+        "lastAt": "2026-12-08T19:02:38.5610433+08:00"
+      }
+    },
+    "files": [
+      "identity.json",
+      "launch-result.json",
+      "samples.json",
+      "report/result.txt",
+      "report/checkpoints.txt",
+      "report/phases.json"
+    ],
+    "driver": null,
+    "diagnostic": null,
+    "systemMenu": null,
+    "cycles": [],
+    "sections": [],
+    "naturalRecovery": [],
+    "feedback": null,
+    "log": {
+      "sha256": "1D94CF71B201290A85F2DA6D5AEAA9C07469F7D84F833E640E65A6F484FDB99E",
+      "heapCorruption": false,
+      "nullReferenceEntries": 0,
+      "diagnosticFailures": [],
+      "closeCommands": [],
+      "scope": "Complete logs stay local; text scan is not a crash-stack or a claim of no faults. Close-command source is not inferred from the operation tag."
+    }
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "capturedAt": "2026-12-08T14:37:41.060Z",
+  "originalRoot": "E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev",
+  "checkedSourceFiles": 268,
+  "mismatches": [],
+  "originalStatusEntries": 473,
+  "originalStatusUnchanged": true,
+  "remainingDiagnosticProcesses": [],
+  "productChanges": [
+    "src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs",
+    "src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs",
+    "src-ui/src/IconButton.tsx",
+    "src-ui/src/Tabs.tsx"
+  ],
+  "scope": "Focused top/settings cache ownership repair only; original checkout, trust gates, versions, installer and production update behavior untouched."
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "name": "ui-step4-supplement-lifecycle3",
+    "cold": {
+      "samples": 14,
+      "privateMiB": 345.41015625,
+      "workingSetMiB": 616.892578125,
+      "sampledPrivatePeakMiB": 345.48828125,
+      "sampledWorkingSetPeakMiB": 617.20703125,
+      "processes": 8,
+      "handles": 4426.5,
+      "cpuOneCorePercent": 0.09050054471146607
+    },
+    "firstWarmRecovery": {
+      "samples": 15,
+      "privateMiB": 571.20703125,
+      "workingSetMiB": 866.99609375,
+      "sampledPrivatePeakMiB": 571.3359375,
+      "sampledWorkingSetPeakMiB": 867.08984375,
+      "processes": 8,
+      "handles": 7632,
+      "cpuOneCorePercent": 0
+    },
+    "secondWarmRecovery": {
+      "samples": 15,
+      "privateMiB": 620.09765625,
+      "workingSetMiB": 975.33984375,
+      "sampledPrivatePeakMiB": 620.125,
+      "sampledWorkingSetPeakMiB": 975.51171875,
+      "processes": 8,
+      "handles": 10567,
+      "cpuOneCorePercent": 0.34732530238724196
+    },
+    "coldToFirstPrivateMiB": 225.796875,
+    "warmPrivateDeltaMiB": 48.890625,
+    "toleranceMiB": 30,
+    "warmMemoryWithinTolerance": false,
+    "scope": "Same process, two50-cycle series. Natural60s recovery after each, final20s excluding last2s. No GC/trim. Debug smokeOnly with native WinUI/WebView/React, not production game or16GB. Cold-to-warm is retained and not silently treated as memory recovery pass; one repeated series is not a long-term leak proof."
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "method": "Kettu browser opened actual local pages on5189",
+  "pages": [
+    "interaction-fixture.html?surface=settings",
+    "update-fixture.html?surface=update&scenario=ready",
+    "interaction-fixture.html?surface=tabs"
+  ],
+  "status": [
+    200,
+    200,
+    200
+  ],
+  "classification": "Production React with explicit memory host; not native integration or real installation."
+}

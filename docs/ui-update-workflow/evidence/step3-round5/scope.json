@@ -1,0 +1,52 @@
+{
+  "basis": "77c7860",
+  "purpose": "Prompt closeout plus user-added dropdown icons, all nine settings navigation icons and collapsed/narrow sidebar adaptation. Before-icons four-case probe retained; final four basic native paths are a separate binary stage. No full nine-case matrix or expanded performance suite.",
+  "logicalControls": 172,
+  "fullyAcceptedControls": 0,
+  "newPerformanceMeasurements": 0,
+  "newReactRuns": 6,
+  "environment": "47.38GiB comparison host, not 16GB; native150%DPI; browser1280/900/560 CSS pixels, not OS DPI; fixed WebView2 159.0.4402.43",
+  "inherited": [
+    {
+      "path": "docs/ui-update-workflow/STEP2-ROUND5.md",
+      "sha256": "66322AA5D94E33618C087A0B5B81FD88015C7D61F5A12B0E9595A97510963860"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP3-ROUND4.md",
+      "sha256": "4CC3FD9AAE27719877AE896172E9621C48E1EEE72011E5734F01EBBD716D6EE0"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP4-ROUND4.md",
+      "sha256": "DA4B54D0FA5C4EF5C544657FE7CED28AC5C8A6DFB91AA047B9096B2DFE385037"
+    },
+    {
+      "path": "docs/ui-update-workflow/step4-round4-basic-acceptance.csv",
+      "sha256": "AB4CFDA347619CAD357A919F9C5E585FA4F0251740E39FFAA7B5E5E86CE99B0C"
+    },
+    {
+      "path": "docs/ui-update-workflow/step3-round4-acceptance.csv",
+      "sha256": "C452A5D7435AFCBB95006E2ABEE31DF988BA0A655EB081D954F446CF935366EF"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round3/performance.json",
+      "sha256": "3F61DD978A655F0206B779E945738C643AA0AC1481F8E13C9957DA32A55A3528"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step2-round4/official-references.json",
+      "sha256": "AC930980F00CF0FDC885BD3C349FDEC154438D43D992D6FF3CF4DDD5F9DDF6B2"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round2/official-references.json",
+      "sha256": "99598B689C203573D9954BE0CC3385DAB8345EA38319E13AA3B9B638028E6C2D"
+    }
+  ],
+  "limitations": [
+    "Historical and current failed attempts retained, not covered by reruns",
+    "Current standard Release performance and native visible-frame tail latency not measured",
+    "Full DPI/multimonitor/keyboard/reduced-motion/business-instance matrices unverified",
+    "No trusted product-publisher nonproduction installer or recoverable installation target; actual install/UAC/migration/rollback/restart unverified",
+    "WindowsAppSDK support-line risk remains for independent review",
+    "Local diagnostic layout remains 1.0.4; no 1.0.5 release or original-checkout synchronization"
+  ],
+  "versions": "HeroUI3.2.8 and already-authorized Pro1.0.1 unchanged; local official Dropdown with-icons, Toolbar/ProgressBar examples and installed Pro sidebar1.0.1 declarations read; no fresh website-version claim"
+}

@@ -1,0 +1,362 @@
+[
+  {
+    "surface": "main",
+    "path": "native",
+    "repeat": 1,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 1379428,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 1379428,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 2952712,
+      "AfterFocus": 0,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "main",
+    "path": "native",
+    "repeat": 2,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 1379428,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 1379428,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 2952712,
+      "AfterFocus": 2952712,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "main",
+    "path": "native",
+    "repeat": 3,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 1379428,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 1379428,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 2952712,
+      "AfterFocus": 2952712,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "main",
+    "path": "webview",
+    "repeat": 1,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 1379428,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 1379428,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 27985840,
+      "AfterFocus": 27985840,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "main",
+    "path": "webview",
+    "repeat": 2,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 1379428,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 1379428,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 27985840,
+      "AfterFocus": 27985840,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "main",
+    "path": "webview",
+    "repeat": 3,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 1379428,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 1379428,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 27985840,
+      "AfterFocus": 27985840,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "settings",
+    "path": "native",
+    "repeat": 1,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 37621514,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 37621514,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 4459936,
+      "AfterFocus": 4459936,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "settings",
+    "path": "native",
+    "repeat": 2,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 37621514,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 37621514,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 4459936,
+      "AfterFocus": 4459936,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "settings",
+    "path": "native",
+    "repeat": 3,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 37621514,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 37621514,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 4459936,
+      "AfterFocus": 4459936,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "settings",
+    "path": "webview",
+    "repeat": 1,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 37621514,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 37621514,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 7736726,
+      "AfterFocus": 7736726,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "settings",
+    "path": "webview",
+    "repeat": 2,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 37621514,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 37621514,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 7736726,
+      "AfterFocus": 7736726,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "settings",
+    "path": "webview",
+    "repeat": 3,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 37621514,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 37621514,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 7736726,
+      "AfterFocus": 7736726,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "update",
+    "path": "native",
+    "repeat": 1,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 11668516,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 11668516,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 2428542,
+      "AfterFocus": 2428542,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "update",
+    "path": "native",
+    "repeat": 2,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 11668516,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 11668516,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 2428542,
+      "AfterFocus": 2428542,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "update",
+    "path": "native",
+    "repeat": 3,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 11668516,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 11668516,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 2428542,
+      "AfterFocus": 2428542,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "update",
+    "path": "webview",
+    "repeat": 1,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 11668516,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 11668516,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 4721998,
+      "AfterFocus": 4721998,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "update",
+    "path": "webview",
+    "repeat": 2,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 11668516,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 11668516,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 4721998,
+      "AfterFocus": 4721998,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "update",
+    "path": "webview",
+    "repeat": 3,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 11668516,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 11668516,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 4721998,
+      "AfterFocus": 4721998,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "request": [
+    "Use a wider default settings-window proportion with appropriately sized right-side content.",
+    "Remove only the duplicate app logo at the top of the left sidebar.",
+    "Retain the sidebar title copy, all nine category icons, and the title-bar app logo."
+  ],
+  "implementation": {
+    "defaultLogicalSize": {
+      "width": 1120,
+      "height": 760
+    },
+    "workAreaLimit": "85%",
+    "dpiAware": true,
+    "sidebarWidth": 240,
+    "compactSidebarWidth": 184,
+    "sidebarAppLogo": "removed",
+    "sidebarTitleCopy": "retained",
+    "categoryIcons": 9,
+    "titleBarLogo": "retained"
+  }
+}

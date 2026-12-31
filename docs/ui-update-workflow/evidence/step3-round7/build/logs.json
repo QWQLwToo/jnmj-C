@@ -1,0 +1,18 @@
+[
+  {
+    "path": "artifacts/ui-step3-r7-trace-fixture-build.log",
+    "sha256": "31DA0EDD7DDF4D0502F115B3E6F9A83970449503515524B9CB376BCB0579058B"
+  },
+  {
+    "path": "artifacts/ui-step3-r7-trace2-fixture-build.log",
+    "sha256": "F42603EC25AA05DD37BFEFD406178B1FAB8542386B11DC3B3D811F45AC1886CB"
+  },
+  {
+    "path": "artifacts/ui-step3-r7-final-fixture-build.log",
+    "sha256": "F85A5D24679D680A88DDE6E59D9D5A3A78A46A5F7AAD7B635863B4D3816D039A"
+  },
+  {
+    "path": "artifacts/ui-step3-r7-standard-build.log",
+    "sha256": "368775EDB1EAB7D5DCFDB23C103A29DDAFEF77FCA82773369B977B56354E22F9"
+  }
+]

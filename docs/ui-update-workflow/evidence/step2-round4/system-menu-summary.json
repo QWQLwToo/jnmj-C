@@ -1,0 +1,25 @@
+{
+  "records": 18,
+  "surfaces": [
+    "main",
+    "settings",
+    "update"
+  ],
+  "paths": [
+    "native",
+    "webview"
+  ],
+  "repeats": [
+    1,
+    2,
+    3
+  ],
+  "dpi": [
+    144
+  ],
+  "allSingleEscapeClosed": true,
+  "allFocusRestored": true,
+  "nativeFocusMethod": "XAML FocusManager points to the original native Button after menu dismissal.",
+  "webFocusMethod": "document.activeElement remains the same caption-close element after menu dismissal.",
+  "method": "Foreground HWND verified; OS SendInput Alt+Space; one Escape down/up held 50 ms; menu state observed for 2 seconds. Three repeats per main/settings/update x native/WebView focus at 150% OS DPI."
+}

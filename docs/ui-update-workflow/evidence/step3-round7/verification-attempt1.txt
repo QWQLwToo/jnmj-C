@@ -1,0 +1,14 @@
+Transcribed collector failure, not a raw native log or an additional native run.
+Command: node docs/ui-update-workflow/collect-step3-round7.cjs
+Exit: 1
+AssertionError: assert(!final.some(row => row.sequence > shown.sequence && row.sequence < detach.sequence && row.stage === 'update.hide.before'))
+Cause: collector incorrectly assumed the next diagnostic iteration cannot begin
+before the previous menu closing animation detaches. Original final trace shows
+explicit next-iteration Hide at 328/361 after successful input-return at 327/360,
+while the menus detach at 337/370. The original smoke script explicitly calls
+window.HideProgress at the start of each iteration.
+Correction: verify no Hide between Show and the CDP input return, additionally
+assert input-return foreground equals the update HWND. Continue to require
+source-valid, transfer=True, visible Show, synchronous Invoke/Click and menu
+Detach after Show. Do not assert a later stable-visible interval not measured.
+Only collector identity in inputs.json is corrected; no copied evidence changes.

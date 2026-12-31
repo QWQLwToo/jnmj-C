@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-12-08T09:45:52.4795888+08:00",
+  "os": "Microsoft Windows 11 专业版 Insider Preview",
+  "osVersion": "10.0.26220",
+  "build": "26220",
+  "physicalBytes": 50873262080,
+  "freePhysicalKiB": 29546556,
+  "logicalProcessors": 18,
+  "cpu": "Intel(R) Core(TM) Ultra 7 251HX",
+  "packageDirectory": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev\\artifacts\\goal-ui-paused-package",
+  "packageHashes": [
+    {
+      "File": "Jinnangdai.exe",
+      "Hash": "C9AA6547AA0B540AC2A1DEBE59C6FFDA5C2A7BBD31ACE2F791509158E85AAE20"
+    },
+    {
+      "File": "Jinnangdai.Client.dll",
+      "Hash": "BA732A71BFE6CF2A7EC4038D30BBF94498566FD6052F1A7E54F9FCFF8B40B54A"
+    },
+    {
+      "File": "Jinnangdai.Common.dll",
+      "Hash": "A923D3DF78BE8F3BAF8C6F38C515373CB0F6EA08F8EEBFA4E67CEE3404EC37B5"
+    },
+    {
+      "File": "Jinnangdai.Resources.dll",
+      "Hash": "0CEC8182E5204241F7870D960BE019794FE4F217E56ECD318494B5CB9E95D7CA"
+    },
+    {
+      "File": "release-manifest.json",
+      "Hash": "64A087C1C1CEFF5E006749C85EA891822460076D51401E2567942AFEE442CF6F"
+    }
+  ],
+  "runtimeDirectory": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+  "rounds": 3,
+  "seconds": 30,
+  "tabs": 1,
+  "scripts": "none",
+  "gpu": true,
+  "classification": "Synthetic isolated packaged baseline; not 16 GB hardware and not a build of the current dirty source tree.",
+  "method": "1 second requested interval, actual monotonic intervals; root client plus observed descendants and live launcher. Working sets can double-count shared pages. WM_NULL is message-pump response, not control interaction latency. First CPU sample per PID is excluded. No memory trimming."
+}

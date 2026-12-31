@@ -1,0 +1,12 @@
+{
+  "basicPassed": 5,
+  "iconPassed": 3,
+  "browserErrors": 0,
+  "nativeRuns": 2,
+  "nativePassed": 0,
+  "nativeNotPassed": 2,
+  "cycles": 0,
+  "newStandardPairedPerformance": false,
+  "all172Accepted": false,
+  "allFourGoalsComplete": false
+}

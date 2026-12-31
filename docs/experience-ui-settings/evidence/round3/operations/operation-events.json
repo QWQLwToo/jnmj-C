@@ -1,0 +1,658 @@
+[
+  {
+    "action": "control",
+    "expected": "success",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 6,
+        "TimestampUtc": "2026-12-09T16:04:01.8988956+00:00",
+        "ElapsedMilliseconds": 1615,
+        "Source": "client",
+        "Module": "client",
+        "Action": "control",
+        "OperationId": "78b3fa22-616a-48b1-a14e-2cae04bf3de3",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u64CD\u4F5C\u8BBE\u7F6E\u63A7\u4EF6"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 9,
+        "TimestampUtc": "2026-12-09T16:04:01.9248538+00:00",
+        "ElapsedMilliseconds": 1641,
+        "Source": "client",
+        "Module": "client",
+        "Action": "control",
+        "OperationId": "78b3fa22-616a-48b1-a14e-2cae04bf3de3",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "success",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u64CD\u4F5C\u8BBE\u7F6E\u63A7\u4EF6"
+      }
+    ]
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": false,
+    "repeat": 0,
+    "closed": true,
+    "focused": true,
+    "closeMs": 76.0344,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": false,
+    "repeat": 1,
+    "closed": true,
+    "focused": true,
+    "closeMs": 9.575,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": false,
+    "repeat": 2,
+    "closed": true,
+    "focused": true,
+    "closeMs": 12.7643,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": false,
+    "repeat": 3,
+    "closed": true,
+    "focused": true,
+    "closeMs": 66.8967,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": false,
+    "repeat": 4,
+    "closed": true,
+    "focused": true,
+    "closeMs": 9.8907,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": true,
+    "repeat": 0,
+    "closed": true,
+    "focused": true,
+    "closeMs": 140.8483,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": true,
+    "repeat": 1,
+    "closed": true,
+    "focused": true,
+    "closeMs": 144.4574,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": true,
+    "repeat": 2,
+    "closed": true,
+    "focused": true,
+    "closeMs": 125.0507,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": true,
+    "repeat": 3,
+    "closed": true,
+    "focused": true,
+    "closeMs": 133.2629,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 390,
+    "motion": true,
+    "repeat": 4,
+    "closed": true,
+    "focused": true,
+    "closeMs": 136.8409,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": false,
+    "repeat": 0,
+    "closed": true,
+    "focused": true,
+    "closeMs": 11.739,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": false,
+    "repeat": 1,
+    "closed": true,
+    "focused": true,
+    "closeMs": 14.3637,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": false,
+    "repeat": 2,
+    "closed": true,
+    "focused": true,
+    "closeMs": 12.085,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": false,
+    "repeat": 3,
+    "closed": true,
+    "focused": true,
+    "closeMs": 14.3934,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": false,
+    "repeat": 4,
+    "closed": true,
+    "focused": true,
+    "closeMs": 11.5986,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": true,
+    "repeat": 0,
+    "closed": true,
+    "focused": true,
+    "closeMs": 117.0303,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": true,
+    "repeat": 1,
+    "closed": true,
+    "focused": true,
+    "closeMs": 137.452,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": true,
+    "repeat": 2,
+    "closed": true,
+    "focused": true,
+    "closeMs": 132.2781,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": true,
+    "repeat": 3,
+    "closed": true,
+    "focused": true,
+    "closeMs": 129.2261,
+    "timeoutMs": 500
+  },
+  {
+    "action": "select.escape",
+    "width": 1120,
+    "motion": true,
+    "repeat": 4,
+    "closed": true,
+    "focused": true,
+    "closeMs": 110.2005,
+    "timeoutMs": 500
+  },
+  {
+    "action": "plugin.install-url",
+    "expected": "failure",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 18,
+        "TimestampUtc": "2026-12-09T16:04:04.3376859+00:00",
+        "ElapsedMilliseconds": 4054,
+        "Source": "client",
+        "Module": "client",
+        "Action": "plugin.install-url",
+        "OperationId": "1e4f9a0646c441c18dc6a159e3dd7cd1",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u5B89\u88C5\u63D2\u4EF6"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 20,
+        "TimestampUtc": "2026-12-09T16:04:04.3436119+00:00",
+        "ElapsedMilliseconds": 4060,
+        "Source": "client",
+        "Module": "client",
+        "Action": "plugin.install-url",
+        "OperationId": "1e4f9a0646c441c18dc6a159e3dd7cd1",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "failure",
+        "ErrorCode": "operation.failed",
+        "DisplaySlot": null,
+        "Detail": "\u5B89\u88C5\u63D2\u4EF6"
+      }
+    ]
+  },
+  {
+    "action": "control",
+    "expected": "success",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 21,
+        "TimestampUtc": "2026-12-09T16:04:04.4024762+00:00",
+        "ElapsedMilliseconds": 4119,
+        "Source": "client",
+        "Module": "client",
+        "Action": "control",
+        "OperationId": "22bbe4fe-20c4-431f-beef-7c5fa138203d",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u64CD\u4F5C\u8BBE\u7F6E\u63A7\u4EF6"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 23,
+        "TimestampUtc": "2026-12-09T16:04:04.4246635+00:00",
+        "ElapsedMilliseconds": 4141,
+        "Source": "client",
+        "Module": "client",
+        "Action": "control",
+        "OperationId": "22bbe4fe-20c4-431f-beef-7c5fa138203d",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "success",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u64CD\u4F5C\u8BBE\u7F6E\u63A7\u4EF6"
+      }
+    ]
+  },
+  {
+    "action": "control",
+    "expected": "failure",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 24,
+        "TimestampUtc": "2026-12-09T16:04:04.4598809+00:00",
+        "ElapsedMilliseconds": 4176,
+        "Source": "client",
+        "Module": "client",
+        "Action": "control",
+        "OperationId": "cdba8a96-ded6-438d-a6d4-7a3529e5c886",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u64CD\u4F5C\u8BBE\u7F6E\u63A7\u4EF6"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 29,
+        "TimestampUtc": "2026-12-09T16:04:04.4646567+00:00",
+        "ElapsedMilliseconds": 4181,
+        "Source": "client",
+        "Module": "client",
+        "Action": "control",
+        "OperationId": "cdba8a96-ded6-438d-a6d4-7a3529e5c886",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "failure",
+        "ErrorCode": "operation.failed",
+        "DisplaySlot": null,
+        "Detail": "\u64CD\u4F5C\u8BBE\u7F6E\u63A7\u4EF6"
+      }
+    ]
+  },
+  {
+    "action": "control",
+    "expected": "failure",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 30,
+        "TimestampUtc": "2026-12-09T16:04:04.519291+00:00",
+        "ElapsedMilliseconds": 4236,
+        "Source": "client",
+        "Module": "client",
+        "Action": "control",
+        "OperationId": "fa3f8002-e2b6-43a0-bc48-fca18fe2ae17",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u64CD\u4F5C\u8BBE\u7F6E\u63A7\u4EF6"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 31,
+        "TimestampUtc": "2026-12-09T16:04:04.9289774+00:00",
+        "ElapsedMilliseconds": 4645,
+        "Source": "client",
+        "Module": "client",
+        "Action": "control",
+        "OperationId": "fa3f8002-e2b6-43a0-bc48-fca18fe2ae17",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "failure",
+        "ErrorCode": "operation.failed",
+        "DisplaySlot": null,
+        "Detail": "\u64CD\u4F5C\u8BBE\u7F6E\u63A7\u4EF6"
+      }
+    ]
+  },
+  {
+    "action": "account.remove",
+    "expected": "cancelled",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 32,
+        "TimestampUtc": "2026-12-09T16:04:05.1050228+00:00",
+        "ElapsedMilliseconds": 4821,
+        "Source": "client",
+        "Module": "client",
+        "Action": "account.remove",
+        "OperationId": "e6a80de5-7f24-4e2e-9354-66a1ca4a3301",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u5220\u9664\u5DF2\u4FDD\u5B58\u51ED\u636E"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 35,
+        "TimestampUtc": "2026-12-09T16:04:05.1595066+00:00",
+        "ElapsedMilliseconds": 4876,
+        "Source": "client",
+        "Module": "client",
+        "Action": "account.remove",
+        "OperationId": "e6a80de5-7f24-4e2e-9354-66a1ca4a3301",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "cancelled",
+        "ErrorCode": null,
+        "DisplaySlot": null,
+        "Detail": "\u5220\u9664\u5DF2\u4FDD\u5B58\u51ED\u636E"
+      }
+    ]
+  },
+  {
+    "action": "activate-control",
+    "expected": "success",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 36,
+        "TimestampUtc": "2026-12-09T16:04:05.4805588+00:00",
+        "ElapsedMilliseconds": 5197,
+        "Source": "jinnangdai",
+        "Module": "jinnangdai",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:1",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 37,
+        "TimestampUtc": "2026-12-09T16:04:05.5364015+00:00",
+        "ElapsedMilliseconds": 5253,
+        "Source": "jinnangdai",
+        "Module": "jinnangdai",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:1",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "success",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      }
+    ]
+  },
+  {
+    "action": "activate-control",
+    "expected": "failure",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 38,
+        "TimestampUtc": "2026-12-09T16:04:05.5540665+00:00",
+        "ElapsedMilliseconds": 5271,
+        "Source": "jinnangdai",
+        "Module": "jinnangdai",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:2",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 39,
+        "TimestampUtc": "2026-12-09T16:04:05.5684633+00:00",
+        "ElapsedMilliseconds": 5285,
+        "Source": "jinnangdai",
+        "Module": "jinnangdai",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:2",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "failure",
+        "ErrorCode": "operation.failed",
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      }
+    ]
+  },
+  {
+    "action": "activate-control",
+    "expected": "success",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 40,
+        "TimestampUtc": "2026-12-09T16:04:05.5870201+00:00",
+        "ElapsedMilliseconds": 5303,
+        "Source": "jinnangdai",
+        "Module": "jinnangdai",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:3",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 41,
+        "TimestampUtc": "2026-12-09T16:04:05.7401881+00:00",
+        "ElapsedMilliseconds": 5457,
+        "Source": "jinnangdai",
+        "Module": "jinnangdai",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:3",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "success",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      }
+    ]
+  },
+  {
+    "action": "activate-control",
+    "expected": "failure",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 42,
+        "TimestampUtc": "2026-12-09T16:04:05.7774512+00:00",
+        "ElapsedMilliseconds": 5494,
+        "Source": "jinnangdai",
+        "Module": "jinnangdai",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:4",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 43,
+        "TimestampUtc": "2026-12-09T16:04:05.7777929+00:00",
+        "ElapsedMilliseconds": 5494,
+        "Source": "jinnangdai",
+        "Module": "jinnangdai",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:4",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "failure",
+        "ErrorCode": "operation.failed",
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      }
+    ]
+  },
+  {
+    "action": "activate-control",
+    "expected": "success",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 44,
+        "TimestampUtc": "2026-12-09T16:04:05.7817115+00:00",
+        "ElapsedMilliseconds": 5498,
+        "Source": "daxiaochao",
+        "Module": "daxiaochao",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:5",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 45,
+        "TimestampUtc": "2026-12-09T16:04:05.7820678+00:00",
+        "ElapsedMilliseconds": 5499,
+        "Source": "daxiaochao",
+        "Module": "daxiaochao",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:5",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "success",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      }
+    ]
+  },
+  {
+    "action": "activate-control",
+    "expected": "failure",
+    "events": [
+      {
+        "SchemaVersion": 1,
+        "Sequence": 46,
+        "TimestampUtc": "2026-12-09T16:04:05.7836017+00:00",
+        "ElapsedMilliseconds": 5500,
+        "Source": "daxiaochao",
+        "Module": "daxiaochao",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:6",
+        "Generation": 0,
+        "Phase": "accepted",
+        "Result": "accepted",
+        "ErrorCode": null,
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      },
+      {
+        "SchemaVersion": 1,
+        "Sequence": 47,
+        "TimestampUtc": "2026-12-09T16:04:05.783782+00:00",
+        "ElapsedMilliseconds": 5500,
+        "Source": "daxiaochao",
+        "Module": "daxiaochao",
+        "Action": "activate-control",
+        "OperationId": "0b0e35a7007b4e11a458f8d746395693:6",
+        "Generation": 0,
+        "Phase": "completed",
+        "Result": "failure",
+        "ErrorCode": "operation.failed",
+        "DisplaySlot": 1,
+        "Detail": "\u64CD\u4F5C\u7EC4\u4EF6\u529F\u80FD"
+      }
+    ]
+  }
+]

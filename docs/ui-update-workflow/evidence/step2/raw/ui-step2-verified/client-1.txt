@@ -1,0 +1,6 @@
+﻿2026-12-08T11:41:54.7950217+08:00 [startup] [pid=37292; session=08296c3ecaab42d18d5e1bcc6f248239] [Info] client=1.0.4; os=Microsoft Windows 10.0.26220; arch=X64; private=14229504; working=47960064
+2026-12-08T11:41:54.8055301+08:00 [build-fingerprint] [pid=37292; session=08296c3ecaab42d18d5e1bcc6f248239] [Info] D358878F3A0623A000FA9129BDC2DBB1EC8E4B8E4612E38CD5C5DA12A8954C1F
+2026-12-08T11:41:54.8351989+08:00 [launch-policy] [pid=37292; session=08296c3ecaab42d18d5e1bcc6f248239] [Info] compatibility=False; recoveryOnly=False; diagnostic=True
+2026-12-08T11:41:54.8354305+08:00 [startup-stage] [pid=37292; session=08296c3ecaab42d18d5e1bcc6f248239] [Info] load-core
+2026-12-08T11:41:54.8725089+08:00 [startup-stage] [pid=37292; session=08296c3ecaab42d18d5e1bcc6f248239] [Info] start-xaml
+2026-12-08T11:41:54.8951220+08:00 [startup-stage] [pid=37292; session=08296c3ecaab42d18d5e1bcc6f248239] [Info] create-app

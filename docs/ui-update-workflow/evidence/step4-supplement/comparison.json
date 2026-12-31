@@ -1,0 +1,30 @@
+{
+  "comparable": false,
+  "before": null,
+  "after": {
+    "name": "ui-step4-supplement-feedback-after2",
+    "feedback": {
+      "samples": 20,
+      "passed": true,
+      "p50": 20.9602,
+      "p95": 35.787,
+      "max": 42.1765,
+      "method": "QPC/Stopwatch immediately before OS SendInput mouse-down/up to first desktop GDI crop matching opposite-state icon mask; confirmed by two consecutive captures (4ms requested polling); DOM state independently confirmed. This is observed desktop feedback, not ETW GPU presentation or every control."
+    },
+    "idle": {
+      "samples": 69,
+      "privateMiB": 580.609375,
+      "workingSetMiB": 930.2421875,
+      "sampledPrivatePeakMiB": 584.3671875,
+      "sampledWorkingSetPeakMiB": 932.46875,
+      "processes": 10,
+      "handles": 5973,
+      "cpuOneCorePercent": 1.949920043837466,
+      "elapsedMs": 89563.22330000001,
+      "firstAt": "2026-12-08T19:30:38.2503443+08:00",
+      "lastAt": "2026-12-08T19:32:07.8108415+08:00"
+    }
+  },
+  "delta": null,
+  "scope": "One paired90s controlled quiescent observation and20 OS click-to-desktop-icon samples per retained standard package. Fixture JS intervals removed with explicit virtual pulse getter; native diagnostic timers/polling remain. NOT actual game idle,16GB,all controls,ETW/GPU timestamps or a3-round statistical gate."
+}

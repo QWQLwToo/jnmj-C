@@ -1,0 +1,12 @@
+{
+  "started": "2026-12-09T18:14:53.5998666+08:00",
+  "completed": "2026-12-09T18:24:55.6095265+08:00",
+  "seconds": 600,
+  "retained": true,
+  "suspended": true,
+  "reused": true,
+  "timerAccelerated": false,
+  "forcedGc": false,
+  "memoryTrim": false,
+  "classification": "Actual WinUI/WebView2/production React, isolated two-tab smoke; no real game/network. DOM click through production bridge to HWND-visible/DOM-ready, NOT OS input-to-visible-frame or all-control performance certification."
+}

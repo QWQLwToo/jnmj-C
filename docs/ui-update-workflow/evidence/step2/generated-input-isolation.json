@@ -1,0 +1,16 @@
+[
+  {
+    "directory": "src-csharp/Jinnangdai.Resources",
+    "payloadIsJunction": false,
+    "generatedEqualsOwnSources": true,
+    "sha256": "cc120a45c895c56d6100e1c8b8745ce5569fdc9cfcb751cfe7afbef2dda676f2",
+    "lineEndings": "LF"
+  },
+  {
+    "directory": "artifacts/ui-step2-before-native/src-csharp/Jinnangdai.Resources",
+    "payloadIsJunction": false,
+    "generatedEqualsOwnSources": true,
+    "sha256": "6b5be951528c0e6b9992b9459dca0d7080c9b812a916d3babee0cf94d876ac84",
+    "lineEndings": "CRLF"
+  }
+]

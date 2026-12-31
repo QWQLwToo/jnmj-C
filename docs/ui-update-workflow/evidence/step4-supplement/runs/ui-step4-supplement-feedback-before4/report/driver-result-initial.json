@@ -1,0 +1,4 @@
+{
+  "passed": false,
+  "error": "Error: Probe system-menu failed: ʹ�á�7�����������á�Run��ʱ�����쳣:��System menu focus refused��\r\n����λ�� E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\r\n\\Probe-DesktopFeedback.ps1:104 �ַ�: 1\r\n+ [NativeFeedbackProbe]::Run($Mode,$ClientPid,$X,$Y,$Scale,$Target,$Oth ...\r\n+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (:) [], ParentContainsErrorRecordException\r\n    + FullyQualifiedErrorId : Exception\r\n \r\n\n    at probe (E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:23:44)\n    at E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\docs\\ui-update-workflow\\drive-native-feedback.cjs:29:19"
+}

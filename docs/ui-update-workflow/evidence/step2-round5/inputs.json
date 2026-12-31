@@ -1,0 +1,98 @@
+{
+  "head": "04e18ee57baa6fe33faf147d4ef4dc10156903f9",
+  "testedDebugDll": {
+    "path": "artifacts/ui-step4-supplement-round5-fix1-debug/Jinnangdai.Client.dll",
+    "sha256": "FC700C20C20DEBF95CA3B790D10A13FA6B729709721E3D3066829AD58F32E6EF"
+  },
+  "copied": [
+    {
+      "source": "artifacts/ui-step4-supplement-round5-repro1/identity.json",
+      "path": "native/pre-fix-repro/identity.json",
+      "sha256": "20139A42E1251AC811D9F365A36F4A6F0D994566136479F7D7267A5F27DED4A9"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-repro1/launch-result.json",
+      "path": "native/pre-fix-repro/launch-result.json",
+      "sha256": "61DE6FCC26157ED6A152BCB084BA34787F9801E14322EAE6D78527D98040B0D9"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-repro1/report/result.txt",
+      "path": "native/pre-fix-repro/report/result.txt",
+      "sha256": "AB16A7F8AAEEECC1C0B84155A20F9D2E8AEA57BF412D8B098E009043F8FE4069"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-repro1/report/supplemental.json",
+      "path": "native/pre-fix-repro/report/supplemental.json",
+      "sha256": "71AC44FC377E6DD8C081BA93802A24E68C4CFFA93BDA7D340F8B25818238ECE2"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-fix1-lifecycle/identity.json",
+      "path": "native/fixed-lifecycle/identity.json",
+      "sha256": "C52B84096DF6269B5641C8FF2483F7FBEC0C5D94E80B241B94F379E7B2C30FD2"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-fix1-lifecycle/launch-result.json",
+      "path": "native/fixed-lifecycle/launch-result.json",
+      "sha256": "2A714B55164380E4CA2E544A4AC577F1E77A78250794658ED86150BFF867C4D3"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-fix1-lifecycle/report/result.txt",
+      "path": "native/fixed-lifecycle/report/result.txt",
+      "sha256": "AB16A7F8AAEEECC1C0B84155A20F9D2E8AEA57BF412D8B098E009043F8FE4069"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-fix1-lifecycle/report/supplemental.json",
+      "path": "native/fixed-lifecycle/report/supplemental.json",
+      "sha256": "BE31A24BFEAE444ABCC9D471BDC683348315758D526AB637EF39388D67EBB0C1"
+    },
+    {
+      "source": "artifacts/ui-step4-supplement-round5-fix1-debug/build-identity.json",
+      "path": "build/build-identity.json",
+      "sha256": "97BB59384A910FF99D18018B1EC3BD6B86EC1F9C886AC2BF56C01157A0BB0021"
+    },
+    {
+      "source": "artifacts/ui-step4-r4-round5-focus1/result.json",
+      "path": "browser/basic-result.json",
+      "sha256": "06B49C18A7AB6533D1266952E9A2B15737A9E485B90A63FF9696235CFC97B2F3"
+    }
+  ],
+  "files": [
+    {
+      "path": "src-ui/src/IconButton.tsx",
+      "sha256": "7E5A8A67C49E8D04C0027386F0ACF3C1801BF8B99E1D37A8124C66F16D450A76"
+    },
+    {
+      "path": "src-ui/src/Tabs.tsx",
+      "sha256": "71414716B27ED818A69C94D3A9121237D9F26DED1099B8FDC88466C4D53DCA30"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs",
+      "sha256": "58B7F5DD04A94896B64C9C5D4CF9F8C75E6AAD4E6C33BD5EB044877446C41710"
+    },
+    {
+      "path": "src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs",
+      "sha256": "CFEF8EFE12021237375B490020254746F2DA37303FCAC4AF75A180D43615F1FB"
+    },
+    {
+      "path": "docs/ui-update-workflow/Build-SupplementalDebug.ps1",
+      "sha256": "A35571C49940BF79CF6E9E87DBE3241620AE36C43CB064B8F784043623253091"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-SupplementalNative.ps1",
+      "sha256": "57A762DC7D99215F249EE00717E9CA049B3F3CE0600F4BB3BEFBC7FA0E9BBF86"
+    },
+    {
+      "path": "docs/ui-update-workflow/test-step4-basic.cjs",
+      "sha256": "0127A4D9C0C63AE6BA0B35FA0185473C99D10F4ECD415F7528388BD4BB9FB16E"
+    },
+    {
+      "path": "docs/ui-update-workflow/collect-step2-round5.cjs",
+      "sha256": "878B6CA0C3018C07FFB144EB749A26769209AD750EA3E430BA5F3CEF03003FA2"
+    },
+    {
+      "path": "docs/ui-update-workflow/verify-step2-round5.cjs",
+      "sha256": "758197902530532D1580754C0A562679297B209F4765A71283414AE9509B15FC"
+    }
+  ],
+  "scope": "No new standard Release paired performance run; no installer, signing, upload, publication or installation."
+}

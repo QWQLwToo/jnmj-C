@@ -1,0 +1,71 @@
+{
+  "candidate": {
+    "version": "1.0.4",
+    "flavor": "Trial B",
+    "portableZip": "artifacts/startup-runtime-step2-release-20261212/build-c-cache-20261212-r3/Jinnangdai_Portable_v1.0.4_TrialB.zip",
+    "portableZipBytes": 54969812,
+    "portableZipSha256": "A2216E21C83E76B00F220D7C258BD1120FDA972D068BC8587881E5BBEE6D3BAA"
+  },
+  "releaseRegression": {
+    "trx": "artifacts/startup-runtime-step2-release-20261212/build-c-cache-20261212-r3/tests/regression.trx",
+    "passed": 914,
+    "failed": 0,
+    "notExecuted": 2,
+    "notExecutedReason": "Trusted signed non-production fixture unavailable"
+  },
+  "scriptBundleCache": {
+    "inMemoryBudgetBytes": 2097152,
+    "sessionTmpLimitBytes": 16777216,
+    "installUserTmpLimitBytes": 67108864,
+    "entryLimitBytes": 12582912,
+    "test": "artifacts/startup-runtime-step2-release-20261212/build-c-cache-20261212-r3/tests/regression.trx",
+    "result": "3 MiB account-independent bundle: 0 LRU entries, 0 in-memory bytes, one disk write, one later disk hit, corrupted file evicted, session directory removed on dispose",
+    "testDurationMs": 70.6
+  },
+  "naturalReleaseSoak": {
+    "resourceSamples": "artifacts/startup-runtime-step2-release-20261212/cache-release-600s-r1/resource-samples.json",
+    "watcherResult": "artifacts/startup-runtime-step2-release-20261212/cache-release-600s-r1/launch-result.json",
+    "postWatchdogCheck": "artifacts/startup-runtime-step2-release-20261212/cache-release-600s-r1/post-watchdog-close-check.json",
+    "observedSeconds": 1500.341,
+    "samples": 150,
+    "steadySamplesAfter60s": 143,
+    "privateMiBMedian": 1348.1,
+    "privateMiBPeak": 1371.2,
+    "handlePeak": 7120,
+    "threadPeak": 424,
+    "applicationUiDispatcherObservedMaximumMs": 37,
+    "topButtonsAndChannelMenu": "User reported normal response",
+    "unauthenticatedSlotNavigationSucceeded": true,
+    "slotNavigationElapsedMs": 10034,
+    "scriptInjectionObserved": false,
+    "scriptBundleDiskCacheHitObserved": false,
+    "close": "Main-window close success was logged after the watcher had stopped; original process tree was later absent by recorded PID and creation times; install-root .tmp was absent.",
+    "clientExitCode": "unknown",
+    "launcherExitCode": "unknown"
+  },
+  "firstTenMinuteB1Comparison": {
+    "windowSeconds": "approximately 61 through 592",
+    "b1": {
+      "samples": 53,
+      "processes": 14,
+      "privateMiBMedian": 1368.7,
+      "privateMiBPeak": 1396.2,
+      "handlePeak": 7940,
+      "threadPeak": 474
+    },
+    "c": {
+      "samples": 53,
+      "processes": 12,
+      "privateMiBMedian": 1331.7,
+      "privateMiBPeak": 1342.2,
+      "handlePeak": 7050,
+      "threadPeak": 424
+    },
+    "limit": "Process-tree count differs and C did not exercise script injection/cache hit; the difference is not attributable to the cache change and does not satisfy the approved memory reduction gate."
+  },
+  "payloadLock": {
+    "modified": false,
+    "jinnangdaiBytesAndSha256Match": true,
+    "daxiaochaoBytesAndSha256Match": true
+  }
+}

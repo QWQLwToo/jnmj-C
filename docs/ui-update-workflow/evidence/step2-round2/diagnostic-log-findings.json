@@ -1,0 +1,38 @@
+[
+  {
+    "name": "ui-step2-round2-absolute-1",
+    "logSha256": "31F08DB849E1DEC1BEAA5BDD57325094C86185D1293D120400DCE8A9430CF17C",
+    "nullReferenceLogEntries": 0,
+    "scope": "smokeOnly MainWindow omits CoreApp; RefreshStorageRegistrationAsync accesses CoreApp.Current!.GmStorage (line 119). Logged fixture bootstrap errors are retained as a limitation, not evidence of a normal production startup error or zero native logged errors."
+  },
+  {
+    "name": "ui-step2-round2-final-native1",
+    "logSha256": "31449E358F4F55EFF12CF38C573F5ADFE53FFF5C96B523C1E50980B51816B573",
+    "nullReferenceLogEntries": 0,
+    "scope": "smokeOnly MainWindow omits CoreApp; RefreshStorageRegistrationAsync accesses CoreApp.Current!.GmStorage (line 119). Logged fixture bootstrap errors are retained as a limitation, not evidence of a normal production startup error or zero native logged errors."
+  },
+  {
+    "name": "ui-step2-round2-final-native2",
+    "logSha256": "7A43BF2ABD137E97CCCB286597E24355CD4D03C5C4D981CECD90EA18E7C6C32D",
+    "nullReferenceLogEntries": 0,
+    "scope": "smokeOnly MainWindow omits CoreApp; RefreshStorageRegistrationAsync accesses CoreApp.Current!.GmStorage (line 119). Logged fixture bootstrap errors are retained as a limitation, not evidence of a normal production startup error or zero native logged errors."
+  },
+  {
+    "name": "ui-step3-round2-debug-update1",
+    "logSha256": "5398394F84D55A0AB432D2632C88C672CD9DBC1194785CAD0F2FDD8A084B9AAA",
+    "nullReferenceLogEntries": 0,
+    "scope": "smokeOnly MainWindow omits CoreApp; RefreshStorageRegistrationAsync accesses CoreApp.Current!.GmStorage (line 119). Logged fixture bootstrap errors are retained as a limitation, not evidence of a normal production startup error or zero native logged errors."
+  },
+  {
+    "name": "ui-step3-round2-debug-update2",
+    "logSha256": "30DDB1E9169127EEFD20B6EAE79EFC6A2330E8F3D19F57740FB2E96C7F4C377F",
+    "nullReferenceLogEntries": 0,
+    "scope": "smokeOnly MainWindow omits CoreApp; RefreshStorageRegistrationAsync accesses CoreApp.Current!.GmStorage (line 119). Logged fixture bootstrap errors are retained as a limitation, not evidence of a normal production startup error or zero native logged errors."
+  },
+  {
+    "name": "ui-step3-round2-release-update1",
+    "logSha256": "D4A25979E25CC16C434EAEC6EC4A5A70115576C7310FF0DE6109CA0DC667E281",
+    "nullReferenceLogEntries": 0,
+    "scope": "smokeOnly MainWindow omits CoreApp; RefreshStorageRegistrationAsync accesses CoreApp.Current!.GmStorage (line 119). Logged fixture bootstrap errors are retained as a limitation, not evidence of a normal production startup error or zero native logged errors."
+  }
+]

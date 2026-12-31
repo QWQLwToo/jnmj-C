@@ -1,0 +1,15 @@
+{
+  "sha256": "21A46F1E5235CF4E844B9DE5429F0E198B9C97A41F0503A66442F1D639CA3EE6",
+  "bytes": 167208,
+  "subject": "CN=.NET, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+  "thumbprint": "BB793DB742624269BB5F4515BBE9A3DF418F588D",
+  "spkiSha256": "8598BC6053649A189E5AD15335F52FEE71486E11F8E0F9947AE05814871E4560",
+  "hiddenBefore": 8192,
+  "hiddenAfter": 16384,
+  "restoredProgressAtLeast": 9,
+  "finalBytes": 167208,
+  "Checks": 1,
+  "Downloads": 2,
+  "Installs": 0,
+  "classification": "Existing Microsoft-signed binary copied as inert fixture data; in-memory HTTP streaming, real production trust gate, real native HWND/React; not Jinnangdai product publisher or real network/install acceptance."
+}

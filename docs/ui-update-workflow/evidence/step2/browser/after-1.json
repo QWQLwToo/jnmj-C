@@ -1,0 +1,112 @@
+{
+  "capturedAt": "2026-12-08T03:02:52.223Z",
+  "phase": "after",
+  "url": "http://127.0.0.1:5186/interaction-fixture.html?surface=settings",
+  "browser": "156.0.8078.4",
+  "playwright": "1.65.1",
+  "classification": "Browser component tests with explicit in-memory host double; not native WinUI integration, not OS DPI and not 16 GB hardware",
+  "results": [
+    {
+      "name": "single-caption-control-and-keyboard-focus",
+      "status": "passed"
+    },
+    {
+      "name": "search-clear-escape-and-whitespace",
+      "status": "passed"
+    },
+    {
+      "name": "switch-20-clicks-50ms-and-keyboard",
+      "status": "failed",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 20\n"
+    },
+    {
+      "name": "select-number-slider-keyboard",
+      "status": "failed",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\nnull !== '101'\n"
+    },
+    {
+      "name": "modal-50-open-cancel-focus-cycles",
+      "status": "failed",
+      "error": "Error: locator.evaluate: Error: strict mode violation: getByRole('button', { name: '取消', exact: true }) resolved to 2 elements:\n    1) <button tabindex=\"-1\" aria-label=\"取消\" id=\"react-aria5135720733-_r_3v_\"></button> aka getByLabel('取消')\n    2) <button data-rac=\"\" tabindex=\"0\" type=\"button\" data-slot=\"button\" data-focused=\"true\" data-react-aria-pressable=\"true\" id=\"react-aria5135720733-_r_44_\" class=\"button button--md button--secondary\">取消</button> aka getByText('取消', { exact: true })\n\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '取消', exact: true })\u001b[22m\n"
+    },
+    {
+      "name": "nine-sections-rapid-roundtrip-and-terminal-lifecycle",
+      "status": "failed",
+      "error": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.terminal-panel') to be visible\u001b[22m\n"
+    },
+    {
+      "name": "failure-visible-retry-and-busy-controls",
+      "status": "failed",
+      "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('switch', { name: '隔离开关', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <input title=\"\" tabindex=\"0\" role=\"switch\" type=\"checkbox\" aria-label=\"隔离开关\" data-react-aria-pressable=\"true\"/>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <div data-slot=\"card\" class=\"card card--default setting-card\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <span class=\"switch__control\" data-slot=\"switch-control\">…</span> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div data-slot=\"card\" class=\"card card--default setting-card\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    14 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div data-slot=\"card\" class=\"card card--default setting-card\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m       - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <span class=\"switch__control\" data-slot=\"switch-control\">…</span> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m       - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div data-slot=\"card\" class=\"card card--default setting-card\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m       - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div data-slot=\"card\" class=\"card card--default setting-card\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <div data-slot=\"card\" class=\"card card--default setting-card\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <span class=\"switch__control\" data-slot=\"switch-control\">…</span> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n"
+    },
+    {
+      "name": "live-reduced-motion-and-app-motion-off",
+      "status": "passed"
+    },
+    {
+      "name": "settings-responsive-zoom-and-modal-fit",
+      "status": "passed",
+      "data": {
+        "sizes": [
+          {
+            "width": 1280,
+            "documentWidth": 1280,
+            "mainWidth": 1040
+          },
+          {
+            "width": 1024,
+            "documentWidth": 1024,
+            "mainWidth": 784
+          },
+          {
+            "width": 853,
+            "documentWidth": 853,
+            "mainWidth": 613
+          },
+          {
+            "width": 640,
+            "documentWidth": 640,
+            "mainWidth": 640
+          },
+          {
+            "width": 480,
+            "documentWidth": 480,
+            "mainWidth": 480
+          }
+        ],
+        "method": "CSS viewport equivalents only; not OS DPI"
+      }
+    },
+    {
+      "name": "switch-visible-frame-latency-20-samples",
+      "status": "failed",
+      "error": "TimeoutError: page.waitForFunction: Timeout 30000ms exceeded."
+    },
+    {
+      "name": "tabs-keyboard-context-menu-mute-overflow",
+      "status": "passed",
+      "data": {
+        "sizes": [
+          {
+            "width": 1280,
+            "scroll": 1280
+          },
+          {
+            "width": 960,
+            "scroll": 960
+          },
+          {
+            "width": 683,
+            "scroll": 683
+          },
+          {
+            "width": 480,
+            "scroll": 480
+          }
+        ],
+        "added": 20
+      }
+    }
+  ],
+  "errors": []
+}

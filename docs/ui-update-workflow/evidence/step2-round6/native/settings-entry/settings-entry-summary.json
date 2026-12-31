@@ -1,0 +1,21 @@
+{
+  "Checks": 1,
+  "Downloads": 1,
+  "Installs": 0,
+  "ActiveDownloads": 0,
+  "RetiredDownloads": 1,
+  "session": {
+    "Revision": 4,
+    "Phase": "stopped",
+    "Channel": 0,
+    "Progress": 72,
+    "Message": "\u5E94\u7528\u6B63\u5728\u9000\u51FA\uFF0C\u540E\u53F0\u4EFB\u52A1\u5DF2\u505C\u6B62\u3002",
+    "Offer": null,
+    "FailedAction": null,
+    "DownloadedBytes": 72,
+    "TotalBytes": 100,
+    "BytesPerSecond": 0,
+    "Indeterminate": true,
+    "Busy": false
+  }
+}

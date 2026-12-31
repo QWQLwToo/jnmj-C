@@ -1,0 +1,68 @@
+[
+  {
+    "package": "artifacts/ui-step3-r8-fixture",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "868B8A2A392C63D22A4F0660079AACADE80783CBA8E2630C1CD7A86BB986A501"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "D354B68E9D49E4AF356166B9D3E8545533F7A590C0EB91A27A8127EA68A9914D"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "F38449C80C94F12651926AB9071A89161FC7BFE5C99432CB8EB621102F4811B8"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "A0C98108FFD4150BCF9F613115B08BCE2A5C98595BC3983843B0946FF7C0BD0D"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "BC6E6CDF0E77BEB21F5DF94F25D443F30ADE37FD17DFA10EA7731ACDBA80B123"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  },
+  {
+    "package": "artifacts/ui-step3-step2-r7-standard",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "868B8A2A392C63D22A4F0660079AACADE80783CBA8E2630C1CD7A86BB986A501"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "4FAA9A2386E2B9A89AE81E0CDB73F573377D13BCBE29851364183827C0B9DC0E"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "0D67012056FA352C0B7D13030CD3AFF3F6C546359D1B9795196369E2FC703407"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "C60E487D2E2AFCB3A730DE22D6DE247165ECB9A163390CCA8A37A3AEA067862D"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "AACB128A75071D06978CFFB3FD238D18CDDA15DC5B4E5D305B131B71117142AE"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  }
+]

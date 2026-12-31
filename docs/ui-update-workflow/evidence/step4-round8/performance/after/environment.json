@@ -1,0 +1,37 @@
+﻿{
+    "capturedAt":  "2026-12-09T01:13:56.7055273+08:00",
+    "os":  "Microsoft Windows 11 专业版 Insider Preview",
+    "osVersion":  "10.0.26220",
+    "build":  "26220",
+    "physicalBytes":  50873262080,
+    "freePhysicalKiB":  27328284,
+    "logicalProcessors":  18,
+    "cpu":  "Intel(R) Core(TM) Ultra 7 251HX",
+    "packageDirectory":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-step2-r7-standard",
+    "packageHashes":  [
+                          {
+                              "File":  "Jinnangdai.exe",
+                              "Hash":  "868B8A2A392C63D22A4F0660079AACADE80783CBA8E2630C1CD7A86BB986A501"
+                          },
+                          {
+                              "File":  "Jinnangdai.Client.dll",
+                              "Hash":  "4FAA9A2386E2B9A89AE81E0CDB73F573377D13BCBE29851364183827C0B9DC0E"
+                          },
+                          {
+                              "File":  "Jinnangdai.Common.dll",
+                              "Hash":  "0D67012056FA352C0B7D13030CD3AFF3F6C546359D1B9795196369E2FC703407"
+                          },
+                          {
+                              "File":  "Jinnangdai.Resources.dll",
+                              "Hash":  "AACB128A75071D06978CFFB3FD238D18CDDA15DC5B4E5D305B131B71117142AE"
+                          }
+                      ],
+    "runtimeDirectory":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+    "rounds":  1,
+    "seconds":  30,
+    "tabs":  1,
+    "scripts":  "none",
+    "gpu":  true,
+    "classification":  "Round8 user-reduced reference pair. Exact bf493f3 vs intent-only current standard, same sampler/window/runtime/GPU/tab/fresh data/heartbeat. 47.38GiB NOT16GB. Memory risk follow-up, not full idle/latency/performance approval.",
+    "method":  "1 second requested interval, actual monotonic intervals; root client plus observed descendants and live launcher. Working sets can double-count shared pages. WM_NULL is message-pump response, not control interaction latency. First CPU sample per PID is excluded. No memory trimming."
+}

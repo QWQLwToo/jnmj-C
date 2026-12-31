@@ -1,0 +1,9 @@
+{
+  "nativeRuns": 9,
+  "nativePassed": 7,
+  "nativeFailed": 2,
+  "unitPassed": 732,
+  "browserGroups": 9,
+  "updateScenarios": 37,
+  "fullyAcceptedControls": 0
+}

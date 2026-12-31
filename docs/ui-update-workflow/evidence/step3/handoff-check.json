@@ -1,0 +1,16 @@
+{
+  "checkedAt": "2026-12-08T04:42:34.361Z",
+  "jsonFiles": 24,
+  "csvRows": 32,
+  "uniqueIds": 32,
+  "localDocumentLinks": 17,
+  "cjsSyntaxFiles": 4,
+  "powershellSyntaxFiles": 2,
+  "unitPassed": 725,
+  "browserGroupsPassed": 9,
+  "nativeRunsPassed": 2,
+  "nativeRunsFailed": 6,
+  "unresolvedNativeHeapCorruption": true,
+  "sourceUnchanged": true,
+  "productionFixtureAbsent": true
+}

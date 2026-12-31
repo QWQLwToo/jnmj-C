@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-09",
+  "method": "Kettu browser_navigate",
+  "url": "http://127.0.0.1:5189/interaction-fixture.html?surface=settings",
+  "status": 200,
+  "observed": "Settings title bar, textual sidebar brand, nine named categories, search, controls and footer visible. Explicit development memory host, not native DPI certification."
+}

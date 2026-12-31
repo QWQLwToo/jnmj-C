@@ -1,0 +1,16 @@
+{
+  "jsonFiles": 49,
+  "nativeRuns": 7,
+  "nativePassed": 5,
+  "nativeFailed": 2,
+  "rawPerformanceRunsRecomputed": 8,
+  "logicalControls": 172,
+  "profileRows": 1376,
+  "scenes": 100,
+  "evidenceReferences": 3493,
+  "documentLinks": 36,
+  "missingDocumentLinks": [],
+  "rawHashesRecomputed": true,
+  "failedDirectExitEvidencePreserved": true,
+  "fullyAcceptedControls": 0
+}

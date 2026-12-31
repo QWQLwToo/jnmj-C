@@ -1,0 +1,77 @@
+﻿{
+    "capturedAtUtc":  "2026-12-11T14:27:27.8095602+00:00",
+    "branch":  "kettu/edesktopjinnangmiaojijinnangmiaoj",
+    "baseCommit":  "d1803016228f463b45cab69bbc51f037164c07ce",
+    "debugBinaries":  [
+                          {
+                              "path":  "src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0/Jinnangdai.Client.dll",
+                              "bytes":  1892352,
+                              "sha256":  "AD7DFB292D4E6C51693EFF1F6ADB4BF4874D91808AD2C1A2DDCE8FF7701E4D6B"
+                          },
+                          {
+                              "path":  "src-csharp/Jinnangdai.Shell/bin/x64/Debug/net8.0-windows10.0.19041.0/Jinnangdai.Assets.dll",
+                              "bytes":  465408,
+                              "sha256":  "66A32B193A72BEFF1A7BB795CD4CB489531C0371C520F80753BE4BC8617B861E"
+                          }
+                      ],
+    "loading":  {
+                    "cases":  8,
+                    "motionOn":  4,
+                    "motionOff":  4,
+                    "minimumDurationMs":  1100.5,
+                    "maxSlotOffset":  0,
+                    "maxCenterDx":  2.002716064453125E-05,
+                    "maxCenterDy":  2.09808349609375E-05,
+                    "maxTranslation":  0
+                },
+    "escape":  {
+                   "cycles":  20,
+                   "cells":  [
+                                 "1120/False",
+                                 "1120/True",
+                                 "390/False",
+                                 "390/True"
+                             ],
+                   "maxCloseMs":  148.6673,
+                   "failed":  0,
+                   "input":  "WebView2 CDP key injection, not physical keyboard"
+               },
+    "settings":  {
+                     "window":  "WinUI SettingsWindow with production React/HeroUI view",
+                     "backend":  "isolated JND_DATA_ROOT",
+                     "defaultPhysicalSize":  "1680x1140",
+                     "responsiveCssWidths":  [
+                                                 480,
+                                                 683,
+                                                 1366
+                                             ],
+                     "screenshots":  [
+                                         "settings-general.png",
+                                         "settings-dark.png",
+                                         "settings-terminal.png",
+                                         "settings-viewport.png"
+                                     ],
+                     "input":  "DOM/CDP automation, not physical keyboard"
+                 },
+    "assets":  {
+                   "manifest":  "docs/experience-ui-settings/site-icons.json",
+                   "count":  14,
+                   "allSourceSizesAndHashesMatch":  true,
+                   "embeddedBy":  "Jinnangdai.Assets.csproj EmbeddedResource",
+                   "resourceApi":  "StaticAssets.TryOpenSiteIcon",
+                   "webviewRoute":  "HeroWebSurface fixed /site-icons/ key",
+                   "fallback":  "neutral SVG on missing key"
+               },
+    "nativeMenu":  {
+                       "freshRun":  "blocked before click",
+                       "reason":  "another foreground window covered test HWND target; fail-safe withheld the click",
+                       "screenshots":  "historical pass retained at evidence/round3/motion/site-icons-*.png"
+                   },
+    "limitations":  [
+                        "No product Release build in this run",
+                        "No physical keyboard",
+                        "No mixed-DPI monitors",
+                        "No real account or remote authorization",
+                        "Fresh native Logo/menu click and visual check awaits unobstructed desktop"
+                    ]
+}

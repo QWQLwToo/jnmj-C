@@ -1,0 +1,174 @@
+{
+  "capturedAt": "2026-12-08T09:05:18.426Z",
+  "phase": "after",
+  "url": "http://127.0.0.1:5186/interaction-fixture.html?surface=settings",
+  "browser": "156.0.8078.4",
+  "playwright": "1.65.1",
+  "classification": "Browser component tests with explicit in-memory host double; not native WinUI integration, not OS DPI and not 16 GB hardware",
+  "results": [
+    {
+      "name": "single-caption-control-and-keyboard-focus",
+      "status": "passed"
+    },
+    {
+      "name": "search-clear-escape-and-whitespace",
+      "status": "passed"
+    },
+    {
+      "name": "switch-20-clicks-50ms-and-keyboard",
+      "status": "passed",
+      "data": {
+        "changes": 20,
+        "requestedIntervalMs": 50,
+        "actualMessageGapsMs": [
+          55.30000000447035,
+          38.69999999552965,
+          63.30000000447035,
+          45.100000001490116,
+          50.5,
+          45.599999994039536,
+          45.600000001490116,
+          46,
+          54,
+          54.5,
+          53.600000001490116,
+          53.600000001490116,
+          41.79999999701977,
+          42.30000000447035,
+          50.29999999701977,
+          54.600000001490116,
+          49.100000001490116,
+          49.79999999701977,
+          53.899999998509884
+        ]
+      }
+    },
+    {
+      "name": "select-number-slider-keyboard",
+      "status": "passed"
+    },
+    {
+      "name": "modal-50-open-cancel-focus-cycles",
+      "status": "passed",
+      "data": {
+        "cycles": 50
+      }
+    },
+    {
+      "name": "nine-sections-rapid-roundtrip-and-terminal-lifecycle",
+      "status": "passed",
+      "data": {
+        "sections": 9,
+        "rapidSwitches": 20,
+        "terminalCycles": 10
+      }
+    },
+    {
+      "name": "failure-visible-retry-and-busy-controls",
+      "status": "passed"
+    },
+    {
+      "name": "live-reduced-motion-and-app-motion-off",
+      "status": "passed"
+    },
+    {
+      "name": "settings-responsive-zoom-and-modal-fit",
+      "status": "passed",
+      "data": {
+        "sizes": [
+          {
+            "width": 1280,
+            "documentWidth": 1280,
+            "mainWidth": 1040
+          },
+          {
+            "width": 1024,
+            "documentWidth": 1024,
+            "mainWidth": 784
+          },
+          {
+            "width": 853,
+            "documentWidth": 853,
+            "mainWidth": 613
+          },
+          {
+            "width": 640,
+            "documentWidth": 640,
+            "mainWidth": 640
+          },
+          {
+            "width": 480,
+            "documentWidth": 480,
+            "mainWidth": 480
+          }
+        ],
+        "method": "CSS viewport equivalents only; not OS DPI"
+      }
+    },
+    {
+      "name": "switch-visible-frame-latency-20-samples",
+      "status": "passed",
+      "data": {
+        "samples": [
+          36.100000001490116,
+          33,
+          32.600000001490116,
+          29.100000001490116,
+          21.899999998509884,
+          30.600000001490116,
+          32.600000001490116,
+          33.100000001490116,
+          30.19999999552965,
+          30.700000002980232,
+          29.80000000447035,
+          29.5,
+          21.5,
+          18,
+          17.600000001490116,
+          21.799999997019768,
+          30.100000001490116,
+          29.900000005960464,
+          30,
+          29.600000001490116
+        ],
+        "p50": 29.900000005960464,
+        "p95": 33.100000001490116,
+        "max": 36.100000001490116,
+        "method": "captured click to changed checked state plus two requestAnimationFrame callbacks; browser fixture, not GPU presentation or native window latency"
+      }
+    },
+    {
+      "name": "tabs-keyboard-context-menu-mute-overflow",
+      "status": "passed",
+      "data": {
+        "sizes": [
+          {
+            "width": 1280,
+            "scroll": 1280
+          },
+          {
+            "width": 960,
+            "scroll": 960
+          },
+          {
+            "width": 683,
+            "scroll": 683
+          },
+          {
+            "width": 480,
+            "scroll": 480
+          }
+        ],
+        "added": 20
+      }
+    },
+    {
+      "name": "tabs-shortcuts-repeat-guard-and-navigation-state",
+      "status": "passed",
+      "data": {
+        "method": "Bridge commands asserted; fixture does not navigate external pages"
+      }
+    }
+  ],
+  "errors": []
+}

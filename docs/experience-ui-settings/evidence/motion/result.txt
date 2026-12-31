@@ -1,0 +1,9 @@
+CAPTION owned channel/QR/official-web forwards/back: no inactive native transition; count=0
+CHANNEL title bar stable, selected tab preserved, same HWND forwards/back, content fits the native popup
+MAIN HeroUI Spinner -> Alert error with retry/safe retry/diagnostics -> compact 64 DIP
+QR HeroUI loading/image/confirmation/exchange/error/cancel; stale callback rejected; no real authorization
+WEB responsive geometry={"body":{"bottom":383.3333435058594,"height":246.6666717529297,"left":37.66666793823242,"right":282.3333396911621,"top":136.6666717529297,"width":244.6666717529297,"x":37.66666793823242,"y":136.6666717529297},"dialog":{"bottom":468,"height":388,"left":16,"right":304,"top":80,"width":288,"x":16,"y":80},"footer":{"bottom":443.3333435058594,"height":40,"left":40.66666793823242,"right":279.3333396911621,"top":403.3333435058594,"width":238.6666717529297,"x":40.66666793823242,"y":403.3333435058594},"height":484,"viewport":{"bottom":380.3333435058594,"height":240.6666717529297,"left":40.66666793823242,"right":279.3333396911621,"top":139.6666717529297,"width":238.6666717529297,"x":40.66666793823242,"y":139.6666717529297}}; native=40.66666793823242,139.6666717529297,238.6666717529297,240.6666717529297; actual=238.6666717529297,240.6666717529297; root=320,483.3333435058594
+WEB HeroUI loading/error -> native viewport matches DOM geometry and embedded WebView receives input -> narrow footer cancellation releases controller
+POPUP actual controller HeroUI loading/failure/retry/success/return; native fallback retained; close releases controller
+CLOSE HeroUI Modal cancellation preserves tabs; explicit confirm routed; renderer returns to 64 DIP
+HERO_MOTION_PASSED

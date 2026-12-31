@@ -1,0 +1,13 @@
+{
+  "checkedAt": "2026-12-08T05:08:00.952Z",
+  "jsonFiles": 52,
+  "logicalControls": 172,
+  "scenes": 80,
+  "profileRows": 1376,
+  "links": 55,
+  "rawPerformanceRecomputed": true,
+  "sourceSafetyPassed": true,
+  "nativeFailuresPreserved": 4,
+  "workflowAcceptance": false,
+  "note": "Evidence consistency only; does not turn failed/unverified application acceptance into a pass."
+}

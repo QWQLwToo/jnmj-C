@@ -1,0 +1,5 @@
+{
+  "updateWindowSmokeAbsent": true,
+  "heroSettingsSmokeAbsent": true,
+  "note": "Fresh standard Release excludes diagnostic types; package is unsigned local test layout, not an installer or release."
+}

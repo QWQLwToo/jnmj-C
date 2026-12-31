@@ -1,0 +1,169 @@
+{
+  "reviewedHead": "7de3c8a6a33a641d59719cf83247a6b1b8e4ccc5",
+  "productChangedSinceReviewedHead": false,
+  "versions": {
+    "@heroui/react": "3.2.8",
+    "@heroui/styles": "3.2.8",
+    "@heroui-pro/react": "1.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "motion": "15.0.1"
+  },
+  "identities": [
+    {
+      "label": "standard",
+      "clientSha256": "4FAA9A2386E2B9A89AE81E0CDB73F573377D13BCBE29851364183827C0B9DC0E",
+      "selectedSourceHashesMatched": 22
+    },
+    {
+      "label": "fixture",
+      "clientSha256": "D354B68E9D49E4AF356166B9D3E8545533F7A590C0EB91A27A8127EA68A9914D",
+      "selectedSourceHashesMatched": 22
+    }
+  ],
+  "before": {
+    "physicalGiB": 47.379417419433594,
+    "samples": 27,
+    "retained": 17,
+    "firstRetainedMs": 10895.78,
+    "lastRetainedMs": 31280.8,
+    "privateMiB": 735.09765625,
+    "wsMiB": 1066.79296875,
+    "cpuOneCorePercent": 2.8196631288368796,
+    "gpuPrivateMiB": 280.37109375,
+    "renderers": 5,
+    "wmNullP95Ms": 0.914,
+    "startupMs": 740,
+    "exitCode": 0,
+    "unresponsive": 0
+  },
+  "after": {
+    "physicalGiB": 47.379417419433594,
+    "samples": 26,
+    "retained": 16,
+    "firstRetainedMs": 10729.46,
+    "lastRetainedMs": 29498.6,
+    "privateMiB": 542.23828125,
+    "wsMiB": 871.056640625,
+    "cpuOneCorePercent": 2.1143308142972748,
+    "gpuPrivateMiB": 166.78515625,
+    "renderers": 3,
+    "wmNullP95Ms": 0.24250000000000002,
+    "startupMs": 742,
+    "exitCode": 0,
+    "unresponsive": 0
+  },
+  "deltaPrivateMiB": -192.859375,
+  "referenceBudgetMiB": 36.7548828125,
+  "originalPerformanceGateAccepted": false,
+  "nativeRuns": [
+    {
+      "label": "direct",
+      "clientSha256": "D354B68E9D49E4AF356166B9D3E8545533F7A590C0EB91A27A8127EA68A9914D",
+      "traceLines": 608,
+      "commands": 3,
+      "preconditions": 6,
+      "realClosedAndExternalExit": true,
+      "installsAreInjectedRefusals": 1,
+      "interpretation": "Inherited step3 round8 run, not rerun by reviewer"
+    },
+    {
+      "label": "launcher",
+      "clientSha256": "D354B68E9D49E4AF356166B9D3E8545533F7A590C0EB91A27A8127EA68A9914D",
+      "traceLines": 608,
+      "commands": 3,
+      "preconditions": 6,
+      "realClosedAndExternalExit": true,
+      "installsAreInjectedRefusals": 1,
+      "interpretation": "Step4 round8 launcher run, not rerun by reviewer"
+    }
+  ],
+  "inheritedTests": [
+    {
+      "path": "docs/ui-update-workflow/evidence/step2-round7/tests/step2-round7.trx",
+      "executed": 13,
+      "passed": 13,
+      "rerunByReviewer": false
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round7/tests/step3-round7.trx",
+      "executed": 46,
+      "passed": 46,
+      "rerunByReviewer": false
+    }
+  ],
+  "ledger": {
+    "originalControls": 172,
+    "historicalScenarioRows": 1376,
+    "focusedRows": 24,
+    "focusedStatuses": {
+      "通过（继承组件证据）": 5,
+      "通过（浏览器布局）": 1,
+      "通过（限定原生）": 5,
+      "通过（受控内存后端）": 2,
+      "通过（非真实安装）": 2,
+      "通过（跨步骤同字节限定配对）": 1,
+      "通过（本次单场参考）": 2,
+      "通过（隔离标准启动）": 1,
+      "通过（继承限定原生）": 1,
+      "未验证": 4
+    },
+    "interpretation": "Historical ledgers and focused groups are different scopes; no assertion that all 172 controls passed."
+  },
+  "originalProtected": {
+    "files": 268,
+    "statusEntries": 473,
+    "hashesAndStatusMatch": true
+  },
+  "conclusion": "验收证据需补全",
+  "allFourGoalsComplete": false,
+  "releaseApproved": false,
+  "inputs": [
+    {
+      "path": "docs/ui-update-workflow/review-step5.cjs",
+      "sha256": "4490797D98215A67E8E89FF7021C572B47A870D5577919F7EB75610764CCBE5F"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP5-REVIEW.md",
+      "sha256": "5A1DFF48BF70DD6254625C28C7124961907B8EBF269FDCB1A72557524E8C5CD3"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step5-review/official-check.json",
+      "sha256": "859CD96BE388FD9591D61139C14956F976BEB7739ADF6D3E38CFE38C4C32E587"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP2-ROUND7.md",
+      "sha256": "277748584D8772B64A7E00331856E7EDDB42B49956B463825B3E1C63005F1205"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP3-ROUND8.md",
+      "sha256": "71C5075D0266027F531F900DD35146F0BD9CCB754A669F7BB3D098A8360A8C97"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP4-ROUND8.md",
+      "sha256": "516EAE585F6296DB0DD653D0FF5B73656668E9BDA689A6828CEC4846BE95771C"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round8/inputs.json",
+      "sha256": "C121722A17AADD2EDDAA75E55AA42CDD51ECD63D1F50476FDF28A9970CE08CD7"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round8/performance.json",
+      "sha256": "31ADD2DA0BE508F91369D761B3F13A558EFB2B028C671BB7A2A501EC73505FF7"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round8/native-summary.json",
+      "sha256": "6F82B8B8507516BD0CC832D833C0670E4AE8F2CD0DC22657CC58303AEF7A9138"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/authorization.json",
+      "sha256": "A3763BC6AFD82997F64C165316373B2E4C3AEFC089FD693CE64D16DAA6E2E282"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step2-round2/official-fix.json",
+      "sha256": "09E261B3E15C29D737873152A5E7B3D8E1C7788112508DB75D88BE9934ACE048"
+    }
+  ],
+  "recordedAt": "2026-12-08T17:29:35.505Z"
+}
