@@ -1,2 +1,0 @@
-# Preserve raw observations and their SHA-256 values through checkout.
-* -text whitespace=cr-at-eol,blank-at-eol,blank-at-eof,space-before-tab

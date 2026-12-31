@@ -1,9 +1,0 @@
-{
-  "date": "2026-12-08",
-  "timezone": "Asia/Singapore",
-  "question": "左侧侧栏不应该出现图标具体指哪一项？",
-  "userAnswer": "仅去掉侧栏顶部应用 Logo，保留分类图标",
-  "implementationHandoff": "Remove only duplicate app Logo at sidebar top; retain all nine category icons and title-bar app Logo. Adjust default settings-window proportions to supplied screenshot, keeping right-side content appropriately sized.",
-  "status": "User-confirmed request; handed back to UI implementation. No product UI change in this acceptance step.",
-  "supersedes": "Pending clarification in scope.json collected earlier this round."
-}

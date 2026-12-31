@@ -1,4 +1,0 @@
-HERO_SETTINGS_FAILED System.InvalidOperationException: System menu or focus failed: main/native/1
-   at Jinnangdai.Shell.Helpers.SystemMenuSmoke.CheckAsync(Window window, String surface, List`1 data, String output) in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\SystemMenuSmoke.cs:line 112
-   at Jinnangdai.Shell.Helpers.SystemMenuSmoke.RunAsync(String output) in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\SystemMenuSmoke.cs:line 31
-   at Jinnangdai.Shell.Helpers.HeroSettingsSmoke.RunAsync() in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\HeroSettingsSmoke.cs:line 37

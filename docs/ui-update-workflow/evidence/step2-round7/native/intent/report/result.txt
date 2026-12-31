@@ -1,2 +1,0 @@
-INTENT pointer prepares settings without terminal; keyboard Enter opens same owner; first terminal expand renders; natural20s lease releases owner and both cores without GC/trim
-HERO_SETTINGS_PASSED

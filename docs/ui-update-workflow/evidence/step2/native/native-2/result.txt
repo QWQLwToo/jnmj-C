@@ -1,5 +1,0 @@
-DEFAULT settings physical=1320x960
-HERO_SETTINGS_FAILED System.Exception: UI timeout: document.querySelector('.setting-card'); WebView not initialized
-   at Jinnangdai.Shell.Helpers.HeroSettingsSmoke.<>c__DisplayClass0_1.<<RunAsync>g__Wait|1>d.MoveNext() in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\HeroSettingsSmoke.cs:line 105
---- End of stack trace from previous location ---
-   at Jinnangdai.Shell.Helpers.HeroSettingsSmoke.RunAsync() in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\HeroSettingsSmoke.cs:line 120

@@ -1,4 +1,0 @@
-2026-12-08T21:38:09.3147978+08:00 capture window=8063612 foreground=8063612 focus=11538164 restore=0 target=Button actual=Button same=True
-2026-12-08T21:38:09.3376299+08:00 menu-return window=8063612 foreground=8063612 focus=11538164 restore=0 target=Button actual=Button same=True
-2026-12-08T21:38:09.3986340+08:00 timer-before window=8063612 foreground=8063612 focus=11538164 restore=11538164 target=Button actual=Button same=True
-2026-12-08T21:38:09.3989441+08:00 timer-after window=8063612 foreground=8063612 focus=11538164 restore=11538164 target=Button actual=Button same=True

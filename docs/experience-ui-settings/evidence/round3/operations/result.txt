@@ -1,8 +1,0 @@
-EVENT native settings switch: Web operationId preserved, accepted -> success after persistence
-ESCAPE native WebView2: widths 390/1120, verified dataset.motion on/off; 5 cycles per cell close Select and return trigger focus within fixed 500ms; records close latency; CDP keys, not physical keyboard
-EVENT real PluginStore sandbox install success + missing-file failure remain paired with original Web control ID; swallowed toast errors do not become success
-EVENT async native control has only accepted while pending, then exactly one failure after completion
-EVENT credential deletion cancellation has same ID; synthetic vault preserved
-EVENT real WebView2 injected component callbacks: sync success/throw, Promise resolve/reject, both pouch and small-sheet sources; CDP Enter keys, no physical keyboard/account/network
-UI_OPERATIONS_PASSED
-HERO_SETTINGS_PASSED

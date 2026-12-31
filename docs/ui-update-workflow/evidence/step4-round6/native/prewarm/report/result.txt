@@ -1,2 +1,0 @@
-NATURAL prepared settings expires without timer acceleration
-HERO_SETTINGS_PASSED

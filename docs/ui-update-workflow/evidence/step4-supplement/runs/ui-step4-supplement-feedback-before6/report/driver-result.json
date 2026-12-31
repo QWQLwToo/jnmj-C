@@ -1,7 +1,0 @@
-{
-  "passed": false,
-  "feedbackPassed": true,
-  "systemMenuPassed": false,
-  "feedbackSamples": 20,
-  "quiescentSeconds": 90
-}

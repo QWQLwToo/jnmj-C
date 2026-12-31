@@ -1,6 +1,0 @@
-actual signed data bytes continue transferring while HWND hidden
-restore shows current real-byte progress without starting another transfer
-real download cancellation cleans partial file before retry
-actual SHA256 WinTrust same-key package validation reaches ready: 更新包已通过校验。安装将关闭应用，需单独确认。
-hidden signed completion preserves full byte count and never invokes installation
-cancelling signed-ready install confirmation leaves installer guard untouched

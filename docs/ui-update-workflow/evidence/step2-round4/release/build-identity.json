@@ -1,7 +1,0 @@
-﻿{
-    "at":  "2026-12-08T21:01:12.5271733+08:00",
-    "configuration":  "Release",
-    "diagnosticTypesAbsent":  true,
-    "dllSha256":  "157B8F12F5114C637D0D5C97175FF5E43774718200235B83587D6A0B9BF78AB1",
-    "classification":  "Unpacked local standard Release layout; no diagnostic fixture define, installer, signing, publication, upload, production update or installation."
-}

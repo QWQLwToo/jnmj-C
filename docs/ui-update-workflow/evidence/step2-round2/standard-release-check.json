@@ -1,7 +1,0 @@
-{
-  "package": "artifacts/ui-step3-round2-final-standard",
-  "updateWindowSmokeAbsent": true,
-  "heroSettingsSmokeAbsent": true,
-  "heroNativeSmokeAbsent": true,
-  "method": "Fresh clean Rebuild without diagnostic property, then metadata-name byte scan; unpacked local layout only, not an installer."
-}
