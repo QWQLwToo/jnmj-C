@@ -1,0 +1,28 @@
+{
+  "scope": "Reduced basic smoke; production React with in-memory host, NOT native/DPI/install/performance certification",
+  "results": [
+    {
+      "name": "顶部标签切换与设置入口",
+      "status": "passed"
+    },
+    {
+      "name": "设置切换保存与键盘焦点",
+      "status": "passed"
+    },
+    {
+      "name": "设置失败提示重试与关闭确认",
+      "status": "passed"
+    },
+    {
+      "name": "更新检查下载隐藏恢复与取消重试",
+      "status": "failed",
+      "error": "TimeoutError: locator.waitFor: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '关闭窗口', exact: true }) to be visible\u001b[22m\n"
+    },
+    {
+      "name": "安装取消无副作用与明确退出",
+      "status": "failed",
+      "error": "TimeoutError: locator.waitFor: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '关闭窗口', exact: true }) to be visible\u001b[22m\n"
+    }
+  ],
+  "errors": []
+}

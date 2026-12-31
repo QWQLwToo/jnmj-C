@@ -1,0 +1,134 @@
+[
+  {
+    "package": "artifacts/ui-step3-r7-trace-fixture",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "868B8A2A392C63D22A4F0660079AACADE80783CBA8E2630C1CD7A86BB986A501"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "D1E1AA3F1091E21CC3EAF967741E9BA6AF38129F428951EF9D58D2DB38C1A1FC"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "375ADCAD5F369E51204F376FD52D1BA8B74C7DE9101323410D0CDAA75B468FF1"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "C1CD9AAE7FEFA11BCF2A64660D5D50A84E9A56DC32D2F7497C83BB0BE6967556"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "E9AB715AB3946EB9448ECBA8E3D2871082E4F1936F509BB311E2FF27C4AD7129"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  },
+  {
+    "package": "artifacts/ui-step3-r7-trace2-fixture",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "868B8A2A392C63D22A4F0660079AACADE80783CBA8E2630C1CD7A86BB986A501"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "6E3261B320C0201E91AB96C2477A0867504042B0C05F994C4B538AF3854F0A52"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "375ADCAD5F369E51204F376FD52D1BA8B74C7DE9101323410D0CDAA75B468FF1"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "C1CD9AAE7FEFA11BCF2A64660D5D50A84E9A56DC32D2F7497C83BB0BE6967556"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "181BCFD99148225F2073BE441AD67152E29520A1D22038F0D8173CC93762D3A3"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  },
+  {
+    "package": "artifacts/ui-step3-r7-final-fixture",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "868B8A2A392C63D22A4F0660079AACADE80783CBA8E2630C1CD7A86BB986A501"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "81AEF6E98C4A289C003464E4C5652D6108CED8725771D2A3D45DA11EB371F341"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "375ADCAD5F369E51204F376FD52D1BA8B74C7DE9101323410D0CDAA75B468FF1"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "C1CD9AAE7FEFA11BCF2A64660D5D50A84E9A56DC32D2F7497C83BB0BE6967556"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "CCB473B55FC01D3A9067DDFEB59F7D8368E8D743B9E790E4FACBB61D3408C00B"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  },
+  {
+    "package": "artifacts/ui-step3-r7-standard",
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "868B8A2A392C63D22A4F0660079AACADE80783CBA8E2630C1CD7A86BB986A501"
+      },
+      {
+        "file": "Jinnangdai.Client.exe",
+        "sha256": "51CF0A6AF70AF97F56FE52AA71FAC3227B99663068F33B1A5BE7D602D867E453"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "3BE11AF202D013C7599AE91CE8A06DCCA18AA4F5AEB4782D9CC758CA53AFA03B"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "375ADCAD5F369E51204F376FD52D1BA8B74C7DE9101323410D0CDAA75B468FF1"
+      },
+      {
+        "file": "Jinnangdai.Core.dll",
+        "sha256": "C1CD9AAE7FEFA11BCF2A64660D5D50A84E9A56DC32D2F7497C83BB0BE6967556"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "1FE940F6DDCA2FB0CFAD8CFEBE8FA96C1B1A4C8FCF3B67B2D7C71C299D186F23"
+      },
+      {
+        "file": "MRM.dll",
+        "sha256": "A9797F4804E9F0286B5B93369D578A826EEBDA852BA382699E870EBD49B33626"
+      }
+    ]
+  }
+]

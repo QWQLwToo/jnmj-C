@@ -1,0 +1,27 @@
+{
+  "counters": {
+    "total": 725,
+    "executed": 725,
+    "passed": 725,
+    "failed": 0,
+    "error": 0,
+    "timeout": 0,
+    "aborted": 0,
+    "inconclusive": 0,
+    "passedButRunAborted": 0,
+    "notRunnable": 0,
+    "notExecuted": 0,
+    "disconnected": 0,
+    "warning": 0,
+    "completed": 0,
+    "inProgress": 0,
+    "pending": 0
+  },
+  "command": "dotnet test src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj -c Release -p:Platform=x64 --logger \"trx;LogFileName=round2-final.trx\" --results-directory artifacts/ui-step2-round2-tests-final",
+  "firstAttempt": {
+    "command": "dotnet test ... -c Release (AnyCPU default)",
+    "result": "Build prerequisite failure: Packager/bin/AnyCPU missing. Not a test result; retained local log.",
+    "log": "artifacts/ui-step2-round2-tests.log",
+    "sha256": "16DF2B96090D9386C3BB457A52EFBFE9C5209B33608BFF6AB8FACC4CF88DC5F0"
+  }
+}

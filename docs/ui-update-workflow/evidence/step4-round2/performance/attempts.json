@@ -1,0 +1,26 @@
+﻿[
+    {
+        "label":  "before",
+        "startedAt":  "2026-12-08T16:24:05.8819944+08:00",
+        "endedAt":  "2026-12-08T16:25:51.2666929+08:00",
+        "scriptExitCode":  0
+    },
+    {
+        "label":  "after",
+        "startedAt":  "2026-12-08T16:25:51.2692143+08:00",
+        "endedAt":  "2026-12-08T16:27:35.7322618+08:00",
+        "scriptExitCode":  0
+    },
+    {
+        "label":  "before-idle",
+        "startedAt":  "2026-12-08T16:27:35.7322618+08:00",
+        "endedAt":  "2026-12-08T16:32:41.9292245+08:00",
+        "scriptExitCode":  0
+    },
+    {
+        "label":  "after-idle",
+        "startedAt":  "2026-12-08T16:32:41.9292245+08:00",
+        "endedAt":  "2026-12-08T16:37:47.5852456+08:00",
+        "scriptExitCode":  0
+    }
+]

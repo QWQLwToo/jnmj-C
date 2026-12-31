@@ -1,0 +1,264 @@
+<Window
+    x:Class="Jinnangdai.Shell.Views.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="锦囊妙计 · 三国杀微端">
+
+    <Grid x:Name="ShellRoot" Background="{ThemeResource HeroBackground}" KeyDown="RootGrid_KeyDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" MinHeight="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部 HeroUI 现代顶栏与标签栏 -->
+        <Grid x:Name="Toolbar" Grid.Row="0" MinHeight="48" Background="{ThemeResource HeroBackground}" VerticalAlignment="Stretch" BorderBrush="{ThemeResource HeroBorder}" BorderThickness="0,0,0,1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 导航控制键组与标签列表 -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,4,0" Spacing="4">
+                <Button x:Name="BtnBack" AutomationProperties.Name="后退" Style="{StaticResource HeroIconButton}" Click="BtnBack_Click" ToolTipService.ToolTip="后退 (Alt+←)" ToolTipService.Placement="Bottom">
+                    <FontIcon Glyph="&#xE72B;" FontSize="12" />
+                </Button>
+                <Button x:Name="BtnForward" AutomationProperties.Name="前进" Style="{StaticResource HeroIconButton}" Click="BtnForward_Click" ToolTipService.ToolTip="前进 (Alt+→)" ToolTipService.Placement="Bottom">
+                    <FontIcon Glyph="&#xE72A;" FontSize="12" />
+                </Button>
+                <Button x:Name="BtnRefresh" AutomationProperties.Name="刷新" Style="{StaticResource HeroIconButton}" Click="BtnRefresh_Click" ToolTipService.ToolTip="刷新 (Ctrl+R)" ToolTipService.Placement="Bottom">
+                    <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                </Button>
+                <Button x:Name="BtnTabList" AutomationProperties.Name="所有标签页与最近关闭" Style="{StaticResource HeroIconButton}" Click="BtnTabList_Click" ToolTipService.ToolTip="所有标签页与最近关闭 (Ctrl+Shift+A)" ToolTipService.Placement="Bottom">
+                    <FontIcon Glyph="&#xE74B;" FontSize="13" />
+                </Button>
+            </StackPanel>
+
+            <!-- 现代多标签条 -->
+            <TabView x:Name="MainTabView"
+                     Grid.Column="1"
+                     VerticalAlignment="Center"
+                     TabWidthMode="Equal"
+                     IsAddTabButtonVisible="True"
+                     AddTabButtonClick="MainTabView_AddTabButtonClick"
+                     TabCloseRequested="MainTabView_TabCloseRequested"
+                     TabDroppedOutside="MainTabView_TabDroppedOutside"
+                     SelectionChanged="MainTabView_SelectionChanged"
+                     CanReorderTabs="True"
+                     CanDragTabs="True"
+                     Padding="0" Margin="4,0,4,0">
+                <TabView.Resources>
+                    <Thickness x:Key="TabViewHeaderPadding">0</Thickness>
+                    <Thickness x:Key="TabViewItemHeaderPadding">8,0,4,0</Thickness>
+                    <Thickness x:Key="TabViewSelectedItemHeaderPadding">8,0,4,0</Thickness>
+                    <Thickness x:Key="TabViewSelectedItemHeaderMargin">0</Thickness>
+                    <Thickness x:Key="TabViewSelectedItemBorderThickness">1</Thickness>
+                    <Thickness x:Key="TabViewItemAddButtonContainerPadding">3,2,3,2</Thickness>
+                    <x:Double x:Key="TabViewItemMinHeight">36</x:Double>
+                    <x:Double x:Key="TabViewItemMinWidth">212</x:Double>
+                    <x:Double x:Key="TabViewItemMaxWidth">270</x:Double>
+                    <x:Double x:Key="TabViewItemAddButtonWidth">32</x:Double>
+                    <x:Double x:Key="TabViewItemAddButtonHeight">32</x:Double>
+                </TabView.Resources>
+            </TabView>
+
+            <!-- 右侧快捷控制与集中设置入口 -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" Spacing="4">
+                <Button x:Name="BtnMuteAll" AutomationProperties.Name="全体静音" Style="{StaticResource HeroIconButton}" Click="BtnMuteAll_Click" ToolTipService.ToolTip="全体静音" ToolTipService.Placement="Bottom">
+                    <FontIcon x:Name="IconMuteAll" Glyph="&#xE767;" FontSize="13" />
+                </Button>
+                <Button x:Name="BtnSettings" AutomationProperties.Name="客户端设置" Style="{StaticResource HeroIconButton}" Click="BtnSettings_Click" ToolTipService.ToolTip="偏好与渠道设置 (Ctrl+Shift+S)" ToolTipService.Placement="Bottom">
+                    <FontIcon Glyph="&#xE713;" FontSize="14" />
+                </Button>
+                <Button x:Name="BtnMore" AutomationProperties.Name="更多菜单" Style="{StaticResource HeroIconButton}" Click="BtnMore_Click" ToolTipService.ToolTip="更多功能菜单 (Alt+F)" ToolTipService.Placement="Bottom">
+                    <FontIcon Glyph="&#xE700;" FontSize="13" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- 游戏视域容器与浮动弹层 -->
+        <Grid x:Name="BrowserSurface" Grid.Row="1" Margin="3,2,3,3" CornerRadius="8" Background="#141414">
+            <!-- 各标签的 WebView2 视域控件将动态挂载在此 Grid 下 -->
+            <Grid x:Name="WebViewContainer" CornerRadius="8" />
+
+            <!-- 启动与加载过渡动画浮层 (全沉浸黑曜石电竞质感) -->
+            <Grid x:Name="LoadingOverlay"
+                  CornerRadius="8"
+                  Background="{ThemeResource HeroBackground}"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+                    <!-- 品牌徽标卡片 -->
+                    <Border Width="68" Height="68" CornerRadius="18" Background="{ThemeResource HeroSurface}" BorderBrush="{ThemeResource HeroBorder}" BorderThickness="1" HorizontalAlignment="Center">
+                        <Image x:Name="ImgLoadingLogo" Width="52" Height="52" Stretch="Uniform" UseLayoutRounding="True" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <!-- 应用与渠道标题 -->
+                    <StackPanel Spacing="4" HorizontalAlignment="Center">
+                        <TextBlock Text="锦囊妙计" FontSize="20" FontWeight="Bold" Foreground="{ThemeResource HeroTextPrimary}" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="TxtLoadingEntry" Text="正在连接渠道服..." FontSize="13" Foreground="{ThemeResource HeroTextSecondary}" HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- 动态环形进度条 -->
+                    <ProgressRing x:Name="LoadingRing" IsActive="True" Width="36" Height="36" Foreground="{ThemeResource HeroPrimary}" HorizontalAlignment="Center" />
+
+                    <!-- 阶段提示文字 -->
+                    <TextBlock x:Name="TxtLoadingStage" Text="正在加载游戏核心资源与微端组件..." FontSize="12" Foreground="{ThemeResource HeroTextSecondary}" HorizontalAlignment="Center" />
+
+                    <!-- 网络异常重试按钮 -->
+                    <Button x:Name="BtnLoadingRetry"
+                            Content="重新连接"
+                            Visibility="Collapsed"
+                            Style="{StaticResource HeroPrimaryButton}"
+                            HorizontalAlignment="Center"
+                            Click="BtnLoadingRetry_Click"
+                            Margin="0,8,0,0" />
+                    <Button x:Name="BtnSafeRetry" Content="不加载外部脚本重试" Visibility="Collapsed"
+                            Style="{StaticResource HeroSecondaryButton}" HorizontalAlignment="Center" Click="BtnSafeRetry_Click" />
+                    <Button x:Name="BtnFailureDiagnostics" Content="导出诊断" Visibility="Collapsed"
+                            Style="{StaticResource HeroTertiaryButton}" HorizontalAlignment="Center" Click="BtnFailureDiagnostics_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 右上角保存密码弹卡 (HeroUI Popover 风格) -->
+            <Border x:Name="SavePromptCard"
+                    Visibility="Collapsed"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="0,12,16,0"
+                    Width="310"
+                    Background="{ThemeResource HeroSurface}"
+                    CornerRadius="14"
+                    Padding="16"
+                    BorderThickness="1"
+                    BorderBrush="{ThemeResource HeroBorder}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE785;" Foreground="{StaticResource HeroPrimary}" FontSize="16" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtSaveTitle" Text="保存密码到凭据箱？" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBox x:Name="TxtSaveAccount" PlaceholderText="账号" CornerRadius="8" />
+                    <PasswordBox x:Name="TxtSavePassword" PlaceholderText="密码" CornerRadius="8" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <Button Content="不保存" Style="{StaticResource HeroFlatButton}" Click="BtnCancelSave_Click" />
+                        <Button Content="保存密码" Style="{StaticResource HeroPrimaryButton}" Click="BtnConfirmSave_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 居中扫码登录弹卡 (HeroUI Modal 风格) -->
+            <Grid x:Name="QrLoginOverlay" TabFocusNavigation="Cycle" AutomationProperties.Name="扫码安全登录"
+                  Visibility="Collapsed"
+                  Background="#7A000000"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch"
+                  Canvas.ZIndex="999"
+                  PointerPressed="QrLoginOverlay_PointerPressed">
+                <Border x:Name="QrDialogCard" Width="340" Background="{ThemeResource HeroSurface}" CornerRadius="16" Padding="24"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        BorderBrush="{ThemeResource HeroBorder}" BorderThickness="1">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+                        <!-- 顶部渠道标题与品牌图标 -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                            <Image x:Name="ImgQrBrand" Width="24" Height="24" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtQrProvider" Text="扫码安全登录" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- 二维码与状态容器 (固定 220x220) -->
+                        <Grid Width="220" Height="220" Background="{ThemeResource HeroElevated}" CornerRadius="14" BorderThickness="1" BorderBrush="{ThemeResource HeroBorder}">
+                            <!-- 加载状态 -->
+                            <StackPanel x:Name="QrLoadingPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Visibility="Visible">
+                                <ProgressRing IsActive="True" Width="38" Height="38" />
+                                <TextBlock Text="正在获取二维码..." FontSize="12" Foreground="{ThemeResource HeroTextSecondary}" HorizontalAlignment="Center" />
+                            </StackPanel>
+
+                            <!-- 二维码图像 -->
+                            <Image x:Name="ImgQrCode" Width="200" Height="200" Stretch="Uniform" Visibility="Collapsed" />
+
+                            <!-- 已扫码待确认状态提示 -->
+                            <StackPanel x:Name="QrConfirmedPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                                <FontIcon Glyph="&#xE73E;" FontSize="44" Foreground="{ThemeResource HeroSuccess}" />
+                                <TextBlock Text="已扫码，请在手机上确认" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource HeroSuccess}" HorizontalAlignment="Center" />
+                            </StackPanel>
+
+                            <!-- 错误/重试按钮 -->
+                            <Button x:Name="BtnQrRetry" Visibility="Collapsed" Style="{StaticResource HeroFlatButton}"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Click="BtnQrRetry_Click">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                                    <FontIcon Glyph="&#xE72C;" FontSize="24" Foreground="{ThemeResource HeroDanger}" />
+                                    <TextBlock x:Name="TxtQrErrorMsg" Text="点击二维码重新获取" FontSize="12" Foreground="{ThemeResource HeroDanger}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <!-- 下方玩家引导提示语 -->
+                        <StackPanel HorizontalAlignment="Center" Spacing="4">
+                            <TextBlock x:Name="TxtQrStage" Text="用手机扫码" FontSize="13" FontWeight="Medium" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="TxtQrSubStage" Text="扫码后在手机上确认登录" FontSize="11" Foreground="{ThemeResource HeroTextSecondary}" HorizontalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- 取消按钮 -->
+                        <Button x:Name="BtnCancelQr" Content="取消" Style="{StaticResource HeroTertiaryButton}" HorizontalAlignment="Center" Width="100" Click="BtnCancelQr_Click" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 官方网页登录弹窗浮层 (WebSheetOverlay) -->
+            <Grid x:Name="WebSheetOverlay" TabFocusNavigation="Cycle" AutomationProperties.Name="官方网页登录"
+                  Visibility="Collapsed"
+                  Background="#7A000000"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch"
+                  Canvas.ZIndex="1000"
+                  PointerPressed="WebSheetOverlay_PointerPressed">
+                <Border x:Name="WebSheetContainer"
+                        Width="460" Height="620"
+                        Background="{ThemeResource HeroSurface}"
+                        CornerRadius="14"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        BorderBrush="{ThemeResource HeroBorder}"
+                        BorderThickness="1">
+                    <Grid RowDefinitions="Auto,*">
+                        <!-- 头部标题栏：32px 头部、渠道品牌图标、标题、'官方网页' 微标、关闭键 -->
+                        <Grid Grid.Row="0" Height="42" Background="{ThemeResource HeroElevated}" Padding="14,0,8,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                                <Image x:Name="ImgWebSheetBrand" Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtWebSheetTitle" Text="官方网页登录" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource HeroTextPrimary}" VerticalAlignment="Center" />
+                                <Border Background="{ThemeResource HeroPrimaryBackground}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                                    <TextBlock Text="官方网页" FontSize="11" Foreground="{ThemeResource HeroPrimary}" FontWeight="Medium" />
+                                </Border>
+                            </StackPanel>
+
+                            <Button x:Name="BtnCloseWebSheet" AutomationProperties.Name="关闭网页登录"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource HeroFlatButton}"
+                                    Width="32" Height="32" Padding="0"
+                                    Click="BtnCloseWebSheet_Click">
+                                <FontIcon Glyph="&#xE711;" FontSize="12" Foreground="{ThemeResource HeroTextSecondary}" />
+                            </Button>
+                        </Grid>
+
+                        <!-- 网页内容区 -->
+                        <Grid Grid.Row="1" Background="{ThemeResource HeroSurface}">
+                            <Grid x:Name="WebSheetHost" />
+                            <ProgressBar x:Name="WebSheetProgressBar" IsIndeterminate="True" VerticalAlignment="Top" Visibility="Collapsed" Height="3" Foreground="{ThemeResource HeroPrimary}" />
+                            <StackPanel x:Name="WebSheetLoadingPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Visibility="Collapsed">
+                                <ProgressRing IsActive="True" Width="36" Height="36" />
+                                <TextBlock x:Name="TxtWebSheetLoadingMsg" Text="正在加载官方登录页面..." FontSize="12" Foreground="{ThemeResource HeroTextSecondary}" HorizontalAlignment="Center" />
+                                <Button x:Name="BtnWebSheetRetry" Content="重试" Visibility="Collapsed" Click="BtnWebSheetRetry_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+            <!-- 所有渠道的子页面都在所属标签内呈现，不创建独立原生窗口。 -->
+            <Grid x:Name="InlineBrowserHost" Canvas.ZIndex="1001" IsHitTestVisible="False" />
+        </Grid>
+        <InfoBar x:Name="PersistenceWarning" Grid.RowSpan="2" VerticalAlignment="Bottom" Margin="16"
+                 IsOpen="False" Severity="Warning" IsClosable="True" />
+    </Grid>
+</Window>

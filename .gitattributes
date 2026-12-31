@@ -1,0 +1,40 @@
+# Preserve the exact bytes of step-4 evidence inputs recorded in inputs.json.
+/docs/ui-update-workflow/test-step4-basic.cjs -text
+/docs/ui-update-workflow/Run-Step4Round4Followup.ps1 -text
+/docs/ui-update-workflow/collect-step4-basic.cjs -text
+/docs/ui-update-workflow/verify-step4-basic.cjs -text
+/src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs -text
+/docs/ui-update-workflow/Run-Step4Round5.ps1 -text
+/docs/ui-update-workflow/collect-step4-round5.cjs -text
+/docs/ui-update-workflow/Run-Step4Round6.ps1 -text
+/docs/ui-update-workflow/collect-step4-round6.cjs -text
+# Keep round-5 copied evidence and its new runners byte-exact in Git.
+/docs/ui-update-workflow/evidence/step3-round5/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/ui-update-workflow/collect-step3-round5.cjs -text
+/docs/ui-update-workflow/verify-step3-round5.cjs -text
+/docs/ui-update-workflow/test-step3-round5-icons.cjs -text
+/docs/ui-update-workflow/Run-Step3Round5Closeout.ps1 -text
+/docs/ui-update-workflow/step3-round5-scenes.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Keep this round's copied native evidence byte-exact as well.
+/docs/ui-update-workflow/evidence/step3-round6/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Preserve round-7 raw evidence and the exact source bytes used for its builds.
+/docs/ui-update-workflow/evidence/step3-round7/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/ui-update-workflow/collect-step3-round7.cjs -text
+/docs/ui-update-workflow/Build-Step3Diagnostic.ps1 -text
+/src-csharp/Jinnangdai.Shell/Helpers/UpdateActivationTrace.cs -text whitespace=cr-at-eol
+/src-csharp/Jinnangdai.Shell/Helpers/ClientUpdateWindows.cs -text
+/src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs -text whitespace=cr-at-eol
+/src-csharp/Jinnangdai.Shell/Views/ClientUpdateWindow.cs -text
+# Keep round-8 targeted reports and collector hashes byte-exact.
+/docs/ui-update-workflow/evidence/step3-round8/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/ui-update-workflow/collect-step3-round8.cjs -text
+# Preserve focused round-7 acceptance evidence without line-ending conversion.
+/docs/ui-update-workflow/evidence/step4-round7/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/ui-update-workflow/collect-step4-round7.cjs -text
+/docs/ui-update-workflow/Run-Step4Round7.ps1 -text
+# Preserve round-8 focused acceptance raw-byte hashes.
+/docs/ui-update-workflow/evidence/step4-round8/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/ui-update-workflow/collect-step4-round8.cjs -text
+/docs/ui-update-workflow/Run-Step4Round8.ps1 -text
+
+/src-csharp/Jinnangdai.Resources/Payload/*.js -text

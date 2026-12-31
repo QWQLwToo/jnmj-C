@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "metadataSources": [
+    "https://sh-sgs.net/script/jinnangdai.version.json",
+    "https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.meta.js"
+  ],
+  "components": [
+    {
+      "component": "jinnangdai",
+      "version": "1.8.4",
+      "source": "https://sh-sgs.net/script/runtime/a280e00f78d3f14aefcf04b1613d6525befb75f83cec8320273bbf6faedc41f8.js",
+      "file": "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
+      "bytes": 20017116,
+      "sha256": "a280e00f78d3f14aefcf04b1613d6525befb75f83cec8320273bbf6faedc41f8"
+    },
+    {
+      "component": "daxiaochao",
+      "version": "1.21.0",
+      "source": "https://cdn.jsdelivr.net/gh/lkfun/lkfun.github.io@main/script/daxiaochao.user.js",
+      "file": "src-csharp/Jinnangdai.Resources/Payload/daxiaochao.user.js",
+      "bytes": 351650,
+      "sha256": "1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6"
+    }
+  ],
+  "compatibility": {
+    "runtimeUpdateBridge": "webview2-cache-v1",
+    "marketplace": "jnd:plugins:v1",
+    "inputDiagnostics": "getOfficialCanvasInputDiagnostics"
+  }
+}

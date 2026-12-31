@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>Jinnangdai</AssemblyName>
+    <RootNamespace>Jinnangdai.Launcher</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);JND_NATIVE_LAUNCHER</DefineConstants>
+    <ApplicationIcon>..\Jinnangdai.Shell\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="8.0.33" />
+    <Compile Include="../Jinnangdai.Common/Security/EncryptionHelper.cs" Link="Security/EncryptionHelper.cs" />
+    <Compile Include="../Jinnangdai.Common/Security/RuntimeResourceArchive.cs" Link="Security/RuntimeResourceArchive.cs" />
+    <Compile Include="../Jinnangdai.Common/Security/RuntimeCachePreparer.cs" Link="Security/RuntimeCachePreparer.cs" />
+    <Compile Include="../Jinnangdai.Common/Runtime/WebViewRuntimeSelection.cs" Link="Runtime/WebViewRuntimeSelection.cs" />
+    <Compile Include="../Jinnangdai.Common/Runtime/TrialDataPolicy.cs" Link="Runtime/TrialDataPolicy.cs" />
+    <Compile Include="../Jinnangdai.Common/Diagnostics/HardwareProfile.cs" Link="Diagnostics/HardwareProfile.cs" />
+    <Compile Include="../Jinnangdai.Common/Diagnostics/LowResourcePolicy.cs" Link="Diagnostics/LowResourcePolicy.cs" />
+    <Compile Include="../Jinnangdai.Common/Runtime/BrowserStartupProbe.cs" Link="Runtime/BrowserStartupProbe.cs" />
+  </ItemGroup>
+</Project>

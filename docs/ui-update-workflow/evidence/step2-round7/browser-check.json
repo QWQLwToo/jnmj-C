@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-08T17:01:50.575Z",
+  "url": "http://127.0.0.1:5189/interaction-fixture.html?surface=settings",
+  "status": 200,
+  "title": "锦囊妙计 · 隔离交互核查",
+  "viewport": {
+    "width": 1120,
+    "height": 760
+  },
+  "layout": {
+    "categoryIcons": 9,
+    "documentWidth": 1120,
+    "heading": "常规与启动",
+    "sidebarAppLogos": 0,
+    "sidebarWidth": 240,
+    "titlebarLogos": 1,
+    "viewport": {
+      "height": 760,
+      "width": 1120
+    }
+  },
+  "console": {
+    "messages": [
+      {
+        "level": "debug",
+        "text": "[vite] connecting...",
+        "url": "http://127.0.0.1:5189/@vite/client",
+        "line": 733
+      },
+      {
+        "level": "debug",
+        "text": "[vite] connected.",
+        "url": "http://127.0.0.1:5189/@vite/client",
+        "line": 827
+      },
+      {
+        "level": "info",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+        "url": "http://127.0.0.1:5189/node_modules/.vite/deps/react-dom_client.js?v=98848c94",
+        "line": 22165
+      }
+    ]
+  },
+  "scope": "This round reopened unchanged production React with an explicit in-memory host fixture. Browser layout only; not native WinUI, startup GPU or complete component matrix."
+}

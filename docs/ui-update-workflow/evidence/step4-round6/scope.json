@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "timezone": "Asia/Singapore",
+  "start": "5f664849054ec14015a82fcf3bd15964a4a51841",
+  "scope": "User-reduced5basic groups+1120x760 layout+prewarm+launcher settings-only+direct coordinated exit. No retry/full matrix/long benchmark.",
+  "version": "Test1.0.4; future original checkout1.0.5 not packaged/released.",
+  "knownHistory": "STEP2-ROUND6.md and STEP3-ROUND6.md remain unchanged; earlier native passes do not cover failures.",
+  "unverified": [
+    "Full172/1376 matrix,DPI,reduced motion,multi-monitor",
+    "16GB/current standard paired performance,visible-frame latency,game idle",
+    "Product-publisher nonproduction installer,UAC,locking,migration,rollback,restart",
+    "Modern Splash and post-review safe merge deferred per earlier handoff"
+  ]
+}

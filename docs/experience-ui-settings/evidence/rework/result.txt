@@ -1,0 +1,8 @@
+EVENT native settings switch: Web operationId preserved, accepted -> success after persistence
+ESCAPE native WebView2: 5 motion-on + 5 motion-off cycles close Select, remove popover and return trigger focus; CDP keys, not physical keyboard
+EVENT real PluginStore sandbox install success + missing-file failure remain paired with original Web control ID; swallowed toast errors do not become success
+EVENT async native control has only accepted while pending, then exactly one failure after completion
+EVENT credential deletion cancellation has same ID; synthetic vault preserved
+EVENT real WebView2 injected component callbacks: sync success/throw, Promise resolve/reject, both pouch and small-sheet sources; CDP Enter keys, no physical keyboard/account/network
+UI_OPERATIONS_PASSED
+HERO_SETTINGS_PASSED

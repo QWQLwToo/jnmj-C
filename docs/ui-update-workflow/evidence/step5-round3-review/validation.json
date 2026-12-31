@@ -1,0 +1,179 @@
+{
+  "reviewedHead": "d5de798f1da8224f3af53834b85ae3aa6cdd89da",
+  "previousReview": "231dc15ec5668782af86e166b3d3bee36a8e6849",
+  "changes": [
+    "docs/ui-update-workflow/STEP4-ROUND10.md",
+    "docs/ui-update-workflow/evidence/step4-round10/validation.json"
+  ],
+  "productUnchanged": true,
+  "scopeDecision": {
+    "questionId": "review_completion_scope",
+    "confirmedInCurrentReview": true,
+    "previousHistoryInsufficient": true,
+    "record": "evidence/step5-round3-review/scope-decision.json",
+    "automatedCheckIsConsistencyNotUserAuthentication": true
+  },
+  "checks": [
+    {
+      "file": "index-step4-round9.cjs",
+      "exitCode": 0,
+      "readOnly": true
+    },
+    {
+      "file": "review-step5.cjs",
+      "exitCode": 0,
+      "readOnly": true
+    },
+    {
+      "file": "collect-step4-round8.cjs",
+      "exitCode": 0,
+      "readOnly": true
+    },
+    {
+      "file": "review-step5-round2.cjs",
+      "exitCode": 0,
+      "readOnly": true
+    }
+  ],
+  "index": {
+    "logicalControls": 172,
+    "instanceKeys": 299,
+    "sceneRows": 2392,
+    "statuses": {
+      "未验证": 2279,
+      "部分验证（所列断言）": 78,
+      "不适用": 8,
+      "阻塞": 27
+    },
+    "fullMatrixAccepted": false
+  },
+  "inherited": {
+    "versions": {
+      "@heroui/react": "3.2.8",
+      "@heroui/styles": "3.2.8",
+      "@heroui-pro/react": "1.0.1",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "react-aria-components": "1.23.0",
+      "motion": "15.0.1"
+    },
+    "identities": [
+      {
+        "label": "standard",
+        "clientSha256": "4FAA9A2386E2B9A89AE81E0CDB73F573377D13BCBE29851364183827C0B9DC0E",
+        "selectedSourceHashesMatched": 22
+      },
+      {
+        "label": "fixture",
+        "clientSha256": "D354B68E9D49E4AF356166B9D3E8545533F7A590C0EB91A27A8127EA68A9914D",
+        "selectedSourceHashesMatched": 22
+      }
+    ],
+    "originalProtected": {
+      "files": 268,
+      "statusEntries": 473,
+      "hashesAndStatusMatch": true
+    },
+    "references": {
+      "occurrences": 4541,
+      "anchoredOccurrences": 3306,
+      "uniqueFiles": 41
+    },
+    "nativeRuns": [
+      {
+        "label": "direct",
+        "clientSha256": "D354B68E9D49E4AF356166B9D3E8545533F7A590C0EB91A27A8127EA68A9914D",
+        "traceLines": 608,
+        "commands": 3,
+        "preconditions": 6,
+        "realClosedAndExternalExit": true,
+        "installsAreInjectedRefusals": 1,
+        "interpretation": "Inherited step3 round8 run, not rerun by reviewer"
+      },
+      {
+        "label": "launcher",
+        "clientSha256": "D354B68E9D49E4AF356166B9D3E8545533F7A590C0EB91A27A8127EA68A9914D",
+        "traceLines": 608,
+        "commands": 3,
+        "preconditions": 6,
+        "realClosedAndExternalExit": true,
+        "installsAreInjectedRefusals": 1,
+        "interpretation": "Step4 round8 launcher run, not rerun by reviewer"
+      }
+    ],
+    "shortPerformance": {
+      "physicalGiB": 47.379417419433594,
+      "rounds": 1,
+      "seconds": 30,
+      "beforePrivateMiB": 735.09765625,
+      "afterPrivateMiB": 542.23828125,
+      "referenceBudgetMiB": 36.7548828125,
+      "originalPerformanceGateAccepted": false
+    }
+  },
+  "reportLinks": 16,
+  "focusedStageAccepted": true,
+  "allFourGoalsComplete": false,
+  "releaseApproved": false,
+  "deferred": [
+    "E1 actual full interaction matrix",
+    "E2 full performance and real visible-frame latency",
+    "E3 trusted product non-production packages, recoverable target and real installation"
+  ],
+  "retainedRisks": [
+    "Windows App SDK 1.7 unsupported in the previous official snapshot",
+    "Successful staging lacks unified safe reclamation",
+    "Portable ZIP lacks visible transactional backup and automatic rollback"
+  ],
+  "applicationRerun": false,
+  "installationExecuted": false,
+  "independentConclusion": "基础阶段交付通过；原四项目标全量未验齐",
+  "workflowCompletionRoute": "四项目标通过验收",
+  "routeMeaning": "Fixed completion option used only for the basic-stage scope explicitly confirmed in this review; not original full-goal or release certification",
+  "inputs": [
+    {
+      "file": "STEP4-ROUND10.md",
+      "sha256": "EF5A7BF11AD3DA3D478D7090B7D344D0E9FD896C902879B3D16AA9D6E1293547"
+    },
+    {
+      "file": "STEP5-ROUND3-REVIEW.md",
+      "sha256": "5754CA0F112445EA74100228B080AB87EF0A7BFDB4F22ED1813C97CCB17F3BE3"
+    },
+    {
+      "file": "collect-step4-round8.cjs",
+      "sha256": "0578921981EB8FFF38D34E3EF5EF17343FC362D8702A4E64AA8B1422A8924D2A"
+    },
+    {
+      "file": "evidence/step4-round10/validation.json",
+      "sha256": "7167E8FBCAE4913E20CCF27550B2820440EB6FE9D6F15406F2CF7024B67195C9"
+    },
+    {
+      "file": "evidence/step5-review/validation.json",
+      "sha256": "C53F3E30DA0AA16DE1AF13B239C207C65A6BB6DF8D4B1BAA6AD698AA6A738C01"
+    },
+    {
+      "file": "evidence/step5-round2-review/validation.json",
+      "sha256": "3BFD4D9D1E4405643965F3873AC50D36269689AF3F62AB6061CE36E6273380B7"
+    },
+    {
+      "file": "evidence/step5-round3-review/scope-decision.json",
+      "sha256": "741BD99FC9AC24ADC87BDE6AE1B649128768CA938AD7D1E7B97F53F531BAF9F4"
+    },
+    {
+      "file": "index-step4-round9.cjs",
+      "sha256": "F76BBF13DB761CA25AD6672E8555761C6CC0A104A2D9F4B595861311707FE1D2"
+    },
+    {
+      "file": "review-step5-round2.cjs",
+      "sha256": "9E5F978F92C177B944BF59BC198C5AF1E776B51CC5BB9D14EC3FFC984214F074"
+    },
+    {
+      "file": "review-step5-round3.cjs",
+      "sha256": "75672A662B87ADA4E273F618C57AFEDE3E7141673371EF7D76FFB23FFA299D46"
+    },
+    {
+      "file": "review-step5.cjs",
+      "sha256": "4490797D98215A67E8E89FF7021C572B47A870D5577919F7EB75610764CCBE5F"
+    }
+  ]
+}

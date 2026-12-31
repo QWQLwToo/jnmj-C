@@ -1,0 +1,74 @@
+[
+  {
+    "name": "ui-step3-native-1",
+    "pid": 38560,
+    "exitCode": -1073740940,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\src-csharp\\Jinnangdai.Shell\\bin\\x64\\Debug\\net8.0-windows10.0.19041.0\\Jinnangdai.Client.exe",
+    "passed": false,
+    "assertionMarker": false,
+    "lastCheckpoint": null
+  },
+  {
+    "name": "ui-step3-native-release-1",
+    "pid": 43568,
+    "exitCode": -1073740940,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\src-csharp\\Jinnangdai.Shell\\bin\\x64\\Release\\net8.0-windows10.0.19041.0\\Jinnangdai.Client.exe",
+    "passed": false,
+    "assertionMarker": false,
+    "lastCheckpoint": null
+  },
+  {
+    "name": "ui-step3-native-launcher-1",
+    "pid": 40564,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-window-fixture-package\\Jinnangdai.exe",
+    "passed": true,
+    "assertionMarker": true,
+    "lastCheckpoint": "checks and retries reached controlled backend through real UI bridge"
+  },
+  {
+    "name": "ui-step3-native-launcher-2",
+    "pid": 45164,
+    "exitCode": -1073740940,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-window-fixture-package-2\\Jinnangdai.exe",
+    "passed": false,
+    "assertionMarker": false,
+    "lastCheckpoint": null
+  },
+  {
+    "name": "ui-step3-native-launcher-3",
+    "pid": 40868,
+    "exitCode": -1073740940,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-window-fixture-package-2\\Jinnangdai.exe",
+    "passed": false,
+    "assertionMarker": false,
+    "lastCheckpoint": "actual settings entry restores same HWND and worker 2"
+  },
+  {
+    "name": "ui-step3-native-launcher-original-repeat",
+    "pid": 33644,
+    "exitCode": 0,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-window-fixture-package\\Jinnangdai.exe",
+    "passed": true,
+    "assertionMarker": true,
+    "lastCheckpoint": "checks and retries reached controlled backend through real UI bridge"
+  },
+  {
+    "name": "ui-step3-native-launcher-4",
+    "pid": 9124,
+    "exitCode": -1073740940,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-window-fixture-package-3\\Jinnangdai.exe",
+    "passed": false,
+    "assertionMarker": true,
+    "lastCheckpoint": "checks and retries reached controlled backend through real UI bridge"
+  },
+  {
+    "name": "ui-step3-native-settings-1",
+    "pid": 46220,
+    "exitCode": -1073740940,
+    "binary": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-window-fixture-package-3\\Jinnangdai.exe",
+    "passed": false,
+    "assertionMarker": false,
+    "lastCheckpoint": "hidden download survives and reopens with real session progress"
+  }
+]

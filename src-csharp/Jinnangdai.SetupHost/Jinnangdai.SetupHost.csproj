@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <AssemblyName>Jinnangdai.SetupHost</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ApplicationManifest>../Jinnangdai.Launcher/app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="8.0.33" />
+    <Compile Include="../Jinnangdai.Launcher/RuntimeDiscovery.cs" Link="RuntimeDiscovery.cs" />
+    <Compile Include="../Jinnangdai.Launcher/LauncherPolicy.cs" Link="LauncherPolicy.cs" />
+    <Compile Include="../Jinnangdai.Common/Runtime/WebViewRuntimeSelection.cs" Link="WebViewRuntimeSelection.cs" />
+    <Compile Include="../Jinnangdai.Common/Installation/InstallerMaintenance.cs" Link="InstallerMaintenance.cs" />
+  </ItemGroup>
+</Project>

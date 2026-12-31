@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-08T17:15:44.939Z",
+  "originalRoot": "E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev",
+  "sourceFiles": 268,
+  "statusEntries": 473,
+  "mismatches": [],
+  "statusUnchanged": true,
+  "remainingTaskClients": [],
+  "productDiff": "",
+  "branch": "kettu/edesktopjinnangmiaojijinnangmiaojidev",
+  "powerSchemeObservedAfterRuns": "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)",
+  "scope": "No product edits, unrelated-client operation, original overwrite, purchase, certificate import, candidate execution, production installation, upload, publication, merge, push or version bump."
+}

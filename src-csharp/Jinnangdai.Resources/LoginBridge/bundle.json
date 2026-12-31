@@ -1,0 +1,17 @@
+[
+  "shared/00-bootstrap.js",
+  "channels/wegame-qq.js",
+  "channels/wegame-wechat.js",
+  "shared/10-crypto-oauth.js",
+  "channels/xiaomi-endpoints.js",
+  "shared/20-isolated-transport.js",
+  "channels/xiaomi.js",
+  "channels/vivo.js",
+  "channels/huawei.js",
+  "channels/honor.js",
+  "channels/steam.js",
+  "channels/bilibili.js",
+  "shared/30-binary.js",
+  "channels/oppo.js",
+  "shared/99-orchestrator.js"
+]

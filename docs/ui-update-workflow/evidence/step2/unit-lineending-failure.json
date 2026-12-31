@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "total": 705,
+  "passed": 704,
+  "failed": 1,
+  "test": "V104Tests.ChannelBundleExactlyMatchesPackagedSourceAndTrialMarkerIsStrict",
+  "failure": "Expected generated Payload CRLF, actual current source assembly LF; first difference at position 17",
+  "diagnosis": "The git-archive comparison tree exported CRLF whereas the confirmed working-copy modules use LF. Its writable Payload junction pointed to the task worktree's generated directory. Its build regenerated that ignored output; timestamps then kept it stale for the current build.",
+  "normalizedContentsEqual": true,
+  "scope": "Only owned task-worktree generated inputs; original user source directory was not the junction target and was not written",
+  "repair": "Moved the owned junction itself to a recoverable non-build name, created a real separate baseline Payload directory, regenerated each from its own sources via existing packager, rebuild current Release and retest",
+  "originalTrx": "src-csharp/Jinnangdai.Tests/TestResults/ui-step2-lineending-failure.trx",
+  "repairScript": "docs/ui-update-workflow/Repair-Step2DiagnosticInputs.ps1",
+  "comparisonRule": "Retain previous measurements as diagnostic; rerun final comparison using rebuilt verified layout, do not silently reuse older Resources hash"
+}

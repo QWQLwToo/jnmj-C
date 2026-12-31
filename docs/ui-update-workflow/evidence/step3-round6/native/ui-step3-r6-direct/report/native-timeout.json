@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-09T00:01:56.1597013+08:00",
+  "condition": "() =\u003E window.AppWindow.IsVisible \u0026\u0026 GetForegroundWindow() == handle",
+  "elapsedMs": 15002.7826,
+  "foreground": 25890060,
+  "foregroundPid": 44424,
+  "foregroundProcess": "Jinnangdai.Client",
+  "updateHwnd": 42011898,
+  "updateVisible": true,
+  "sameUpdateOwner": true,
+  "session": {
+    "Revision": 3,
+    "Phase": "downloading",
+    "Channel": 0,
+    "Progress": 72,
+    "Message": "\u6B63\u5728\u4E0B\u8F7D\u66F4\u65B0\u5305\uFF1A72%",
+    "Offer": {
+      "Version": "v99.0.0",
+      "Url": "https://github.com/fixture.exe",
+      "Sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "Notes": "\u539F\u751F\u7A97\u53E3\u9694\u79BB\u5939\u5177\n\u4E0D\u4F1A\u4E0B\u8F7D\u6216\u5B89\u88C5\u771F\u5B9E\u66F4\u65B0\u3002",
+      "Installer": true
+    },
+    "FailedAction": null,
+    "DownloadedBytes": 72,
+    "TotalBytes": 100,
+    "BytesPerSecond": 0,
+    "Indeterminate": false,
+    "Busy": true
+  },
+  "Checks": 1,
+  "Downloads": 1,
+  "ActiveDownloads": 1,
+  "Installs": 0,
+  "lastClickedText": "\u5BA2\u6237\u7AEF\u66F4\u65B0\u7A97\u53E3",
+  "lastClickedSelector": "[role=menuitem]",
+  "lastClickedPoint": "{\u0022x\u0022:146.5520887374878,\u0022y\u0022:503.3333435058594}",
+  "sourceDom": "{\u0022active\u0022:\u0022\\u003Cbody\u003E\\n    \\u003Cdiv id=\\\u0022root\\\u0022\u003E\\u003C/div\u003E\\n  \\n\\n\\u003C/body\u003E\u0022,\u0022body\u0022:\u0022\u0022,\u0022hasFocus\u0022:false}",
+  "updateDom": "{\u0022active\u0022:\u0022\\u003Cbutton data-slot=\\\u0022button\\\u0022 class=\\\u0022button button--md button--secondary\\\u0022 data-rac=\\\u0022\\\u0022 type=\\\u0022button\\\u0022 tabindex=\\\u00220\\\u0022 data-react-aria-pressable=\\\u0022true\\\u0022 id=\\\u0022react-aria141150227-_r_c_\\\u0022 data-hovered=\\\u0022true\\\u0022 data-focused=\\\u0022true\\\u0022\u003E\u9690\u85CF\u7A97\u53E3\uFF0C\u540E\u53F0\u7EE7\u7EED\\u003C/button\u003E\u0022,\u0022body\u0022:\u0022\u5BA2\u6237\u7AEF\u66F4\u65B0\\n\\n\u9526\u56CA\u5999\u8BA1 \u00B7 V1.0.4\\n\\n\u5BA2\u6237\u7AEF\u66F4\u65B0\\n\\n\u4E0B\u8F7D\u53EF\u4EE5\u5728\u540E\u53F0\u7EE7\u7EED\u3002\u5B89\u88C5\u524D\uFF0C\u4F60\u4ECD\u53EF\u4EE5\u51B3\u5B9A\u4F55\u65F6\u5173\u95ED\u5E94\u7528\u3002\\n\\n\u66F4\u65B0\u6E20\u9053\\n\u7A33\u5B9A\u7248\\n\u00A0\\n\u7A33\u5B9A\u7248\\nBeta \u4F53\u9A8C\u7248\\nDev \u5F00\u53D1\u7248\\n\\n\u5207\u6362\u6E20\u9053\u540E\u9700\u91CD\u65B0\u68C0\u67E5\u3002\u4E0D\u4F1A\u81EA\u52A8\u964D\u7EA7\u3002\\n\\n\u7248\u672C v99.0.0\\n\u6B63\u5728\u4E0B\u8F7D\\n\\n\u6B63\u5728\u4E0B\u8F7D\u66F4\u65B0\u5305\uFF1A72%\\n\\n\u6B63\u5728\u4E0B\u8F7D\\n72%\\n\\n\u5DF2\u4E0B\u8F7D 72 B / 100 B\\n\\n\u67E5\u770B\u7248\u672C\u8BF4\u660E\\n\\n\u4EC5\u63A5\u53D7\u5B98\u65B9\u66F4\u65B0\u6E90\uFF1B\u4E0B\u8F7D\u540E\u9A8C\u8BC1 SHA-256\u3001\u53EF\u4FE1\u7B7E\u540D\u548C\u5F53\u524D\u53D1\u5E03\u8005\u3002\u6821\u9A8C\u5931\u8D25\u4E0D\u4F1A\u5B89\u88C5\u3002\\n\\n\u68C0\u67E5\u66F4\u65B0\\n\u53D6\u6D88\u4E0B\u8F7D\\n\\n\u9690\u85CF\u3001\u53F3\u4E0A\u89D2\u5173\u95ED\u6216 Alt\u002BF4\uFF1A\u53EA\u9690\u85CF\u6B64\u7A97\u53E3\uFF0C\u5DF2\u5F00\u59CB\u7684\u4EFB\u52A1\u7EE7\u7EED\u3002\u53D6\u6D88\u4E0B\u8F7D\uFF1A\u505C\u6B62\u5E76\u6E05\u7406\u672C\u6B21\u4E0B\u8F7D\u3002\u9000\u51FA\u5E94\u7528\u6216\u5173\u95ED\u6700\u540E\u4E00\u4E2A\u4E3B\u7A97\u53E3\uFF1A\u505C\u6B62\u540E\u53F0\u4EFB\u52A1\u5E76\u9000\u51FA\u3002\\n\\n\u9690\u85CF\u7A97\u53E3\uFF0C\u540E\u53F0\u7EE7\u7EED\\n\u9000\u51FA\u5E94\u7528\u2026\u0022,\u0022hasFocus\u0022:true,\u0022heading\u0022:\u0022\u5BA2\u6237\u7AEF\u66F4\u65B0\u0022}"
+}

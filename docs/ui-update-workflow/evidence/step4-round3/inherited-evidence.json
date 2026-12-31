@@ -1,0 +1,56 @@
+{
+  "files": [
+    {
+      "path": "docs/ui-update-workflow/STEP4-ROUND2.md",
+      "sha256": "DF0B73F74A827EFE73311A5E90E931D4F1E38F788BF06AA1CBCE680A69EF08C9"
+    },
+    {
+      "path": "docs/ui-update-workflow/STEP3-ROUND3.md",
+      "sha256": "B27ADFAA4F2A9ED3B1949AE89D4C99E244813075C2D5F67206104A3F41822300"
+    },
+    {
+      "path": "docs/ui-update-workflow/step4-round2-acceptance.csv",
+      "sha256": "EA789E582B0DA40C7DB36B0A3B0FF177EEA6215E7A7FDF2097AB35BABDBABFFB"
+    },
+    {
+      "path": "docs/ui-update-workflow/step4-round2-scenes.csv",
+      "sha256": "0ECBCE87BB118E94CABDE2D7B0535495777D9E6107F84D9681D14D37066D53DE"
+    },
+    {
+      "path": "docs/ui-update-workflow/step4-round2-profile-gaps.csv",
+      "sha256": "E8FE28DB9DC8E883DEEE172FD3611A03F9DDBC9A6EB73955732B8F092474BFB2"
+    },
+    {
+      "path": "docs/ui-update-workflow/step3-round3-acceptance.csv",
+      "sha256": "0A0258218EDED08FAC224A5D2AADD50CD1B8E759BB9D193DCD092452DE7DC622"
+    },
+    {
+      "path": "docs/ui-update-workflow/step3-round3-scenes.csv",
+      "sha256": "67C52088E4961AAD27E2648134C777E15A0CD4A8592552320B34FEAD734A056C"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round2/native-summary.json",
+      "sha256": "559954C041FD2456F42A01246283FF6ED65A4E0743AED8200A286381E2E8F52B"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step4-round2/performance.json",
+      "sha256": "02D961048547928AF1DC7599945BB2303C6BFC2A8D8D7D55A666CE96FD9994EF"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round3/unit-tests.json",
+      "sha256": "315E00C0DD95DFAB3605CAB0D567CA7211363F5FE9F8399D50CD674A7D4F39ED"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round3/native-summary.json",
+      "sha256": "12CD8997CC100A8B9B164E4029D5C15EA7B631B81168F99E4C737A6A38104B36"
+    },
+    {
+      "path": "docs/ui-update-workflow/evidence/step3-round3/build-fingerprints.json",
+      "sha256": "07B33499D0D21D024660F0CA8EF9357BEEDB3EB280846F54BA251843074054A7"
+    }
+  ],
+  "noNewOfficialWebRetrieval": true,
+  "officialReferences": "evidence/step3-round2/official-references.json",
+  "license": "Existing user-authorized Pro1.0.1 retained; HeroUI3.2.8; no purchase, upgrade or new Pro template.",
+  "historicalFailures": "round2 direct2 missing terminal reports, round3 implementation legacy control missing marker and731/1 broken-pipe test, historical0xc0000374 and CPU overage all retained."
+}

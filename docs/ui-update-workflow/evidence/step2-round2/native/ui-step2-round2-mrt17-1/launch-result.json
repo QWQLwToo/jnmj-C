@@ -1,0 +1,11 @@
+﻿{
+    "pid":  48540,
+    "exitCode":  1,
+    "tooltipOnly":  false,
+    "preparedOnly":  false,
+    "useLauncher":  true,
+    "shortPath":  false,
+    "sourceBinary":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-round2-mrt17-debug",
+    "binary":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-round2-mrt17-debug\\Jinnangdai.exe",
+    "clientSha256":  "D53348B53353F962F10E34163F78361D33DE6670599BCDA5E8BF8378B0C41A59"
+}

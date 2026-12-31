@@ -1,0 +1,226 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+namespace Jinnangdai.Core.Services;
+
+/// <summary>
+/// A loopback-only, per-process CONNECT bridge for the isolated Steam login
+/// WebView. It forwards encrypted TLS bytes through the application's approved
+/// transport and never terminates or inspects the destination TLS session. Its
+/// ephemeral listener accepts only exact login hosts on port 443, so it avoids
+/// browser proxy-auth challenges entirely.
+/// </summary>
+public sealed class SteamWebViewConnectProxy : IAsyncDisposable
+{
+    private const int HeaderLimit = 8192;
+    private const int MaxConnections = 24;
+    private const string SteamGameCallbackHost = "10th-ly-login.sanguosha.com";
+
+    private readonly IDirectedTransport _transport;
+    private readonly TcpListener _listener;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly SemaphoreSlim _capacity = new(MaxConnections, MaxConnections);
+    private readonly ConcurrentDictionary<int, Task> _connections = new();
+    private readonly Task _acceptLoop;
+    private int _nextConnection;
+    private int _disposed;
+
+    private SteamWebViewConnectProxy(IDirectedTransport transport)
+    {
+        _transport = transport;
+        _listener = new TcpListener(IPAddress.Loopback, 0);
+        _listener.Start(16);
+        var endpoint = (IPEndPoint)_listener.LocalEndpoint;
+        ProxyUri = new Uri($"http://127.0.0.1:{endpoint.Port}/", UriKind.Absolute);
+        _acceptLoop = AcceptLoopAsync(_lifetime.Token);
+    }
+
+    public Uri ProxyUri { get; }
+
+    /// <summary>Only the non-secret loopback endpoint is placed in Chromium arguments.</summary>
+    public string BrowserArguments => $"--proxy-server={ProxyUri.GetLeftPart(UriPartial.Authority)} --proxy-bypass-list=<-loopback>";
+
+    public static Task<SteamWebViewConnectProxy> StartAsync(IDirectedTransport transport)
+    {
+        ArgumentNullException.ThrowIfNull(transport);
+        return Task.FromResult(new SteamWebViewConnectProxy(transport));
+    }
+
+    private async Task AcceptLoopAsync(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            TcpClient client;
+            try { client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { break; }
+            catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested) { break; }
+            catch (SocketException) when (cancellationToken.IsCancellationRequested) { break; }
+
+            if (!_capacity.Wait(0))
+            {
+                client.Dispose();
+                continue;
+            }
+
+            int id = Interlocked.Increment(ref _nextConnection);
+            var task = HandleClientAsync(client, cancellationToken);
+            _connections[id] = task;
+            _ = task.ContinueWith(completed =>
+            {
+                _connections.TryRemove(id, out var ignored);
+                _capacity.Release();
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
+    }
+
+    private async Task HandleClientAsync(TcpClient client, CancellationToken lifetime)
+    {
+        using (client)
+        using (var stream = client.GetStream())
+        using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(lifetime))
+        {
+            deadline.CancelAfter(TimeSpan.FromSeconds(5));
+            try
+            {
+                string? header = await ReadHeaderAsync(stream, deadline.Token).ConfigureAwait(false);
+                if (header == null) return;
+                if (!TryParseRequest(header, out var host))
+                {
+                    await WriteResponseAsync(stream, 400, "Bad Request", deadline.Token).ConfigureAwait(false);
+                    return;
+                }
+                bool steamHost = IsAllowedSteamHost(host);
+                bool callbackHost = host.Equals(SteamGameCallbackHost, StringComparison.OrdinalIgnoreCase);
+                // This listener is owned by the isolated Steam authorization
+                // WebView. Never let its global Chromium proxy arguments become
+                // a general relay for QQ, WeGame, game traffic or arbitrary
+                // authentication hosts, even when another app component allows
+                // those hosts in its own GM transport.
+                if (!steamHost && !callbackHost)
+                {
+                    await WriteResponseAsync(stream, 403, "Forbidden", deadline.Token).ConfigureAwait(false);
+                    return;
+                }
+                if (Jinnangdai.Common.Runtime.ClientLaunchContext.Current.Diagnostic)
+                {
+                    await WriteResponseAsync(stream, 502, "Bad Gateway", deadline.Token).ConfigureAwait(false);
+                    return;
+                }
+
+                Stream upstream;
+                try
+                {
+                    upstream = await _transport.OpenConnectionAsync(host, 443,
+                        steamHost ? DirectedTrafficPurpose.SteamAuthentication : DirectedTrafficPurpose.ChannelAuthentication,
+                        DirectedRouteMode.DirectOnly,
+                        deadline.Token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+                {
+                    await WriteResponseAsync(stream, 502, "Bad Gateway", lifetime).ConfigureAwait(false);
+                    return;
+                }
+                using (upstream)
+                {
+                    await WriteResponseAsync(stream, 200, "Connection Established", deadline.Token, closeConnection: false).ConfigureAwait(false);
+
+                    using var tunnel = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+                    Task toDestination = stream.CopyToAsync(upstream, tunnel.Token);
+                    Task toBrowser = upstream.CopyToAsync(stream, tunnel.Token);
+                    await Task.WhenAny(toDestination, toBrowser).ConfigureAwait(false);
+                    tunnel.Cancel();
+                    await IgnoreTunnelEndAsync(toDestination).ConfigureAwait(false);
+                    await IgnoreTunnelEndAsync(toBrowser).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (IOException) { }
+            catch (SocketException) { }
+            catch (ObjectDisposedException) { }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
+        }
+    }
+
+    private static async Task<string?> ReadHeaderAsync(NetworkStream stream, CancellationToken cancellationToken)
+    {
+        var buffer = new byte[HeaderLimit];
+        int count = 0;
+        var one = new byte[1];
+        while (count < buffer.Length)
+        {
+            int read = await stream.ReadAsync(one.AsMemory(), cancellationToken).ConfigureAwait(false);
+            if (read == 0) return null;
+            buffer[count++] = one[0];
+            if (count >= 4 && buffer[count - 4] == '\r' && buffer[count - 3] == '\n' && buffer[count - 2] == '\r' && buffer[count - 1] == '\n')
+                return Encoding.ASCII.GetString(buffer, 0, count);
+        }
+        return null;
+    }
+
+    private static bool TryParseRequest(string header, out string host)
+    {
+        host = "";
+        var lines = header.Split("\r\n", StringSplitOptions.None);
+        if (lines.Length < 2) return false;
+        var request = lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (request.Length != 3 || request[0] != "CONNECT" || request[2] is not ("HTTP/1.1" or "HTTP/1.0")) return false;
+
+        string authority = request[1];
+        int colon = authority.LastIndexOf(':');
+        if (colon <= 0 || authority.IndexOf(':') != colon || authority.AsSpan(colon + 1).SequenceEqual("443") == false) return false;
+        string candidate = authority[..colon].TrimEnd('.');
+        if (Uri.CheckHostName(candidate) != UriHostNameType.Dns) return false;
+        try { host = new IdnMapping().GetAscii(candidate).ToLowerInvariant(); }
+        catch (ArgumentException) { return false; }
+
+        // The dedicated bridge is bound only to loopback and accepts only the
+        // exact Steam authentication host list on TLS port 443. It deliberately
+        // does not issue browser proxy-auth challenges: WebView2 may surface a
+        // later CONNECT retry as ValidProxyAuthenticationRequired even after an
+        // earlier Basic challenge was satisfied. Authorization headers are
+        // never forwarded into the destination TLS tunnel.
+        return true;
+    }
+
+    internal static bool IsAllowedSteamHost(string host) => DirectedTransport.IsSteamAuthenticationHost(host);
+
+    private static async Task WriteResponseAsync(NetworkStream stream, int status, string reason, CancellationToken token,
+        string extraHeaders = "", bool closeConnection = true)
+    {
+        string termination = closeConnection ? "Connection: close\r\nContent-Length: 0\r\n" : "";
+        byte[] response = Encoding.ASCII.GetBytes($"HTTP/1.1 {status} {reason}\r\n{extraHeaders}{termination}\r\n");
+        await stream.WriteAsync(response, token).ConfigureAwait(false);
+        await stream.FlushAsync(token).ConfigureAwait(false);
+    }
+
+    private static async Task IgnoreTunnelEndAsync(Task task)
+    {
+        try { await task.ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+        catch (IOException) { }
+        catch (SocketException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _lifetime.Cancel();
+        _listener.Stop();
+        try { await _acceptLoop.ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+        Task[] pending = _connections.Values.ToArray();
+        if (pending.Length != 0)
+        {
+            try { await Task.WhenAll(pending).WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is OperationCanceledException or TimeoutException or IOException or SocketException) { }
+        }
+        _lifetime.Dispose();
+        _capacity.Dispose();
+        GC.SuppressFinalize(this);
+    }
+}

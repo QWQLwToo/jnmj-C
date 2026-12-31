@@ -1,0 +1,13 @@
+{
+  "logicalControls": 172,
+  "partialControls": 84,
+  "unverifiedControls": 84,
+  "failedControls": 4,
+  "fullyAcceptedControls": 0,
+  "profiles": 1376,
+  "scenes": 173,
+  "runs": 13,
+  "wholePassedRuns": 3,
+  "lifecycleCycles": 150,
+  "menuFailures": 7
+}

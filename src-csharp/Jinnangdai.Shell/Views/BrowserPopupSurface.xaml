@@ -1,0 +1,17 @@
+<UserControl
+    x:Class="Jinnangdai.Shell.Views.BrowserPopupSurface"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    TabFocusNavigation="Cycle">
+    <Grid Background="{ThemeResource HeroSurface}">
+        <Grid x:Name="BrowserHost" />
+        <ProgressBar x:Name="LoadingProgress" Height="3" IsIndeterminate="True"
+                     VerticalAlignment="Top" Foreground="{ThemeResource HeroPrimary}" Visibility="Collapsed" />
+        <InfoBar x:Name="LoadFailure" IsOpen="False" IsClosable="False" Severity="Error"
+                 VerticalAlignment="Top" Margin="12" Title="网页未能加载">
+            <InfoBar.ActionButton>
+                <Button Content="重试" Click="Retry_Click" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+    </Grid>
+</UserControl>

@@ -1,0 +1,30 @@
+node_modules/
+src-ui/dist/
+artifacts/
+release-output/
+dist-series/
+*.log
+.DS_Store
+# heroui-agents-md
+.heroui-docs/
+!src-csharp/
+!src-csharp/**
+!winui-docs/
+!winui-docs/**
+winui-docs/*.tmp
+!installer/
+!installer/**
+installer/obj/
+src-csharp/**/bin/
+src-csharp/**/obj/
+**/.vs/
+tools/**/bin/
+tools/**/obj/
+dist-win-x64/
+installer_output/
+Output/
+_iconwork/
+
+# Local licensed payloads and workflow diagnostics remain outside commits.
+src-csharp/Jinnangdai.Resources/Payload/
+src-csharp/**/TestResults/

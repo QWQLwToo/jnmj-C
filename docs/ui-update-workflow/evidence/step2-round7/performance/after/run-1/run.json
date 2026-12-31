@@ -1,0 +1,29 @@
+﻿{
+    "round":  1,
+    "launcherPid":  45328,
+    "clientPid":  28480,
+    "exitCode":  0,
+    "wallMs":  33329,
+    "result":  {
+                   "passed":  true,
+                   "pid":  28480,
+                   "SessionId":  "c919d1a2a3e74a1d988e4711b88d9736",
+                   "count":  1,
+                   "restoredTabs":  0,
+                   "displaySlots":  [
+                                        1
+                                    ],
+                   "cycles":  0,
+                   "frameCycles":  0,
+                   "windowCycles":  0,
+                   "seconds":  30,
+                   "startupMs":  645,
+                   "_processFailures":  0,
+                   "_recoveries":  0,
+                   "reopenCount":  0,
+                   "runtime":  "159.0.4402.43 beta",
+                   "gpu":  true,
+                   "optionalSettingsAbsentAtHandoff":  true,
+                   "startupSurfacePolicy":  "main-and-menu-ready; settings-on-intent; terminal-on-expand"
+               }
+}

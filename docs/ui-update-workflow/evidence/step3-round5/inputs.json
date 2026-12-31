@@ -1,0 +1,360 @@
+{
+  "parentCommit": "77c78600f6e3a2cb027efc2ebb65ef19a8090849",
+  "copied": [
+    {
+      "source": "artifacts/ui-step3-r5-closeout-matrix.json",
+      "path": "matrix-before-icons.json",
+      "sha256": "4CE1B13AD930304ABB7D82705C20FC9EBB0E035D4BEE5C5205EF311FEEE120A6"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-matrix.json",
+      "path": "matrix-final.json",
+      "sha256": "E006EA741839D6985C4006D0BE238DDE6825C72778A03D8C6BB6A92C5A9A681A"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-fixture/build-identity.json",
+      "path": "build-before-icons.json",
+      "sha256": "9939FA1B25197DF349DF06D0FD6E773A11EA0A66DCDA7B68C4C0F194C44AB53F"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-fixture/build-identity.json",
+      "path": "build-identity.json",
+      "sha256": "505A8B3E2CAABCE1D67E6F88558EA3C3B4EA2F11647372E066E430001D6FD50D"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/launch-result.json",
+      "path": "native/ui-step3-r5-closeout-launcher/launch-result.json",
+      "sha256": "3D5F3E85EA1A80081662C45C0311D180169D7C87143E9ABA8C727B059FFF5A40"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/exit-observation.json",
+      "path": "native/ui-step3-r5-closeout-launcher/exit-observation.json",
+      "sha256": "9A2356ED1CA74AE0A2B8062C536E5D7BD511203E4AB23737E2CF23D80B671E77"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/report/result.txt",
+      "path": "native/ui-step3-r5-closeout-launcher/report/result.txt",
+      "sha256": "045F8D3AC16B7265D35EA59A5752FD7541CC80EE28F597B8AF7F8038B2E5FF44"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/report/checkpoints.txt",
+      "path": "native/ui-step3-r5-closeout-launcher/report/checkpoints.txt",
+      "sha256": "CD78294E29966C7301264285FF834920D3581D742F97D9AD0CCF92062C7A97F5"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/report/terminal-state.json",
+      "path": "native/ui-step3-r5-closeout-launcher/report/terminal-state.json",
+      "sha256": "1CB10F3BEABC51DC1BF9430888BEEFBE6B40EF1DAF9C0AB62ABCED3D227E0466"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/report/close-command-awaiting.txt",
+      "path": "native/ui-step3-r5-closeout-launcher/report/close-command-awaiting.txt",
+      "sha256": "56B0F18BE6CBB2B1EED7EBAD0EEE5834479380451002EA99AA092278F0459C5E"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/report/foreground.json",
+      "path": "native/ui-step3-r5-closeout-launcher/report/foreground.json",
+      "sha256": "148F3E928B5DEE55EB8F5037A3212D43EEF5EAB3BE90FAA1565F7145F8CC20A9"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/report/foreground-preparation.json",
+      "path": "native/ui-step3-r5-closeout-launcher/report/foreground-preparation.json",
+      "sha256": "6137BECFCF129B49182BD6D56FFDF990C39EEF8785A3DD7C392A51E96BFDB216"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/report/settings-lifetime.json",
+      "path": "native/ui-step3-r5-closeout-launcher/report/settings-lifetime.json",
+      "sha256": "C33DF02C24FCCF950134D2BFD3BB89DF3CD17B3237D4B0EB56D095E72903F7C0"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-launcher/report/system-menu-paths.json",
+      "path": "native/ui-step3-r5-closeout-launcher/report/system-menu-paths.json",
+      "sha256": "9449D05DAC2D77DC893EC2F6CC5B2C5F3745E38C621E343242FD40453E539E9D"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-direct/launch-result.json",
+      "path": "native/ui-step3-r5-closeout-direct/launch-result.json",
+      "sha256": "3FF2DC5291BC3F52F49F6C1F9099A00DB0DFF4D9483806A95DFB75ABA489BB6B"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-direct/exit-observation.json",
+      "path": "native/ui-step3-r5-closeout-direct/exit-observation.json",
+      "sha256": "D69074057AF781754495BFA5B5FF9A5E4A712D4D411D6AEF79D4C26408E2B2CE"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-direct/report/result.txt",
+      "path": "native/ui-step3-r5-closeout-direct/report/result.txt",
+      "sha256": "9B81B048E562695D70D720AF69CFCBEB3CDD5025B8509B7A041DC2CAEF79B889"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-direct/report/checkpoints.txt",
+      "path": "native/ui-step3-r5-closeout-direct/report/checkpoints.txt",
+      "sha256": "5B879FE3FA7851FC77B847A7C3FFFF90E445E48D4A703CD8D61A07DA1342BCF5"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-direct/report/foreground.json",
+      "path": "native/ui-step3-r5-closeout-direct/report/foreground.json",
+      "sha256": "BB955FA7C675CCB7A3221E287AB01385840BEB9D828B4A525FE8385DA17283CF"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-direct/report/foreground-preparation.json",
+      "path": "native/ui-step3-r5-closeout-direct/report/foreground-preparation.json",
+      "sha256": "677ADA1453CA494BAAAE80D7C691BB2BAE8D018114C6701853F4D99EB59375B6"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-direct/report/settings-lifetime.json",
+      "path": "native/ui-step3-r5-closeout-direct/report/settings-lifetime.json",
+      "sha256": "48CCE844756FEE5A76CC34845D3D021FCEA27E8206F77098DDAD312D8838BC83"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-direct/report/system-menu-paths.json",
+      "path": "native/ui-step3-r5-closeout-direct/report/system-menu-paths.json",
+      "sha256": "D5F63E7D0E5BF2F4DC611D23DF87931AC6508DBAC0C3B9F1642B66AA68F7C786"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-exit/launch-result.json",
+      "path": "native/ui-step3-r5-closeout-exit/launch-result.json",
+      "sha256": "8F8F321BDB61518374ECF864BB52A54C39010886B03D3784E6A9CB2FB2478587"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-exit/exit-observation.json",
+      "path": "native/ui-step3-r5-closeout-exit/exit-observation.json",
+      "sha256": "D69074057AF781754495BFA5B5FF9A5E4A712D4D411D6AEF79D4C26408E2B2CE"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-exit/report/result.txt",
+      "path": "native/ui-step3-r5-closeout-exit/report/result.txt",
+      "sha256": "E3951568BD020B6867887E670F358679ECA4BF77127DC4A92177C2EBE1EE3EFD"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-exit/report/checkpoints.txt",
+      "path": "native/ui-step3-r5-closeout-exit/report/checkpoints.txt",
+      "sha256": "694A9593CDF2D75098209F073ABEFC22159CAEDEB4154D658493E5D29F9AA0F2"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-exit/report/foreground.json",
+      "path": "native/ui-step3-r5-closeout-exit/report/foreground.json",
+      "sha256": "E13CB27EFECA2BBA32647212CC0DAE7AFC13F2F6B78C93CFC7E9486F6A04413A"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-exit/report/foreground-preparation.json",
+      "path": "native/ui-step3-r5-closeout-exit/report/foreground-preparation.json",
+      "sha256": "891B45A1046FB870514890E8C36C34D7EB73F5957F4AFFF8007C981431BD19E6"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-exit/report/native-timeout.json",
+      "path": "native/ui-step3-r5-closeout-exit/report/native-timeout.json",
+      "sha256": "621803544403590DA7C0C8CEEFA033376D3AF0F6C0030E9C57D4B99E3D322C68"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-signed/launch-result.json",
+      "path": "native/ui-step3-r5-closeout-signed/launch-result.json",
+      "sha256": "30A484AC4C8D7B18868364722DCAD4649BEA1227E0D292FB242382B6784C2847"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-signed/report/result.txt",
+      "path": "native/ui-step3-r5-closeout-signed/report/result.txt",
+      "sha256": "19C8663AC3E070F115FB334124062F4D7DE04C98FAD064BB2EDD805317BF21B2"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-signed/report/checkpoints.txt",
+      "path": "native/ui-step3-r5-closeout-signed/report/checkpoints.txt",
+      "sha256": "B757852DA9AA6935F4A5AC6B18AAD239AF59CB7F61FE9BAD05544AC57D82EEFB"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-closeout-signed/report/signed-fixture.json",
+      "path": "native/ui-step3-r5-closeout-signed/report/signed-fixture.json",
+      "sha256": "23A5F7523B6F1F27CD3A538564E964866ECFF2528CC90EED2536FF81A0DBA6D2"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/launch-result.json",
+      "path": "native/ui-step3-r5-complete-launcher/launch-result.json",
+      "sha256": "5F20FC6AEF47773E3A066A6EF0FCC3533472ED2535189256538F55E9069BDA9C"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/exit-observation.json",
+      "path": "native/ui-step3-r5-complete-launcher/exit-observation.json",
+      "sha256": "553A8B53D82844EFED59340D695F186376857391B5C20B07753D59F065D2CB68"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/report/result.txt",
+      "path": "native/ui-step3-r5-complete-launcher/report/result.txt",
+      "sha256": "CD300322B746895A90FACAC3CFAFD166D399D1F8B65597986F0E42ED302000B1"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/report/checkpoints.txt",
+      "path": "native/ui-step3-r5-complete-launcher/report/checkpoints.txt",
+      "sha256": "1A231311958EDEA0607E65F6C53DF49C7AAF9C0536442F0BA1567BF220575A07"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/report/terminal-state.json",
+      "path": "native/ui-step3-r5-complete-launcher/report/terminal-state.json",
+      "sha256": "4267C47AFD74C1E1108137C0EC240B09D24749DEBEE237EE6937BC9B05C51BC7"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/report/close-command-awaiting.txt",
+      "path": "native/ui-step3-r5-complete-launcher/report/close-command-awaiting.txt",
+      "sha256": "56B0F18BE6CBB2B1EED7EBAD0EEE5834479380451002EA99AA092278F0459C5E"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/report/close-command-resumed.txt",
+      "path": "native/ui-step3-r5-complete-launcher/report/close-command-resumed.txt",
+      "sha256": "0C0E2EA1930D23ABCEBDE6FFCB5D53577AC1EA7247EE2207EDEAD5F772FBAD9F"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/report/foreground.json",
+      "path": "native/ui-step3-r5-complete-launcher/report/foreground.json",
+      "sha256": "C053DC5CC5817AA08D3023FB12F75B0F209B6F968FB4486ED721C906A0FE3672"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-launcher/report/foreground-preparation.json",
+      "path": "native/ui-step3-r5-complete-launcher/report/foreground-preparation.json",
+      "sha256": "32ED03277AA11FD9A1F6F732AF021DF598D720AEA8EFC1ADBE3E2F52E36F2DED"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-direct/launch-result.json",
+      "path": "native/ui-step3-r5-complete-direct/launch-result.json",
+      "sha256": "69D3434D2847437D8ECC67933FE41AA5EF8674BD63EB81B1E7B4B2EF15D9B7FB"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-direct/exit-observation.json",
+      "path": "native/ui-step3-r5-complete-direct/exit-observation.json",
+      "sha256": "D69074057AF781754495BFA5B5FF9A5E4A712D4D411D6AEF79D4C26408E2B2CE"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-direct/report/result.txt",
+      "path": "native/ui-step3-r5-complete-direct/report/result.txt",
+      "sha256": "E6FA69F8B777C8CC32726A5D19676759A39AB7910CE73D55211D71335820584B"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-exit/launch-result.json",
+      "path": "native/ui-step3-r5-complete-exit/launch-result.json",
+      "sha256": "02E08D742B51AECCEB525B2E713C03C0C5D685B6C569A5D032701FAD9BF70415"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-exit/exit-observation.json",
+      "path": "native/ui-step3-r5-complete-exit/exit-observation.json",
+      "sha256": "D69074057AF781754495BFA5B5FF9A5E4A712D4D411D6AEF79D4C26408E2B2CE"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-exit/report/result.txt",
+      "path": "native/ui-step3-r5-complete-exit/report/result.txt",
+      "sha256": "E6FA69F8B777C8CC32726A5D19676759A39AB7910CE73D55211D71335820584B"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-signed/launch-result.json",
+      "path": "native/ui-step3-r5-complete-signed/launch-result.json",
+      "sha256": "694EEEB8413F8592D3643AF0B18899ABE2A114AB9D76C84F5E79BF32FE2CC494"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-signed/report/result.txt",
+      "path": "native/ui-step3-r5-complete-signed/report/result.txt",
+      "sha256": "19C8663AC3E070F115FB334124062F4D7DE04C98FAD064BB2EDD805317BF21B2"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-signed/report/checkpoints.txt",
+      "path": "native/ui-step3-r5-complete-signed/report/checkpoints.txt",
+      "sha256": "B757852DA9AA6935F4A5AC6B18AAD239AF59CB7F61FE9BAD05544AC57D82EEFB"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-complete-signed/report/signed-fixture.json",
+      "path": "native/ui-step3-r5-complete-signed/report/signed-fixture.json",
+      "sha256": "23A5F7523B6F1F27CD3A538564E964866ECFF2528CC90EED2536FF81A0DBA6D2"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-tests/update.trx",
+      "path": "tests/update.trx",
+      "sha256": "3EEC894C19EDCA0AF92378F71A3D4AFA841CF4C3C6B1BB25640E79226E726CAB"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-first/result.json",
+      "path": "browser/icons-first.json",
+      "sha256": "F2204CD0576CE17F21DC3AB5AA05935537DDD570AD213FAB2048D7AF475E5F08"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-fixed/result.json",
+      "path": "browser/icons-fixed.json",
+      "sha256": "FCB0B46CD2F169259EC60AEA74C78EC6DC34833639825E8072A21F6DFC6AEDC2"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-final/result.json",
+      "path": "browser/icons-final.json",
+      "sha256": "150CA85B56C1C7ABC188816CCB9D3AADB17FE49B68B1F755C72136DA0EC27093"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-complete/result.json",
+      "path": "browser/icons-complete.json",
+      "sha256": "8984A8B0F80B1771A8DE620DB48C7CF8881C73A72C011B44D127059076F823D9"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-settled/result.json",
+      "path": "browser/icons-settled.json",
+      "sha256": "FCB0B46CD2F169259EC60AEA74C78EC6DC34833639825E8072A21F6DFC6AEDC2"
+    },
+    {
+      "source": "artifacts/ui-step4-r4-step3-r5-icons/result.json",
+      "path": "browser/basic.json",
+      "sha256": "06B49C18A7AB6533D1266952E9A2B15737A9E485B90A63FF9696235CFC97B2F3"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-settled/collapsed.png",
+      "path": "browser/collapsed.png",
+      "sha256": "987A7D3A771C9CAA4DE679FDFF8244C226531237045F9C1D7E12C3D5D3E8BF57"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-settled/expanded.png",
+      "path": "browser/expanded.png",
+      "sha256": "3F65A83E9251EF5A612954FD5225C5F736C6EBF3BEBD7FF0E97946E8C7ED4BE7"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-settled/drawer.png",
+      "path": "browser/drawer.png",
+      "sha256": "9869A912B3EA03D17620A40AA2922C2DE3C3C64F40F25D02092929524B20D175"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-settled/narrow.png",
+      "path": "browser/narrow.png",
+      "sha256": "C458F1D02AE4B9AE043EA2F05ACB2937AB124090DBA1CC9EB42551F08C79B385"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-icons-settled/menu.png",
+      "path": "browser/menu.png",
+      "sha256": "B45DF97E9C2C4339EA5378E56BC4CF7A721BE11B48FF48158570BDE1011E5E29"
+    },
+    {
+      "source": "artifacts/ui-step3-r5-standard/build-identity.json",
+      "path": "standard-build-identity.json",
+      "sha256": "A7BC1AA109FD29F2FD3447F69745BB1DBB9D1D6E883E3F1FE1A862DB41A1B213"
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/ui-update-workflow/Build-Step3Diagnostic.ps1",
+      "sha256": "5A07421591F76649C11ADCC392E3CD5908D35475879ED97437E98F2AF98D30D8"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-Step3Round5Closeout.ps1",
+      "sha256": "02842FF77A7DA4F8D76AE3E9391E6F044B62F342575C28AC931A9B11B03C56A2"
+    },
+    {
+      "path": "docs/ui-update-workflow/Run-UpdateWindowNative.ps1",
+      "sha256": "4E51ADB5AC687916BBB9AC9BD41DFF773F7CC4095EBA9EBBDAA76BF384B98DBA"
+    },
+    {
+      "path": "docs/ui-update-workflow/collect-step3-round5.cjs",
+      "sha256": "A46F2A1CF223FBA7C43246BECED2B0676C24AA1C023A9FD37B1E3ACB95630CD4"
+    },
+    {
+      "path": "docs/ui-update-workflow/verify-step3-round5.cjs",
+      "sha256": "FFFF5572610C5E78F45FC17FA3C0030DEBC24E2E775BAABFFD999B89C39AE2BF"
+    },
+    {
+      "path": "docs/ui-update-workflow/test-step3-round5-icons.cjs",
+      "sha256": "0E4ED31F2050CA978F0DCE1844A77E0B2AD74B13B98BB51CD122B87F4167D508"
+    },
+    {
+      "path": "docs/ui-update-workflow/step3-round5-scenes.csv",
+      "sha256": "D3401CBCB15E0124EFE9280C15C1E9DB83ADD73BA5CCBB6E85CC8E108FC58812"
+    }
+  ]
+}

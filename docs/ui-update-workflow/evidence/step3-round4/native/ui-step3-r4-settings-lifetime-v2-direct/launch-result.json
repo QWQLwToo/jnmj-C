@@ -1,0 +1,7 @@
+﻿{
+    "pid":  2920,
+    "exitCode":  1,
+    "binary":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-r4-fixture-v2\\Jinnangdai.Client.exe",
+    "arguments":  "--update-window-smoke --diagnostic-startup --update-window-settings-entry-smoke --update-window-main-entry-smoke --update-window-settings-lifetime-smoke",
+    "clientSha256":  "2F50B4AD5A83F76B15BD6B7AAE16537C056B10BA234284056B0C3A49C741570B"
+}

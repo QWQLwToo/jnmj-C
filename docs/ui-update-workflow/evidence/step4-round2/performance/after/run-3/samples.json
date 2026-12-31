@@ -1,0 +1,3026 @@
+﻿[
+    {
+        "elapsedMs":  312.72,
+        "intervalMs":  244.9,
+        "pids":  [
+                     30984,
+                     47212
+                 ],
+        "processCount":  2,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  31752192,
+                            "workingSetBytes":  99266560,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  113393664,
+        "privateBytes":  36278272,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  null,
+        "responsive":  null
+    },
+    {
+        "elapsedMs":  1625.25,
+        "intervalMs":  1312.53,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     47212
+                 ],
+        "processCount":  9,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  201281536,
+                            "workingSetBytes":  271552512,
+                            "cpuDeltaMs":  797
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  50348032,
+                            "workingSetBytes":  135778304,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2777088,
+                            "workingSetBytes":  13950976,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  182206464,
+                            "workingSetBytes":  154898432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18456576,
+                            "workingSetBytes":  48730112,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8482816,
+                            "workingSetBytes":  26583040,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21884928,
+                            "workingSetBytes":  59342848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41185280,
+                            "workingSetBytes":  88457216,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  813420544,
+        "privateBytes":  531148800,
+        "cpuDeltaMs":  797,
+        "cpuOneCorePercent":  60.7221995180623,
+        "wmNullMs":  1.6461000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  3070.04,
+        "intervalMs":  1444.79,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216666112,
+                            "workingSetBytes":  292614144,
+                            "cpuDeltaMs":  609
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  53137408,
+                            "workingSetBytes":  139931648,
+                            "cpuDeltaMs":  234
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13963264,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  274153472,
+                            "workingSetBytes":  161943552,
+                            "cpuDeltaMs":  672
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48705536,
+                            "cpuDeltaMs":  16
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21753856,
+                            "workingSetBytes":  59203584,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41582592,
+                            "workingSetBytes":  89387008,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47443968,
+                            "workingSetBytes":  98336768,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  35840000,
+                            "workingSetBytes":  81399808,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31711232,
+                            "workingSetBytes":  72839168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1099145216,
+        "privateBytes":  756592640,
+        "cpuDeltaMs":  1531,
+        "cpuOneCorePercent":  105.96716983422678,
+        "wmNullMs":  0.1882,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  4319.86,
+        "intervalMs":  1249.83,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  217976832,
+                            "workingSetBytes":  296329216,
+                            "cpuDeltaMs":  234
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57479168,
+                            "workingSetBytes":  148541440,
+                            "cpuDeltaMs":  141
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  270422016,
+                            "workingSetBytes":  159367168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48758784,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59240448,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41578496,
+                            "workingSetBytes":  89358336,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98197504,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  35655680,
+                            "workingSetBytes":  81293312,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31989760,
+                            "workingSetBytes":  73568256,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1109434368,
+        "privateBytes":  758620160,
+        "cpuDeltaMs":  375,
+        "cpuOneCorePercent":  30.004166978710003,
+        "wmNullMs":  0.3527,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  5615.95,
+        "intervalMs":  1296.08,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  217976832,
+                            "workingSetBytes":  296329216,
+                            "cpuDeltaMs":  31
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57479168,
+                            "workingSetBytes":  148537344,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  270704640,
+                            "workingSetBytes":  159735808,
+                            "cpuDeltaMs":  16
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48758784,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59240448,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41578496,
+                            "workingSetBytes":  89358336,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98197504,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  35655680,
+                            "workingSetBytes":  81293312,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31989760,
+                            "workingSetBytes":  73568256,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1109798912,
+        "privateBytes":  758902784,
+        "cpuDeltaMs":  47,
+        "cpuOneCorePercent":  3.6263171246730894,
+        "wmNullMs":  0.12430000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  6863.13,
+        "intervalMs":  1247.19,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  217976832,
+                            "workingSetBytes":  296337408,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57483264,
+                            "workingSetBytes":  148549632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  270811136,
+                            "workingSetBytes":  159821824,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48771072,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59244544,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41582592,
+                            "workingSetBytes":  89419776,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98197504,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  35655680,
+                            "workingSetBytes":  81293312,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31989760,
+                            "workingSetBytes":  73568256,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1109983232,
+        "privateBytes":  759017472,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.24400000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  8132.82,
+        "intervalMs":  1269.68,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  217960448,
+                            "workingSetBytes":  296321024,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57479168,
+                            "workingSetBytes":  148545536,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  270811136,
+                            "workingSetBytes":  159821824,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48771072,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59244544,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  35655680,
+                            "workingSetBytes":  81326080,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31989760,
+                            "workingSetBytes":  73596928,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1110089728,
+        "privateBytes":  759005184,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.1429,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  9409.13,
+        "intervalMs":  1276.31,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  218992640,
+                            "workingSetBytes":  297885696,
+                            "cpuDeltaMs":  109
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57479168,
+                            "workingSetBytes":  148570112,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258473984,
+                            "workingSetBytes":  159281152,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48771072,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  35655680,
+                            "workingSetBytes":  81326080,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31989760,
+                            "workingSetBytes":  73601024,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1111187456,
+        "privateBytes":  747700224,
+        "cpuDeltaMs":  109,
+        "cpuOneCorePercent":  8.5402275273314689,
+        "wmNullMs":  0.1575,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  10647.6,
+        "intervalMs":  1238.46,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  218992640,
+                            "workingSetBytes":  297885696,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57479168,
+                            "workingSetBytes":  148570112,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48771072,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  35655680,
+                            "workingSetBytes":  81326080,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31989760,
+                            "workingSetBytes":  73601024,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1111085056,
+        "privateBytes":  747597824,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.10740000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  11889.99,
+        "intervalMs":  1242.39,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  218992640,
+                            "workingSetBytes":  297889792,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57548800,
+                            "workingSetBytes":  148668416,
+                            "cpuDeltaMs":  31
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18415616,
+                            "workingSetBytes":  48865280,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  35655680,
+                            "workingSetBytes":  81321984,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31989760,
+                            "workingSetBytes":  73601024,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1111277568,
+        "privateBytes":  747683840,
+        "cpuDeltaMs":  31,
+        "cpuOneCorePercent":  2.4951834909645392,
+        "wmNullMs":  0.39430000000000004,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  13135.53,
+        "intervalMs":  1245.54,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  218992640,
+                            "workingSetBytes":  297893888,
+                            "cpuDeltaMs":  31
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57540608,
+                            "workingSetBytes":  148660224,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48852992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  34283520,
+                            "workingSetBytes":  80044032,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  31989760,
+                            "workingSetBytes":  73601024,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1109983232,
+        "privateBytes":  746287104,
+        "cpuDeltaMs":  31,
+        "cpuOneCorePercent":  2.4888801251762183,
+        "wmNullMs":  0.24230000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  14375.18,
+        "intervalMs":  1239.65,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216297472,
+                            "workingSetBytes":  295387136,
+                            "cpuDeltaMs":  78
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57540608,
+                            "workingSetBytes":  148660224,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48852992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  34283520,
+                            "workingSetBytes":  80044032,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72400896,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1106276352,
+        "privateBytes":  742375424,
+        "cpuDeltaMs":  78,
+        "cpuOneCorePercent":  6.2921031443494746,
+        "wmNullMs":  0.1481,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  15635.95,
+        "intervalMs":  1260.77,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216297472,
+                            "workingSetBytes":  295387136,
+                            "cpuDeltaMs":  16
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57540608,
+                            "workingSetBytes":  148660224,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48852992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  34283520,
+                            "workingSetBytes":  80044032,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72400896,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1106276352,
+        "privateBytes":  742375424,
+        "cpuDeltaMs":  16,
+        "cpuOneCorePercent":  1.2690631125708154,
+        "wmNullMs":  0.12390000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  16875.32,
+        "intervalMs":  1239.37,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216297472,
+                            "workingSetBytes":  295387136,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57548800,
+                            "workingSetBytes":  148705280,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48852992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  34283520,
+                            "workingSetBytes":  80044032,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1106325504,
+        "privateBytes":  742383616,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.097700000000000009,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  18125.35,
+        "intervalMs":  1250.03,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216297472,
+                            "workingSetBytes":  295403520,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57544704,
+                            "workingSetBytes":  148701184,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48852992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  34283520,
+                            "workingSetBytes":  80044032,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1106337792,
+        "privateBytes":  742379520,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.1211,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  19368.14,
+        "intervalMs":  1242.79,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216432640,
+                            "workingSetBytes":  295862272,
+                            "cpuDeltaMs":  94
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57544704,
+                            "workingSetBytes":  148701184,
+                            "cpuDeltaMs":  31
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48852992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  34283520,
+                            "workingSetBytes":  80044032,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1106796544,
+        "privateBytes":  742514688,
+        "cpuDeltaMs":  125,
+        "cpuOneCorePercent":  10.057986302631935,
+        "wmNullMs":  0.26030000000000003,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  20614.42,
+        "intervalMs":  1246.28,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     4696,
+                     41436,
+                     49276,
+                     47212
+                 ],
+        "processCount":  12,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216371200,
+                            "workingSetBytes":  295833600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57577472,
+                            "workingSetBytes":  148901888,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2785280,
+                            "workingSetBytes":  13959168,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258371584,
+                            "workingSetBytes":  159178752,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18399232,
+                            "workingSetBytes":  48852992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8593408,
+                            "workingSetBytes":  26693632,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  4696,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  47439872,
+                            "workingSetBytes":  98254848,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  41436,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  34283520,
+                            "workingSetBytes":  80044032,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  1106968576,
+        "privateBytes":  742486016,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.12860000000000002,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  21893.91,
+        "intervalMs":  1279.49,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216236032,
+                            "workingSetBytes":  295628800,
+                            "cpuDeltaMs":  16
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57815040,
+                            "workingSetBytes":  150204416,
+                            "cpuDeltaMs":  16
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2838528,
+                            "workingSetBytes":  13991936,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258412544,
+                            "workingSetBytes":  157528064,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18403328,
+                            "workingSetBytes":  48914432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  928374784,
+        "privateBytes":  660971520,
+        "cpuDeltaMs":  32,
+        "cpuOneCorePercent":  2.5010048959515507,
+        "wmNullMs":  0.1655,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  23162.38,
+        "intervalMs":  1268.47,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216207360,
+                            "workingSetBytes":  295960576,
+                            "cpuDeltaMs":  31
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57798656,
+                            "workingSetBytes":  150188032,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2838528,
+                            "workingSetBytes":  13991936,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258199552,
+                            "workingSetBytes":  157315072,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18403328,
+                            "workingSetBytes":  48914432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  928477184,
+        "privateBytes":  660713472,
+        "cpuDeltaMs":  31,
+        "cpuOneCorePercent":  2.4438890947361758,
+        "wmNullMs":  0.2207,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  24388.6,
+        "intervalMs":  1226.22,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216272896,
+                            "workingSetBytes":  296013824,
+                            "cpuDeltaMs":  47
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57802752,
+                            "workingSetBytes":  150487040,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2838528,
+                            "workingSetBytes":  13991936,
+                            "cpuDeltaMs":  16
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  258199552,
+                            "workingSetBytes":  157315072,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18403328,
+                            "workingSetBytes":  48914432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  928829440,
+        "privateBytes":  660783104,
+        "cpuDeltaMs":  63,
+        "cpuOneCorePercent":  5.1377541995635809,
+        "wmNullMs":  0.1678,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  25683.39,
+        "intervalMs":  1294.79,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216272896,
+                            "workingSetBytes":  295772160,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57802752,
+                            "workingSetBytes":  150487040,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2838528,
+                            "workingSetBytes":  13991936,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  256954368,
+                            "workingSetBytes":  157249536,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18403328,
+                            "workingSetBytes":  48914432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  928522240,
+        "privateBytes":  659537920,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  1.4873,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  26916.66,
+        "intervalMs":  1233.27,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216272896,
+                            "workingSetBytes":  295772160,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57802752,
+                            "workingSetBytes":  150487040,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2838528,
+                            "workingSetBytes":  13991936,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  256954368,
+                            "workingSetBytes":  157249536,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18403328,
+                            "workingSetBytes":  48914432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  928522240,
+        "privateBytes":  659537920,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.1374,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  28163.64,
+        "intervalMs":  1246.98,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216272896,
+                            "workingSetBytes":  295772160,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57802752,
+                            "workingSetBytes":  150487040,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2838528,
+                            "workingSetBytes":  13991936,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  256954368,
+                            "workingSetBytes":  157249536,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18403328,
+                            "workingSetBytes":  48914432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21774336,
+                            "workingSetBytes":  59289600,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  928522240,
+        "privateBytes":  659537920,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  0.12430000000000001,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  29398.7,
+        "intervalMs":  1235.06,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216354816,
+                            "workingSetBytes":  296054784,
+                            "cpuDeltaMs":  62
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57802752,
+                            "workingSetBytes":  150487040,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2838528,
+                            "workingSetBytes":  13991936,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  256954368,
+                            "workingSetBytes":  157249536,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18403328,
+                            "workingSetBytes":  48914432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21782528,
+                            "workingSetBytes":  59297792,
+                            "cpuDeltaMs":  16
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4526080,
+                            "workingSetBytes":  14127104,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  928813056,
+        "privateBytes":  659628032,
+        "cpuDeltaMs":  78,
+        "cpuOneCorePercent":  6.3154601492845268,
+        "wmNullMs":  0.111,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  30641.87,
+        "intervalMs":  1243.17,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216313856,
+                            "workingSetBytes":  296050688,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57802752,
+                            "workingSetBytes":  150487040,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  2838528,
+                            "workingSetBytes":  13991936,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  256954368,
+                            "workingSetBytes":  157249536,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18403328,
+                            "workingSetBytes":  48914432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  21782528,
+                            "workingSetBytes":  59297792,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  41590784,
+                            "workingSetBytes":  89427968,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4435968,
+                            "workingSetBytes":  14086144,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  928768000,
+        "privateBytes":  659496960,
+        "cpuDeltaMs":  0,
+        "cpuOneCorePercent":  0,
+        "wmNullMs":  4.7401,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  31884.56,
+        "intervalMs":  1242.69,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216379392,
+                            "workingSetBytes":  296083456,
+                            "cpuDeltaMs":  62
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  58060800,
+                            "workingSetBytes":  151859200,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  3715072,
+                            "workingSetBytes":  22917120,
+                            "cpuDeltaMs":  16
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  256962560,
+                            "workingSetBytes":  157298688,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18309120,
+                            "workingSetBytes":  48865280,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  22880256,
+                            "workingSetBytes":  61890560,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  40763392,
+                            "workingSetBytes":  90292224,
+                            "cpuDeltaMs":  172
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  30773248,
+                            "workingSetBytes":  72404992,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4435968,
+                            "workingSetBytes":  14086144,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  942555136,
+        "privateBytes":  660881408,
+        "cpuDeltaMs":  250,
+        "cpuOneCorePercent":  20.117622103505031,
+        "wmNullMs":  0.1287,
+        "responsive":  true
+    },
+    {
+        "elapsedMs":  33130.64,
+        "intervalMs":  1246.08,
+        "pids":  [
+                     30984,
+                     48800,
+                     50936,
+                     44308,
+                     45520,
+                     50620,
+                     39076,
+                     5032,
+                     49276,
+                     47212
+                 ],
+        "processCount":  10,
+        "members":  [
+                        {
+                            "pid":  30984,
+                            "name":  "Jinnangdai.Client",
+                            "role":  "native",
+                            "privateBytes":  216379392,
+                            "workingSetBytes":  296087552,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  48800,
+                            "name":  "msedgewebview2",
+                            "role":  "browser",
+                            "privateBytes":  57937920,
+                            "workingSetBytes":  151826432,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50936,
+                            "name":  "msedgewebview2",
+                            "role":  "crashpad-handler",
+                            "privateBytes":  3715072,
+                            "workingSetBytes":  22917120,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  44308,
+                            "name":  "msedgewebview2",
+                            "role":  "gpu-process",
+                            "privateBytes":  256958464,
+                            "workingSetBytes":  147316736,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  45520,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  18223104,
+                            "workingSetBytes":  48779264,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  50620,
+                            "name":  "msedgewebview2",
+                            "role":  "utility",
+                            "privateBytes":  8601600,
+                            "workingSetBytes":  26857472,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  39076,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  24403968,
+                            "workingSetBytes":  62357504,
+                            "cpuDeltaMs":  47
+                        },
+                        {
+                            "pid":  5032,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  40763392,
+                            "workingSetBytes":  90292224,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  49276,
+                            "name":  "msedgewebview2",
+                            "role":  "renderer",
+                            "privateBytes":  29224960,
+                            "workingSetBytes":  73273344,
+                            "cpuDeltaMs":  0
+                        },
+                        {
+                            "pid":  47212,
+                            "name":  "Jinnangdai",
+                            "role":  "native",
+                            "privateBytes":  4435968,
+                            "workingSetBytes":  14086144,
+                            "cpuDeltaMs":  0
+                        }
+                    ],
+        "workingSetBytes":  933793792,
+        "privateBytes":  660643840,
+        "cpuDeltaMs":  47,
+        "cpuOneCorePercent":  3.7718375349195883,
+        "wmNullMs":  0.1208,
+        "responsive":  true
+    }
+]

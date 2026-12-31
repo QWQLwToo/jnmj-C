@@ -1,0 +1,58 @@
+{
+  "jsonFiles": 34,
+  "copiedFiles": 38,
+  "traceLines": [
+    556,
+    317,
+    608
+  ],
+  "nativeRuns": 3,
+  "nativePassed": 2,
+  "nativeFailed": 1,
+  "failureInputAfterDismissal": true,
+  "failureNoCommandDelivered": true,
+  "finalPreconditions": 6,
+  "finalCommandChains": [
+    {
+      "choose": 312,
+      "invoke": 313,
+      "command": 314,
+      "decision": 317,
+      "shown": 322,
+      "detach": 337,
+      "inputReturned": 327,
+      "menuHwnd": 984350,
+      "updateHwnd": 145295916
+    },
+    {
+      "choose": 345,
+      "invoke": 346,
+      "command": 347,
+      "decision": 350,
+      "shown": 355,
+      "detach": 370,
+      "inputReturned": 360,
+      "menuHwnd": 19729718,
+      "updateHwnd": 145295916
+    },
+    {
+      "choose": 378,
+      "invoke": 379,
+      "command": 380,
+      "decision": 383,
+      "shown": 388,
+      "detach": 397,
+      "inputReturned": 393,
+      "menuHwnd": 984350,
+      "updateHwnd": 145295916
+    }
+  ],
+  "finalRealClosedAndExternalExit": true,
+  "sameByteLauncherPair": false,
+  "unitTests": 46,
+  "negativeVerifierCases": 15,
+  "localLinks": 24,
+  "performanceRemeasured": false,
+  "allFourGoalsComplete": false,
+  "releaseApproved": false
+}

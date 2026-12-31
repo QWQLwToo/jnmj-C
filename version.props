@@ -1,0 +1,8 @@
+<Project>
+  <!-- Global client version. Edit only this value for a new release.
+       Consumed by MSBuild and the PowerShell build/package scripts.
+       Supported: x.y.z, x.y.z.r and the matching Beta/Dev forms. -->
+  <PropertyGroup>
+    <CSharpClientVersion>1.0.5.1</CSharpClientVersion>
+  </PropertyGroup>
+</Project>

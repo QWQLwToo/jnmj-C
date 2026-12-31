@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Jinnangdai.Win7</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>../Jinnangdai.Shell/icon.ico</ApplicationIcon>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.1518.46" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <Compile Include="../Jinnangdai.Common/ClientVersionInfo.cs" Link="Shared/ClientVersionInfo.cs" />
+    <Compile Include="../Jinnangdai.Common/Diagnostics/HardwareProfile.cs" Link="Shared/HardwareProfile.cs" />
+    <Compile Include="../Jinnangdai.Common/Diagnostics/LowResourcePolicy.cs" Link="Shared/LowResourcePolicy.cs" />
+    <Compile Include="../Jinnangdai.Common/Diagnostics/PerformanceSampler.cs" Link="Shared/PerformanceSampler.cs" />
+    <Compile Include="../Jinnangdai.Common/Runtime/BrowserStartupProbe.cs" Link="Shared/BrowserStartupProbe.cs" />
+    <Compile Include="../Jinnangdai.Common/Models/ChannelEntry.cs" Link="Shared/ChannelEntry.cs" />
+    <Compile Include="../Jinnangdai.Common/Models/ProviderEntry.cs" Link="Shared/ProviderEntry.cs" />
+    <Compile Include="../Jinnangdai.Core/Entries/EntriesManager.cs" Link="Shared/EntriesManager.cs" />
+    <Compile Include="../Jinnangdai.Core/Entries/WebLoginOAuthHelper.cs" Link="Shared/WebLoginOAuthHelper.cs" />
+    <Compile Include="../Jinnangdai.Core/Models/AppVersion.cs" Link="Shared/AppVersion.cs" />
+    <Compile Include="../Jinnangdai.Core/Scripting/BrowserBootstrapScript.cs;../Jinnangdai.Core/Scripting/GmRequestHost.cs;../Jinnangdai.Core/Scripting/GmStorageHost.cs;../Jinnangdai.Core/Scripting/CredentialFormBridge.cs;../Jinnangdai.Core/Scripting/LandingIdentityBridge.cs;../Jinnangdai.Core/Scripting/RuntimeFrameCoordinatorScript.cs;../Jinnangdai.Core/Scripting/GameDocumentScript.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../Jinnangdai.Core/Navigation/GameAdBlockPolicy.cs;../Jinnangdai.Core/Security/CredentialOriginPolicy.cs;../Jinnangdai.Core/Services/LoginProtocolErrorCode.cs;../Jinnangdai.Common/Storage/DurableJsonFile.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../Jinnangdai.Core/Security/CredentialStore.cs;../Jinnangdai.Core/Security/CredentialLoginCandidate.cs;../Jinnangdai.Common/Models/AccountRecord.cs;../Jinnangdai.Core/Scripting/GameIdentityScript.cs" Link="Shared/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../Jinnangdai.Resources/LoginBridge/bundle.json" LogicalName="LoginBridge/bundle.json" />
+    <EmbeddedResource Include="../Jinnangdai.Resources/LoginBridge/**/*.js" LogicalName="LoginBridge/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../Jinnangdai.Resources/Payload/jinnangdai.runtime.js" LogicalName="GameRuntime" />
+    <EmbeddedResource Include="../Jinnangdai.Resources/Payload/daxiaochao.user.js" LogicalName="GameNotes" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+</Project>

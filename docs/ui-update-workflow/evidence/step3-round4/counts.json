@@ -1,0 +1,17 @@
+{
+  "nativeRuns": 13,
+  "nativePassed": 3,
+  "nativeFailed": 10,
+  "finalMatrixRuns": 0,
+  "finalLifetimeDirectPassed": true,
+  "finalLifetimeLauncherPassed": false,
+  "targetedPassed": 2,
+  "logicalControls": 172,
+  "controlStatuses": {
+    "部分已验证；整项未通过": 88,
+    "未验证": 84
+  },
+  "fullyAcceptedControls": 0,
+  "scenes": 13,
+  "newPerformanceMeasurements": 0
+}

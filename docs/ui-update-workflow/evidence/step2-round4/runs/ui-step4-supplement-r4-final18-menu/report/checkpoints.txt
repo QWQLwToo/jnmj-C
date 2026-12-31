@@ -1,0 +1,5 @@
+HERO_SETTINGS_FAILED System.InvalidOperationException: WebView focus setup failed: main
+   at Jinnangdai.Shell.Helpers.SystemMenuSmoke.<>c__DisplayClass1_0.<<RunAsync>g__Check|0>d.MoveNext() in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\SystemMenuSmoke.cs:line 86
+--- End of stack trace from previous location ---
+   at Jinnangdai.Shell.Helpers.SystemMenuSmoke.RunAsync(String output) in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\SystemMenuSmoke.cs:line 31
+   at Jinnangdai.Shell.Helpers.HeroSettingsSmoke.RunAsync() in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-5f3f066b\src-csharp\Jinnangdai.Shell\Helpers\HeroSettingsSmoke.cs:line 37

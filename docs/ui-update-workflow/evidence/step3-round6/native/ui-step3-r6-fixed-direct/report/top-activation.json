@@ -1,0 +1,26 @@
+[
+  {
+    "repeat": 0,
+    "mainHwnd": 15994046,
+    "menuHwnd": 4918844,
+    "updateHwnd": 10227440,
+    "foregroundBeforeClick": 4918844,
+    "foregroundAfterClick": 10227440
+  },
+  {
+    "repeat": 1,
+    "mainHwnd": 8326690,
+    "menuHwnd": 3739294,
+    "updateHwnd": 10227440,
+    "foregroundBeforeClick": 3739294,
+    "foregroundAfterClick": 10227440
+  },
+  {
+    "repeat": 2,
+    "mainHwnd": 15994046,
+    "menuHwnd": 4918844,
+    "updateHwnd": 10227440,
+    "foregroundBeforeClick": 25890060,
+    "foregroundAfterClick": 25890060
+  }
+]

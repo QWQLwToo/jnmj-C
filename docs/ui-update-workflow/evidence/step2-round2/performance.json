@@ -1,0 +1,622 @@
+{
+  "measurements": {
+    "before": {
+      "environment": {
+        "capturedAt": "2026-12-08T14:21:19.3731464+08:00",
+        "os": "Microsoft Windows 11 专业版 Insider Preview",
+        "osVersion": "10.0.26220",
+        "build": "26220",
+        "physicalBytes": 50873262080,
+        "freePhysicalKiB": 27557888,
+        "logicalProcessors": 18,
+        "cpu": "Intel(R) Core(TM) Ultra 7 251HX",
+        "packageDirectory": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+        "packageHashes": [
+          {
+            "File": "Jinnangdai.exe",
+            "Hash": "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+          },
+          {
+            "File": "Jinnangdai.Client.dll",
+            "Hash": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558"
+          },
+          {
+            "File": "Jinnangdai.Common.dll",
+            "Hash": "0F3C4053CB2FE95BE290472C745B6625CB3B477CF5AE4DB0EE1E5D62F9D8516D"
+          },
+          {
+            "File": "Jinnangdai.Resources.dll",
+            "Hash": "1DA9F5126884AD2477B68B6D2CFFB58712AE8771C12DD65715F825D1581527FA"
+          }
+        ],
+        "runtimeDirectory": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+        "rounds": 3,
+        "seconds": 30,
+        "tabs": 1,
+        "scripts": "none",
+        "gpu": true,
+        "classification": "Round2 independent paired rerun after MRTCore capacity repair; exact bf493f3 versus clean standard Release; 47.38GiB comparable computer, NOT 16GB; no real game idle or input-to-visible-frame evidence.",
+        "method": "1 second requested interval, actual monotonic intervals; root client plus observed descendants and live launcher. Working sets can double-count shared pages. WM_NULL is message-pump response, not control interaction latency. First CPU sample per PID is excluded. No memory trimming."
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "exitCode": 0,
+          "passed": true,
+          "startupMs": 735,
+          "sampleCount": 23,
+          "steadySamples": 15,
+          "privateMiBMedian": 692.77734375,
+          "workingSetMiBMedian": 1053.41796875,
+          "privateMiBPeak": 716.26171875,
+          "processCountMedian": 12,
+          "cpuDeltaMs": 502,
+          "cpuIntervalMs": 22016.33,
+          "cpuOneCorePercent": 2.280125706691351,
+          "roles": {
+            "native": {
+              "cpuDeltaMs": 486,
+              "cpuOneCorePercent": 2.2074523773944157
+            },
+            "browser": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "crashpad-handler": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "gpu-process": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "utility": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "renderer": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.0726733292969355
+            }
+          },
+          "wmNullP50": 0.1379,
+          "wmNullP95": 0.2731,
+          "unresponsive": 0
+        },
+        {
+          "round": 2,
+          "exitCode": 0,
+          "passed": true,
+          "startupMs": 662,
+          "sampleCount": 24,
+          "steadySamples": 15,
+          "privateMiBMedian": 738.5625,
+          "workingSetMiBMedian": 1056.37109375,
+          "privateMiBPeak": 747.4765625,
+          "processCountMedian": 12,
+          "cpuDeltaMs": 516,
+          "cpuIntervalMs": 21887.78,
+          "cpuOneCorePercent": 2.3574798357805133,
+          "roles": {
+            "native": {
+              "cpuDeltaMs": 469,
+              "cpuOneCorePercent": 2.142748145312133
+            },
+            "browser": {
+              "cpuDeltaMs": 47,
+              "cpuOneCorePercent": 0.2147316904683801
+            },
+            "crashpad-handler": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "gpu-process": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "utility": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "renderer": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            }
+          },
+          "wmNullP50": 0.1293,
+          "wmNullP95": 0.9480000000000001,
+          "unresponsive": 0
+        },
+        {
+          "round": 3,
+          "exitCode": 0,
+          "passed": true,
+          "startupMs": 662,
+          "sampleCount": 24,
+          "steadySamples": 15,
+          "privateMiBMedian": 702.03515625,
+          "workingSetMiBMedian": 1049.8984375,
+          "privateMiBPeak": 715.43359375,
+          "processCountMedian": 12,
+          "cpuDeltaMs": 642,
+          "cpuIntervalMs": 21630.07,
+          "cpuOneCorePercent": 2.968090255833661,
+          "roles": {
+            "native": {
+              "cpuDeltaMs": 531,
+              "cpuOneCorePercent": 2.454915772348402
+            },
+            "browser": {
+              "cpuDeltaMs": 63,
+              "cpuOneCorePercent": 0.2912611933294714
+            },
+            "crashpad-handler": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.07397109671859592
+            },
+            "gpu-process": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "utility": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.07397109671859592
+            },
+            "renderer": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.07397109671859592
+            }
+          },
+          "wmNullP50": 0.1246,
+          "wmNullP95": 0.7493000000000001,
+          "unresponsive": 0
+        }
+      ],
+      "comparable": true,
+      "acrossRoundMedians": {
+        "startupMs": 662,
+        "privateMiBMedian": 702.03515625,
+        "workingSetMiBMedian": 1053.41796875,
+        "processCountMedian": 12,
+        "cpuOneCorePercent": 2.3574798357805133
+      }
+    },
+    "after": {
+      "environment": {
+        "capturedAt": "2026-12-08T14:23:05.9778379+08:00",
+        "os": "Microsoft Windows 11 专业版 Insider Preview",
+        "osVersion": "10.0.26220",
+        "build": "26220",
+        "physicalBytes": 50873262080,
+        "freePhysicalKiB": 27808856,
+        "logicalProcessors": 18,
+        "cpu": "Intel(R) Core(TM) Ultra 7 251HX",
+        "packageDirectory": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-round2-standard-package",
+        "packageHashes": [
+          {
+            "File": "Jinnangdai.exe",
+            "Hash": "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+          },
+          {
+            "File": "Jinnangdai.Client.dll",
+            "Hash": "02F7D047B34C66C35F7FB0706D982D0E6EF8C72ECF4CBFC49DE61D1301717DAA"
+          },
+          {
+            "File": "Jinnangdai.Common.dll",
+            "Hash": "7353FD62CCD75DAA2E9747B1BB9D63EFD8043AFAD029A22A16F42156FC7B895C"
+          },
+          {
+            "File": "Jinnangdai.Resources.dll",
+            "Hash": "D3ED68E8FFEE0E8E0B74735672E5CD466F144A63C324A25B7082FEA15179A4E7"
+          }
+        ],
+        "runtimeDirectory": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+        "rounds": 3,
+        "seconds": 30,
+        "tabs": 1,
+        "scripts": "none",
+        "gpu": true,
+        "classification": "Round2 independent paired rerun after MRTCore capacity repair; exact bf493f3 versus clean standard Release; 47.38GiB comparable computer, NOT 16GB; no real game idle or input-to-visible-frame evidence.",
+        "method": "1 second requested interval, actual monotonic intervals; root client plus observed descendants and live launcher. Working sets can double-count shared pages. WM_NULL is message-pump response, not control interaction latency. First CPU sample per PID is excluded. No memory trimming."
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "exitCode": 0,
+          "passed": true,
+          "startupMs": 674,
+          "sampleCount": 24,
+          "steadySamples": 15,
+          "privateMiBMedian": 721.77734375,
+          "workingSetMiBMedian": 1059.16796875,
+          "privateMiBPeak": 729.46484375,
+          "processCountMedian": 12,
+          "cpuDeltaMs": 673,
+          "cpuIntervalMs": 21685.89,
+          "cpuOneCorePercent": 3.103400413817464,
+          "roles": {
+            "native": {
+              "cpuDeltaMs": 578,
+              "cpuOneCorePercent": 2.665327547082458
+            },
+            "browser": {
+              "cpuDeltaMs": 79,
+              "cpuOneCorePercent": 0.3642921733901629
+            },
+            "crashpad-handler": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "gpu-process": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "utility": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "renderer": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.07378069334484312
+            }
+          },
+          "wmNullP50": 0.14100000000000001,
+          "wmNullP95": 0.2929,
+          "unresponsive": 0
+        },
+        {
+          "round": 2,
+          "exitCode": 0,
+          "passed": true,
+          "startupMs": 660,
+          "sampleCount": 24,
+          "steadySamples": 15,
+          "privateMiBMedian": 706.63671875,
+          "workingSetMiBMedian": 1044.32421875,
+          "privateMiBPeak": 717.875,
+          "processCountMedian": 12,
+          "cpuDeltaMs": 392,
+          "cpuIntervalMs": 21489.100000000002,
+          "cpuOneCorePercent": 1.8241806311106559,
+          "roles": {
+            "native": {
+              "cpuDeltaMs": 360,
+              "cpuOneCorePercent": 1.6752679265301942
+            },
+            "browser": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.07445635229023086
+            },
+            "crashpad-handler": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "gpu-process": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "utility": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "renderer": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.07445635229023086
+            }
+          },
+          "wmNullP50": 0.1338,
+          "wmNullP95": 1.4616,
+          "unresponsive": 0
+        },
+        {
+          "round": 3,
+          "exitCode": 0,
+          "passed": true,
+          "startupMs": 674,
+          "sampleCount": 24,
+          "steadySamples": 15,
+          "privateMiBMedian": 754.44140625,
+          "workingSetMiBMedian": 1072.796875,
+          "privateMiBPeak": 766.79296875,
+          "processCountMedian": 13,
+          "cpuDeltaMs": 609,
+          "cpuIntervalMs": 21577.879999999997,
+          "cpuOneCorePercent": 2.8223347242639223,
+          "roles": {
+            "native": {
+              "cpuDeltaMs": 453,
+              "cpuOneCorePercent": 2.099372134797302
+            },
+            "browser": {
+              "cpuDeltaMs": 109,
+              "cpuOneCorePercent": 0.5051469375119336
+            },
+            "crashpad-handler": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.07415000917606364
+            },
+            "gpu-process": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "utility": {
+              "cpuDeltaMs": 31,
+              "cpuOneCorePercent": 0.14366564277862331
+            },
+            "renderer": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            }
+          },
+          "wmNullP50": 0.12300000000000001,
+          "wmNullP95": 0.2681,
+          "unresponsive": 0
+        }
+      ],
+      "comparable": true,
+      "acrossRoundMedians": {
+        "startupMs": 674,
+        "privateMiBMedian": 721.77734375,
+        "workingSetMiBMedian": 1059.16796875,
+        "processCountMedian": 12,
+        "cpuOneCorePercent": 2.8223347242639223
+      }
+    },
+    "before-idle": {
+      "environment": {
+        "capturedAt": "2026-12-08T14:24:52.0255278+08:00",
+        "os": "Microsoft Windows 11 专业版 Insider Preview",
+        "osVersion": "10.0.26220",
+        "build": "26220",
+        "physicalBytes": 50873262080,
+        "freePhysicalKiB": 27861080,
+        "logicalProcessors": 18,
+        "cpu": "Intel(R) Core(TM) Ultra 7 251HX",
+        "packageDirectory": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-before-package",
+        "packageHashes": [
+          {
+            "File": "Jinnangdai.exe",
+            "Hash": "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+          },
+          {
+            "File": "Jinnangdai.Client.dll",
+            "Hash": "9133631590BE61A8BE7A36E435A63D23B09E31A3289887428CA7B8B1FF01E558"
+          },
+          {
+            "File": "Jinnangdai.Common.dll",
+            "Hash": "0F3C4053CB2FE95BE290472C745B6625CB3B477CF5AE4DB0EE1E5D62F9D8516D"
+          },
+          {
+            "File": "Jinnangdai.Resources.dll",
+            "Hash": "1DA9F5126884AD2477B68B6D2CFFB58712AE8771C12DD65715F825D1581527FA"
+          }
+        ],
+        "runtimeDirectory": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+        "rounds": 1,
+        "seconds": 300,
+        "tabs": 1,
+        "scripts": "none",
+        "gpu": true,
+        "classification": "Round2 independent paired rerun after MRTCore capacity repair; exact bf493f3 versus clean standard Release; 47.38GiB comparable computer, NOT 16GB; no real game idle or input-to-visible-frame evidence.",
+        "method": "1 second requested interval, actual monotonic intervals; root client plus observed descendants and live launcher. Working sets can double-count shared pages. WM_NULL is message-pump response, not control interaction latency. First CPU sample per PID is excluded. No memory trimming."
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "exitCode": 0,
+          "passed": true,
+          "startupMs": 634,
+          "sampleCount": 210,
+          "steadySamples": 201,
+          "privateMiBMedian": 677.8671875,
+          "workingSetMiBMedian": 1044.5625,
+          "privateMiBPeak": 704.18359375,
+          "processCountMedian": 12,
+          "cpuDeltaMs": 7296,
+          "cpuIntervalMs": 291609.99999999977,
+          "cpuOneCorePercent": 2.5019718116662686,
+          "roles": {
+            "native": {
+              "cpuDeltaMs": 6380,
+              "cpuOneCorePercent": 2.1878536401357995
+            },
+            "browser": {
+              "cpuDeltaMs": 471,
+              "cpuOneCorePercent": 0.16151709474983725
+            },
+            "crashpad-handler": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.005486780288741817
+            },
+            "gpu-process": {
+              "cpuDeltaMs": 0,
+              "cpuOneCorePercent": 0
+            },
+            "utility": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.005486780288741817
+            },
+            "renderer": {
+              "cpuDeltaMs": 413,
+              "cpuOneCorePercent": 0.14162751620314815
+            }
+          },
+          "wmNullP50": 0.13520000000000001,
+          "wmNullP95": 0.5945,
+          "unresponsive": 0
+        }
+      ],
+      "comparable": true,
+      "acrossRoundMedians": {
+        "startupMs": 634,
+        "privateMiBMedian": 677.8671875,
+        "workingSetMiBMedian": 1044.5625,
+        "processCountMedian": 12,
+        "cpuOneCorePercent": 2.5019718116662686
+      }
+    },
+    "after-idle": {
+      "environment": {
+        "capturedAt": "2026-12-08T14:29:59.0905967+08:00",
+        "os": "Microsoft Windows 11 专业版 Insider Preview",
+        "osVersion": "10.0.26220",
+        "build": "26220",
+        "physicalBytes": 50873262080,
+        "freePhysicalKiB": 28415232,
+        "logicalProcessors": 18,
+        "cpu": "Intel(R) Core(TM) Ultra 7 251HX",
+        "packageDirectory": "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step3-round2-standard-package",
+        "packageHashes": [
+          {
+            "File": "Jinnangdai.exe",
+            "Hash": "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+          },
+          {
+            "File": "Jinnangdai.Client.dll",
+            "Hash": "02F7D047B34C66C35F7FB0706D982D0E6EF8C72ECF4CBFC49DE61D1301717DAA"
+          },
+          {
+            "File": "Jinnangdai.Common.dll",
+            "Hash": "7353FD62CCD75DAA2E9747B1BB9D63EFD8043AFAD029A22A16F42156FC7B895C"
+          },
+          {
+            "File": "Jinnangdai.Resources.dll",
+            "Hash": "D3ED68E8FFEE0E8E0B74735672E5CD466F144A63C324A25B7082FEA15179A4E7"
+          }
+        ],
+        "runtimeDirectory": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+        "rounds": 1,
+        "seconds": 300,
+        "tabs": 1,
+        "scripts": "none",
+        "gpu": true,
+        "classification": "Round2 independent paired rerun after MRTCore capacity repair; exact bf493f3 versus clean standard Release; 47.38GiB comparable computer, NOT 16GB; no real game idle or input-to-visible-frame evidence.",
+        "method": "1 second requested interval, actual monotonic intervals; root client plus observed descendants and live launcher. Working sets can double-count shared pages. WM_NULL is message-pump response, not control interaction latency. First CPU sample per PID is excluded. No memory trimming."
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "exitCode": 0,
+          "passed": true,
+          "startupMs": 607,
+          "sampleCount": 215,
+          "steadySamples": 206,
+          "privateMiBMedian": 620.091796875,
+          "workingSetMiBMedian": 877.71484375,
+          "privateMiBPeak": 726.734375,
+          "processCountMedian": 10,
+          "cpuDeltaMs": 5747,
+          "cpuIntervalMs": 291042.18,
+          "cpuOneCorePercent": 1.9746278700908577,
+          "roles": {
+            "native": {
+              "cpuDeltaMs": 5134,
+              "cpuOneCorePercent": 1.7640054785186121
+            },
+            "browser": {
+              "cpuDeltaMs": 344,
+              "cpuOneCorePercent": 0.11819592610253263
+            },
+            "crashpad-handler": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.005497484935001518
+            },
+            "gpu-process": {
+              "cpuDeltaMs": 16,
+              "cpuOneCorePercent": 0.005497484935001518
+            },
+            "utility": {
+              "cpuDeltaMs": 31,
+              "cpuOneCorePercent": 0.01065137706156544
+            },
+            "renderer": {
+              "cpuDeltaMs": 206,
+              "cpuOneCorePercent": 0.07078011853814455
+            }
+          },
+          "wmNullP50": 0.13140000000000002,
+          "wmNullP95": 0.5857,
+          "unresponsive": 0
+        }
+      ],
+      "comparable": true,
+      "acrossRoundMedians": {
+        "startupMs": 607,
+        "privateMiBMedian": 620.091796875,
+        "workingSetMiBMedian": 877.71484375,
+        "processCountMedian": 10,
+        "cpuOneCorePercent": 1.9746278700908577
+      }
+    }
+  },
+  "shortComparison": {
+    "comparable": true,
+    "before": {
+      "startupMs": 662,
+      "privateMiBMedian": 702.03515625,
+      "workingSetMiBMedian": 1053.41796875,
+      "processCountMedian": 12,
+      "cpuOneCorePercent": 2.3574798357805133
+    },
+    "after": {
+      "startupMs": 674,
+      "privateMiBMedian": 721.77734375,
+      "workingSetMiBMedian": 1059.16796875,
+      "processCountMedian": 12,
+      "cpuOneCorePercent": 2.8223347242639223
+    },
+    "privateDeltaMiB": 19.7421875,
+    "privateDeltaPercent": 2.8121365894914874,
+    "privateBudgetMiB": 35.101757812500004,
+    "memoryPass": true,
+    "cpuDeltaPercentagePoints": 0.46485488848340895,
+    "cpuPass": true
+  },
+  "idleComparison": {
+    "comparable": true,
+    "before": {
+      "startupMs": 634,
+      "privateMiBMedian": 677.8671875,
+      "workingSetMiBMedian": 1044.5625,
+      "processCountMedian": 12,
+      "cpuOneCorePercent": 2.5019718116662686
+    },
+    "after": {
+      "startupMs": 607,
+      "privateMiBMedian": 620.091796875,
+      "workingSetMiBMedian": 877.71484375,
+      "processCountMedian": 10,
+      "cpuOneCorePercent": 1.9746278700908577
+    },
+    "privateDeltaMiB": -57.775390625,
+    "privateDeltaPercent": -8.523113626148193,
+    "privateBudgetMiB": 33.893359375,
+    "memoryPass": true,
+    "cpuDeltaPercentagePoints": -0.5273439415754109,
+    "cpuPass": true
+  },
+  "historicalStep4ShortFailure": {
+    "comparable": true,
+    "before": {
+      "startupMs": 718,
+      "privateMiBMedian": 745.86328125,
+      "workingSetMiBMedian": 1063.15234375,
+      "processCountMedian": 12,
+      "cpuOneCorePercent": 2.342950834113926
+    },
+    "after": {
+      "startupMs": 625,
+      "privateMiBMedian": 749.578125,
+      "workingSetMiBMedian": 1055.919921875,
+      "processCountMedian": 12,
+      "cpuOneCorePercent": 2.8535077974560483
+    },
+    "privateDeltaMiB": 3.71484375,
+    "privateDeltaPercent": 0.49805961003661636,
+    "privateBudgetMiB": 37.293164062500004,
+    "cpuDeltaPercentagePoints": 0.5105569633421223,
+    "memoryPass": true,
+    "cpuPass": false
+  },
+  "classification": "47.38GiB comparison, not 16GB; exact imported bf493f3 vs repaired standard Release; all predeclared samples retained. Per-role CPU is measured only in this rerun, not retrospective attribution of old aggregate noise. WM_NULL is not control latency."
+}

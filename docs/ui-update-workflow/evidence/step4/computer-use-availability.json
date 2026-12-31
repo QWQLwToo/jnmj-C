@@ -1,0 +1,5 @@
+{
+  "attempt": "computer_list_apps",
+  "result": "No response before the exec call was terminated; no desktop app permission/state result available, no computer-use interaction performed.",
+  "alternative": "Real native HWND/WebView regression harnesses and logs; no claim of manual computer-use verification."
+}

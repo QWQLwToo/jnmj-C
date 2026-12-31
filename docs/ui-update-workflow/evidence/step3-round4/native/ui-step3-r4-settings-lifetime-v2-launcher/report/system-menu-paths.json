@@ -1,0 +1,42 @@
+[
+  {
+    "surface": "update-downloading",
+    "path": "native",
+    "repeat": 1,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 6883400,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 6883400,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 9112804,
+      "AfterFocus": 9112804,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": true
+  },
+  {
+    "surface": "update-downloading",
+    "path": "native",
+    "repeat": 2,
+    "dpi": 144,
+    "observation": {
+      "Hwnd": 6883400,
+      "OpenKeys": 4,
+      "OpenFlags": 20,
+      "MenuOwner": 6883400,
+      "EscapeDown": 1,
+      "EscapeUp": 1,
+      "AfterFlags": 0,
+      "BeforeFocus": 9112804,
+      "AfterFocus": 1443406,
+      "Closed": true,
+      "CleanupEscapes": 0
+    },
+    "focusRestored": false
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "path": "artifacts/ui-step3-round2-stop-before/stop-before.trx",
+    "counters": {
+      "total": 4,
+      "executed": 4,
+      "passed": 0,
+      "failed": 4,
+      "error": 0,
+      "timeout": 0,
+      "aborted": 0,
+      "inconclusive": 0,
+      "passedButRunAborted": 0,
+      "notRunnable": 0,
+      "notExecuted": 0,
+      "disconnected": 0,
+      "warning": 0,
+      "completed": 0,
+      "inProgress": 0,
+      "pending": 0
+    },
+    "sha256": "FF413BDB3882F36CE98AA061CE80BD6652529946752250F67BEBA9EE4D60C11A"
+  },
+  {
+    "path": "artifacts/ui-step3-round2-focused/focused.trx",
+    "counters": {
+      "total": 16,
+      "executed": 16,
+      "passed": 16,
+      "failed": 0,
+      "error": 0,
+      "timeout": 0,
+      "aborted": 0,
+      "inconclusive": 0,
+      "passedButRunAborted": 0,
+      "notRunnable": 0,
+      "notExecuted": 0,
+      "disconnected": 0,
+      "warning": 0,
+      "completed": 0,
+      "inProgress": 0,
+      "pending": 0
+    },
+    "sha256": "CF697D1C414FA30C464CAA4E963D7C7C5DD698C773C01E7C682B045BF92A3FCE"
+  },
+  {
+    "path": "artifacts/ui-step3-r2-full-tests/round2-full.trx",
+    "counters": {
+      "total": 731,
+      "executed": 731,
+      "passed": 731,
+      "failed": 0,
+      "error": 0,
+      "timeout": 0,
+      "aborted": 0,
+      "inconclusive": 0,
+      "passedButRunAborted": 0,
+      "notRunnable": 0,
+      "notExecuted": 0,
+      "disconnected": 0,
+      "warning": 0,
+      "completed": 0,
+      "inProgress": 0,
+      "pending": 0
+    },
+    "sha256": "BC2660929CE67CF5870C69211BF234C6F903C9F7C23CBBD3314CE9510D74E8F1"
+  },
+  {
+    "path": "artifacts/ui-step3-r2-final-tests/round2-final.trx",
+    "counters": {
+      "total": 732,
+      "executed": 732,
+      "passed": 732,
+      "failed": 0,
+      "error": 0,
+      "timeout": 0,
+      "aborted": 0,
+      "inconclusive": 0,
+      "passedButRunAborted": 0,
+      "notRunnable": 0,
+      "notExecuted": 0,
+      "disconnected": 0,
+      "warning": 0,
+      "completed": 0,
+      "inProgress": 0,
+      "pending": 0
+    },
+    "sha256": "959647C013A941082887720DABDC0E716579C4DB3B61FEB370C00080D4A3C589"
+  },
+  {
+    "path": "artifacts/ui-step3-r2-final2-tests/round2-final2.trx",
+    "counters": {
+      "total": 732,
+      "executed": 732,
+      "passed": 732,
+      "failed": 0,
+      "error": 0,
+      "timeout": 0,
+      "aborted": 0,
+      "inconclusive": 0,
+      "passedButRunAborted": 0,
+      "notRunnable": 0,
+      "notExecuted": 0,
+      "disconnected": 0,
+      "warning": 0,
+      "completed": 0,
+      "inProgress": 0,
+      "pending": 0
+    },
+    "sha256": "D65C32910641F49BBF7C7F4426B0D3B609B9A22DD73E63A7ED2099C789414009"
+  }
+]

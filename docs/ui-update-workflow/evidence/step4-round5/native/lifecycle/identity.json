@@ -1,0 +1,27 @@
+﻿{
+    "at":  "2026-12-08T23:08:31.4203368+08:00",
+    "mode":  "lifecycle",
+    "pid":  41224,
+    "package":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step4-supplement-round5-accept-debug",
+    "clientSha256":  "0E34F31027D054EF7AC485E520BAF60517EF3841377D93D3B06B67FAB6AA2AEE",
+    "physicalBytes":  50873262080,
+    "runtime":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+    "power":  [
+                  "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)"
+              ],
+    "tools":  [
+                  {
+                      "sha256":  "57A762DC7D99215F249EE00717E9CA049B3F3CE0600F4BB3BEFBC7FA0E9BBF86",
+                      "path":  "Run-SupplementalNative.ps1"
+                  },
+                  {
+                      "sha256":  "A45F36201802731E4790C0DCE99C7DB79A897430255D060DBEA67E629ACEE066",
+                      "path":  "Probe-DesktopFeedback.ps1"
+                  },
+                  {
+                      "sha256":  "0DE181AEAB4F8319AB1245B2D8C4E384690AD35EC07981B74A6C3051DB195CF7",
+                      "path":  "drive-native-feedback.cjs"
+                  }
+              ],
+    "classification":  "47.38GiB comparable NOT16GB. Mode lifecycle/update Debug; feedback retained standard Release. Actual WinUI/WebView2/React; controlled data only, not product publisher or installation. External process-group sampler ~1s actual intervals, no trim/GC."
+}

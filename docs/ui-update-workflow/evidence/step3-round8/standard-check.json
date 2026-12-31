@@ -1,0 +1,18 @@
+{
+  "package": "artifacts/ui-step3-step2-r7-standard",
+  "sha256": "4FAA9A2386E2B9A89AE81E0CDB73F573377D13BCBE29851364183827C0B9DC0E",
+  "diagnosticTypesAbsent": {
+    "SupplementalAcceptanceSmoke": true,
+    "SystemMenuSmoke": true,
+    "TrustedUpdateWindowSmoke": true,
+    "UpdateWindowSmoke": true
+  },
+  "traceLiteralsAbsent": {
+    "activation-trace.jsonl": true,
+    "update.command.received": true,
+    "update.show.source-decision": true,
+    "input.update-entry.precondition": true
+  },
+  "fixtureHtmlAbsent": true,
+  "scope": "Existing step2-round7 standard package; no new standard build/run/performance measurement. Both byte encodings checked, not exhaustive IL certification. Empty trace type may remain."
+}

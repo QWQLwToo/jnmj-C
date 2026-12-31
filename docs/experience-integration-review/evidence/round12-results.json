@@ -1,0 +1,123 @@
+{
+  "round": 12,
+  "date": "2026-12-11",
+  "reviewedSourceCommit": "b2c7966569413cc7b7a8575395242ee065ae49d3",
+  "result": "登录加速需返工或补验",
+  "productCodeChangedByReviewer": false,
+  "builds": {
+    "releaseCSharpTests": {
+      "command": "dotnet test src-csharp/Jinnangdai.Tests/Jinnangdai.Tests.csproj -c Release -p:Platform=x64",
+      "total": 903,
+      "passed": 901,
+      "failed": 0,
+      "skipped": 2,
+      "skipReason": "可信非生产签名材料不可用",
+      "durationSeconds": 19.5
+    },
+    "shellReleaseRebuild": {
+      "tool": "Visual Studio MSBuild 18.10.1 x64",
+      "command": "MSBuild.exe src-csharp/Jinnangdai.Shell/Jinnangdai.Shell.csproj /t:Rebuild /p:Configuration=Release /p:Platform=x64 /m /nologo /v:minimal",
+      "result": "passed",
+      "shellAssembly": "src-csharp/Jinnangdai.Shell/bin/x64/Release/net8.0-windows10.0.19041.0/Jinnangdai.Client.dll",
+      "shellAssemblyBytes": 1098752
+    },
+    "uiProductionBuild": {
+      "command": "npm --prefix src-ui run build",
+      "result": "passed",
+      "steps": ["tsc --noEmit", "vite build"],
+      "modulesTransformed": 3286
+    },
+    "gitDiffCheck": "passed"
+  },
+  "payloadLock": {
+    "lockFile": "csharp-components.lock.json",
+    "files": [
+      {
+        "path": "src-csharp/Jinnangdai.Resources/Payload/jinnangdai.runtime.js",
+        "bytes": 9897872,
+        "sha256": "082795a5237a71999892cf961fba1f761a410a5ee527fde176c3a4e27976d26f",
+        "matchesLock": true
+      },
+      {
+        "path": "src-csharp/Jinnangdai.Resources/Payload/daxiaochao.user.js",
+        "bytes": 351650,
+        "sha256": "1a38f8587457cc2e628fbb9698f171adf8a78518e67a4754038c3b6fd49e6ad6",
+        "matchesLock": true
+      }
+    ]
+  },
+  "browserReview": {
+    "engine": "Kettu browser",
+    "settingsFixture": {
+      "url": "http://127.0.0.1:5173/interaction-fixture.html?surface=settings",
+      "status": 200,
+      "viewports": ["desktop", "390x844"],
+      "observed": [
+        "The isolated settings fixture had no visible horizontal overflow at either captured size.",
+        "The select menu opened aligned with its trigger; Escape closed it and returned to the page.",
+        "Browser console contained Vite debug and React DevTools informational messages, no errors."
+      ],
+      "limitation": "The fixture is not the production native SettingsWindow or its complete settings business flows."
+    },
+    "splashFixture": {
+      "url": "http://127.0.0.1:5173/interaction-fixture.html?surface=splash",
+      "status": 200,
+      "viewport": "390x844",
+      "documentSize": "390x844",
+      "loadingSlot": "48x48 at a stable layout position in the captured frame",
+      "implementationReview": "LoadingIndicator is shared by Splash, main loading, QR, authorization and update views; CSS applies a 1 second linear rotation to the spinner in its fixed slot.",
+      "limitation": "A fixture screenshot and source review do not verify native cold start, frame-to-frame motion, every page, or failure recovery on a production installation."
+    }
+  },
+  "steamPageEvidence": {
+    "source": "docs/channel-network/ROUND16-USER-STOP-DECISION.md",
+    "captureId": "capture_5d37f7eeb2f54228bb13881d2532d926_0000000000000000",
+    "reportedObservation": "The isolated product WebView showed the official Steam branding, background and styled anonymous login form; Steam API returned HTTP 200 and the route log said Direct.",
+    "reviewerRecapturedThisRound": false,
+    "proves": "One anonymous login-page render in the product WebView after adding exact CSS/script and image host rules.",
+    "doesNotProve": [
+      "QR generation, registration, credential entry, authorization return, post-login use, session restore/refresh/logout or expiry recovery.",
+      "Use of an approved relay, acceleration, fallback, network recovery or GitHub product-update integrity/signature closure."
+    ]
+  },
+  "networkAndSecurity": {
+    "userStopDecision": "Do not continue developing Steam or GitHub acceleration; this round makes no provider, routing or proxy change.",
+    "v2rayN": "The user prohibition is preserved. The earlier anonymous PowerShell request has an indeterminate route because it did not explicitly bypass the Windows system proxy; it is not repeated and is not represented as either a connection or non-connection.",
+    "reviewerSteamOrChannelNetworkProbes": 0,
+    "loopbackConnectBridge": "Exact host/443 allowlist, 8 KiB header limit, 24 concurrent connections and a 5 second header deadline are documented; connecting local process identity is not authenticated and production isolation is untested.",
+    "newDependencies": 0,
+    "SteamTools": "No upstream GPL code or binary copied; full transitive SBOM remains unverified from the prior review.",
+    "formalInstallOutputPublishedUploadedOrOverwritten": false
+  },
+  "acceptance": {
+    "channelEntries": 21,
+    "liveLifecycleCells": 126,
+    "liveLifecycleCellsPending": 126,
+    "approvedRelayAvailable": false,
+    "trustedNonProductionSigningMaterialAvailable": false,
+    "windowsNativeDpiPhysicalKeyboardAndSettingsBusinessFlows": "pending",
+    "coldWarmStartupRepeatedWindowRecoveryAndTmpCleanup": "pending",
+    "releaseLongRunPhysicalInputMemoryHandleThreadTrend": "pending",
+    "desktopProductWindowAndRealCredentialsUsed": false
+  },
+  "branchDefects": {
+    "N": "The user's stop decision rules out further acceleration development. Do not add routing or use an unapproved relay. The real-channel 21 by 6 lifecycle matrix, Steam post-login lifecycle, relay fallback/recovery, GitHub product update/signature closure and two skipped signing tests remain required evidence. These cannot be marked passed without the approved accounts, device/network and signing materials.",
+    "A": "Production cold/warm startup and retry/recovery; first/repeated main/settings/terminal opens; slot-count reconciliation; all-operation runtime logging pressure; matched Release long-run resource measurements; .tmp ACL, multi-instance, normal cleanup and orphan recovery remain pending.",
+    "U": "Native settings business flows, all-page loading animation and Splash layout, live channel/QR/web transitions, native dropdown bounds/animation/DPI, actual channel-logo rendering, physical keyboard and native focus/restore remain pending. Local fixture checks are partial only."
+  },
+  "postReviewUserAcceptance": {
+    "date": "2026-12-11",
+    "decision": "The user accepts the current Steam acceleration and GitHub update acceleration logic as passed and asks to stop further development.",
+    "currentAccelerationLogic": "passed_by_user_acceptance",
+    "furtherAccelerationDevelopment": "stopped_by_user",
+    "unobservedLiveLifecycleEvidence": "pending; 126 real login/use/recovery result cells remain unfilled",
+    "unobservedRelayUpdateEvidence": "not independently demonstrated; no approved Watt listener or trusted non-production signing material was available",
+    "scopeNote": "This user acceptance records approval of the current implementation and scope. It does not claim unobserved login, relay fallback, network recovery, product update, or signature paths were exercised, and it authorizes no new provider, route, or network probe."
+  },
+  "safety": {
+    "systemProxyDnsHostsCertificatesOrPrivilegesChanged": false,
+    "credentialsCodesQrContentsCookiesOrTokensInspectedOrRecorded": false,
+    "formalReleaseOutputModified": false,
+    "workDirectoryDataChanged": false
+  }
+}

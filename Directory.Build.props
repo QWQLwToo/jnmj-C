@@ -1,0 +1,36 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12.0</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <MSBuildExtensionsPath Condition="'$(MSBuildExtensionsPath)' == ''">F:\VisualStudio\Enterprise\MSBuild</MSBuildExtensionsPath>
+
+    <CSharpClientVersionFile Condition="'$(CSharpClientVersionFile)' == ''">$(MSBuildThisFileDirectory)version.props</CSharpClientVersionFile>
+  </PropertyGroup>
+
+  <Import Project="$(CSharpClientVersionFile)" Condition="Exists('$(CSharpClientVersionFile)')" />
+
+  <PropertyGroup>
+    <CSharpClientVersionValid>$([System.Text.RegularExpressions.Regex]::IsMatch('$(CSharpClientVersion)', '(?i)^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?((Beta|Dev)[0-9]*)?$'))</CSharpClientVersionValid>
+    <CSharpClientVersionNumeric>$([System.Text.RegularExpressions.Regex]::Replace('$(CSharpClientVersion)', '(?i)(Beta|Dev)\d*$', ''))</CSharpClientVersionNumeric>
+    <CSharpClientVersionSemVer>$([System.Text.RegularExpressions.Regex]::Replace('$(CSharpClientVersion)', '(?i)(\.0)?(Beta|Dev)(\d*)$', '-$2$3'))</CSharpClientVersionSemVer>
+
+    <Version>$(CSharpClientVersionSemVer)</Version>
+    <CSharpClientAssemblyVersion>$([System.Text.RegularExpressions.Regex]::Replace('$(CSharpClientVersionNumeric)', '^([0-9]+\.[0-9]+\.[0-9]+)$', '$1.0'))</CSharpClientAssemblyVersion>
+    <AssemblyVersion>$(CSharpClientAssemblyVersion)</AssemblyVersion>
+    <FileVersion>$(CSharpClientAssemblyVersion)</FileVersion>
+    <InformationalVersion>$(CSharpClientVersion)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="JinnangdaiClientVersion" Value="$(CSharpClientVersion)" />
+  </ItemGroup>
+
+  <Target Name="ValidateCSharpClientVersion" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(CSharpClientVersionFile)')" Text="C# 微端版本文件缺失：$(CSharpClientVersionFile)" />
+    <Error Condition="'$(CSharpClientVersionValid)' != 'True'" Text="C# 微端版本格式无效：$(CSharpClientVersion)。请在 version.props 中设置 x.y.z、x.y.z.r 或对应的 Beta/Dev 版本。" />
+  </Target>
+</Project>

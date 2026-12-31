@@ -1,0 +1,11 @@
+MAIN explicit show waits for both tabs and controlled browser readiness; repeated open creates no second gate. Browser readiness is injected; real game loading is not certified.
+TERMINAL cold pre-cancel, concurrent prepare joins, reopen20 same WebView/navigation count; hidden suspend and resume. Direct production dock calls, not physical input.
+TERMINAL controlled pending paint: rapid expand/collapse + cancel leaves no visible HWND; dispose cancels pending preparation immediately.
+SETTINGS deterministic cold explicit intent before FirstPaint survives stale speculative expiry; repeated open joins the same surface.
+PREPARED startup settings: hidden/suspended; stale expiry ignored; same surface resumes; owner exit releases WebView
+SHARED two main windows reuse one settings HWND; previous owner close retains it; explicit final release disposes core
+SPLASH HeroUI WebView snapshots ready/failure/timeout; registry-driven modules2/12, bundled brand loaded, long-label390x300 scroll/no horizontal overflow; module order/unique ID/pre-cancel/error propagation; retry focus; DOM cancel closes HWND. Restart NOT executed; timeout presentation injected, not 30s deadline measurement; no physical keyboard/screen-reader certification.
+SPLASH HeroUI WebView snapshots ready/failure/timeout; registry-driven modules2/12, bundled brand loaded, long-label390x300 scroll/no horizontal overflow; module order/unique ID/pre-cancel/error propagation; retry focus; DOM cancel closes HWND. Restart NOT executed; timeout presentation injected, not 30s deadline measurement; no physical keyboard/screen-reader certification.
+UPDATE preload hidden/suspended; reopen50 same HWND; background17->68 while renderer suspended; resume shows68; resumeMs=15
+UPDATE actual exit cancels and retires controlled background transfer, disposes core, no installation
+PREPARED_ONLY_PASSED

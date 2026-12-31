@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-08T13:08:40.527Z",
+  "originalRoot": "E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev",
+  "checkedSourceFiles": 268,
+  "mismatches": [],
+  "originalStatusEntries": 473,
+  "originalStatusUnchanged": true,
+  "remainingDiagnosticProcesses": [],
+  "productChanges": [
+    "src-csharp/Jinnangdai.Shell/Helpers/HeroSettingsSmoke.cs",
+    "src-csharp/Jinnangdai.Shell/Helpers/SupplementalAcceptanceSmoke.cs",
+    "src-csharp/Jinnangdai.Shell/Helpers/SystemMenuSmoke.cs",
+    "src-csharp/Jinnangdai.Shell/Helpers/WindowDockController.cs",
+    "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.HeroUI.cs",
+    "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.Search.cs",
+    "src-csharp/Jinnangdai.Shell/Views/SettingsWindow.xaml.cs",
+    "src-ui/src/WindowDock.tsx"
+  ],
+  "trustChanges": [],
+  "scope": "No production update installed; no installer, certificate, publisher trust, upload, publication or purchase operation performed."
+}

@@ -1,0 +1,14 @@
+{
+  "capturedAt": "2026-12-08T16:41:47.684Z",
+  "originalRoot": "E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev",
+  "sourceFiles": 268,
+  "mismatches": [],
+  "statusEntries": 473,
+  "statusUnchanged": true,
+  "remainingTaskClients": [],
+  "branch": "kettu/edesktopjinnangmiaojijinnangmiaojidev",
+  "productDiff": "",
+  "powerSchemeObservedAfterRuns": "电源方案 GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)",
+  "stopwatchFrequency": 10000000,
+  "scope": "No product edits, original overwrite, unrelated-client control, certificate import, production download/install, upload, publication, push, merge or version bump. QQ process identity read only."
+}

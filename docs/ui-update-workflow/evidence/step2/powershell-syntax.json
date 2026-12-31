@@ -1,0 +1,26 @@
+[
+  {
+    "file": "Build-Step2Diagnostic.ps1",
+    "errors": []
+  },
+  {
+    "file": "Measure-Baseline.ps1",
+    "errors": []
+  },
+  {
+    "file": "Repair-Step2DiagnosticInputs.ps1",
+    "errors": []
+  },
+  {
+    "file": "Run-NativeInteractions.ps1",
+    "errors": []
+  },
+  {
+    "file": "Run-Step2FinalPerformance.ps1",
+    "errors": []
+  },
+  {
+    "file": "Run-Step2Performance.ps1",
+    "errors": []
+  }
+]

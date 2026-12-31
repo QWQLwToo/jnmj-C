@@ -1,0 +1,26 @@
+﻿[
+    {
+        "name":  "ui-step4-supplement-update1",
+        "mode":  "update",
+        "package":  "artifacts/ui-step4-supplement-debug2",
+        "startedAt":  "2026-12-08T19:00:05.9152107+08:00",
+        "endedAt":  "2026-12-08T19:02:39.5919199+08:00",
+        "runnerExitCode":  0
+    },
+    {
+        "name":  "ui-step4-supplement-feedback-before1",
+        "mode":  "feedback",
+        "package":  "artifacts/ui-step2-before-package",
+        "startedAt":  "2026-12-08T19:02:39.7222868+08:00",
+        "endedAt":  "2026-12-08T19:06:44.9383984+08:00",
+        "runnerExitCode":  1
+    },
+    {
+        "name":  "ui-step4-supplement-feedback-after1",
+        "mode":  "feedback",
+        "package":  "artifacts/ui-step3-r3-standard",
+        "startedAt":  "2026-12-08T19:06:45.1260232+08:00",
+        "endedAt":  "2026-12-08T19:07:28.0233439+08:00",
+        "runnerExitCode":  1
+    }
+]

@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "start": "6e7ea9273b2bd3ea3e5c610bde44a0a9ed0c7963",
+  "scope": "User-requested reduced basic smoke plus previous cache-release failure, current icons/sidebar and one direct coordinated-exit path. No expanded matrix or performance long run.",
+  "newUiRequest": "Default settings-window proportions should follow the supplied screenshot, keeping right content appropriately sized. User asks no sidebar icon, title-bar icon sufficient; asked whether this means only duplicate app logo or also category icons. No product changes in acceptance step; return to UI implementation.",
+  "version": "Future1.0.5 original checkout target; layouts tested remain1.0.4. No final1.0.5 artifact or release certification.",
+  "unverified": [
+    "Full172 controls/1376 combinations",
+    "All OS menus/focus/DPI/reduced motion/multi-monitor",
+    "16GB machine/current standard Release paired performance",
+    "Product-publisher package and actual isolated installation/UAC/locking/migration/rollback/restart"
+  ],
+  "historicalFailuresRetained": true
+}

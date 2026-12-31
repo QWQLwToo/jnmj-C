@@ -1,0 +1,54 @@
+[
+  {
+    "at": "2026-12-09T00:14:53.4272717+08:00",
+    "phase": "baseline-idle",
+    "data": {
+      "seconds": 30,
+      "mainHwnd": 56429530
+    }
+  },
+  {
+    "at": "2026-12-09T00:15:24.1933767+08:00",
+    "phase": "natural-prepare-expiry",
+    "data": {
+      "seconds": 25,
+      "configuredSeconds": 20,
+      "before": {
+        "settingsOwnerPresent": true,
+        "settingsCorePresent": true,
+        "preparedBoundsPresent": true,
+        "timerEnabled": true,
+        "keepPrepared": false,
+        "visible": true,
+        "shownInSwitchers": false,
+        "physicalWidth": 1680,
+        "physicalHeight": 1140,
+        "rasterizationScale": 1.5,
+        "logicalTarget": {
+          "width": 1120,
+          "height": 760
+        }
+      }
+    }
+  },
+  {
+    "at": "2026-12-09T00:15:49.2173637+08:00",
+    "phase": "natural-prepare-expiry-result",
+    "data": {
+      "settingsOwnerPresent": false,
+      "settingsCorePresent": false,
+      "preparedBoundsPresent": true,
+      "timerEnabled": null,
+      "keepPrepared": false,
+      "visible": null,
+      "shownInSwitchers": null,
+      "physicalWidth": null,
+      "physicalHeight": null,
+      "rasterizationScale": null,
+      "logicalTarget": {
+        "width": 1120,
+        "height": 760
+      }
+    }
+  }
+]

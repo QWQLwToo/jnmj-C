@@ -1,0 +1,43 @@
+const fs=require('node:fs');
+const input='docs/ui-update-workflow/acceptance.csv',output='docs/ui-update-workflow/step2-acceptance.csv';
+function parse(text){let rows=[],row=[],value='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){value+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(value);value='';}else if(c==='\n'&&!quoted){row.push(value.replace(/\r$/,''));rows.push(row);row=[];value='';}else value+=c;}if(value||row.length){row.push(value);rows.push(row);}return rows;}
+const rows=parse(fs.readFileSync(input,'utf8').replace(/^\uFEFF/,'')),header=rows.shift();
+const partial={};
+function put(ids,verified,evidence,pending){for(const id of ids.split(' '))partial[id]={verified,evidence,pending};}
+const native='evidence/step2/native/native-4/checkpoints.txt（该整场最终失败，不计整体通过）';
+const browser='evidence/step2/browser/after-6.json（真实组件＋内存宿主替身）';
+put('T01','原生鼠标拖动标题、品牌空白、上下边距；双击最大化/还原；顶部边缘缩放',native,'Alt+Space、全部 DPI、多屏、快速重复、长生命周期未验证');
+put('T02 T03 T04','设置标题区每种图标只有一个可访问按钮；真实浏览器页面已核查',browser,'主窗口各按钮实际系统行为、关闭/退出更新边界、20 次重复与全键盘未验证');
+put('T06 T07','Alt+方向键按可前进/后退状态发送；前进禁用与恢复；fixture 消息断言',browser,'真实页面历史导航、加载中反向切换未验证');
+put('T09 T10','原生独立标签菜单与不存在昵称搜索空态断言',native,'清空、最近关闭恢复、逐实例键盘与失败恢复未验证');
+put('T12 T15','原生单次选择/Ctrl+Tab；fixture 选中态和 Shift+F10 上下文入口',native+'；'+browser,'全部方向键/Shift+Ctrl+Tab、关闭后焦点、快速反向逐实例未验证');
+put('T14','20 次新建保留 23 标签；请求间隔 50ms，原始实际间隔另存；Ctrl+T 重复键抑制',browser,'真实主窗新建业务与长时回稳未验证');
+put('T16 T17','23 标签在 1280/960/683/480 CSS 像素下无整页横向溢出',browser,'两枚溢出箭头逐次滚动/长按与实际 DPI 未验证');
+put('T18','原生桥接重排后状态断言',native,'真实拖动全路径、Escape、拖出/最后标签未验证');
+put('T20 T22 T23 T24 T34 T38','原生独立渠道菜单、扫码/网页子页、返回、更多与插件入口断言',native,'每个渠道/每个更多命令逐实例、50轮、异常与焦点未验证');
+put('T25','原生单次静音；fixture 取消静音名称与 aria-pressed 状态',native+'；'+browser,'真实媒体声音、全局静音交错与20次重复未验证');
+put('T26','fixture Shift+F10 精确发送 tab:tab-2 上下文 token',browser,'原生上下文键盘后的焦点归还与所有菜单命令未验证');
+put('T31','原生 Inline 模式实际 OS 点击关闭；恢复 Grouped 模式',native,'中键、Ctrl+W、最后标签、重复关闭及更新退出语义未验证');
+put('T40','tooltip-1 三轮 CDP 虚拟指针实际 WebView 气泡/菜单租约断言执行完成', 'evidence/step2/native/tooltip-1/result.txt；同目录 launch-result.json','专项进程退出0xc0000374，整场失败；native-4实际OS悬停未出现气泡；后续须定位根因并复测，不能算通过');
+put('M01 M02 M03 M04 M06 M07 M08 M09 M10','原生隔离加载/失败/安全重试、扫码阶段、授权正文OS点击与取消、关闭确认断言',native,'外部登录/扫码、网络故障全部分支与逐实例20/50轮未验证；没有生产授权或更新安装');
+put('C01','原生设置拖动；浏览器标题按钮去重复',native+'；'+browser,'最小化/最大化/还原/关闭逐按钮、DPI、50轮与回稳内存未验证');
+put('C02 C03 C04 C05 C06 C07 C08 C09 C10','原生九分类渲染清单；fixture 鼠标切换九项及20次交替',native+'；'+browser,'原生侧栏九项逐鼠标/键盘、各业务控件和原生快速反向未逐一完成');
+put('C13','搜索空态、清除、空格归一、Escape、Ctrl+F 焦点',browser,'真实分类全文与持久化失败同时搜索、侧栏切换中焦点未逐一完成');
+put('C15','fixture 保存失败显示、重试后禁用；原生控件保存与时间更新；705单元回归',native+'；'+browser+'；evidence/step2/unit-tests.json','真实宿主磁盘故障/凭据故障后全部控件回滚与恢复未完成；fixture 不代替磁盘故障');
+put('C16 N08','fixture 10轮终端展开/收起；原生 inline/docked/inline 与尺寸断言',native+'；'+browser,'原生50轮窗口生命周期、60秒回稳、残留任务/监听器未验证');
+put('C18 C19','fixture 50轮取消/Escape、480px弹窗Close与归还焦点、初始安全焦点；原生取消保留凭据；旧id回复被拒',native+'；'+browser,'遮罩、所有对话框实例、真实DPI及异常关闭焦点未验证');
+put('G01','真实投影按钮打开外观分类并断言',native,'重复点击、键盘、焦点、DPI未验证');
+put('A01','真实 Select 深色选择 -> 设置持久化 -> DOM dark 状态',native,'System/Light各实例、系统主题变化、快速反向、原生动效未全验证');
+put('A02','原生 Inline/Grouped 标签操作模式切换',native,'选择控件所有输入方式、快速反向与保存失败未验证');
+put('A03','组件根减少动效属性、应用动画关闭、系统媒体偏好实时变化；Pro Sidebar reduceMotion',browser,'真实 Windows 动画偏好/原生窗口过渡和业务实例未验证');
+put('L09 L10 L11 L12 L13','真实51条隔离凭据分页24->48、搜索/空态清除、登录路由一次、删除取消；不呈现密码账号',native,'真实登录、确认删除与存储失败、每卡片20次/键盘、修改源资料均未执行');
+put('V01 V02 V03 V06','原生手动模式、87%数值->88%滑块、调整框；fixture NumberField越界和空值、滑块方向键',native+'；'+browser,'智能/无模式全组合、每个加减按钮、真实游戏四角、100/125/150/200 DPI未验证');
+put('P06','原生管理取消保留插件；单操作门705测试内3项为共用机制证据，不代替该按钮忙碌断言',native+'；evidence/step2/unit-tests.json','该按钮忙碌/重复点击与副作用未逐项验证；真实文件选择/网络/安装失败重试未执行');
+put('P09 P13','原生折叠/展开同步；管理对话框关闭保留隔离插件',native,'50轮、键盘、异常恢复未验证');
+put('P14','当前非Dev版本 market gate=False 已断言',native,'Dev市场列表/空态/权限为未验证，不假冒已覆盖');
+put('N01 N03 N04 N07','原生600日志突发限制<=400；暂停/继续、错误过滤、关键字、清屏断言',native,'自动跟随/来源/导出独立实例、长时日志、50轮回稳未验证');
+const out=[['id','region','control','implementation','status','verified_scope','evidence','unverified_reason']];
+for(const row of rows){const item=Object.fromEntries(header.map((k,i)=>[k,row[i]])),p=partial[item.id];out.push([item.id,item.region,item.control,item.id.startsWith('W')?'后续独立更新窗口步骤处理':'沿用已确认宿主和控件；本步共享交互修正见 STEP2.md',item.id==='T40'?'失败/阻塞（原生整场未通过）':p?'部分场景有证据（非整项通过）':'未验证',p?.verified||'仅盘点/实现静态检查，不用共用组件测试代替此业务实例',p?.evidence||'',p?.pending||(item.id.startsWith('W')?'不在本步骤实现；交下一步骤':'本步未逐实例执行，交逐控件验收步骤；外部账号、生产更新、权限与安装不自动操作')]);}
+if(rows.length!==172||new Set(rows.map(r=>r[0])).size!==172)throw Error('Acceptance IDs changed');
+fs.writeFileSync(output,'\uFEFF'+out.map(r=>r.map(s=>'"'+String(s).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n');
+console.log(JSON.stringify({rows:rows.length,partial:Object.keys(partial).length-1,failed:1,unverified:172-Object.keys(partial).length,fullyPassed:0}));

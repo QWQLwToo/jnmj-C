@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-08",
+  "engine": "Kettu session browser",
+  "classification": "Actual production React pages with in-memory host; not native HWND, GPU presentation, or OS DPI.",
+  "settings": {
+    "url": "http://127.0.0.1:5186/interaction-fixture.html?surface=settings",
+    "actions": [
+      "Open",
+      "Click 打开隔离确认",
+      "Escape"
+    ],
+    "observed": {
+      "dialog": false,
+      "focus": "打开隔离确认",
+      "confirmed": []
+    }
+  },
+  "tabs": {
+    "url": "http://127.0.0.1:5186/interaction-fixture.html?surface=tabs",
+    "actions": [
+      "Click 标签2",
+      "Control+Tab"
+    ],
+    "observed": {
+      "selected": "标签 2，官服，隔离账号 2",
+      "focused": "标签 2，官服，隔离账号 2",
+      "forwardDisabled": true
+    },
+    "limit": "Control+Tab left selection unchanged in the Kettu browser; do not count this browser-host shortcut as native keyboard acceptance."
+  },
+  "update": {
+    "url": "http://127.0.0.1:5187/update-fixture.html?surface=update&scenario=ready",
+    "actions": [
+      "Click 安装更新…",
+      "Escape"
+    ],
+    "observed": {
+      "dialog": false,
+      "focus": "安装更新…",
+      "installs": 0,
+      "phase": "ready"
+    }
+  },
+  "liveRecheck": {
+    "url": "http://127.0.0.1:5190/interaction-fixture.html",
+    "viewport": [
+      "1280x900",
+      "768x1024 touch"
+    ],
+    "settings": {
+      "actions": [
+        "Open confirmation",
+        "Escape"
+      ],
+      "dialog": false,
+      "focus": "打开隔离确认"
+    },
+    "tabs": {
+      "actions": [
+        "Select tab 2",
+        "Open 更多功能",
+        "Escape"
+      ],
+      "selected": "标签 2，官服，隔离账号 2",
+      "focus": "更多功能",
+      "fixtureLimit": "The browser host double records overlay.open but cannot create the separate native overlay HWND or receive its overlay.close; aria-expanded therefore remains true here. Native direct/launcher runs, not this fixture, are the acceptance evidence for menu close/focus return."
+    }
+  },
+  "console": {
+    "pageErrors": 0,
+    "nonfatalWarnings": [
+      "A PressResponder was rendered without a pressable child (settings development page). Retained, not represented as zero console warnings."
+    ]
+  },
+  "cleanup": "Earlier 5186/5187 servers were stopped before steady sampling. The 5190 live recheck server is stopped before final source/process validation."
+}

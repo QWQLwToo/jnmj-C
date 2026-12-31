@@ -1,0 +1,24 @@
+{
+  "path": "artifacts/ui-step4-r3-tests/step4-r3.trx",
+  "sha256": "F800DC1F102560EF7D5CB68538928CA1EBC19026932AA61AD652FFEC204D9532",
+  "counters": {
+    "total": 732,
+    "executed": 732,
+    "passed": 732,
+    "failed": 0,
+    "error": 0,
+    "timeout": 0,
+    "aborted": 0,
+    "inconclusive": 0,
+    "passedButRunAborted": 0,
+    "notRunnable": 0,
+    "notExecuted": 0,
+    "disconnected": 0,
+    "warning": 0,
+    "completed": 0,
+    "inProgress": 0,
+    "pending": 0
+  },
+  "explicitTrustedInputs": true,
+  "scope": "Same retained test assembly, --no-build; opt-in Windows signed-data integrations enabled. Historical731/1 run and broken-pipe cause unresolved; do not erase it with this run."
+}

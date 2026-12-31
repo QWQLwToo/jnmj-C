@@ -1,0 +1,90 @@
+[
+  {
+    "path": "artifacts/ui-step3-final-package",
+    "diagnosticSymbols": false,
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "b4f494334f869a908fb13d6ea5d9dd7e7fad12caaa8579f97e202da75f5b48bd"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "31b9ef6ad2ea25ed9bbdf97fd7c9a6c82e5f78cbf064f56cb450743a96d120ce"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "5fe50d35b4740d4add51fed89bc3cbf78d08c3e08549941995093991c9686aca"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "0d6bf45076c1066366d8bb9197df46af3c23b910bd50a620f92dd5f22656ff0f"
+      }
+    ]
+  },
+  {
+    "path": "artifacts/ui-step3-window-fixture-package",
+    "diagnosticSymbols": true,
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "b4f494334f869a908fb13d6ea5d9dd7e7fad12caaa8579f97e202da75f5b48bd"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "69cf2ef752348f9b6a08f2e16a46cddbec577f7b51a99d9233e8177636b4ad90"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "5fe50d35b4740d4add51fed89bc3cbf78d08c3e08549941995093991c9686aca"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "2f7109679290822381c547fb92f9c58332e38b82a8ff42a0283baf4131e8a8ba"
+      }
+    ]
+  },
+  {
+    "path": "artifacts/ui-step3-window-fixture-package-2",
+    "diagnosticSymbols": true,
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "b4f494334f869a908fb13d6ea5d9dd7e7fad12caaa8579f97e202da75f5b48bd"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "0d9344a27d2434efe010b151e97517338ab7bbbaa226883bfa4feccd9facac78"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "5fe50d35b4740d4add51fed89bc3cbf78d08c3e08549941995093991c9686aca"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "027bae7aa477da552c1220ed1a8d0cef994b46bdc897ca3f10d9f7ccfde51535"
+      }
+    ]
+  },
+  {
+    "path": "artifacts/ui-step3-window-fixture-package-3",
+    "diagnosticSymbols": true,
+    "files": [
+      {
+        "file": "Jinnangdai.exe",
+        "sha256": "b4f494334f869a908fb13d6ea5d9dd7e7fad12caaa8579f97e202da75f5b48bd"
+      },
+      {
+        "file": "Jinnangdai.Client.dll",
+        "sha256": "fa2f7937c5b2708b82eb82665893dadba209eecfb88d794ccb7e93b64e5df9fa"
+      },
+      {
+        "file": "Jinnangdai.Common.dll",
+        "sha256": "5fe50d35b4740d4add51fed89bc3cbf78d08c3e08549941995093991c9686aca"
+      },
+      {
+        "file": "Jinnangdai.Resources.dll",
+        "sha256": "640d36fe13c04580ad2b8a70f2f4c5aea82ae17c529d25677fdcf0c6c887708d"
+      }
+    ]
+  }
+]

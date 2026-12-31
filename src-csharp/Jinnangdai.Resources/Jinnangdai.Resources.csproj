@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <ResourceAssetDirectory>$(MSBuildProjectDirectory)/obj/$(Platform)/$(Configuration)/encrypted</ResourceAssetDirectory>
+    <HeroUIBuildDirectory>$(MSBuildProjectDirectory)/obj/$(Platform)/$(Configuration)/ui</HeroUIBuildDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Jinnangdai.Core/Jinnangdai.Core.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Jinnangdai.Packager/Jinnangdai.Packager.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <PayloadSource Include="Payload/*" />
+    <LoginBridgeSource Include="LoginBridge/**/*" />
+    <EmbeddedResource Include="$(ResourceAssetDirectory)/Core.bin" LogicalName="Jinnangdai.Resources.Core" />
+    <EmbeddedResource Include="$(ResourceAssetDirectory)/Payload.bin" LogicalName="Jinnangdai.Resources.Payload" />
+    <EmbeddedResource Include="$(ResourceAssetDirectory)/UI.bin" LogicalName="Jinnangdai.Resources.UI" />
+    <EmbeddedResource Include="LegacyOfficialFiles.json" LogicalName="Jinnangdai.Resources.Legacy" />
+    <EmbeddedResource Include="$(NativeResourceArchivePath)" LogicalName="Jinnangdai.Resources.Runtime" Condition="'$(NativeResourceArchivePath)' != ''" />
+  </ItemGroup>
+  <ItemGroup><HeroUISource Include="../../src-ui/src/**/*;../../src-ui/index.html;../../src-ui/package.json;../../src-ui/package-lock.json;../../src-ui/vite.config.ts;../../src-ui/tsconfig.json" /></ItemGroup>
+  <Target Name="BuildHeroUI" BeforeTargets="PrepareResources" DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(DesignTimeBuild)' != 'true'" Inputs="@(HeroUISource)" Outputs="$(ResourceAssetDirectory)/UI.bin">
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="../../src-ui" Condition="!Exists('../../src-ui/node_modules/@heroui-pro/react/dist/index.js')" />
+    <Exec Command="npx heroui-pro install --yes" WorkingDirectory="../../src-ui" Condition="!Exists('../../src-ui/node_modules/@heroui-pro/react/dist/index.js')" />
+    <Exec Command="npm run build -- --outDir &quot;$(HeroUIBuildDirectory)&quot; --emptyOutDir" WorkingDirectory="../../src-ui" />
+    <MakeDir Directories="$(ResourceAssetDirectory)" />
+    <Exec Command="&quot;$(MSBuildProjectDirectory)/../Jinnangdai.Packager/bin/$(Platform)/$(Configuration)/net8.0-windows10.0.19041.0/Jinnangdai.Packager.exe&quot; --pack-ui &quot;$(HeroUIBuildDirectory)&quot; &quot;$(ResourceAssetDirectory)/UI.bin&quot;" />
+  </Target>
+  <Target Name="AssembleLoginBridge" BeforeTargets="GenerateEncryptedResources" DependsOnTargets="ResolveProjectReferences"
+          Inputs="@(LoginBridgeSource)" Outputs="Payload/unified-login.user.js">
+    <Exec Command="&quot;$(MSBuildProjectDirectory)/../Jinnangdai.Packager/bin/$(Platform)/$(Configuration)/net8.0-windows10.0.19041.0/Jinnangdai.Packager.exe&quot; --assemble-login &quot;$(MSBuildProjectDirectory)/LoginBridge&quot; &quot;$(MSBuildProjectDirectory)/Payload/unified-login.user.js&quot;" />
+  </Target>
+  <Target Name="GenerateEncryptedResources" BeforeTargets="PrepareResources" DependsOnTargets="AssembleLoginBridge"
+          Inputs="../Jinnangdai.Core/bin/$(Platform)/$(Configuration)/net8.0-windows10.0.19041.0/Jinnangdai.Core.dll;@(PayloadSource)"
+          Outputs="$(ResourceAssetDirectory)/Core.bin;$(ResourceAssetDirectory)/Payload.bin">
+    <MakeDir Directories="$(ResourceAssetDirectory)" />
+    <PropertyGroup>
+      <ResourcePackager>$(MSBuildProjectDirectory)/../Jinnangdai.Packager/bin/$(Platform)/$(Configuration)/net8.0-windows10.0.19041.0/Jinnangdai.Packager.exe</ResourcePackager>
+    </PropertyGroup>
+    <Exec Command="&quot;$(ResourcePackager)&quot; &quot;$(MSBuildProjectDirectory)/../Jinnangdai.Core/bin/$(Platform)/$(Configuration)/net8.0-windows10.0.19041.0/Jinnangdai.Core.dll&quot; &quot;$(ResourceAssetDirectory)/Core.bin&quot;" />
+    <Exec Command="&quot;$(ResourcePackager)&quot; --pack-payload &quot;$(MSBuildProjectDirectory)/Payload&quot; &quot;$(ResourceAssetDirectory)/Payload.bin&quot;" />
+  </Target>
+</Project>

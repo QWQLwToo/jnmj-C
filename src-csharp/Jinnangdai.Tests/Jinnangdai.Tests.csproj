@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>Jinnangdai.Tests</RootNamespace>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Jinnangdai.Assets/Jinnangdai.Assets.csproj" />
+    <ProjectReference Include="../Jinnangdai.Resources/Jinnangdai.Resources.csproj" />
+    <ProjectReference Include="..\Jinnangdai.Common\Jinnangdai.Common.csproj" />
+    <ProjectReference Include="..\Jinnangdai.Core\Jinnangdai.Core.csproj" />
+    <ProjectReference Include="..\Jinnangdai.Launcher\Jinnangdai.Launcher.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Fixtures\battle-background.cjs" />
+    <EmbeddedResource Include="Fixtures\lobby-background.cjs" />
+    <EmbeddedResource Include="Fixtures\background-runtime.cjs" />
+    <EmbeddedResource Include="Fixtures\unified-login.cjs" />
+    <EmbeddedResource Include="Fixtures\component-operations.cjs" />
+    <EmbeddedResource Include="../../docs/experience-ui-settings/site-icons.json" LogicalName="UiAssets.site-icons.json" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml" LogicalName="ThemeContracts.App.xaml" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\App.xaml.cs" LogicalName="StartupContracts.App.xaml.cs" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\Views\StartupSplash.cs" LogicalName="StartupContracts.StartupSplash.cs" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\Views\MainWindow.StartupLifecycle.cs" LogicalName="StartupContracts.MainWindow.StartupLifecycle.cs" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\Views\MainWindow.HeroUI.cs" LogicalName="StartupContracts.MainWindow.HeroUI.cs" />
+    <EmbeddedResource Include="..\Jinnangdai.Shell\Views\Settings*.cs" LogicalName="ThemeContracts.%(Filename)%(Extension)" />
+    <Compile Include="..\Jinnangdai.Shell\Updater\OverwriteUpdater.cs" Link="Updater\OverwriteUpdater.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\EventSubscriptions.cs" Link="Lifecycle\EventSubscriptions.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\RetryableRetirement.cs" Link="Lifecycle\RetryableRetirement.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\WindowCloseFinalization.cs" Link="Lifecycle\WindowCloseFinalization.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\AuthSessionProjection.cs" Link="Presentation\AuthSessionProjection.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\UiOperationRecord.cs" Link="Presentation\UiOperationRecord.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\ComponentOperationLedger.cs" Link="Presentation\ComponentOperationLedger.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\StartupCoordinator.cs" Link="Lifecycle\StartupCoordinator.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\RecoverableEnvironment.cs" Link="Lifecycle\RecoverableEnvironment.cs" />
+    <Compile Include="..\Jinnangdai.Shell\Helpers\BackgroundMediaProbe.cs" Link="Media\BackgroundMediaProbe.cs" />
+    <Compile Include="..\Jinnangdai.SetupHost\SetupOperations.cs" Link="Installation\SetupOperations.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

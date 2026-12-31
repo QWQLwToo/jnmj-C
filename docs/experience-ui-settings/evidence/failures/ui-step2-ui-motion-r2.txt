@@ -1,0 +1,7 @@
+HERO_SETTINGS_FAILED System.InvalidOperationException: The requested operation requires an element of type 'Object', but the target element has type 'Null'.
+   at System.Text.Json.ThrowHelper.ThrowJsonElementWrongTypeException(JsonTokenType expectedType, JsonTokenType actualType)
+   at System.Text.Json.JsonDocument.TryGetNamedPropertyValue(Int32 index, ReadOnlySpan`1 propertyName, JsonElement& value)
+   at System.Text.Json.JsonElement.GetProperty(String propertyName)
+   at Jinnangdai.Shell.Helpers.HeroNativeSmoke.ClickAsync(Window window, HeroWebSurface surface, String pointScript) in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-60cc7086\src-csharp\Jinnangdai.Shell\Helpers\HeroNativeSmoke.cs:line 136
+   at Jinnangdai.Shell.Views.MainWindow.VerifyHeroMotionAsync(List`1 report, String output) in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-60cc7086\src-csharp\Jinnangdai.Shell\Views\MainWindow.HeroSmoke.cs:line 93
+   at Jinnangdai.Shell.Helpers.HeroSettingsSmoke.RunAsync() in E:\Desktop\jinnangmiaoji\jinnangmiaoji_dev-worktrees\kettu-edesktopjinnangmia-60cc7086\src-csharp\Jinnangdai.Shell\Helpers\HeroSettingsSmoke.cs:line 155

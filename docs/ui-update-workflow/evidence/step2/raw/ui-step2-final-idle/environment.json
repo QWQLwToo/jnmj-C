@@ -1,0 +1,37 @@
+﻿{
+    "capturedAt":  "2026-12-08T11:31:03.4062434+08:00",
+    "os":  "Microsoft Windows 11 专业版 Insider Preview",
+    "osVersion":  "10.0.26220",
+    "build":  "26220",
+    "physicalBytes":  50873262080,
+    "freePhysicalKiB":  25926064,
+    "logicalProcessors":  18,
+    "cpu":  "Intel(R) Core(TM) Ultra 7 251HX",
+    "packageDirectory":  "E:\\Desktop\\jinnangmiaoji\\jinnangmiaoji_dev-worktrees\\kettu-edesktopjinnangmia-5f3f066b\\artifacts\\ui-step2-final-package",
+    "packageHashes":  [
+                          {
+                              "File":  "Jinnangdai.exe",
+                              "Hash":  "B4F494334F869A908FB13D6EA5D9DD7E7FAD12CAAA8579F97E202DA75F5B48BD"
+                          },
+                          {
+                              "File":  "Jinnangdai.Client.dll",
+                              "Hash":  "F0409E8A9A0781939F21F6F734094D8A82B847C638AFAFABF1B42D5C6F864E50"
+                          },
+                          {
+                              "File":  "Jinnangdai.Common.dll",
+                              "Hash":  "767D0B7B09ADF559488A3397DAF723B636F6005F85346DE35B3899BD0BF2653A"
+                          },
+                          {
+                              "File":  "Jinnangdai.Resources.dll",
+                              "Hash":  "7C1649796D7E8AB917FB2CEE5069C1854431F000BB839EF8B485C41314D0B19E"
+                          }
+                      ],
+    "runtimeDirectory":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.43",
+    "rounds":  1,
+    "seconds":  300,
+    "tabs":  1,
+    "scripts":  "none",
+    "gpu":  true,
+    "classification":  "Final bounded-cache Release vs exact imported source; diagnostic fixture with 250ms heartbeat; 47.38 GiB comparison computer, not 16 GB hardware or real-game idle.",
+    "method":  "1 second requested interval, actual monotonic intervals; root client plus observed descendants and live launcher. Working sets can double-count shared pages. WM_NULL is message-pump response, not control interaction latency. First CPU sample per PID is excluded. No memory trimming."
+}

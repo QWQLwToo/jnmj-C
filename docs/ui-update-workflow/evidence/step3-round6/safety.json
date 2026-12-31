@@ -1,0 +1,17 @@
+{
+  "capturedAt": "2026-12-08T16:11:10.172Z",
+  "originalRoot": "E:/Desktop/jinnangmiaoji/jinnangmiaoji_dev",
+  "checkedSourceFiles": 268,
+  "mismatches": [],
+  "originalStatusEntries": 473,
+  "originalStatusUnchanged": true,
+  "remainingTaskClients": [],
+  "productChanges": [
+    "src-csharp/Jinnangdai.Shell/Helpers/HeroOverlayWindow.cs",
+    "src-csharp/Jinnangdai.Shell/Helpers/UpdateWindowSmoke.cs",
+    "src-csharp/Jinnangdai.Shell/Views/MainWindow.xaml.cs"
+  ],
+  "trustOrInstallerChanges": [],
+  "versionChanges": [],
+  "scope": "No original checkout edits, external client control, certificate import, sample execution, production install, publication, upload, push, version bump or merge."
+}

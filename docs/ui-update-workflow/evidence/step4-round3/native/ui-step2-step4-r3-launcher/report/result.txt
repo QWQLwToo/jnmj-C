@@ -1,0 +1,76 @@
+DEFAULT settings physical=1320x960
+READY real HeroUI Card + Pro Sidebar
+DOCK settings: Pro Navbar and HeroUI caption controls ready; cold=871ms
+DRAG actual OS mouse press/move/release moved settings HWND
+COMMAND native button invoked from collapsed backing model
+FEEDBACK actual HeroUI ProgressBar value/range/indeterminate and Alert title/message/severity/open track native changes
+THEME Select -> native persistence -> dark rendering
+SECTION General
+SECTION Appearance
+SECTION Accounts
+SECTION Experimental
+SECTION Plugins
+SECTION Performance
+SECTION Permissions
+SECTION Updates
+SECTION Experiments
+VIEWPORT manual typed 87% -> slider 88% -> handles; persisted with saved time
+NOTIFICATION settings actual HeroUI Toast at bottom end
+VAULT nickname only; opaque login id routed exactly once
+DIALOG stale id ignored; active confirmation and fixture vault preserved
+MODAL HeroUI confirmation cancellation preserved vault
+VAULT 51 verified fixtures paged 24 -> 48; search empty/reset; secret fields excluded
+PLUGIN management actual HeroUI Modal; cancellation preserved installed script
+DISCLOSURE native initial expansion and HeroUI collapse/expand synchronized
+MARKET gate=False
+TERMINAL visible DWM seam=0 physical pixels
+TERMINAL inline -> external dock -> inline without closing
+TERMINAL inline35%=0.3499979614740304
+TERMINAL 600 log burst bounded <=400; pause/resume/error filter/query/clear verified
+RESPONSIVE 480
+RESPONSIVE 683
+RESPONSIVE 1366
+DRAG main blank tabstrip: actual OS mouse moved HWND
+DRAG main caption: actual double click maximized and restored
+DRAG main brand empty caption: actual OS mouse moved HWND
+RESIZE native top border: actual OS mouse resized while preserving bottom and width
+DRAG main upper/lower Dock padding: actual OS mouse moved HWND
+DRAG exclusions: actual OS click selected tab without moving window
+TABS Ctrl+Tab keyboard; Inline actual OS close; Grouped default restored
+MAIN HeroUI Spinner -> Alert error with retry/safe retry/diagnostics -> compact 64 DIP
+QR HeroUI loading/image/confirmation/exchange/error/cancel; stale callback rejected; no real authorization
+WEB responsive geometry={"body":{"bottom":383.3333435058594,"height":246.6666717529297,"left":37.66666793823242,"right":282.3333396911621,"top":136.6666717529297,"width":244.6666717529297,"x":37.66666793823242,"y":136.6666717529297},"dialog":{"bottom":468,"height":388,"left":16,"right":304,"top":80,"width":288,"x":16,"y":80},"footer":{"bottom":443.3333435058594,"height":40,"left":40.66666793823242,"right":279.3333396911621,"top":403.3333435058594,"width":238.6666717529297,"x":40.66666793823242,"y":403.3333435058594},"height":484,"viewport":{"bottom":380.3333435058594,"height":240.6666717529297,"left":40.66666793823242,"right":279.3333396911621,"top":139.6666717529297,"width":238.6666717529297,"x":40.66666793823242,"y":139.6666717529297}}; native=40.66666793823242,139.6666717529297,238.6666717529297,240.6666717529297; actual=238.6666717529297,240.6666717529297; root=320,483.3333435058594
+WEB HeroUI loading/error -> isolated native viewport actual OS click aligned -> narrow footer actual OS cancel disposed controller
+POPUP actual controller HeroUI loading/failure/retry/success/return; native fallback retained; close releases controller
+CLOSE HeroUI Modal cancellation preserves tabs; explicit confirm routed; renderer returns to 64 DIP
+MENU geometry={"content":228,"height":234,"panel":229}
+TABS actual selection/reorder/mute; independent HeroUI menu; Dock stays 64 DIP
+LATENCY warm-channel=30ms
+LIFETIME old popup close ignored after pooled host reuse
+DROPDOWNS compact WinUI-style channel categories -> QR/web submenus -> back; dark opaque surround; More command invoked
+DROPDOWNS open tab list and nickname/channel search use independent HeroUI menu
+TOOLTIP geometry={"content":32,"height":36,"inline":"position: absolute; z-index: 100000; max-height: 28px; --trigger-anchor-point: 0px 0px; left: 4px; top: 4px;","lineHeight":"16px","maxHeight":"none","padding":"8px","panelBottom":36,"panelTop":4,"scroll":32,"text":"更多功能","textBottom":27.33333396911621,"textTop":12}
+TOOLTIP real pointer hover -> tightly bounded independent HeroUI tooltip -> pointer leave disposed
+TOOLTIP real OS hover/leave cycle=2 passed
+TOOLTIP real OS hover/leave cycle=3 passed
+LATENCY light-channel=33ms
+NOTIFICATION main bottom end; four messages bounded to three; replacement retained host; last close disposed host
+REGION actual HWND excludes outer canvas; menu/notification desktop captures saved
+TABS drag event -> native reorder -> selected tab retained
+DOCK main: actual maximize/restore/minimize/restore passed
+DOCK responsive 480
+DOCK responsive 683
+DOCK responsive 1366
+DOCK responsive 960
+DOCK responsive 720
+DOCK responsive 1366
+DOCK responsive 480
+FORMS actual WebView: 4399 query/fill/explicit submit; foreign origin denied
+LATENCY prepared-settings-show=24ms; preparation=488ms
+DRAG prepared settings: actual OS mouse moved HWND
+LIFETIME unused prepared settings: 20s expiry configured; actual timer disposal passed
+LIFETIME close disposed WebView; fresh settings window reopened
+LATENCY lifetime-menu=38ms
+LATENCY owner-close-menu=434ms
+LIFETIME popup 30s expiry configured; actual timer and owner-close disposal passed
+HERO_SETTINGS_PASSED
